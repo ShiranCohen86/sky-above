@@ -188,6 +188,9 @@ function ingest(list) {
       kmh: (a.gs || 0) * 1.852, altM: typeof a.alt_baro === "number" ? a.alt_baro * .3048 : (a.alt_geom || 0) * .3048,
       vs: (a.baro_rate ?? a.geom_rate ?? 0) * .3048 / 60, owner: a.ownOp || "", seen: now
     });
+    // עקבות: הנקודות שהמטוס עבר מאז שהאפליקציה פתוחה
+    const tr = p.trail || (p.trail = []), last = tr[tr.length - 1];
+    if (!last || Math.hypot((a.lat - last[0]) * 111, (a.lon - last[1]) * 94) > .3) { tr.push([a.lat, a.lon, p.altM]); if (tr.length > 400) tr.shift(); if (picked === a.hex) trailDirty = true; }
   }
   for (const [hex, p] of planes) if (now - p.seen > 60000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); }
 }
@@ -248,13 +251,13 @@ function tick() {
   }
   $("count").textContent = t("count", { n });
   checkAlerts();
-  if (picked) drawSheet();
+  if (picked) { drawSheet(); drawTrack(); }
 }
 
 function pick(hex) {
   picked = hex; $("sheet").hidden = false;
   $("sheet").innerHTML = `<button class="x" aria-label="${t("close")}">✕</button><div class="top"></div><div class="extra"></div><div class="live"></div>`;
-  drawSheet(); drawExtra(); loadExtra(hex); tick();
+  drawSheet(); drawExtra(); loadExtra(hex); trailDirty = true; tick();
 }
 function drawSheet() {
   const p = planes.get(picked), sh = $("sheet"), top = sh.querySelector(".top"), live = sh.querySelector(".live");
@@ -271,6 +274,59 @@ function drawSheet() {
   <div class="grid2"><div><span>${t("alt")}</span>${fmt(p.altM)} ${t("m")}${trend}</div><div><span>${t("speed")}</span>${fmt(p.kmh)} ${t("kmh")}</div><div><span>${t("dist")}</span>${p.km.toFixed(1)} ${t("km")}</div><div><span>${t("heading")}</span>${dir(p.track)}</div></div>${fact}`;
 }
 
+// ---------- עקבות ומסלול על המפה ----------
+// קו העקבות צבוע לפי הגובה: נמוך כתום, באמצע ירוק, גבוה כחול וסגול.
+// קו מקווקו מחבר את שדה היציאה אל תחילת העקבות, ואת המטוס אל שדה הנחיתה.
+let trailDirty = false, trackLayer = null, liveSeg = null;
+const altColor = m => `hsl(${Math.round(20 + Math.min(Math.max(m, 0), 12500) / 12500 * 250)},95%,55%)`;
+function arc(a, b, n = 48) {
+  const R = Math.PI / 180, [p1, l1, p2, l2] = [a[0] * R, a[1] * R, b[0] * R, b[1] * R];
+  const d = 2 * Math.asin(Math.sqrt(Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin((l2 - l1) / 2) ** 2));
+  if (!d) return [a, b];
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const f = i / n, A = Math.sin((1 - f) * d) / Math.sin(d), B = Math.sin(f * d) / Math.sin(d);
+    const x = A * Math.cos(p1) * Math.cos(l1) + B * Math.cos(p2) * Math.cos(l2), y = A * Math.cos(p1) * Math.sin(l1) + B * Math.cos(p2) * Math.sin(l2), z = A * Math.sin(p1) + B * Math.sin(p2);
+    out.push([Math.atan2(z, Math.hypot(x, y)) / R, Math.atan2(y, x) / R]);
+  }
+  for (let i = 1; i < out.length; i++) while (out[i][1] - out[i - 1][1] > 180) out[i][1] -= 360; // בלי קפיצה מעבר לקו התאריך
+  for (let i = 1; i < out.length; i++) while (out[i - 1][1] - out[i][1] > 180) out[i][1] += 360;
+  return out;
+}
+function clearTrack() { if (trackLayer) map.removeLayer(trackLayer); if (liveSeg) map.removeLayer(liveSeg); trackLayer = liveSeg = null; }
+function drawTrack() {
+  const p = planes.get(picked);
+  if (!p) { clearTrack(); return; }
+  const here = [p.lat, p.lon], tr = p.trail || [];
+  if (trailDirty || !trackLayer) {
+    trailDirty = false;
+    if (trackLayer) map.removeLayer(trackLayer);
+    trackLayer = L.layerGroup().addTo(map);
+    const r = EXTRA.get(p.hex)?.route, ok = a => a && a.lat != null && a.lon != null;
+    if (ok(r?.from)) {
+      L.polyline(arc([r.from.lat, r.from.lon], tr[0] || here), { color: "#c9d4f0", weight: 2, opacity: .7, dashArray: "4 6", interactive: false }).addTo(trackLayer);
+      L.marker([r.from.lat, r.from.lon], { icon: L.divIcon({ className: "", html: `<div class="apt">${esc(r.from.iata || r.from.icao)}</div>`, iconSize: [0, 0] }), interactive: false }).addTo(trackLayer);
+    }
+    if (ok(r?.to)) {
+      L.polyline(arc(here, [r.to.lat, r.to.lon]), { color: "#ffffff", weight: 2, opacity: .8, dashArray: "4 6", interactive: false, className: "toline" }).addTo(trackLayer);
+      L.marker([r.to.lat, r.to.lon], { icon: L.divIcon({ className: "", html: `<div class="apt">${esc(r.to.iata || r.to.icao)}</div>`, iconSize: [0, 0] }), interactive: false }).addTo(trackLayer);
+    }
+    for (let i = 1; i < tr.length; i++)
+      L.polyline([tr[i - 1].slice(0, 2), tr[i].slice(0, 2)], { color: altColor(tr[i][2]), weight: 4, opacity: .95, interactive: false }).addTo(trackLayer);
+  }
+  // הקטע האחרון, מהנקודה האחרונה שהתקבלה עד המטוס עכשיו
+  const lastPt = tr[tr.length - 1];
+  if (lastPt) {
+    const pts = [lastPt.slice(0, 2), here];
+    if (liveSeg) liveSeg.setLatLngs(pts).setStyle({ color: altColor(p.altM) });
+    else liveSeg = L.polyline(pts, { color: altColor(p.altM), weight: 4, opacity: .95, interactive: false }).addTo(map);
+  }
+  // הקו לשדה הנחיתה זז עם המטוס
+  const to = trackLayer && trackLayer.getLayers().find(l => l.options && l.options.className === "toline");
+  const r = EXTRA.get(p.hex)?.route;
+  if (to && r?.to?.lat != null) to.setLatLngs(arc(here, [r.to.lat, r.to.lon]));
+}
+
 // ---------- תמונה ומסלול ----------
 // התמונה מגיעה מ-Planespotters ישירות לדפדפן, עם קרדיט לצלם וקישור לתמונה המקורית, כפי שהם מבקשים.
 // המסלול מגיע מהשרת שלנו (/api/route), לפי מספר הטיסה.
@@ -280,7 +336,7 @@ function loadExtra(hex) {
   if (!p || EXTRA.has(hex)) return;
   const x = { route: null, photo: null };
   EXTRA.set(hex, x);
-  const redraw = () => { if (picked === hex) { drawExtra(); drawSheet(); } };
+  const redraw = () => { if (picked === hex) { drawExtra(); drawSheet(); trailDirty = true; drawTrack(); } };
   if (DEMO) return;
   if (/^[0-9a-f]{6}$/.test(hex))
     fetch(`https://api.planespotters.net/pub/photos/hex/${hex}`, { referrerPolicy: "strict-origin-when-cross-origin" })
@@ -302,9 +358,10 @@ function drawExtra() {
     + (ph ? `<figure class="photo"><a href="${esc(ph.link)}" target="_blank"><img src="${esc(ph.src)}" alt="${esc(label(planes.get(picked) || { hex: picked }))}"></a><figcaption>${esc(t("photoBy", { n: ph.by }))}</figcaption></figure>` : "");
   if (box.dataset.k !== html) { box.dataset.k = html; box.innerHTML = html; }
 }
-$("sheet").addEventListener("click", e => { if (e.target.closest(".x")) { picked = null; $("sheet").hidden = true; tick(); } });
+function unpick() { picked = null; $("sheet").hidden = true; clearTrack(); tick(); }
+$("sheet").addEventListener("click", e => { if (e.target.closest(".x")) unpick(); });
 map.on("click", () => {
-  if (picked) { picked = null; $("sheet").hidden = true; tick(); }
+  if (picked) unpick();
   $("layers").hidden = true; $("layers-btn").setAttribute("aria-expanded", false); $("infobox").hidden = true;
 });
 
