@@ -1,30 +1,62 @@
-// השמיים מעלינו - שרת קטן שמושך נתוני טיסות מכל המקורות במקביל ומחזיר אותם לאפליקציה.
-// הדפדפן לא יכול לפנות למקורות ישירות (הם חוסמים בקשות מדפדפן), ולכן האפליקציה פונה לכאן.
+// השמיים מעלינו ב-Cloudflare: קבצי האפליקציה, הרשמה להתראות פוש, ובדיקה של השמיים כל דקה.
+// את נתוני הטיסות השרת מקבל מ-Vercel (PLANES_API), כי המקורות חוסמים את השרתים של Cloudflare.
 
+import { DurableObject } from "cloudflare:workers";
 import { planes } from "../../lib/flights.mjs";
+import { vapid, upsert, remove, run } from "../../lib/pushhub.mjs";
 
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS" };
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
 const json = (body, status = 200, extra = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...CORS, ...extra } });
+
+// מקום אחד ששומר את כל המנויים ואת מפתחות ה-VAPID
+export class Hub extends DurableObject {
+  async key() { return (await vapid(this.ctx.storage)).publicKey; }
+  async subscribe(body) { return upsert(this.ctx.storage, body); }
+  async unsubscribe(endpoint) { return remove(this.ctx.storage, endpoint); }
+  async check(api) {
+    return run(this.ctx.storage, async (la, lo) => {
+      const r = await fetch(`${api}?lat=${la}&lon=${lo}`, { signal: AbortSignal.timeout(15000) });
+      if (!r.ok) throw new Error("planes " + r.status);
+      return (await r.json()).ac || [];
+    });
+  }
+}
+const hub = env => env.HUB.get(env.HUB.idFromName("hub"));
+
+async function readJson(req) {
+  const text = await req.text();
+  if (text.length > 4000) return null;
+  try { return JSON.parse(text); } catch { return null; }
+}
 
 export default {
   async fetch(req, env, ctx) {
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
     const u = new URL(req.url);
-    if (u.pathname === "/" ) return json({ ok: true, name: "sky-above-api" });
-    if (u.pathname !== "/planes") return json({ error: "not found" }, 404);
-    const la = Number(u.searchParams.get("lat")), lo = Number(u.searchParams.get("lon"));
-    if (!u.searchParams.get("lat") || !u.searchParams.get("lon") || !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180)
-      return json({ error: "lat and lon are required" }, 400);
-    // מעגלים את המיקום כדי שמשתמשים קרובים יחלקו את אותה תשובה, ושומרים אותה ל-5 שניות
-    const rla = la.toFixed(2), rlo = lo.toFixed(2);
-    const key = new Request(`https://cache.sky-above/planes/${rla}/${rlo}`);
-    const cache = typeof caches !== "undefined" ? caches.default : null;
-    if (cache) { const hit = await cache.match(key); if (hit) return hit; }
-    const data = await planes(rla, rlo);
-    if (!data.sources.length) return json({ error: "no source", failed: data.failed, errors: data.errors }, 502);
-    const resp = json(data, 200, { "Cache-Control": "public, max-age=5" });
-    if (cache) ctx.waitUntil(cache.put(key, resp.clone()));
-    return resp;
+    if (u.pathname === "/push/key" && req.method === "GET") return json({ key: await hub(env).key() });
+    if (u.pathname === "/push/sub" && req.method === "POST") {
+      const body = await readJson(req);
+      if (!body) return json({ error: "bad request" }, 400);
+      const r = await hub(env).subscribe(body);
+      return json(r, r.error ? 400 : 200);
+    }
+    if (u.pathname === "/push/unsub" && req.method === "POST") {
+      const body = await readJson(req);
+      return json(await hub(env).unsubscribe(body && body.endpoint));
+    }
+    if (u.pathname === "/planes") {
+      const la = Number(u.searchParams.get("lat")), lo = Number(u.searchParams.get("lon"));
+      if (!u.searchParams.get("lat") || !u.searchParams.get("lon") || !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180)
+        return json({ error: "lat and lon are required" }, 400);
+      const data = await planes(la.toFixed(2), lo.toFixed(2));
+      if (!data.sources.length) return json({ error: "no source", failed: data.failed, errors: data.errors }, 502);
+      return json(data, 200, { "Cache-Control": "public, max-age=5" });
+    }
+    if (u.pathname === "/" || u.pathname === "/api") return json({ ok: true, name: "sky-above-api" });
+    return json({ error: "not found" }, 404);
+  },
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(hub(env).check(env.PLANES_API).then(r => console.log("check", JSON.stringify(r)), e => console.log("check failed", String(e))));
   }
 };

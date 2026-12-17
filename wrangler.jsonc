@@ -1,7 +1,12 @@
-// השמיים מעלינו ב-Cloudflare: קבצי האפליקציה מוגשים כמו שהם, והכתובת /planes מגיעה לשרת שמושך את נתוני הטיסות.
+// השמיים מעלינו ב-Cloudflare: קבצי האפליקציה מוגשים כמו שהם, והשרת מטפל בהתראות פוש.
+// כל דקה השרת בודק מה מתקרב לכל מנוי ושולח פוש, גם כשהאפליקציה סגורה.
 {
   "name": "sky-above",
   "main": "worker/src/index.js",
   "compatibility_date": "2025-09-01",
-  "assets": { "directory": "./" }
+  "assets": { "directory": "./" },
+  "vars": { "PLANES_API": "https://sky-above-phi.vercel.app/api/planes" },
+  "triggers": { "crons": ["* * * * *"] },
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }]
 }

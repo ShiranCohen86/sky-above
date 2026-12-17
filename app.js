@@ -20,7 +20,7 @@ const TXT = {
     whichPlanes: "על אילו מטוסים להתריע", map: "מפה", labels: "להציג שמות טיסות על המפה", only: "להציג רק את הסוגים שבחרתי",
     location: "מיקום", useGps: "📍 להשתמש במיקום שלי", install: "📲 להתקין על הטלפון",
     iosTip: "באייפון: כדי לקבל התראות, פתחו את האתר בספארי, לחצו על כפתור השיתוף ואז על \"הוספה למסך הבית\", ופתחו את האפליקציה משם.",
-    pushOn: "ההתראות לטלפון פועלות כשהאפליקציה פתוחה או ברקע.", pushDenied: "ההתראות חסומות. אפשר להפעיל אותן בהגדרות הדפדפן לאתר הזה.",
+    pushOn: "ההתראות לטלפון פועלות כשהאפליקציה פתוחה או ברקע.", pushClosed: "ההתראות לטלפון פועלות גם כשהאפליקציה סגורה, לפי המיקום האחרון שלך.", pushNeedLoc: "כדי לקבל התראות גם כשהאפליקציה סגורה, צריך לאשר מיקום.", pushDenied: "ההתראות חסומות. אפשר להפעיל אותן בהגדרות הדפדפן לאתר הזה.",
     pushAsk: "ההתראה הקטנה במפה פועלת תמיד. כדי לקבל התראה גם כשאתה במסך אחר, הפעל התראות לטלפון.",
     pushIos: "באייפון צריך קודם להוסיף את האפליקציה למסך הבית.", pushNone: "הדפדפן הזה לא תומך בהתראות.",
     whereSet: "המיקום שלך: {c}", whereNone: "עוד לא נקבע מיקום, אז מוצג אזור תל אביב.",
@@ -40,7 +40,7 @@ const TXT = {
     whichPlanes: "Which planes to alert about", map: "Map", labels: "Show flight names on the map", only: "Show only the types I picked",
     location: "Location", useGps: "📍 Use my location", install: "📲 Install on my phone",
     iosTip: "On iPhone: to get notifications, open the site in Safari, tap Share, then \"Add to Home Screen\", and open the app from there.",
-    pushOn: "Phone notifications work while the app is open or in the background.", pushDenied: "Notifications are blocked. You can allow them in the browser settings for this site.",
+    pushOn: "Phone notifications work while the app is open or in the background.", pushClosed: "Phone notifications work even when the app is closed, based on your last location.", pushNeedLoc: "To get notifications when the app is closed, allow your location.", pushDenied: "Notifications are blocked. You can allow them in the browser settings for this site.",
     pushAsk: "The small alert on the map always works. To get alerts on other screens too, turn on phone notifications.",
     pushIos: "On iPhone, add the app to your Home Screen first.", pushNone: "This browser doesn't support notifications.",
     whereSet: "Your location: {c}", whereNone: "No location set yet, so the Tel Aviv area is shown.",
@@ -114,7 +114,7 @@ function moveMe(ll, fly) {
 }
 function locate(fly) {
   if (!navigator.geolocation) return;
-  navigator.geolocation.getCurrentPosition(pos => { S.me = [pos.coords.latitude, pos.coords.longitude]; save(); moveMe(S.me, fly); load(); }, () => { if (fly) note(t("gpsFail")); }, { timeout: 10000, maximumAge: 300000 });
+  navigator.geolocation.getCurrentPosition(pos => { S.me = [pos.coords.latitude, pos.coords.longitude]; save(); moveMe(S.me, fly); load(); pushSync(); }, () => { if (fly) note(t("gpsFail")); }, { timeout: 10000, maximumAge: 300000 });
 }
 
 // ---------- נתוני טיסות ----------
@@ -313,9 +313,35 @@ function pushStatus() {
   if (!("Notification" in window) || !("serviceWorker" in navigator)) { el.textContent = isIOS && !standalone ? t("pushIos") : t("pushNone"); btn.hidden = true; return; }
   const p = Notification.permission;
   btn.hidden = p !== "default";
-  el.textContent = p === "granted" ? t("pushOn") : p === "denied" ? t("pushDenied") : t("pushAsk");
+  el.textContent = p === "granted" ? (pushLive ? t("pushClosed") : S.me ? t("pushOn") : t("pushNeedLoc")) : p === "denied" ? t("pushDenied") : t("pushAsk");
 }
-$("push-btn").addEventListener("click", async () => { try { await Notification.requestPermission(); } catch {} pushStatus(); });
+
+// פוש מהשרת: נרשמים פעם אחת, ומעדכנים את השרת במיקום ובהגדרות, כדי שיתריע גם כשהאפליקציה סגורה
+let pushLive = false, pushTimer = 0;
+const pushApi = () => typeof PUSH_URL === "string" && PUSH_URL ? PUSH_URL.replace(/\/$/, "") : "";
+const keyBytes = k => Uint8Array.from(atob(k.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((k.length + 3) % 4)), c => c.charCodeAt(0));
+function pushSync(force) {
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => pushSend(force).catch(() => {}), 1500);
+}
+async function pushSend(force) {
+  if (!pushApi() || !S.me || !("PushManager" in window) || !canNotify()) return;
+  const sent = S.pushSent || {}, moved = !sent.at || Math.hypot((S.me[0] - sent.lat) * 111, (S.me[1] - sent.lon) * 94) > 1;
+  if (!force && !moved && Date.now() - sent.at < 6 * 3600000 && pushLive) return;
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    const r = await fetch(pushApi() + "/push/key", { cache: "no-store" });
+    const { key } = await r.json();
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
+  }
+  const r = await fetch(pushApi() + "/push/sub", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sub: sub.toJSON(), lat: S.me[0], lon: S.me[1], alerts: S.alerts, lead: S.lead, near: S.near, lang: S.lang }) });
+  if (!r.ok) throw new Error(r.status);
+  S.pushSent = { at: Date.now(), lat: S.me[0], lon: S.me[1] }; save();
+  pushLive = true; pushStatus();
+}
+$("push-btn").addEventListener("click", async () => { try { await Notification.requestPermission(); } catch {} pushStatus(); if (!S.me) locate(false); pushSync(true); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r => { swReg = r; }).catch(() => {});
 navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.hex) pick(e.data.hex); });
 let installEvt = null;
@@ -329,11 +355,11 @@ function drawCats() {
 $("cats").addEventListener("change", e => {
   const c = e.target.dataset.cat; if (!c) return;
   S.alerts = e.target.checked ? [...new Set([...S.alerts, c])] : S.alerts.filter(x => x !== c);
-  save();
+  save(); pushSync(true);
 });
-for (const id of ["lead", "near"]) $(id).addEventListener("change", e => { S[id] = +e.target.value; save(); if (id === "near") ring.setRadius(S.near * 1000); });
+for (const id of ["lead", "near"]) $(id).addEventListener("change", e => { S[id] = +e.target.value; save(); pushSync(true); if (id === "near") ring.setRadius(S.near * 1000); });
 for (const id of ["sound", "labels", "only"]) { $(id).checked = S[id]; $(id).addEventListener("change", e => { S[id] = e.target.checked; save(); document.body.classList.toggle("nolabels", !S.labels); }); }
-$("lang").addEventListener("change", e => { S.lang = e.target.value; save(); applyLang(); drawCats(); pushStatus(); drawWhere(); tick(); });
+$("lang").addEventListener("change", e => { S.lang = e.target.value; save(); pushSync(true); applyLang(); drawCats(); pushStatus(); drawWhere(); tick(); });
 $("layer").addEventListener("change", e => setLayer(e.target.value));
 $("use-gps").addEventListener("click", () => locate(true));
 $("layers-btn").addEventListener("click", e => { e.stopPropagation(); const h = !$("layers").hidden; $("layers").hidden = h; e.currentTarget.setAttribute("aria-expanded", !h); });
@@ -363,7 +389,8 @@ setLayer(S.layer);
 moveMe(me);
 $("count").textContent = t("loading");
 route();
-if (!S.me) locate(true);
+if (!S.me) locate(true); else locate(false);
+pushSync();
 const focus = new URLSearchParams(location.search).get("focus");
 load().then(() => { tick(); if (focus && planes.has(focus)) pick(focus); });
 setInterval(() => { if (!document.hidden || canNotify()) load(); }, 8000);
