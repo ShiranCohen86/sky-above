@@ -190,7 +190,7 @@ function ingest(list) {
     });
     // עקבות: הנקודות שהמטוס עבר מאז שהאפליקציה פתוחה
     const tr = p.trail || (p.trail = []), last = tr[tr.length - 1];
-    if (!last || Math.hypot((a.lat - last[0]) * 111, (a.lon - last[1]) * 94) > .3) { tr.push([a.lat, a.lon, p.altM]); if (tr.length > 400) tr.shift(); if (picked === a.hex) trailDirty = true; }
+    if (!last || Math.hypot((a.lat - last[0]) * 111, (a.lon - last[1]) * 94) > .3) { tr.push([a.lat, a.lon, p.altM]); if (tr.length > 400) tr.shift(); if (tracked === a.hex) trailDirty = true; }
   }
   for (const [hex, p] of planes) if (now - p.seen > 60000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); }
 }
@@ -230,7 +230,7 @@ const airline = p => (S.lang === "en" ? AIRLINES_EN : AIRLINES)[p.pre] || (p.mil
 const PLANE = '<svg viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0-6c.5 0 .8.6.8 1.3v3.4l5 3v1.3l-5-1.6v2.9l1.4 1.1v1l-2.2-.7-2.2.7v-1l1.4-1.1v-2.9l-5 1.6v-1.3l5-3v-3.4C-.8-5.4-.5-6 0-6z"/></svg>';
 const HELI = '<svg viewBox="-8 -8 16 16" aria-hidden="true"><path d="M-1-3.5h2v7h-2zM-1 2h2v4h-2z"/><path d="M-6-6L6 6M6-6L-6 6" stroke-width="1.4" style="stroke:currentColor"/></svg>';
 const SIZE = { giant: 1.35, wide: 1.2, narrow: 1, prop: .95, biz: .85, small: .75, fighter: .9, heli: 1 };
-let picked = null;
+let picked = null, tracked = null; // tracked: המטוס שהעקבות שלו מוצגות, נשאר גם אחרי סגירת הפרטים
 
 function tick() {
   let n = 0;
@@ -251,11 +251,12 @@ function tick() {
   }
   $("count").textContent = t("count", { n });
   checkAlerts();
-  if (picked) { drawSheet(); drawTrack(); }
+  if (picked) drawSheet();
+  if (tracked) drawTrack();
 }
 
 function pick(hex) {
-  picked = hex; $("sheet").hidden = false;
+  picked = tracked = hex; $("sheet").hidden = false;
   $("sheet").innerHTML = `<button class="x" aria-label="${t("close")}">✕</button><div class="top"></div><div class="extra"></div><div class="live"></div>`;
   drawSheet(); drawExtra(); loadExtra(hex); trailDirty = true; tick();
 }
@@ -295,19 +296,20 @@ function arc(a, b, n = 48) {
 }
 function clearTrack() { if (trackLayer) map.removeLayer(trackLayer); if (liveSeg) map.removeLayer(liveSeg); trackLayer = liveSeg = null; }
 function drawTrack() {
-  const p = planes.get(picked);
-  if (!p) { clearTrack(); return; }
+  const p = planes.get(tracked);
+  if (!p) { clearTrack(); tracked = null; return; }
+  const full = picked === tracked; // קווי המסלול לשדות רק כשהפרטים פתוחים, העקבות נשארות תמיד
   const here = [p.lat, p.lon], tr = p.trail || [];
   if (trailDirty || !trackLayer) {
     trailDirty = false;
     if (trackLayer) map.removeLayer(trackLayer);
     trackLayer = L.layerGroup().addTo(map);
     const r = EXTRA.get(p.hex)?.route, ok = a => a && a.lat != null && a.lon != null;
-    if (ok(r?.from)) {
+    if (full && ok(r?.from)) {
       L.polyline(arc([r.from.lat, r.from.lon], tr[0] || here), { color: "#c9d4f0", weight: 2, opacity: .7, dashArray: "4 6", interactive: false }).addTo(trackLayer);
       L.marker([r.from.lat, r.from.lon], { icon: L.divIcon({ className: "", html: `<div class="apt">${esc(r.from.iata || r.from.icao)}</div>`, iconSize: [0, 0] }), interactive: false }).addTo(trackLayer);
     }
-    if (ok(r?.to)) {
+    if (full && ok(r?.to)) {
       L.polyline(arc(here, [r.to.lat, r.to.lon]), { color: "#ffffff", weight: 2, opacity: .8, dashArray: "4 6", interactive: false, className: "toline" }).addTo(trackLayer);
       L.marker([r.to.lat, r.to.lon], { icon: L.divIcon({ className: "", html: `<div class="apt">${esc(r.to.iata || r.to.icao)}</div>`, iconSize: [0, 0] }), interactive: false }).addTo(trackLayer);
     }
@@ -358,7 +360,7 @@ function drawExtra() {
     + (ph ? `<figure class="photo"><a href="${esc(ph.link)}" target="_blank"><img src="${esc(ph.src)}" alt="${esc(label(planes.get(picked) || { hex: picked }))}"></a><figcaption>${esc(t("photoBy", { n: ph.by }))}</figcaption></figure>` : "");
   if (box.dataset.k !== html) { box.dataset.k = html; box.innerHTML = html; }
 }
-function unpick() { picked = null; $("sheet").hidden = true; clearTrack(); tick(); }
+function unpick() { picked = null; $("sheet").hidden = true; trailDirty = true; tick(); }
 $("sheet").addEventListener("click", e => { if (e.target.closest(".x")) unpick(); });
 map.on("click", () => {
   if (picked) unpick();
