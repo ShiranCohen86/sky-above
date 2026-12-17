@@ -87,7 +87,7 @@ const LAYERS = {
   dark: { url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", attr: "© OpenStreetMap contributors © CARTO", max: 20 }
 };
 const map = L.map("map", { zoomControl: false, worldCopyJump: true, attributionControl: false }).setView(me, 9);
-let base = null, over = null, srcName = "adsb.fi", srcHome = "https://adsb.fi";
+let base = null, over = null, srcList = [];
 function setLayer(id) {
   if (!LAYERS[id]) id = "terrain";
   const l = LAYERS[id];
@@ -101,7 +101,7 @@ function setLayer(id) {
   drawInfo();
 }
 // קרדיט קטן שנפתח רק בלחיצה על i
-function drawInfo() { $("infobox").innerHTML = `${esc(LAYERS[S.layer].attr)} · <a href="${srcHome}" target="_blank" rel="noopener">${esc(srcName)}</a>`; }
+function drawInfo() { $("infobox").innerHTML = `${esc(LAYERS[S.layer].attr)}${(srcList.length ? srcList : SOURCES).map(s => ` · <a href="${s.home}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join("")}`; }
 $("info-btn").addEventListener("click", e => { e.stopPropagation(); const h = !$("infobox").hidden; $("infobox").hidden = h; e.currentTarget.setAttribute("aria-expanded", !h); });
 
 const meMarker = L.marker(me, { icon: L.divIcon({ className: "", html: '<div class="me"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false, keyboard: false, zIndexOffset: -100 }).addTo(map);
@@ -124,21 +124,33 @@ const SOURCES = [
   { name: "airplanes.live", home: "https://airplanes.live", url: (la, lo) => `https://api.airplanes.live/v2/point/${la}/${lo}/${NM}` },
   { name: "adsb.lol", home: "https://adsb.lol", url: (la, lo) => `https://api.adsb.lol/v2/point/${la}/${lo}/${NM}` }
 ];
-let srcIdx = 0, fails = 0;
+let fails = 0;
 const planes = new Map(); // hex -> מטוס
 
+// כל המקורות נבדקים במקביל, והתוצאות מתאחדות (מכל מטוס נשמר הדיווח הטרי ביותר)
+async function fetchSource(s, la, lo) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 7000);
+  try {
+    const r = await fetch(s.url(la, lo), { cache: "no-store", signal: ctl.signal });
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    return j.ac || j.aircraft || [];
+  } finally { clearTimeout(timer); }
+}
 async function fetchLive() {
-  for (let i = 0; i < SOURCES.length; i++) {
-    const k = (srcIdx + i) % SOURCES.length, s = SOURCES[k];
-    try {
-      const r = await fetch(s.url(me[0].toFixed(4), me[1].toFixed(4)), { cache: "no-store" });
-      if (!r.ok) throw new Error(r.status);
-      const j = await r.json();
-      if (srcIdx !== k || srcName !== s.name) { srcIdx = k; srcName = s.name; srcHome = s.home; drawInfo(); }
-      return j.ac || j.aircraft || [];
-    } catch {}
-  }
-  throw new Error("no source");
+  const la = me[0].toFixed(4), lo = me[1].toFixed(4);
+  const res = await Promise.allSettled(SOURCES.map(s => fetchSource(s, la, lo)));
+  const ok = SOURCES.filter((s, i) => res[i].status === "fulfilled");
+  if (!ok.length) throw new Error("no source");
+  const names = ok.map(s => s.name).join(",");
+  if (names !== srcList.map(s => s.name).join(",")) { srcList = ok; drawInfo(); }
+  const best = new Map();
+  res.forEach(r => { if (r.status === "fulfilled") for (const a of r.value) {
+    if (!a || !a.hex) continue;
+    const o = best.get(a.hex);
+    if (!o || (a.seen_pos ?? 99) < (o.seen_pos ?? 99)) best.set(a.hex, a);
+  } });
+  return [...best.values()];
 }
 
 const title = s => s ? s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : "";

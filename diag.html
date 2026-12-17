@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><title>diag</title>
 <pre id="o">running…</pre>
 <script>
-const U=[["adsb.fi","https://opendata.adsb.fi/api/v3/lat/32.08/lon/34.78/dist/50"],["airplanes.live","https://api.airplanes.live/v2/point/32.08/34.78/50"],["adsb.lol","https://api.adsb.lol/v2/point/32.08/34.78/50"]];
-(async()=>{let out=[];for(const [n,u] of U){try{const r=await fetch(u,{cache:"no-store"});const j=await r.json();out.push(n+": OK "+r.status+" planes="+((j.ac||j.aircraft||[]).length));}catch(e){out.push(n+": FAIL "+e);}}document.getElementById("o").textContent=out.join("\n");})();
+const U=[["adsb.fi","https://opendata.adsb.fi/api/v3/lat/32.08/lon/34.78/dist/50"],["airplanes.live","https://api.airplanes.live/v2/point/32.08/34.78/50"],["adsb.lol","https://api.adsb.lol/v2/point/32.08/34.78/50"],["opensky","https://opensky-network.org/api/states/all?lamin=31.6&lomin=34.3&lamax=32.6&lomax=35.3"]];
+(async()=>{let out=[];for(const [n,u] of U){try{const r=await fetch(u,{cache:"no-store"});const j=await r.json();out.push(n+": OK "+r.status+" planes="+((j.ac||j.aircraft||j.states||[]).length));}catch(e){out.push(n+": FAIL "+e);}}document.getElementById("o").textContent=out.join("\n");})();
 </script>
