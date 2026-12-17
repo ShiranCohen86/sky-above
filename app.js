@@ -26,7 +26,7 @@ const TXT = {
     whereSet: "המיקום שלך: {c}", whereNone: "עוד לא נקבע מיקום, אז מוצג אזור תל אביב.",
     gpsFail: "לא הצלחתי לקבל את המיקום שלך. אפשר לאשר מיקום בהגדרות הדפדפן.", noData: "אין כרגע חיבור לנתוני הטיסות. אנסה שוב בעוד רגע.", demoBtn: "להציג מטוסים לדוגמה",
     left: "המטוס יצא מהאזור", eta: "⏱️ יעבור הכי קרוב אליך בעוד {t}, במרחק {d} ק\"מ", overNow: "🎯 עובר מעליך עכשיו!",
-    alt: "גובה", speed: "מהירות", dist: "מרחק ממך", heading: "טס לכיוון", m: "מ'", kmh: "קמ\"ש", km: "ק\"מ",
+    from: "יוצא מ", to: "נוחת ב", photoBy: "📷 צילום: {n}", alt: "גובה", speed: "מהירות", dist: "מרחק ממך", heading: "טס לכיוון", m: "מ'", kmh: "קמ\"ש", km: "ק\"מ",
     dirs: ["צפון", "צפון-מזרח", "מזרח", "דרום-מזרח", "דרום", "דרום-מערב", "מערב", "צפון-מערב"],
     lt1: "פחות מדקה", m1: "דקה", mN: "{n} דקות", in: "בעוד {t}", now: "עכשיו",
     alertLine: "{name} יעבור מעליך <b>{when}</b>", pushBody: "{call} יעבור עד {near} ק\"מ ממך",
@@ -46,7 +46,7 @@ const TXT = {
     whereSet: "Your location: {c}", whereNone: "No location set yet, so the Tel Aviv area is shown.",
     gpsFail: "I couldn't get your location. You can allow location in your browser settings.", noData: "No connection to flight data right now. Trying again shortly.", demoBtn: "Show sample planes",
     left: "The plane left the area", eta: "⏱️ Closest to you in {t}, {d} km away", overNow: "🎯 Passing over you now!",
-    alt: "Altitude", speed: "Speed", dist: "Distance", heading: "Heading", m: "m", kmh: "km/h", km: "km",
+    from: "From", to: "To", photoBy: "📷 Photo: {n}", alt: "Altitude", speed: "Speed", dist: "Distance", heading: "Heading", m: "m", kmh: "km/h", km: "km",
     dirs: ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
     lt1: "under a minute", m1: "1 minute", mN: "{n} minutes", in: "in {t}", now: "now",
     alertLine: "{name} passes over you <b>{when}</b>", pushBody: "{call} will pass within {near} km of you",
@@ -249,16 +249,56 @@ function tick() {
   if (picked) drawSheet();
 }
 
-function pick(hex) { picked = hex; $("sheet").hidden = false; drawSheet(); tick(); }
+function pick(hex) {
+  picked = hex; $("sheet").hidden = false;
+  $("sheet").innerHTML = `<button class="x" aria-label="${t("close")}">✕</button><div class="top"></div><div class="extra"></div><div class="live"></div>`;
+  drawSheet(); drawExtra(); loadExtra(hex); tick();
+}
 function drawSheet() {
-  const p = planes.get(picked), x = `<button class="x" aria-label="${t("close")}">✕</button>`;
-  if (!p) { $("sheet").innerHTML = `${x}<h2>${t("left")}</h2>`; return; }
+  const p = planes.get(picked), sh = $("sheet"), top = sh.querySelector(".top"), live = sh.querySelector(".live");
+  if (!top) return;
+  sh.querySelector(".x").setAttribute("aria-label", t("close"));
+  if (!p) { top.dataset.k = ""; top.innerHTML = `<h2>${t("left")}</h2>`; live.innerHTML = ""; return; }
   const tags = CATS.filter(c => p.cats.includes(c.id) && c.id !== "over").map(c => `<span class="tag${S.alerts.includes(c.id) ? " hot" : ""}">${c.icon} ${esc(catName(c))}</span>`).join("");
   const eta = p.cpaT > 0 && p.cpaT < 1800 ? `<p class="eta">${t("eta", { t: mins(p.cpaT), d: p.cpaKm.toFixed(1) })}</p>` : p.km < 3 ? `<p class="eta">${t("overNow")}</p>` : "";
   const kf = (S.lang === "en" ? KIDFACT_EN : KIDFACT)[p.info.c], fact = kf ? `<p class="fact">💡 ${kf}</p>` : "";
-  const trend = p.vs < -2 ? " ⬇️" : p.vs > 2 ? " ⬆️" : "", al = airline(p);
-  $("sheet").innerHTML = `${x}<h2>${esc(label(p))}</h2><p class="model">${esc(typeName(p))}${al ? " · " + esc(al) : ""}</p><div class="tags">${tags}</div>${eta}
+  const trend = p.vs < -2 ? " ⬇️" : p.vs > 2 ? " ⬆️" : "", al = airline(p) || EXTRA.get(p.hex)?.route?.airline || "";
+  const head = `<h2>${esc(label(p))}</h2><p class="model">${esc(typeName(p))}${al ? " · " + esc(al) : ""}</p>`;
+  if (top.dataset.k !== head) { top.dataset.k = head; top.innerHTML = head; }
+  live.innerHTML = `<div class="tags">${tags}</div>${eta}
   <div class="grid2"><div><span>${t("alt")}</span>${fmt(p.altM)} ${t("m")}${trend}</div><div><span>${t("speed")}</span>${fmt(p.kmh)} ${t("kmh")}</div><div><span>${t("dist")}</span>${p.km.toFixed(1)} ${t("km")}</div><div><span>${t("heading")}</span>${dir(p.track)}</div></div>${fact}`;
+}
+
+// ---------- תמונה ומסלול ----------
+// התמונה מגיעה מ-Planespotters ישירות לדפדפן, עם קרדיט לצלם וקישור לתמונה המקורית, כפי שהם מבקשים.
+// המסלול מגיע מהשרת שלנו (/api/route), לפי מספר הטיסה.
+const EXTRA = new Map();
+function loadExtra(hex) {
+  const p = planes.get(hex);
+  if (!p || EXTRA.has(hex)) return;
+  const x = { route: null, photo: null };
+  EXTRA.set(hex, x);
+  const redraw = () => { if (picked === hex) { drawExtra(); drawSheet(); } };
+  if (DEMO) return;
+  if (/^[0-9a-f]{6}$/.test(hex))
+    fetch(`https://api.planespotters.net/pub/photos/hex/${hex}`, { referrerPolicy: "strict-origin-when-cross-origin" })
+      .then(r => r.ok ? r.json() : null).then(j => {
+        const ph = j?.photos?.[0], src = ph?.thumbnail_large?.src || ph?.thumbnail?.src;
+        if (src && /^https:\/\//.test(src) && /^https:\/\/www\.planespotters\.net\//.test(ph.link || "")) { x.photo = { src, link: ph.link, by: ph.photographer || "" }; redraw(); }
+      }).catch(() => {});
+  const call = (p.call || "").toUpperCase();
+  if (typeof API_URL === "string" && API_URL && /^[A-Z0-9]{3,8}$/.test(call))
+    fetch(`${API_URL.replace(/\/$/, "")}/route?call=${call}`).then(r => r.ok ? r.json() : null)
+      .then(j => { if (j?.route?.from && j.route.to) { x.route = j.route; redraw(); } }).catch(() => {});
+}
+function drawExtra() {
+  const box = $("sheet").querySelector(".extra");
+  if (!box) return;
+  const x = EXTRA.get(picked) || {}, r = x.route, ph = x.photo;
+  const where = a => esc([a.city || a.name, a.country].filter(Boolean).join(", ")) + (a.iata || a.icao ? ` <b>${esc(a.iata || a.icao)}</b>` : "");
+  const html = (r ? `<div class="route"><div><span>${t("from")}</span>${where(r.from)}</div><div><span>${t("to")}</span>${where(r.to)}</div></div>` : "")
+    + (ph ? `<figure class="photo"><a href="${esc(ph.link)}" target="_blank"><img src="${esc(ph.src)}" alt="${esc(label(planes.get(picked) || { hex: picked }))}"></a><figcaption>${esc(t("photoBy", { n: ph.by }))}</figcaption></figure>` : "");
+  if (box.dataset.k !== html) { box.dataset.k = html; box.innerHTML = html; }
 }
 $("sheet").addEventListener("click", e => { if (e.target.closest(".x")) { picked = null; $("sheet").hidden = true; tick(); } });
 map.on("click", () => {
@@ -359,7 +399,7 @@ $("cats").addEventListener("change", e => {
 });
 for (const id of ["lead", "near"]) $(id).addEventListener("change", e => { S[id] = +e.target.value; save(); pushSync(true); if (id === "near") ring.setRadius(S.near * 1000); });
 for (const id of ["sound", "labels", "only"]) { $(id).checked = S[id]; $(id).addEventListener("change", e => { S[id] = e.target.checked; save(); document.body.classList.toggle("nolabels", !S.labels); }); }
-$("lang").addEventListener("change", e => { S.lang = e.target.value; save(); pushSync(true); applyLang(); drawCats(); pushStatus(); drawWhere(); tick(); });
+$("lang").addEventListener("change", e => { S.lang = e.target.value; save(); pushSync(true); applyLang(); drawCats(); pushStatus(); drawWhere(); drawExtra(); tick(); });
 $("layer").addEventListener("change", e => setLayer(e.target.value));
 $("use-gps").addEventListener("click", () => locate(true));
 $("layers-btn").addEventListener("click", e => { e.stopPropagation(); const h = !$("layers").hidden; $("layers").hidden = h; e.currentTarget.setAttribute("aria-expanded", !h); });

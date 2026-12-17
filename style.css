@@ -68,3 +68,10 @@ input.sw:checked::after{inset-inline-start:23px}
 .info{position:absolute;z-index:1000;bottom:calc(8px + var(--sb));inset-inline-start:8px;width:22px;height:22px;min-height:0;padding:0;border-radius:50%;font:700 12px/1 Georgia,serif;background:rgba(14,24,54,.55);border:0;opacity:.7}
 .infobox{position:absolute;z-index:1000;bottom:calc(34px + var(--sb));inset-inline-start:8px;margin:0;max-width:80%;background:var(--panel);border-radius:10px;padding:6px 10px;font-size:11px;color:var(--muted)}
 .infobox[hidden]{display:none}
+.route{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:6px 0;font-size:15px}
+.route div{display:flex;flex-direction:column}
+.route span{color:var(--muted);font-size:12px}
+.route b{color:var(--acc);font-weight:700}
+.photo{margin:8px 0}
+.photo img{display:block;width:100%;height:150px;object-fit:cover;border-radius:12px;background:#1c2f66}
+.photo figcaption{color:var(--muted);font-size:12px;margin-top:3px}
