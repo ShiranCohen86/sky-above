@@ -3,7 +3,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { planes } from "../../lib/flights.mjs";
-import { vapid, upsert, remove, run } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, test } from "../../lib/pushhub.mjs";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
 const json = (body, status = 200, extra = {}) =>
@@ -14,6 +14,7 @@ export class Hub extends DurableObject {
   async key() { return (await vapid(this.ctx.storage)).publicKey; }
   async subscribe(body) { return upsert(this.ctx.storage, body); }
   async unsubscribe(endpoint) { return remove(this.ctx.storage, endpoint); }
+  async test(endpoint) { return test(this.ctx.storage, endpoint); }
   async check(api) {
     return run(this.ctx.storage, async (la, lo) => {
       const r = await fetch(`${api}?lat=${la}&lon=${lo}`, { signal: AbortSignal.timeout(15000) });
@@ -44,6 +45,11 @@ export default {
     if (u.pathname === "/push/unsub" && req.method === "POST") {
       const body = await readJson(req);
       return json(await hub(env).unsubscribe(body && body.endpoint));
+    }
+    if (u.pathname === "/push/test" && req.method === "POST") {
+      const body = await readJson(req);
+      const r = await hub(env).test(body && body.endpoint);
+      return json(r, r.ok ? 200 : r.error === "not subscribed" ? 404 : r.error === "too soon" ? 429 : 502);
     }
     if (u.pathname === "/planes") {
       const la = Number(u.searchParams.get("lat")), lo = Number(u.searchParams.get("lon"));

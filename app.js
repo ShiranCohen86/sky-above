@@ -21,6 +21,7 @@ const TXT = {
     location: "מיקום", useGps: "📍 להשתמש במיקום שלי", install: "📲 להתקין על הטלפון",
     iosTip: "באייפון: כדי לקבל התראות, פתחו את האתר בספארי, לחצו על כפתור השיתוף ואז על \"הוספה למסך הבית\", ופתחו את האפליקציה משם.",
     pushOn: "ההתראות לטלפון פועלות כשהאפליקציה פתוחה או ברקע.", pushClosed: "ההתראות לטלפון פועלות גם כשהאפליקציה סגורה, לפי המיקום האחרון שלך.", pushNeedLoc: "כדי לקבל התראות גם כשהאפליקציה סגורה, צריך לאשר מיקום.", pushDenied: "ההתראות חסומות. אפשר להפעיל אותן בהגדרות הדפדפן לאתר הזה.",
+    testBtn: "🧪 לשלוח התראת בדיקה", testSent: "שלחתי התראת בדיקה. היא אמורה להגיע תוך כמה שניות.", testFail: "לא הצלחתי לשלוח התראת בדיקה. נסה שוב בעוד רגע.",
     pushAsk: "ההתראה הקטנה במפה פועלת תמיד. כדי לקבל התראה גם כשאתה במסך אחר, הפעל התראות לטלפון.",
     pushIos: "באייפון צריך קודם להוסיף את האפליקציה למסך הבית.", pushNone: "הדפדפן הזה לא תומך בהתראות.",
     whereSet: "המיקום שלך: {c}", whereNone: "עוד לא נקבע מיקום, אז מוצג אזור תל אביב.",
@@ -41,6 +42,7 @@ const TXT = {
     location: "Location", useGps: "📍 Use my location", install: "📲 Install on my phone",
     iosTip: "On iPhone: to get notifications, open the site in Safari, tap Share, then \"Add to Home Screen\", and open the app from there.",
     pushOn: "Phone notifications work while the app is open or in the background.", pushClosed: "Phone notifications work even when the app is closed, based on your last location.", pushNeedLoc: "To get notifications when the app is closed, allow your location.", pushDenied: "Notifications are blocked. You can allow them in the browser settings for this site.",
+    testBtn: "🧪 Send a test notification", testSent: "Test notification sent. It should arrive within a few seconds.", testFail: "I couldn't send a test notification. Try again in a moment.",
     pushAsk: "The small alert on the map always works. To get alerts on other screens too, turn on phone notifications.",
     pushIos: "On iPhone, add the app to your Home Screen first.", pushNone: "This browser doesn't support notifications.",
     whereSet: "Your location: {c}", whereNone: "No location set yet, so the Tel Aviv area is shown.",
@@ -353,6 +355,7 @@ function pushStatus() {
   if (!("Notification" in window) || !("serviceWorker" in navigator)) { el.textContent = isIOS && !standalone ? t("pushIos") : t("pushNone"); btn.hidden = true; return; }
   const p = Notification.permission;
   btn.hidden = p !== "default";
+  $("test-btn").hidden = p !== "granted" || !pushApi() || !("PushManager" in window);
   el.textContent = p === "granted" ? (pushLive ? t("pushClosed") : S.me ? t("pushOn") : t("pushNeedLoc")) : p === "denied" ? t("pushDenied") : t("pushAsk");
 }
 
@@ -382,6 +385,18 @@ async function pushSend(force) {
   pushLive = true; pushStatus();
 }
 $("push-btn").addEventListener("click", async () => { try { await Notification.requestPermission(); } catch {} pushStatus(); if (!S.me) locate(false); pushSync(true); });
+$("test-btn").addEventListener("click", async () => {
+  const b = $("test-btn"), el = $("push-status");
+  if (!S.me) { el.textContent = t("pushNeedLoc"); locate(false); return; }
+  b.disabled = true;
+  try {
+    await pushSend(true);
+    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    const r = await fetch(pushApi() + "/push/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub && (sub.endpoint || sub.toJSON().endpoint) }) });
+    el.textContent = r.ok ? t("testSent") : t("testFail");
+  } catch { el.textContent = t("testFail"); }
+  setTimeout(() => { b.disabled = false; }, 20000);
+});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r => { swReg = r; }).catch(() => {});
 navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.hex) pick(e.data.hex); });
 let installEvt = null;
