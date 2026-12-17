@@ -137,8 +137,20 @@ async function fetchSource(s, la, lo) {
     return j.ac || j.aircraft || [];
   } finally { clearTimeout(timer); }
 }
+async function fetchServer(la, lo) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 9000);
+  try {
+    const r = await fetch(`${API_URL.replace(/\/$/, "")}/planes?lat=${la}&lon=${lo}`, { cache: "no-store", signal: ctl.signal });
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    const ok = SOURCES.filter(s => (j.sources || []).includes(s.name));
+    if (ok.map(s => s.name).join(",") !== srcList.map(s => s.name).join(",")) { srcList = ok; drawInfo(); }
+    return j.ac || [];
+  } finally { clearTimeout(timer); }
+}
 async function fetchLive() {
   const la = me[0].toFixed(4), lo = me[1].toFixed(4);
+  if (typeof API_URL === "string" && API_URL) { try { return await fetchServer(la, lo); } catch {} }
   const res = await Promise.allSettled(SOURCES.map(s => fetchSource(s, la, lo)));
   const ok = SOURCES.filter((s, i) => res[i].status === "fulfilled");
   if (!ok.length) throw new Error("no source");
