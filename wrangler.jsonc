@@ -1,0 +1,7 @@
+// השמיים מעלינו ב-Cloudflare: קבצי האפליקציה מוגשים כמו שהם, והכתובת /planes מגיעה לשרת שמושך את נתוני הטיסות.
+{
+  "name": "sky-above",
+  "main": "worker/src/index.js",
+  "compatibility_date": "2025-09-01",
+  "assets": { "directory": "./" }
+}
