@@ -298,18 +298,17 @@ function clearTrack() { if (trackLayer) map.removeLayer(trackLayer); if (liveSeg
 function drawTrack() {
   const p = planes.get(tracked);
   if (!p) { clearTrack(); tracked = null; return; }
-  const full = picked === tracked; // קווי המסלול לשדות רק כשהפרטים פתוחים, העקבות נשארות תמיד
   const here = [p.lat, p.lon], tr = p.trail || [];
   if (trailDirty || !trackLayer) {
     trailDirty = false;
     if (trackLayer) map.removeLayer(trackLayer);
     trackLayer = L.layerGroup().addTo(map);
     const r = EXTRA.get(p.hex)?.route, ok = a => a && a.lat != null && a.lon != null;
-    if (full && ok(r?.from)) {
+    if (ok(r?.from)) {
       L.polyline(arc([r.from.lat, r.from.lon], tr[0] || here), { color: "#c9d4f0", weight: 2, opacity: .7, dashArray: "4 6", interactive: false }).addTo(trackLayer);
       L.marker([r.from.lat, r.from.lon], { icon: L.divIcon({ className: "", html: `<div class="apt">${esc(r.from.iata || r.from.icao)}</div>`, iconSize: [0, 0] }), interactive: false }).addTo(trackLayer);
     }
-    if (full && ok(r?.to)) {
+    if (ok(r?.to)) {
       L.polyline(arc(here, [r.to.lat, r.to.lon]), { color: "#ffffff", weight: 2, opacity: .8, dashArray: "4 6", interactive: false, className: "toline" }).addTo(trackLayer);
       L.marker([r.to.lat, r.to.lon], { icon: L.divIcon({ className: "", html: `<div class="apt">${esc(r.to.iata || r.to.icao)}</div>`, iconSize: [0, 0] }), interactive: false }).addTo(trackLayer);
     }
