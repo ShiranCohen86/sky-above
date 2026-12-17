@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>השמיים מעלינו</title>
+<meta name="description" content="Live planes overhead, with an alert before the plane types you picked pass over you.">
+<meta name="theme-color" content="#0b1530">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sky Above">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="main">
+  <div id="map" dir="ltr" data-i18n-aria="mapLabel"></div>
+  <div class="hud top-start"><span class="pill" id="count" aria-live="polite">✈️</span></div>
+  <div class="hud top-end">
+    <a class="fab" href="#settings" data-i18n-aria="settings">⚙️</a>
+    <button class="fab" id="layers-btn" data-i18n-aria="mapType" aria-expanded="false">🗺️</button>
+    <button class="fab" id="locate" data-i18n-aria="myLocation">📍</button>
+  </div>
+  <div class="menu" id="layers" hidden role="menu"></div>
+  <div class="alerts" id="alerts" aria-live="polite"></div>
+  <button class="info" id="info-btn" aria-expanded="false" aria-label="i">i</button>
+  <p class="infobox" id="infobox" hidden></p>
+  <p class="note" id="note" hidden></p>
+  <section class="sheet" id="sheet" hidden aria-live="polite"></section>
+</main>
+
+<section id="settings" hidden>
+  <header class="sethead">
+    <a href="#home" class="back" data-i18n-aria="back"><span aria-hidden="true" id="back-arrow">→</span></a>
+    <h1 data-i18n="settings"></h1>
+  </header>
+  <div class="setbody">
+    <div class="group">
+      <label class="line"><span>שפה · Language</span>
+        <select id="lang"><option value="he">עברית</option><option value="en">English</option></select></label>
+    </div>
+    <div class="group">
+      <h2 data-i18n="alerts"></h2>
+      <p class="hint" id="push-status"></p>
+      <button class="wide" id="push-btn" data-i18n="pushBtn"></button>
+      <p class="hint" id="ios-tip" hidden data-i18n="iosTip"></p>
+      <label class="line"><span data-i18n="lead"></span><select id="lead"></select></label>
+      <label class="line"><span data-i18n="near"></span><select id="near"></select></label>
+      <label class="line"><span data-i18n="sound"></span><input type="checkbox" class="sw" id="sound"></label>
+    </div>
+    <div class="group">
+      <h2 data-i18n="whichPlanes"></h2>
+      <div id="cats"></div>
+    </div>
+    <div class="group">
+      <h2 data-i18n="map"></h2>
+      <label class="line"><span data-i18n="mapType"></span><select id="layer"></select></label>
+      <label class="line"><span data-i18n="labels"></span><input type="checkbox" class="sw" id="labels"></label>
+      <label class="line"><span data-i18n="only"></span><input type="checkbox" class="sw" id="only"></label>
+    </div>
+    <div class="group">
+      <h2 data-i18n="location"></h2>
+      <p class="hint" id="where"></p>
+      <button class="wide" id="use-gps" data-i18n="useGps"></button>
+    </div>
+    <div class="group" id="install-box" hidden>
+      <button class="wide" id="install-btn" data-i18n="install"></button>
+    </div>
+  </div>
+</section>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="data.js"></script>
+<script src="cats.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
