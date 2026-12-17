@@ -3,7 +3,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { planes } from "../../lib/flights.mjs";
-import { vapid, upsert, remove, run, queueTest, flushTests } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, queueTest, flushTests, nextDue } from "../../lib/pushhub.mjs";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
 const json = (body, status = 200, extra = {}) =>
@@ -24,10 +24,19 @@ export class Hub extends DurableObject {
     if (next != null) await this.ctx.storage.setAlarm(next);
   }
   async check(api) {
+    const res = await this.scan(api);
+    const n = await nextDue(this.ctx.storage), cur = await this.ctx.storage.getAlarm();
+    if (n != null && (cur == null || cur > n)) await this.ctx.storage.setAlarm(n);
+    return res;
+  }
+  async scan(api) {
     return run(this.ctx.storage, async (la, lo) => {
       const r = await fetch(`${api}?lat=${la}&lon=${lo}`, { signal: AbortSignal.timeout(15000) });
       if (!r.ok) throw new Error("planes " + r.status);
       return (await r.json()).ac || [];
+    }, undefined, Date.now(), async call => {
+      const r = await fetch(`${api.replace(/\/planes$/, "/route")}?call=${encodeURIComponent(call)}`, { signal: AbortSignal.timeout(8000) });
+      return r.ok ? (await r.json()).route : null;
     });
   }
 }
