@@ -171,7 +171,8 @@ async function fetchServer(la, lo) {
   } finally { clearTimeout(timer); }
 }
 async function fetchLive() {
-  const la = me[0].toFixed(4), lo = me[1].toFixed(4);
+  // מיקום מעוגל לכקילומטר לפני שליחה לשרת ולמקורות; המרחקים מחושבים מקומית מהמיקום המדויק
+  const la = me[0].toFixed(2), lo = me[1].toFixed(2);
   if (typeof API_URL === "string" && API_URL) { try { return await fetchServer(la, lo); } catch {} }
   const res = await Promise.allSettled(SOURCES.map(s => fetchSource(s, la, lo)));
   const ok = SOURCES.filter((s, i) => res[i].status === "fulfilled");
@@ -274,7 +275,8 @@ function tick() {
       const ac = el.firstChild, dim = S.only && !p.hot && picked !== p.hex, name = label(p);
       const cls = "ac" + (p.hot ? " hot" : "") + (picked === p.hex ? " sel" : "") + (dim ? " dim" : "");
       if (ac.className !== cls) ac.className = cls;
-      ac.firstChild.style.transform = `rotate(${p.track}deg) scale(${SIZE[p.info.c] || 1})`;
+      const tr = `rotate(${p.track}deg) scale(${SIZE[p.info.c] || 1})`;
+      if (ac.firstChild.style.transform !== tr) ac.firstChild.style.transform = tr;
       if (ac.lastChild.textContent !== name) ac.lastChild.textContent = name;
       // סמן מוסתר לא נשאר בסדר הטאב, והשם הנגיש מתעדכן כשהחברה מתגלה
       if (el.title !== name) el.title = name;
@@ -348,8 +350,15 @@ function drawTrack() {
       L.polyline(arc(here, [r.to.lat, r.to.lon]), { color: "#ffffff", weight: 2, opacity: .8, dashArray: "4 6", interactive: false, className: "toline" }).addTo(trackLayer);
       L.marker([r.to.lat, r.to.lon], { icon: L.divIcon({ className: "", html: `<div class="apt">${esc(r.to.iata || r.to.icao)}</div>`, iconSize: [0, 0] }), interactive: false }).addTo(trackLayer);
     }
-    for (let i = 1; i < tr.length; i++)
-      L.polyline([tr[i - 1].slice(0, 2), tr[i].slice(0, 2)], { color: altColor(tr[i][2]), weight: 4, opacity: .95, interactive: false }).addTo(trackLayer);
+    // מקטעים רצופים באותו צבע מתאחדים לקו אחד, במקום מאות קווים נפרדים
+    let seg = [], segColor = null;
+    const flushSeg = () => { if (seg.length > 1) L.polyline(seg, { color: segColor, weight: 4, opacity: .95, interactive: false }).addTo(trackLayer); seg = []; };
+    for (let i = 1; i < tr.length; i++) {
+      const color = altColor(tr[i][2]);
+      if (color !== segColor) { flushSeg(); segColor = color; seg = [tr[i - 1].slice(0, 2)]; }
+      seg.push(tr[i].slice(0, 2));
+    }
+    flushSeg();
   }
   // הקטע האחרון, מהנקודה האחרונה שהתקבלה עד המטוס עכשיו
   const lastPt = tr[tr.length - 1];

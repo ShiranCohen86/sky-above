@@ -1,0 +1,38 @@
+// טסטים לסינון שדות נתוני הטיסות. הרצה: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { slim, fromOpenSkyStates } from "../lib/flights.mjs";
+
+test("slim keeps only the fields the app and server read", () => {
+  const raw = {
+    hex: "abc123", flight: "ELY517 ", r: "4X-EDA", t: "B789", desc: "BOEING 787-9", category: "A5",
+    dbFlags: 0, lat: 32.1, lon: 34.8, alt_baro: 10000, alt_geom: 10100, gs: 430, track: 90,
+    true_heading: 91, baro_rate: 0, geom_rate: 10, seen_pos: 2, ownOp: "EL AL",
+    // שדות גולמיים שאף אחד לא קורא
+    squawk: "1234", nic: 8, rc: 186, version: 2, nac_p: 10, sil: 3, mlat: [], tisb: [], messages: 999, seen: 1, rssi: -10
+  };
+  const out = slim(raw);
+  assert.equal(out.hex, "abc123");
+  assert.equal(out.ownOp, "EL AL");
+  for (const dropped of ["squawk", "nic", "rc", "version", "nac_p", "sil", "mlat", "tisb", "messages", "seen", "rssi"]) {
+    assert.equal(out[dropped], undefined, dropped);
+  }
+  assert.equal(Object.keys(out).length, 18);
+});
+
+test("slim omits undefined fields instead of sending nulls", () => {
+  assert.deepEqual(slim({ hex: "abc123", lat: 1, lon: 2 }), { hex: "abc123", lat: 1, lon: 2 });
+});
+
+test("fromOpenSkyStates maps states and skips ground/no-position", () => {
+  const states = [
+    ["abc123", "ELY517 ", "Israel", 1000, 1000, 34.8, 32.1, 3000, false, 200, 90, 0, null, 3100, "1234", false, 0, 6],
+    ["def456", "", "Israel", 1000, 1000, 34.8, 32.1, 0, true, 0, 0, 0, null, 0, null, false, 0, 4],
+    ["ghi789", "", "Israel", 1000, 1000, null, null, 3000, false, 200, 90, 0, null, 3100, null, false, 0, 4]
+  ];
+  const out = fromOpenSkyStates(states, 1010);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].hex, "abc123");
+  assert.equal(out[0].category, "A5");
+  assert.equal(out[0].seen_pos, 10);
+});
