@@ -98,3 +98,17 @@ test("sendPush passes an abort timeout to fetch", async () => {
   } finally { globalThis.fetch = realFetch; }
   assert.ok(seen.signal instanceof AbortSignal);
 });
+
+test("run cleans up expired rate-limit keys", async () => {
+  const s = memStorage({
+    "fb:old": { n: 5, at: NOW - 3600001 }, "fb:new": { n: 1, at: NOW },
+    "test:old": NOW - 3600001, "test:new": NOW,
+    "fbm:keep": { id: "keep", at: NOW - 86400000, text: "hi" }
+  });
+  await run(s, async () => [], async () => 201, NOW);
+  assert.equal(await s.get("fb:old"), undefined);
+  assert.ok(await s.get("fb:new"));
+  assert.equal(await s.get("test:old"), undefined);
+  assert.ok(await s.get("test:new"));
+  assert.ok(await s.get("fbm:keep")); // תגובות לא נמחקות בניקוי מפתחות הקצב
+});

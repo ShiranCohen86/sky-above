@@ -42,7 +42,7 @@ const TXT = {
     pushAsk: "ההתראה הקטנה במפה פועלת תמיד. כדי לקבל התראה גם כשאתה במסך אחר, הפעל התראות לטלפון.",
     pushIos: "באייפון צריך קודם להוסיף את האפליקציה למסך הבית.", pushNone: "הדפדפן הזה לא תומך בהתראות.",
     whereSet: "המיקום שלך: {c}", whereNone: "עוד לא נקבע מיקום, אז מוצג אזור תל אביב.",
-    gpsFail: "לא הצלחתי לקבל את המיקום שלך. אפשר לאשר מיקום בהגדרות הדפדפן.", noData: "אין כרגע חיבור לנתוני הטיסות. אנסה שוב בעוד רגע.", demoBtn: "להציג מטוסים לדוגמה",
+    gpsFail: "לא הצלחתי לקבל את המיקום שלך. אפשר לאשר מיקום בהגדרות הדפדפן.", noData: "אין כרגע חיבור לנתוני הטיסות. אנסה שוב בעוד רגע.", mapFail: "המפה לא נטענה. בדוק את החיבור ונסה לרענן את הדף.", demoBtn: "להציג מטוסים לדוגמה",
     left: "המטוס יצא מהאזור", eta: "⏱️ יעבור הכי קרוב אליך בעוד {t}, במרחק {d} ק\"מ", overNow: "🎯 עובר מעליך עכשיו!",
     from: "יוצא מ", to: "נוחת ב", photoBy: "📷 צילום: {n}", alt: "גובה", speed: "מהירות", dist: "מרחק ממך", heading: "טס לכיוון", m: "מ'", kmh: "קמ\"ש", km: "ק\"מ",
     dirs: ["צפון", "צפון-מזרח", "מזרח", "דרום-מזרח", "דרום", "דרום-מערב", "מערב", "צפון-מערב"],
@@ -65,7 +65,7 @@ const TXT = {
     pushAsk: "The small alert on the map always works. To get alerts on other screens too, turn on phone notifications.",
     pushIos: "On iPhone, add the app to your Home Screen first.", pushNone: "This browser doesn't support notifications.",
     whereSet: "Your location: {c}", whereNone: "No location set yet, so the Tel Aviv area is shown.",
-    gpsFail: "I couldn't get your location. You can allow location in your browser settings.", noData: "No connection to flight data right now. Trying again shortly.", demoBtn: "Show sample planes",
+    gpsFail: "I couldn't get your location. You can allow location in your browser settings.", noData: "No connection to flight data right now. Trying again shortly.", mapFail: "The map failed to load. Check your connection and refresh the page.", demoBtn: "Show sample planes",
     left: "The plane left the area", eta: "⏱️ Closest to you in {t}, {d} km away", overNow: "🎯 Passing over you now!",
     from: "From", to: "To", photoBy: "📷 Photo: {n}", alt: "Altitude", speed: "Speed", dist: "Distance", heading: "Heading", m: "m", kmh: "km/h", km: "km",
     dirs: ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
@@ -108,6 +108,8 @@ const LAYERS = {
   topo: { url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", attr: "© OpenTopoMap (CC-BY-SA) © OpenStreetMap contributors", max: 17 },
   dark: { url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", attr: "© OpenStreetMap contributors © CARTO", max: 20 }
 };
+// אם Leaflet לא נטען מה-CDN, מציגים הודעה ברורה במקום דף שבור
+if (typeof L === "undefined") { const n = $("note"); n.textContent = t("mapFail"); n.hidden = false; throw new Error("Leaflet failed to load"); }
 const map = L.map("map", { zoomControl: false, worldCopyJump: true, attributionControl: false }).setView(me, 9);
 let base = null, over = null, srcList = [];
 function setLayer(id) {

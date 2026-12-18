@@ -10,3 +10,4 @@ tests
 package.json
 .wrangler
 .claude
+.gitignore

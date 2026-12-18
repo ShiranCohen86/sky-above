@@ -45,7 +45,8 @@ button{cursor:pointer;font-weight:700}
 <script>
 const $ = id => document.getElementById(id);
 const api = (typeof PUSH_URL === "string" && PUSH_URL) ? PUSH_URL.replace(/\/$/, "") : location.origin;
-let key = localStorage.getItem("sky-admin") || "";
+localStorage.removeItem("sky-admin"); // מפתח ישן לא נשמר יותר במכשיר
+let key = sessionStorage.getItem("sky-admin") || "";
 const when = t => new Date(t).toLocaleString("he-IL", { dateStyle: "short", timeStyle: "short" });
 
 async function call(path, opts = {}) {
@@ -57,10 +58,10 @@ async function load() {
   try { r = await call("/admin/notes"); } catch { $("msg").textContent = "אין חיבור לשרת. נסה שוב בעוד רגע."; return; }
   if (r.status === 401 || r.status === 429 || r.status === 503) {
     $("msg").textContent = r.status === 401 ? "הסיסמה לא נכונה." : r.status === 429 ? "יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה." : "עוד לא הוגדרה סיסמת מנהל ב-Cloudflare (ADMIN_KEY).";
-    key = ""; localStorage.removeItem("sky-admin"); $("login").hidden = false; $("bar").hidden = true; $("list").textContent = ""; return;
+    key = ""; sessionStorage.removeItem("sky-admin"); $("login").hidden = false; $("bar").hidden = true; $("list").textContent = ""; return;
   }
   if (!r.ok) { $("msg").textContent = "משהו השתבש. נסה שוב בעוד רגע."; return; }
-  localStorage.setItem("sky-admin", key);
+  sessionStorage.setItem("sky-admin", key);
   $("login").hidden = true; $("bar").hidden = false;
   const { notes } = await r.json();
   $("msg").textContent = notes.length ? `${notes.length} תגובות, החדשות למעלה` : "עוד אין תגובות.";
@@ -81,7 +82,7 @@ async function load() {
 }
 $("login").addEventListener("submit", e => { e.preventDefault(); key = $("key").value.trim(); $("key").value = ""; if (key) load(); });
 $("reload").addEventListener("click", load);
-$("out").addEventListener("click", () => { key = ""; localStorage.removeItem("sky-admin"); $("list").textContent = ""; $("msg").textContent = ""; $("bar").hidden = true; $("login").hidden = false; });
+$("out").addEventListener("click", () => { key = ""; sessionStorage.removeItem("sky-admin"); $("list").textContent = ""; $("msg").textContent = ""; $("bar").hidden = true; $("login").hidden = false; });
 if (key) load();
 </script>
 </body>

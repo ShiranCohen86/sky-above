@@ -60,3 +60,13 @@ test("only alerts are live regions, and touch targets are at least 44px", async 
   }
   assert.match(css, /\.tag\.hot\{[^}]*color:#20060b/);
 });
+
+test("Leaflet CDN files carry SRI and the admin key stays in sessionStorage", async () => {
+  const html = await read("index.html"), admin = await read("admin.html"), headers = await read("_headers");
+  assert.match(html, /leaflet\.css" integrity="sha256-p4NxAoJBhIIN\+hmNHrzRCf9tD\/miZyoHS5obTRR9BMY="/);
+  assert.match(html, /leaflet\.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2\/Z9VM\+kNiyxNV1lvTlZBo="/);
+  assert.match(admin, /sessionStorage\.setItem\("sky-admin"/);
+  assert.doesNotMatch(admin, /localStorage\.setItem\("sky-admin"/);
+  assert.match(headers, /X-Content-Type-Options: nosniff/);
+  assert.match(headers, /Referrer-Policy:/);
+});
