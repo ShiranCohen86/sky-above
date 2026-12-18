@@ -7,5 +7,6 @@ wrangler.jsonc
 lib
 api
 tests
+package.json
 .wrangler
 .claude

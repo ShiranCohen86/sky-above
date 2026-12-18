@@ -1,0 +1,49 @@
+// בדיקות סטטיות: שוויון תרגומים, קבצי shell קיימים, כיסוי .assetsignore ותקינות סוכנים.
+// הרצה: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile, readdir, access } from "node:fs/promises";
+import vm from "node:vm";
+
+const root = new URL("../", import.meta.url);
+const read = p => readFile(new URL(p, root), "utf8");
+// מחלץ הצהרת const אחת מקובץ ומעריך אותה בלי להריץ את שאר הקובץ
+function extract(code, name) {
+  const start = code.indexOf(`const ${name} = `);
+  assert.notEqual(start, -1, `${name} not found`);
+  const isArray = code.startsWith("[", start + `const ${name} = `.length);
+  const end = isArray ? code.indexOf("];\n", start) + 2 : code.indexOf("\n};", start) + 3;
+  const decl = code.slice(start, end);
+  return vm.runInNewContext(`${decl}\n${name};`);
+}
+
+test("Hebrew and English UI texts have the same keys", async () => {
+  const TXT = extract(await read("app.js"), "TXT");
+  assert.deepEqual(Object.keys(TXT.en).sort(), Object.keys(TXT.he).sort());
+  assert.deepEqual(Object.keys(TXT.en.layers).sort(), Object.keys(TXT.he.layers).sort());
+  assert.equal(TXT.en.dirs.length, TXT.he.dirs.length);
+});
+
+test("every service worker shell file exists", async () => {
+  const SHELL = extract(await read("sw.js"), "SHELL");
+  for (const p of SHELL) await access(new URL(p === "./" ? "index.html" : p, root));
+});
+
+test(".assetsignore keeps non-app files out of the static assets", async () => {
+  const ignored = new Set((await read(".assetsignore")).split("\n").map(s => s.trim()).filter(Boolean));
+  for (const p of ["tests", "lib", "api", "worker", ".claude", ".github", "package.json", "wrangler.jsonc"]) {
+    assert.ok(ignored.has(p), `${p} missing from .assetsignore`);
+  }
+});
+
+test("Claude agents have valid frontmatter matching their file name", async () => {
+  const files = (await readdir(new URL(".claude/agents/", root))).filter(f => f.endsWith(".md"));
+  assert.ok(files.length > 0);
+  for (const f of files) {
+    const text = await read(`.claude/agents/${f}`);
+    const fm = text.match(/^---\n([\s\S]*?)\n---/);
+    assert.ok(fm, `${f}: missing frontmatter`);
+    assert.match(fm[1], new RegExp(`^name:\\s*${f.replace(/\.md$/, "")}\\s*$`, "m"), `${f}: name mismatch`);
+    assert.match(fm[1], /^description:\s*\S/m, `${f}: missing description`);
+  }
+});
