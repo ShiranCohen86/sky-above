@@ -202,3 +202,64 @@ test("the pause keeps changes the subscriber made during the run", async () => {
   await run(s, async () => plane, async () => { await s.put("sub:test1", { ...sub, near: 9 }); return 403; }, NOW);
   assert.equal((await s.get("sub:test1")).near, 9);
 });
+
+test("2.10.8: a failure that will not go away (413) is not retried every minute", async () => {
+  const s = memStorage({ "sub:test1": sub });
+  const r = await run(s, async () => plane, async () => 413, NOW);
+  assert.equal(r.errors, 1);
+  assert.equal(await s.get("sent:test1:abc123"), NOW);
+});
+
+test("2.10.8: the daily cap counts the subscriber's local day and never overshoots in one run", async () => {
+  const { DAILY_CAP } = await import("../lib/pushhub.mjs");
+  // 23:30 UTC ב-17/12 הוא כבר 18/12 בישראל
+  const t = Date.UTC(2026, 11, 17, 23, 30);
+  const z = { ...sub, zone: "Asia/Jerusalem", updated: t };
+  const many = Array.from({ length: 5 }, (_, i) => ({ ...plane[0], hex: "abc12" + i }));
+  const s = memStorage({ "sub:test1": z, "cap:test1:2026-12-18": DAILY_CAP - 2 });
+  const r = await run(s, async () => many, async () => 201, t);
+  assert.equal(r.pushed, 2);
+  assert.equal(await s.get("cap:test1:2026-12-18"), DAILY_CAP);
+});
+
+test("2.10.8: quiet hours follow the zone name across daylight saving", async () => {
+  const { inQuiet, localTime } = await import("../lib/pushhub.mjs");
+  const z = { quiet: true, zone: "Asia/Jerusalem", tz: 120 };
+  // יולי: UTC+3. 20:30 UTC הוא 23:30 בישראל, שעת שקט, גם אם ההפרש השמור הוא עוד של החורף
+  assert.equal(localTime(z, Date.UTC(2026, 6, 1, 20, 30)).hour, 23);
+  assert.equal(inQuiet(z, Date.UTC(2026, 6, 1, 20, 30)), true);
+  assert.equal(inQuiet({ ...z, zone: undefined }, Date.UTC(2026, 6, 1, 20, 30)), false);
+  assert.equal(inQuiet({ ...z, quiet: false }, Date.UTC(2026, 6, 1, 20, 30)), false);
+});
+
+test("2.10.8: a bad zone name is not stored", async () => {
+  const s = memStorage();
+  await upsert(s, { ...body(1), zone: "Asia/Jerusalem" }, NOW, "ip1");
+  await upsert(s, { ...body(2), zone: "../../etc" }, NOW, "ip1");
+  const subs = [...(await s.list({ prefix: "sub:" })).values()];
+  assert.deepEqual(subs.map(x => x.zone).sort(), ["Asia/Jerusalem", undefined].sort());
+});
+
+test("2.10.8: the second push is dropped when the subscriber paused, went quiet, turned alerts off or hit the cap", async () => {
+  const { DAILY_CAP } = await import("../lib/pushhub.mjs");
+  const q = { at: NOW, p: { title: "t", body: "b", hex: "abc123" } };
+  const cases = [
+    { ...sub, disabledUntil: NOW + 3600000 },
+    { ...sub, alerts: [] },
+    { ...sub, quiet: true, zone: "Asia/Jerusalem" }
+  ];
+  const nightNow = Date.UTC(2026, 11, 17, 23, 0); // 01:00 בישראל
+  for (const [i, c] of cases.entries()) {
+    const at = i === 2 ? nightNow : NOW;
+    const s = memStorage({ "sub:test1": c, "q:test1:abc123": { ...q, at } });
+    let sends = 0;
+    await flushTests(s, async () => { sends++; return 201; }, at);
+    assert.equal(sends, 0, "case " + i);
+    assert.equal(await s.get("q:test1:abc123"), undefined);
+  }
+  const { localTime } = await import("../lib/pushhub.mjs");
+  const s = memStorage({ "sub:test1": sub, "q:test1:abc123": q, [`cap:test1:${localTime(sub, NOW).day}`]: DAILY_CAP });
+  let sends = 0;
+  await flushTests(s, async () => { sends++; return 201; }, NOW);
+  assert.equal(sends, 0);
+});

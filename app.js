@@ -97,7 +97,10 @@ const fmt = n => Math.round(n).toLocaleString(S.lang === "he" ? "he-IL" : "en-US
 const catName = c => S.lang === "en" ? c.en : c.name;
 const typeName = p => p.info.en || p.desc || p.t || t("aircraft"); // דגם ויצרן תמיד באנגלית
 const mins = s => s < 60 ? t("lt1") : s < 120 ? t("m1") : t("mN", { n: Math.round(s / 60) });
-const dur = s => s < 5400 ? mins(s) : `${Math.floor(s / 3600)}:${String(Math.round(s % 3600 / 60)).padStart(2, "0")} ${S.lang === "he" ? "שעות" : "h"}`;
+// מעגלים לדקות קודם, כדי שלא ייצא "1:60"
+const dur = s => { if (s < 5400) return mins(s); const m = Math.round(s / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} ${S.lang === "he" ? "שעות" : "h"}`; };
+// שם אזור הזמן (Asia/Jerusalem), כדי ששעות השקט בשרת יזוזו לבד בשעון חורף/קיץ
+const zoneName = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } };
 
 function applyLang() {
   const he = S.lang === "he";
@@ -301,7 +304,8 @@ function bestReport(list) {
     }
   return out;
 }
-const title = s => s ? s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : "";
+// "PILATUS PC-12/47E" -> "Pilatus PC-12/47E": מילה עם ספרה או מקף היא קוד דגם ונשארת באותיות גדולות
+const title = s => s ? s.split(" ").map(w => /[\d\-/]/.test(w) ? w.toUpperCase() : w.toLowerCase().replace(/^\w/, c => c.toUpperCase())).join(" ") : "";
 function infoFor(a) {
   const i = ACINFO[a.t];
   if (i) return i;
@@ -404,7 +408,7 @@ function enrich(p) {
   return p;
 }
 const dir = deg => tx("dirs")[Math.round(deg / 45) % 8];
-const airline = p => AIRLINES_EN[p.pre] || (p.mil ? t("mil") : p.owner) || (p.call ? "" : t("priv"));
+const airline = p => AIRLINES_EN[p.pre] || (p.mil ? t("mil") : p.owner) || "";
 const code = p => p.call || p.reg || p.hex.toUpperCase();
 // על המפה ובכותרת: שם חברת התעופה. אם לא ידוע, מספר הטיסה.
 const label = p => airline(p) || EXTRA.get(p.hex)?.route?.airline || code(p);
@@ -994,7 +998,7 @@ async function pushSend(force) {
   }
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
   const sendSub = s2 => fetch(pushApi() + "/push/sub", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ sub: s2.toJSON(), token: pushToken(), lat: +S.me[0].toFixed(3), lon: +S.me[1].toFixed(3), alerts: S.alerts, lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, tz: -new Date().getTimezoneOffset() }) });
+    body: JSON.stringify({ sub: s2.toJSON(), token: pushToken(), lat: +S.me[0].toFixed(3), lon: +S.me[1].toFixed(3), alerts: S.alerts, lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, tz: -new Date().getTimezoneOffset(), zone: zoneName() }) });
   let r = await sendSub(sub);
   if (r.status === 403) { // הטוקן אבד/השתנה: מנוי חדש עם endpoint חדש, בלי לאבד התראות
     await sub.unsubscribe();
