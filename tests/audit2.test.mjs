@@ -33,7 +33,7 @@ test("A2-02 approaching alert fires once over 10 ticks, not every second", () =>
     planes: new Map([["abc123", p]]), S: { lead: 3, near: 5, me: [32, 34.8], alerts: ["wide"] }, DEMO: false,
     CATS: [{ id: "wide" }, { id: "over" }],
     alertCooldown: () => 20 * 60000,
-    alertDecision: () => "soon",
+    alertDecision: () => "soon", nearFor: () => 5,
     loadPhoto: () => {}, showAlert: () => shown++, t: k => k, mins: () => "x", $: () => ({ hidden: true }), document: { hidden: false }, canNotify: () => true
   };
   const check = extractFn("checkAlerts", sandbox);
@@ -47,7 +47,7 @@ test("A2-06 no location: no alerts at all", () => {
   const sandbox = {
     planes: new Map([["abc123", p]]), S: { lead: 3, near: 5, me: null, alerts: ["wide"] }, DEMO: false,
     CATS: [{ id: "wide" }, { id: "over" }], alertCooldown: () => 0,
-    alertDecision: () => "soon", loadPhoto: () => {}, showAlert: () => shown++, t: k => k, mins: () => "x", $: () => ({ hidden: true }), document: { hidden: false }, canNotify: () => true
+    alertDecision: () => "soon", nearFor: () => 5, loadPhoto: () => {}, showAlert: () => shown++, t: k => k, mins: () => "x", $: () => ({ hidden: true }), document: { hidden: false }, canNotify: () => true
   };
   extractFn("checkAlerts", sandbox)();
   assert.equal(shown, 0);
@@ -82,7 +82,7 @@ test("A2-04/20/21 ingest: jump needs confirmation, stale flagged, missing vs unk
   const kyAt = () => 111, kxAt = () => 94;
   const ingest = extractFn("ingest", { planes, cleanRecord: extractFn("cleanRecord", {}), dlon,
     infoFor: () => ({ name: "x", cats: [] }), title: s => s || "", tracked: null, DEMO: false,
-    map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {} });
+    map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "" });
   const base = { hex: "abc123", flight: "ELY1", lat: 32, lon: 34.8, gs: 400, track: 90, alt_baro: 10000, seen_pos: 0 };
   ingest([base, { hex: "bad", lat: "x" }, null]);
   const p = planes.get("abc123");

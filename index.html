@@ -55,6 +55,11 @@
     <h2 id="alerts-sheet-title" data-i18n="recent"></h2>
     <div id="recent"></div>
   </section>
+  <section class="sheet nearlist" id="album-sheet" hidden aria-labelledby="album-sheet-title">
+    <button class="x" id="album-x" data-i18n-aria="close">✕</button>
+    <h2 id="album-sheet-title" data-i18n="album"></h2>
+    <div id="album-body"></div>
+  </section>
   <section class="sheet welcome" id="welcome" hidden role="dialog" aria-modal="false" aria-labelledby="welcome-title">
     <h2 id="welcome-title" data-i18n="welcomeTitle"></h2>
     <button class="welcome-lang" id="welcome-lang"></button>
@@ -97,6 +102,11 @@
       <h2 data-i18n="alerts"></h2>
       <h3 class="cat-h" data-i18n="whichPlanes"></h3>
       <p class="hint warn" id="cats-warn" hidden data-i18n="catsWarn"></p><div id="cats"></div>
+      <h3 class="cat-h" data-i18n="flightsTitle"></h3>
+      <p class="hint" data-i18n="flightsHint"></p>
+      <div id="flights-list" class="flights-list"></div>
+      <form id="flight-form" class="flight-form"><input id="flight-in" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" dir="ltr" data-i18n-ph="flightsPh" data-i18n-aria="flightsAdd"><button type="submit" data-i18n="flightsAddBtn"></button></form>
+      <p class="hint" id="flights-status" role="status"></p>
       <p class="hint" id="push-status"></p>
       <button class="wide" id="push-btn" data-i18n="pushBtn"></button>
       <button class="wide" id="test-btn" hidden data-i18n="testBtn"></button>
@@ -106,6 +116,7 @@
       <label class="line"><span data-i18n="near"></span><select id="near"></select></label>
       <label class="line"><span data-i18n="sound"></span><input type="checkbox" class="sw" id="sound"></label>
       <label class="line"><span data-i18n="voice"></span><input type="checkbox" class="sw" id="voice"></label>
+      <p class="hint" data-i18n="voiceHint"></p>
       <label class="line"><span data-i18n="quiet"></span><input type="checkbox" class="sw" id="quiet"></label>
     </div>
     <div class="group">
@@ -115,6 +126,11 @@
       <label class="line"><span data-i18n="only"></span><input type="checkbox" class="sw" id="only"></label>
       <label class="line"><span data-i18n="colorByType"></span><input type="checkbox" class="sw" id="colorByType"></label>
       <p class="hint" data-i18n="colorByTypeHint"></p>
+    </div>
+    <div class="group">
+      <h2 data-i18n="album"></h2>
+      <p class="hint" data-i18n="albumHint"></p>
+      <button class="wide" id="album-open" data-i18n="albumOpen"></button>
     </div>
     <div class="group">
       <h2 data-i18n="location"></h2>

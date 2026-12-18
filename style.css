@@ -249,3 +249,26 @@ body.note-open .info{bottom:calc(100px + var(--noteh))}
 .about-help{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
 .about-help summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
 .group .cat-h:first-of-type{margin-top:0}
+/* 2.11: מטוס במצוקה, טיסות שעוקבים אחריהן, אלבום מטוסים */
+.ac.sos svg{animation:sos-pulse 1.2s ease-in-out infinite}
+@keyframes sos-pulse{50%{filter:drop-shadow(0 0 6px #dc2626)}}
+@media (prefers-reduced-motion:reduce){.ac.sos svg{animation:none}}
+.sos-banner{background:#fee2e2;border:1px solid #dc2626;color:#450a0a;border-radius:var(--r-sm);padding:10px 12px;font-size:15px;line-height:1.55;margin:8px 0}
+.sheet-btns .watch{grid-column:1/-1;margin-top:0}
+.flights-list{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.flight-chip{display:inline-flex;align-items:center;gap:4px;background:var(--acc-soft);border-radius:999px;padding:2px 4px 2px 12px;font-weight:700}
+.flight-chip button{min-width:36px;min-height:36px;border:0;background:none;color:inherit;font-size:14px;cursor:pointer}
+.flight-form{display:flex;gap:8px;margin:6px 0}
+.flight-form input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--bg);color:inherit;text-transform:uppercase}
+.flight-form button{min-height:44px;padding:0 16px}
+.album-prog{font-weight:700;margin:4px 0 6px}
+.album-bar{height:10px;border-radius:999px;background:var(--line);overflow:hidden;margin-bottom:12px}
+.album-bar div{height:100%;background:#eda100}
+.album-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.sticker{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 6px}
+.sticker svg{width:42px;height:42px}
+.sticker svg path,.sticker svg .eng{fill:var(--c)}
+.sticker svg .rotor{fill:none;stroke:var(--c);stroke-width:1.1;stroke-linecap:round}
+.sticker b{font-size:13px;line-height:1.3}
+.sticker small{font-size:12px;opacity:.75}
+

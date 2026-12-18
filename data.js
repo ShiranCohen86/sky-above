@@ -25,3 +25,8 @@ window.AIRLINES_EN = {
   ENT:"Enter Air", BTI:"airBaltic", AEA:"Air Europa", NOZ:"Norwegian", NSZ:"Norwegian",
   ICL:"CAL Cargo", GTI:"Atlas Air", ADB:"Antonov Airlines", IAF:"Israeli Air Force", RCH:"US Air Force"
 };
+// Airline IATA code (on the ticket) to ICAO code (in the radio callsign). One IATA code can map to several airlines.
+window.IATA_ICAO = {LY:"ELY","6H":"ISR",IZ:"AIZ",FR:"RYR",W6:"WZZ",W4:"WMT",W9:"WUK",U2:["EZY","EJU","EZS"],
+  TK:"THY",PC:"PGT",EK:"UAE",FZ:"FDB",EY:"ETD",LH:"DLH",AF:"AFR",BA:"BAW",KL:"KLM",A3:"AEE",OS:"AUA",LX:"SWR",AZ:"ITY",LO:"LOT",
+  UA:"UAL",DL:"DAL",AA:"AAL",RJ:"RJA",MS:"MSR",ET:"ETH",SN:"BEL",TP:"TAP",IB:"IBE",VY:"VLG",SK:"SAS",AY:"FIN",CY:"CYP",U8:"TUS",BZ:"BBG",J2:"AHY",HY:"UZB",
+  AI:"AIC",CX:"CPA",VN:"HVN",SV:"SVA",GF:"GFA",QR:"QTR",FX:"FDX","5X":"UPS",CV:"CLX",CI:"CAL",XQ:"SXS",BY:"TOM",QS:"TVS",E4:"ENT",BT:"BTI",UX:"AEA",DY:"NOZ",D8:"NSZ"};
