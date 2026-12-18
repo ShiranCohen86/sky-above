@@ -465,13 +465,16 @@ function beep() {
   try { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .35); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + .35); } catch {}
 }
 const canNotify = () => "Notification" in window && Notification.permission === "granted";
+// מטוס איטי או מסוק מרחף שנשאר קרוב לא מתריע שוב ושוב: שעתיים שקט במקום 20 דקות
+function alertCooldown(kmh) { return (kmh < 200 ? 120 : 20) * 60000; }
 function checkAlerts() {
   const lead = S.lead * 60, now = Date.now();
   for (const p of planes.values()) {
+    if (p.alerted && p.km > S.near + 10) p.alerted = 0; // עזב את האזור: כשיחזור, מותר להתריע שוב
     // לא מתריעים על מיקום ישן מדי או חשוד (קפיצה לא סבירה)
-    if (!p.hot || p.suspect || now - p.t0 > 60000 || now - p.alerted < 20 * 60000) continue;
+    if (!p.hot || p.suspect || now - p.t0 > 60000 || now - p.alerted < alertCooldown(p.kmh)) continue;
     const soon = p.cpaT > 0 && p.cpaT <= lead && p.cpaKm <= S.near, overhead = p.km <= S.near && p.cpaT <= 0;
-    if (!soon && !(overhead && !p.alerted)) continue;
+    if (!soon && !overhead) continue;
     p.alerted = now;
     const cat = CATS.find(c => p.cats.includes(c.id) && S.alerts.includes(c.id) && c.id !== "over") || CATS.find(c => c.id === "over");
     showAlert(p, cat, soon ? t("in", { t: mins(p.cpaT) }) : t("now"));

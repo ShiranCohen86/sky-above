@@ -52,3 +52,13 @@ test("alert title and body carry no emojis", () => {
   const out = pick(sub(["narrow"]), [inbound()], () => 0);
   assert.doesNotMatch(out[0].payload.title + out[0].payload.body + out[0].overTitle, /\p{Extended_Pictographic}/u);
 });
+
+test("hovering helicopter does not re-alert for two hours", () => {
+  const heli = inbound({ t: "EC35", flight: "", lat: ME[0], gs: 30, alt_baro: 1000 }); // מרחף מעל המשתמש
+  const now = Date.now();
+  assert.equal(pick(sub(["heli"]), [heli], () => 0, now).length, 1);
+  assert.equal(pick(sub(["heli"]), [heli], () => now - 30 * 60000, now).length, 0);
+  assert.equal(pick(sub(["heli"]), [heli], () => now - 121 * 60000, now).length, 1);
+  // מטוס מהיר שומר על cooldown של 20 דקות
+  assert.equal(pick(sub(["narrow"]), [inbound()], () => now - 21 * 60000, now).length, 1);
+});
