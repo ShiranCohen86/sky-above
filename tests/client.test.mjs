@@ -108,3 +108,9 @@ test("watchDecision syncs push only on real movement, reloads on big movement", 
   const far = [me[0] + 0.1, me[1]]; // כ-11 ק"מ
   assert.equal(watchDecision(me, me, far, 100000, 0).reload, true);
 });
+
+test("alertCooldown is two hours for slow/hovering, 20 minutes otherwise", () => {
+  const alertCooldown = extractFn("alertCooldown", {});
+  assert.equal(alertCooldown(50), 120 * 60000);
+  assert.equal(alertCooldown(700), 20 * 60000);
+});
