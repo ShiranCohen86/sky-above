@@ -20,7 +20,7 @@
 <body>
 <main id="main">
   <div id="map" dir="ltr" data-i18n-aria="mapLabel"></div>
-  <div class="hud top-start"><span class="pill" id="count">…</span></div>
+  <div class="hud top-start"><button class="pill" id="count" data-i18n-aria="nearest">…</button></div>
   <div class="hud top-end">
     <a class="fab" href="#settings" data-i18n-aria="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></a>
     <button class="fab" id="layers-btn" data-i18n-aria="mapType" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 13l9 5 9-5"/></svg></button>
@@ -35,6 +35,11 @@
   <p class="infobox" id="infobox" hidden></p>
   <p class="note" id="note" hidden></p>
   <section class="sheet" id="sheet" hidden></section>
+  <section class="sheet nearlist" id="nearlist" hidden aria-labelledby="nearlist-title">
+    <button class="x" id="nearlist-x" data-i18n-aria="close">✕</button>
+    <h2 id="nearlist-title" data-i18n="nearest"></h2>
+    <div id="nearlist-body"></div>
+  </section>
   <section class="sheet welcome" id="welcome" hidden role="dialog" aria-modal="false" aria-labelledby="welcome-title">
     <h2 id="welcome-title" data-i18n="welcomeTitle"></h2>
     <p class="welcome-sub" data-i18n="welcomeSub"></p>

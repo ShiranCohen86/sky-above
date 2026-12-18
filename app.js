@@ -50,7 +50,7 @@ const TXT = {
     dirs: ["צפון", "צפון-מזרח", "מזרח", "דרום-מזרח", "דרום", "דרום-מערב", "מערב", "צפון-מערב"],
     lt1: "פחות מדקה", m1: "דקה", mN: "{n} דקות", in: "בעוד {t}", now: "עכשיו",
     alertLine: "{name} יעבור מעליך <b>{when}</b>", pushBody: "{call} עכשיו במרחק {km} ק\"מ ממך, יעבור עד {near} ק\"מ ממך",
-    mil: "צבאי", priv: "פרטי", aircraft: "מטוס", nearOpt: "עד {n} ק\"מ", legend: "מקרא", lgHot: "מתקרב אליך", lgSel: "נבחר", follow: "לעקוב אחרי המטוס", following: "עוקב אחרי המטוס", vspeed: "קצב טיפוס", reg: "רישום", remaining: "נשארו {km} ק\"מ", etaDest: "נחיתה בעוד {t} בערך", trailHist: "עקבות מההמראה · OpenSky", trailSession: "עקבות מאז פתיחת האפליקציה", ft: "רגל", mpm: "מ'/דקה", lowAlt: "נמוך", highAlt: "גבוה", welcomeTitle: "השמיים מעלינו", welcomeSub: "רואים את המטוסים מעליך על מפה חיה, ומקבלים התראה לפני שמטוס מעניין עובר מעליך. על אילו מטוסים להתריע?", welcomeGo: "להפעיל התראות", welcomeSkip: "רק להסתכל במפה", catsWarn: "לא נבחר אף סוג מטוס — לא יגיעו התראות.", noLoc: "המיקום שלך לא נקבע, אז מוצג אזור תל אביב לדוגמה.",
+    mil: "צבאי", priv: "פרטי", aircraft: "מטוס", nearOpt: "עד {n} ק\"מ", legend: "מקרא", lgHot: "מתקרב אליך", lgSel: "נבחר", follow: "לעקוב אחרי המטוס", following: "עוקב אחרי המטוס", vspeed: "קצב טיפוס", reg: "רישום", remaining: "נשארו {km} ק\"מ", etaDest: "נחיתה בעוד {t} בערך", trailHist: "עקבות מההמראה · OpenSky", trailSession: "עקבות מאז פתיחת האפליקציה", ft: "רגל", mpm: "מ'/דקה", lowAlt: "נמוך", highAlt: "גבוה", welcomeTitle: "השמיים מעלינו", welcomeSub: "רואים את המטוסים מעליך על מפה חיה, ומקבלים התראה לפני שמטוס מעניין עובר מעליך. על אילו מטוסים להתריע?", welcomeGo: "להפעיל התראות", welcomeSkip: "רק להסתכל במפה", catsWarn: "לא נבחר אף סוג מטוס — לא יגיעו התראות.", noLoc: "המיקום שלך לא נקבע, אז מוצג אזור תל אביב לדוגמה.", nearest: "הכי קרוב אליי", listEmpty: "אין מטוסים באזור כרגע.",
     layers: { terrain: "שטח ומדינות", street: "רגילה", sat: "לוויין", topo: "טופוגרפית", dark: "לילה" }
   },
   en: {
@@ -73,7 +73,7 @@ const TXT = {
     dirs: ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
     lt1: "under a minute", m1: "1 minute", mN: "{n} minutes", in: "in {t}", now: "now",
     alertLine: "{name} passes over you <b>{when}</b>", pushBody: "{call} is {km} km away now, will pass within {near} km of you",
-    mil: "Military", priv: "Private", aircraft: "Aircraft", nearOpt: "within {n} km", legend: "Legend", lgHot: "Approaching you", lgSel: "Selected", follow: "Follow this plane", following: "Following", vspeed: "Climb rate", reg: "Registration", remaining: "{km} km to go", etaDest: "Landing in about {t}", trailHist: "Trail since takeoff · OpenSky", trailSession: "Trail since you opened the app", ft: "ft", mpm: "m/min", lowAlt: "Low", highAlt: "High", welcomeTitle: "Sky Above", welcomeSub: "See the planes above you on a live map, and get an alert before an interesting plane passes over you. Which planes should alert you?", welcomeGo: "Turn on alerts", welcomeSkip: "Just look at the map", catsWarn: "No plane types selected — no alerts will arrive.", noLoc: "Your location is not set, so the Tel Aviv area is shown as an example.",
+    mil: "Military", priv: "Private", aircraft: "Aircraft", nearOpt: "within {n} km", legend: "Legend", lgHot: "Approaching you", lgSel: "Selected", follow: "Follow this plane", following: "Following", vspeed: "Climb rate", reg: "Registration", remaining: "{km} km to go", etaDest: "Landing in about {t}", trailHist: "Trail since takeoff · OpenSky", trailSession: "Trail since you opened the app", ft: "ft", mpm: "m/min", lowAlt: "Low", highAlt: "High", welcomeTitle: "Sky Above", welcomeSub: "See the planes above you on a live map, and get an alert before an interesting plane passes over you. Which planes should alert you?", welcomeGo: "Turn on alerts", welcomeSkip: "Just look at the map", catsWarn: "No plane types selected — no alerts will arrive.", noLoc: "Your location is not set, so the Tel Aviv area is shown as an example.", nearest: "Closest to me", listEmpty: "No planes in the area right now.",
     layers: { terrain: "Terrain", street: "Streets", sat: "Satellite", topo: "Topographic", dark: "Night" }
   }
 };
@@ -389,7 +389,7 @@ function tick() {
   for (const [hex, p] of planes) if (Date.now() - p.seen > 90000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); }
   for (const p of planes.values()) {
     enrich(p);
-    if (p.km <= 50) n++;
+    if (p.km <= 90) n++; // אותו רדיוס כמו רשימת הקרובים, שהמספרים יתאימו
     const g = planeGroup(p);
     if (!p.marker) {
       p.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="ac"><span class="ring"></span><span class="vec"></span><svg viewBox="-10 -10 20 20" aria-hidden="true">${shapeFor(g)}</svg><span class="cs"><b></b><i></i></span></div>`, iconSize: [0, 0] }), keyboard: true, title: label(p) }).addTo(map);
@@ -871,6 +871,27 @@ if ("serviceWorker" in navigator) {
     if (w) w.addEventListener("statechange", () => { if (w.state === "installed" && hadController) showUpdateBar(); });
   })).catch(() => {});
 }
+
+// ---------- רשימת הכי קרוב אליי ----------
+function nearestPlanes() {
+  return [...planes.values()].filter(p => p.km <= 90).sort((a, b) => a.km - b.km);
+}
+function drawNearList() {
+  const list = nearestPlanes();
+  $("nearlist-body").innerHTML = list.length ? `<ul class="near-ul">${list.map(p => {
+    const g = planeGroup(p);
+    const when = p.motionKnown && p.cpaT > 0 && p.cpaT < 1800 ? " · " + esc(t("in", { t: mins(p.cpaT) })) : "";
+    return `<li><button class="near-row" data-hex="${esc(p.hex)}"><span class="gdot" style="--c:${GROUPS[g].color}"></span><span class="near-main"><b>${esc(label(p))}</b><small>${esc(typeName(p))}</small></span><span class="near-meta">${p.km.toFixed(1)} ${t("km")} · ${esc(dir(p.bearing))}${when}</span></button></li>`;
+  }).join("")}</ul>` : `<p class="hint">${esc(t("listEmpty"))}</p>`;
+}
+$("count").addEventListener("click", () => { drawNearList(); $("nearlist").hidden = false; $("nearlist-x").focus(); });
+$("nearlist-x").addEventListener("click", () => { $("nearlist").hidden = true; $("count").focus(); });
+$("nearlist-body").addEventListener("click", e => {
+  const b = e.target.closest("[data-hex]"); if (!b) return;
+  $("nearlist").hidden = true;
+  const p = planes.get(b.dataset.hex);
+  if (p) { map.panTo([p.lat, p.lon]); pick(p.hex); }
+});
 
 // ---------- פתיחה ראשונה ----------
 function showWelcome() {
