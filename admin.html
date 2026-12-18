@@ -24,6 +24,11 @@ button{cursor:pointer;font-weight:700}
 .note p{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .meta{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .del{min-height:36px;font-size:14px;color:var(--hot)}
+.wide{width:100%;margin-bottom:10px}
+.triage{border-inline-start:4px solid var(--line);padding:6px 10px;margin:0 0 8px;border-radius:8px;background:rgba(255,255,255,.04);font-size:15px}
+.triage.fix{border-color:var(--hot)}
+.triage.ok{border-color:#3ddc97}
+.triage p{margin:4px 0 0}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -38,6 +43,7 @@ button{cursor:pointer;font-weight:700}
     <button id="reload" type="button">🔄 רענון</button>
     <button id="out" type="button">יציאה</button>
   </div>
+  <button id="fb-push" class="wide" type="button" hidden></button>
   <p id="msg" class="muted" aria-live="polite"></p>
   <div id="list"></div>
 </main>

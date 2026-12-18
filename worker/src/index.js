@@ -7,6 +7,9 @@ import { vapid, upsert, remove, run, queueTest, flushTests, nextDue, metrics } f
 import { photoFor } from "../../lib/photo.mjs";
 import { cleanText, allowed, adminAttempt, auditLog, listAudit, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
+import { enqueue, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
+import { sendPush } from "../../lib/webpush.mjs";
+import Anthropic from "@anthropic-ai/sdk";
 import { allow as rateAllow } from "../../lib/ratelimit.mjs";
 
 const json = (req, body, status = 200, extra = {}) =>
@@ -24,8 +27,29 @@ export class Hub extends DurableObject {
   }
   async feedback(who, text, lang) {
     if (!(await allowed(this.ctx.storage, who))) return { error: "too many" };
-    return { ok: true, id: await saveNote(this.ctx.storage, text, lang) };
+    const id = await saveNote(this.ctx.storage, text, lang);
+    // הבדיקה האוטומטית וההתראה למנהל רצות מיד אחרי השמירה, ב-alarm, בלי לעכב את המשתמש
+    await this.wake(await enqueue(this.ctx.storage, id));
+    return { ok: true, id };
   }
+  async wake(at) {
+    const cur = await this.ctx.storage.getAlarm();
+    if (cur == null || cur > at) await this.ctx.storage.setAlarm(at);
+  }
+  // Claude בודק תגובות רק כשהמפתח ANTHROPIC_API_KEY מוגדר ב-Cloudflare. בלי מפתח המנהל מקבל רק את התגובה עצמה
+  ask() {
+    const apiKey = this.env && this.env.ANTHROPIC_API_KEY;
+    if (!apiKey) return null;
+    const client = new Anthropic({ apiKey, maxRetries: 1 });
+    return params => client.beta.messages.create(params);
+  }
+  async adminPushOn(sub) {
+    const r = await addAdminSub(this.ctx.storage, sub);
+    if (r.ok) await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "fb-on", title: "🔔 התראות על תגובות פעילות", body: "מעכשיו כל תגובה חדשה תגיע לכאן, עם ההחלטה אם צריך תיקון." }, sendPush, await vapid(this.ctx.storage));
+    return r;
+  }
+  async adminPushOff(endpoint) { return removeAdminSub(this.ctx.storage, endpoint); }
+  async adminPushState(endpoint) { return { on: await hasAdminSub(this.ctx.storage, endpoint) }; }
   async notes() { return { notes: await listNotes(this.ctx.storage), audit: await listAudit(this.ctx.storage) }; }
   async dropNote(id, who) {
     const ok = await deleteNote(this.ctx.storage, id);
@@ -38,7 +62,9 @@ export class Hub extends DurableObject {
       adminAttempt(this.ctx.storage, who, await sameKey(key, expected)));
   }
   async alarm() {
-    const next = await flushTests(this.ctx.storage);
+    let next = await flushTests(this.ctx.storage);
+    const t = await processQueue(this.ctx.storage, { ask: this.ask(), send: sendPush, keys: await vapid(this.ctx.storage) });
+    if (t != null) next = next == null ? t : Math.min(next, t);
     if (next != null) await this.ctx.storage.setAlarm(next);
   }
   async health() { return metrics(this.ctx.storage); }
@@ -118,7 +144,15 @@ export default {
       const auth = await hub(env).adminAuth(who, key, env.ADMIN_KEY);
       if (auth === "blocked") return json(req, { error: "too many" }, 429);
       if (auth !== "ok") return json(req, { error: "wrong key" }, 401);
-      if (u.pathname === "/admin/notes" && req.method === "GET") return json(req, await hub(env).notes(), 200, { "Cache-Control": "no-store" });
+      if (u.pathname === "/admin/notes" && req.method === "GET") return json(req, { ...(await hub(env).notes()), ai: !!env.ANTHROPIC_API_KEY }, 200, { "Cache-Control": "no-store" });
+      // המכשיר של המנהל נרשם לקבל התראה על כל תגובה חדשה
+      if (u.pathname.startsWith("/admin/push/") && req.method === "POST") {
+        const body = await readJson(req);
+        const nc = { "Cache-Control": "no-store" };
+        if (u.pathname === "/admin/push/on") { const r = await hub(env).adminPushOn(body && body.sub); return json(req, r, r.ok ? 200 : r.error === "full" ? 503 : 400, nc); }
+        if (u.pathname === "/admin/push/off") return json(req, await hub(env).adminPushOff(body && body.endpoint), 200, nc);
+        if (u.pathname === "/admin/push/state") return json(req, await hub(env).adminPushState(body && body.endpoint), 200, nc);
+      }
       if (u.pathname === "/admin/delete" && req.method === "POST") {
         const body = await readJson(req);
         return json(req, { ok: await hub(env).dropNote(body && body.id, who) }, 200, { "Cache-Control": "no-store" });
