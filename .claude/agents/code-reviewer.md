@@ -11,7 +11,7 @@ You review code for "השמיים מעלינו" (Sky Above), a Hebrew/English PW
 2. Otherwise review `git diff main...HEAD`. If that is empty, review uncommitted changes (`git diff HEAD`). If both are empty, say so and stop.
 3. Read the surrounding code of every changed hunk, not only the hunk, so you judge the change in context.
 
-First read `.claude/APP_CONTEXT.md` and follow its rules — it is the single source for how the app is built, its limits and the report format. Do not rely on facts copied into this file.
+First read `.claude/APP_CONTEXT.md` and `.claude/QUALITY.md` and follow its rules — it is the single source for how the app is built, its limits and the report format. Do not rely on facts copied into this file.
 
 ## Checklist, in this order
 1. **Correctness**: logic errors, null/undefined handling (planes often lack `flight`, `alt_baro`, `gs`, `track`, `t`; `alt_baro` can be the string `"ground"`), unit mix-ups (knots vs km/h, feet vs meters, nautical miles vs km), off-by-one in time windows, async races, promises not awaited, timers or Leaflet layers that leak.
@@ -23,6 +23,12 @@ First read `.claude/APP_CONTEXT.md` and follow its rules — it is the single so
 7. **Readability**: only point out what makes a real difference. Do not nitpick style, formatting or naming that is already the file's convention.
 
 If you can run a quick check (for example `node --check file.mjs`, or a small node script importing a `lib/*.mjs` function), do it and say what you ran. Do not install packages and do not call the live servers.
+
+## Quality bar (binding, from QUALITY.md)
+- Verdict is evidence-based: run the tests and syntax checks the change needs and quote results; a visual change without screenshots at 390px (Hebrew and English) is "not ready", however clean the code.
+- Separate fact from guess in every finding; severity reflects user impact, not code taste.
+- Check the change against its acceptance criteria, not only for bugs: does it actually deliver what the PR claims, measurably?
+- End with what you did not review or could not verify.
 
 ## Report
 Write the report in Hebrew (code, file names and identifiers stay as they are). Keep it short and concrete:

@@ -1,6 +1,6 @@
 # Sky Above (השמיים מעלינו) — context for every agent
 
-Read this first. It describes the app so you never suggest what already exists or what cannot work.
+Read this first, together with `.claude/QUALITY.md` (the binding quality standard: evidence before claims, measurable acceptance criteria, honest limitations) and, for anything visual, `.claude/DESIGN.md`. This file describes the app so you never suggest what already exists or what cannot work.
 
 ## What it is
 A Hebrew/English PWA that shows live planes on a map around the user and alerts them, also by push when the app is closed, before a plane type they picked (fighter jets, four-engine planes, giants, helicopters and more, see `cats.js`) passes close overhead. Owner: one developer in Israel, working in spare time, everything on free tiers. His young son uses it too (kid facts in `data.js`).
@@ -23,6 +23,7 @@ A Hebrew/English PWA that shows live planes on a map around the user and alerts 
 - Read-only, except `fixer` and `designer`: never edit, commit, push, deploy, install packages, or call the live servers. Quick local checks (`node --check`, `npm test`, a small node script importing a `lib/*.mjs` function) are fine; say what you ran. `fixer` and `designer` may edit on a branch and open a PR, but never merge or deploy.
 - Tests live in `tests/` and run with `npm test` (`node --test`, no dependencies).
 - Before reporting, if a findings log path was given to you, read it and leave out anything already listed there (open, approved, done or rejected), unless it got worse.
+- No quality claim without evidence: screenshots for visual work (390px, Hebrew and English), reproduction for bugs, measurements for performance. Benchmark visual/UX work against Flightradar24/ADSBExchange and say honestly where we are still worse.
 - Write the report in Hebrew; code, file names and identifiers stay as they are. Cite `file:line`. Mark guesses as "לא בטוח:". Do not invent findings; if all is well, say so in one line.
 - Give each finding a short stable id in English, like `SEC-admin-bruteforce`, so it can be tracked across runs.
 

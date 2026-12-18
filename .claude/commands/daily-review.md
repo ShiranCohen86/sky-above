@@ -25,3 +25,5 @@ If the log does not exist, create it in this format. If it exists but line 1 is 
    - Up to 5 findings, numbered, one line each: the id, what is wrong or what to add, and why it matters to a user. Mark security items 🔴.
    - A last line saying the rest are in the log, if more than 5 were found.
 Never include exploit steps, secrets or users' data in the output.
+
+Every agent follows `.claude/QUALITY.md`: evidence before claims, severity ranked, fact separated from guess, limitations stated. A visual finding without a screenshot is marked as a guess.

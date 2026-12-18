@@ -111,3 +111,23 @@ test("demo banner, marker hit area, voice setting off by default", async () => {
   assert.match(app, /voice: false/);
   assert.match(css, /\.ac::before\{[^}]*width:44px;height:44px/);
 });
+
+test("every agent is bound by the quality standard, with evidence rules", async () => {
+  const quality = await read(".claude/QUALITY.md");
+  assert.match(quality, /Flightradar24/);
+  assert.match(quality, /390px/);
+  const design = await read(".claude/DESIGN.md");
+  assert.match(design, /QUALITY\.md/);
+  const files = (await readdir(new URL(".claude/agents/", root))).filter(f => f.endsWith(".md"));
+  assert.equal(files.length, 11);
+  for (const f of files) {
+    const text = await read(`.claude/agents/${f}`);
+    assert.match(text, /QUALITY\.md/, `${f} does not reference the quality standard`);
+    assert.match(text, /## Quality bar/, `${f} has no quality bar section`);
+  }
+  const ctx = await read(".claude/APP_CONTEXT.md");
+  assert.match(ctx, /QUALITY\.md/);
+  for (const f of ["checkup.md", "daily-review.md", "design.md", "fix.md", "ux.md"]) {
+    assert.match(await read(`.claude/commands/${f}`), /QUALITY\.md/, `${f} does not reference the quality standard`);
+  }
+});
