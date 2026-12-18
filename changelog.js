@@ -1,7 +1,12 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.9.0";
+window.APP_VERSION = "2.9.1";
 window.CHANGELOG = [
+  {
+    version: "2.9.1", date: "2026-12-18",
+    he: ["המטוסים על המפה בדיוק כמו ב-Flightradar, בלי עיגול סביבם — מטוס מתקרב או נבחר מסומן בצבע"],
+    en: ["Planes on the map look just like Flightradar, with no circle around them — approaching or selected planes are marked by color"]
+  },
   {
     version: "2.9.0", date: "2026-12-18",
     he: ["אפשר לקבוע מיקום ידנית לפי עיר או מרכז המפה, בלי GPS",
