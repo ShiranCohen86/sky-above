@@ -30,3 +30,6 @@ Write in Hebrew (code and identifiers as they are). Give 8 to 12 ideas, sorted b
 - מחיר / מגבלה: אם יש
 
 Open with one line naming the idea you would build first and why. Do not repeat existing features, and mark guesses as guesses.
+
+## Findings log and ids
+If the caller gave you a findings log path, read it first and leave out anything already listed there (open, approved, done or rejected) unless it got worse. Give each finding a short stable id in English, like `CR-push-overhead-body`, so it can be tracked across runs. `.claude/APP_CONTEXT.md` has more context about the app if you need it.

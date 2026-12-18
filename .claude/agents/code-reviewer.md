@@ -40,3 +40,6 @@ Write the report in Hebrew (code, file names and identifiers stay as they are). 
 3. If there is nothing in a group, leave the group out. If the change is clean, say so in one line; do not invent findings.
 
 Mark anything you are unsure about as a guess ("לא בטוח:"), and never present a guess as a fact.
+
+## Findings log and ids
+If the caller gave you a findings log path, read it first and leave out anything already listed there (open, approved, done or rejected) unless it got worse. Give each finding a short stable id in English, like `CR-push-overhead-body`, so it can be tracked across runs. `.claude/APP_CONTEXT.md` has more context about the app if you need it.

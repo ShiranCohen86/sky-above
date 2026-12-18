@@ -36,3 +36,6 @@ Write in Hebrew (code and identifiers as they are). Return at most 10 improvemen
 - הצעד הראשון לביצוע, במשפט אחד
 
 Open with one line naming the single improvement you would do first. Mark guesses as guesses. Leave out anything the code already does well, and anything that is only taste.
+
+## Findings log and ids
+If the caller gave you a findings log path, read it first and leave out anything already listed there (open, approved, done or rejected) unless it got worse. Give each finding a short stable id in English, like `CR-push-overhead-body`, so it can be tracked across runs. `.claude/APP_CONTEXT.md` has more context about the app if you need it.
