@@ -1,7 +1,16 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.7.2";
+window.APP_VERSION = "2.8.0";
 window.CHANGELOG = [
+  {
+    version: "2.8.0", date: "2026-12-18",
+    he: ["דף הפרטיות נטען שוב, התראת מתקרב לא חוזרת כל שנייה, ובלי מיקום אין התראות על תל אביב",
+         "באנרי התראה קצרים עם כפתור סגירה, שלא מכסים את המטוס הנבחר",
+         "פתיחה ראשונה בשלבים עם הסבר, וחיווי ברור כשההתראות לא פעילות"],
+    en: ["Privacy page loads again, approaching alerts no longer repeat every second, and no location means no Tel Aviv alerts",
+         "Short alert banners with a close button that never cover the selected plane",
+         "Step-by-step first run with explanations, and a clear note when alerts are off"]
+  },
   {
     version: "2.7.2", date: "2026-12-18",
     he: ["מהיר וחסכוני יותר בסוללה ובנתונים, גם מחוץ לישראל"],

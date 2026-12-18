@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 
 const root = new URL("../", import.meta.url);
 const read = p => readFile(new URL(p, root), "utf8");
-export const SHELL_FILES = ["index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html"];
+export const SHELL_FILES = ["index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js"];
 export async function shellHash() {
   const h = createHash("sha256");
   for (const f of SHELL_FILES) h.update(await read(f));
@@ -31,9 +31,14 @@ async function main() {
   // 4) קבצי root: רק רשימה מותרת; קובץ חדש חייב החלטה מפורשת
   const ALLOWED_ROOT = new Set([".assetsignore", ".gitignore", "_headers", "admin.html", "admin.js", "app.js",
     "cats.js", "changelog.js", "config.js", "data.js", "index.html", "lang.js", "manifest.webmanifest",
-    "package.json", "privacy.html", "README.md", "style.css", "sw.js", "wrangler.jsonc"]);
+    "package.json", "privacy.html", "privacy.js", "README.md", "style.css", "sw.js", "wrangler.jsonc"]);
   for (const e of await readdir(root, { withFileTypes: true })) {
     if (e.isFile() && !ALLOWED_ROOT.has(e.name)) fail(`unexpected root file ${e.name} — decide allowlist + .assetsignore`);
+  }
+  // 5) אין סקריפט inline בשום דף: ה-CSP חוסם אותו (דף הפרטיות נטען ריק בגלל זה)
+  for (const f of ["index.html", "privacy.html", "admin.html"]) {
+    const text = await read(f);
+    if (/<script(?![^>]*\bsrc=)[^>]*>/.test(text)) fail(`inline <script> in ${f} — CSP will block it`);
   }
   console.log(failed ? `check: ${failed} failures` : "check: ok");
   process.exit(failed ? 1 : 0);

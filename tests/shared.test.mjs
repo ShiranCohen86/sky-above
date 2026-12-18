@@ -28,7 +28,7 @@ function clientDecision(a, alerts) {
   const p = planes.get(a.hex);
   if (!p || p.suspect) return null;
   const pos = extractFn("pos", { kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
-  const enrich = extractFn("enrich", { pos, me: ME, CATS, S: { alerts }, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), kyAt, kxAt, KY: () => kyAt(ME[0]) });
+  const enrich = extractFn("enrich", { pos, me: ME, CATS, S: { alerts, me: ME }, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), kyAt, kxAt, KY: () => kyAt(ME[0]) });
   enrich(p);
   if (!p.hot) return null;
   return extractFn("alertDecision", {})(p, 180, 5);

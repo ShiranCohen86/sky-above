@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>השמיים מעלינו</title>
 <meta name="description" content="Live planes overhead, with an alert before the plane types you picked pass over you.">
+<meta property="og:title" content="Sky Above · השמיים מעלינו">
+<meta property="og:description" content="Live planes overhead, with an alert before the plane types you picked pass over you.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="icons/icon-512.png">
 <meta name="theme-color" content="#f4f7fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -26,7 +30,7 @@
 <body>
 <main id="main">
   <div id="map" dir="ltr" data-i18n-aria="mapLabel"></div>
-  <div class="hud top-start"><button class="pill" id="count" data-i18n-aria="nearest">…</button><p class="status" id="status" role="status"></p></div>
+  <div class="hud top-start"><button class="pill" id="count" data-i18n-aria="nearest">…</button><p class="status" id="status"></p><button class="status inactive" id="inactive" hidden></button></div>
   <div class="hud top-end">
     <a class="fab" href="#settings" data-i18n-aria="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-2.6-1.5L14 2.5h-4L9.6 5a7.7 7.7 0 0 0-2.6 1.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.7 7.7 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"/></svg></a>
     <button class="fab" id="layers-btn" data-i18n-aria="mapType" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 13l9 5 9-5"/></svg></button>
@@ -51,7 +55,7 @@
   </section>
   <section class="sheet welcome" id="welcome" hidden role="dialog" aria-modal="false" aria-labelledby="welcome-title">
     <h2 id="welcome-title" data-i18n="welcomeTitle"></h2>
-    <p class="welcome-sub" data-i18n="welcomeSub"></p>
+    <p class="welcome-sub" id="welcome-sub" data-i18n="welcomeSub"></p><p class="hint warn" id="welcome-warn" hidden data-i18n="catsWarn"></p>
     <div class="welcome-cats" id="welcome-cats"></div>
     <button class="wide welcome-go" id="welcome-go" data-i18n="welcomeGo"></button>
     <button class="wide welcome-skip" id="welcome-skip" data-i18n="welcomeSkip"></button>
