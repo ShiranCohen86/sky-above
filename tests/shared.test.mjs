@@ -19,23 +19,25 @@ const extractFn = (name, sandbox = {}) => {
 // CATS/ACINFO אמיתיים מהריפו, כמו שהשרת טוען אותם
 globalThis.window ??= globalThis;
 await import("../cats.js"); await import("../data.js");
-const { CATS, ACINFO, TYPES } = globalThis;
+const { CATS, ACINFO, TYPES, sosOf, matchFlight, SOS_KM, FLIGHT_CAT } = globalThis;
 
-function clientDecision(a, alerts) {
+function clientDecision(a, alerts, flights = []) {
   const planes = new Map();
   const infoFor = extractFn("infoFor", { ACINFO, TYPES, title: s => s || "" });
-  const ingest = extractFn("ingest", { planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
+  const ingest = extractFn("ingest", { planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf, kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
   ingest([a]);
   const p = planes.get(a.hex);
   if (!p || p.suspect) return null;
   const pos = extractFn("pos", { kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
-  const enrich = extractFn("enrich", { dlon, pos, me: ME, CATS, S: { alerts, me: ME }, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), kyAt, kxAt, KY: () => kyAt(ME[0]) });
+  const S = { alerts, flights, me: ME, near: 5, lead: 3 };
+  const nearFor = extractFn("nearFor", { S, SOS_KM });
+  const enrich = extractFn("enrich", { dlon, pos, me: ME, CATS, S, matchFlight, nearFor, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), kyAt, kxAt, KY: () => kyAt(ME[0]) });
   enrich(p);
   if (!p.hot) return null;
-  return extractFn("alertDecision", {})(p, 180, 5);
+  return extractFn("alertDecision", {})(p, 180, nearFor(p));
 }
-const serverDecision = (a, alerts) =>
-  pick({ lat: ME[0], lon: ME[1], lead: 3, near: 5, alerts, lang: "he" }, [a], () => 0).length ? "alert" : null;
+const serverDecision = (a, alerts, flights = []) =>
+  pick({ lat: ME[0], lon: ME[1], lead: 3, near: 5, alerts, flights, lang: "he" }, [a], () => 0).length ? "alert" : null;
 
 const base = { hex: "abc123", flight: "ELY517", t: "B738", lat: ME[0] + 0.2, lon: ME[1], track: 180, gs: 400, alt_baro: 10000, seen_pos: 1 };
 const CASES = [
@@ -50,12 +52,22 @@ const CASES = [
   ["hovering heli overhead", { ...base, t: "EC35", flight: "", lat: ME[0], gs: 30, alt_baro: 1000 }, ["heli"], true],
   ["slow heli already within near, CPA beyond lead", { ...base, t: "EC35", flight: "", lat: ME[0] + 0.03, lon: ME[1] - 0.03, track: 90, gs: 20, alt_baro: 1000 }, ["heli"], true],
   ["regular airliner right overhead via over category", { ...base, lat: ME[0] + 0.01 }, ["over"], true],
-  ["too far to arrive in lead", { ...base, lat: ME[0] + 1.5 }, ["narrow"], false]
+  ["too far to arrive in lead", { ...base, lat: ME[0] + 1.5 }, ["narrow"], false],
+  // מטוס במצוקה: מתריעים עד 30 ק"מ, גם כשהסוג שלו לא נבחר
+  ["emergency 7700 passes 20 km away", { ...base, lon: ME[1] + 0.21, squawk: "7700" }, ["sos"], true],
+  ["same plane, no emergency, 20 km away", { ...base, lon: ME[1] + 0.21 }, ["narrow"], false],
+  ["emergency but sos turned off", { ...base, lon: ME[1] + 0.21, squawk: "7700" }, ["fighter"], false],
+  ["emergency by status, no squawk", { ...base, lon: ME[1] + 0.21, emergency: "general" }, ["sos"], true],
+  ["squawk 1200 is not an emergency", { ...base, squawk: "1200" }, ["sos"], false],
+  // טיסה שעוקבים אחריה: גם בלי שום קטגוריה, ולפי מספר הכרטיס LY517
+  ["followed flight by ticket number", { ...base, lon: ME[1] + 0.21 }, [], true, ["LY517"]],
+  ["followed flight by callsign", base, [], true, ["ELY517"]],
+  ["another flight number", base, [], false, ["LY518"]]
 ];
 test("client and server agree on every alert fixture", () => {
-  for (const [name, a, alerts, expected] of CASES) {
-    const client = clientDecision(a, alerts) != null;
-    const server = serverDecision(a, alerts) != null;
+  for (const [name, a, alerts, expected, flights] of CASES) {
+    const client = clientDecision(a, alerts, flights) != null;
+    const server = serverDecision(a, alerts, flights) != null;
     assert.equal(client, expected, `client: ${name}`);
     assert.equal(server, expected, `server: ${name}`);
     assert.equal(client, server, `divergence: ${name}`);

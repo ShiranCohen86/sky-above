@@ -8,16 +8,19 @@ test("slim keeps only the fields the app and server read", () => {
     hex: "abc123", flight: "ELY517 ", r: "4X-EDA", t: "B789", desc: "BOEING 787-9", category: "A5",
     dbFlags: 0, lat: 32.1, lon: 34.8, alt_baro: 10000, alt_geom: 10100, gs: 430, track: 90,
     true_heading: 91, baro_rate: 0, geom_rate: 10, seen_pos: 2, ownOp: "EL AL",
+    squawk: "1234", emergency: "none",
     // שדות גולמיים שאף אחד לא קורא
-    squawk: "1234", nic: 8, rc: 186, version: 2, nac_p: 10, sil: 3, mlat: [], tisb: [], messages: 999, seen: 1, rssi: -10
+    nic: 8, rc: 186, version: 2, nac_p: 10, sil: 3, mlat: [], tisb: [], messages: 999, seen: 1, rssi: -10
   };
   const out = slim(raw);
   assert.equal(out.hex, "abc123");
   assert.equal(out.ownOp, "EL AL");
-  for (const dropped of ["squawk", "nic", "rc", "version", "nac_p", "sil", "mlat", "tisb", "messages", "seen", "rssi"]) {
+  assert.equal(out.squawk, "1234"); // קוד משדר נשמר, בשביל התראה על מטוס במצוקה
+  assert.equal(out.emergency, undefined, "emergency none is dropped");
+  for (const dropped of ["nic", "rc", "version", "nac_p", "sil", "mlat", "tisb", "messages", "seen", "rssi"]) {
     assert.equal(out[dropped], undefined, dropped);
   }
-  assert.equal(Object.keys(out).length, 18);
+  assert.equal(Object.keys(out).length, 19);
 });
 
 test("slim omits undefined fields instead of sending nulls", () => {

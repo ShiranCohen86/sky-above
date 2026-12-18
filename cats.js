@@ -46,7 +46,13 @@ window.ACINFO = {
 // קידומות אות קריאה של חברות מטען
 window.CARGO = new Set(["FDX","UPS","GTI","CLX","ABW","CKS","BOX","GEC","MPH","ICL","BCS","DHK","DHX","NCA","ADB","CAO","SQC"]);
 window.ISRAELI = new Set(["ELY","ISR","AIZ","ICL","IAF"]);
+// קודי חירום שמטוס משדר (squawk) או מצב חירום מדווח: 7700 חירום כללי, 7600 תקלת קשר, 7500 חטיפה
+window.SOS = {"7700":"general","7600":"radio","7500":"hijack"};
+window.sosOf = a => (a && (SOS[a.squawk] || {general:"general",lifeguard:"general",minfuel:"general",nordo:"radio",unlawful:"hijack",downed:"general"}[a.emergency])) || "";
+// רדיוס ההתראה למטוס במצוקה: נדיר וחשוב, אז מתריעים גם כשהוא רחוק יותר
+window.SOS_KM = 30;
 window.CATS = [
+  {id:"sos", icon:"🆘", en:"Plane in an emergency (squawk 7700/7600/7500)", name:"מטוס במצוקה (קוד חירום)", t:p => !!p.sos},
   {id:"fighter", icon:"⚡", en:"Fighter jets", name:"מטוסי קרב", t:p => p.info.c === "fighter"},
   {id:"mil", icon:"🎖️", en:"Military aircraft", name:"מטוסים צבאיים", t:p => !!(p.mil || p.info.mil)},
   {id:"four", icon:"✳️", en:"4+ engines", name:"4 מנועים ויותר", t:p => p.info.e >= 4},
@@ -62,6 +68,32 @@ window.CATS = [
   {id:"low", icon:"⬇️", en:"Flying low (under 1,000 m)", name:"טסים נמוך (מתחת ל-1,000 מ')", t:p => p.altM != null && p.altM < 1000},
   {id:"over", icon:"🎯", en:"Right over me (within 3 km)", name:"עוברים ממש מעליי (עד 3 ק\"מ)", t:p => p.km <= 3}
 ];
+// התראה לפי מספר טיסה: "LY315", "ELY315", "ly 315" כולם אותה טיסה
+window.flightNorm = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const FLT_RE = /^([A-Z]{3}|[A-Z][0-9]|[0-9][A-Z]|[A-Z]{2})(\d{1,4})([A-Z]{0,2})$/;
+function fltParts(s) {
+  const m = FLT_RE.exec(s);
+  if (!m) return null;
+  const map = window.IATA_ICAO || {};
+  const pre = m[1].length === 3 ? [m[1]] : [].concat(map[m[1]] || []);
+  return { pre, n: +m[2], suf: m[3] };
+}
+// האם אות הקריאה של המטוס (למשל ELY315) מתאים לאחת הטיסות ברשימה
+window.matchFlight = (call, list) => {
+  const c = flightNorm(call);
+  if (!c || !Array.isArray(list)) return "";
+  const cp = fltParts(c);
+  for (const raw of list) {
+    const f = flightNorm(raw);
+    if (!f) continue;
+    if (f === c) return f;
+    const fp = fltParts(f);
+    if (cp && fp && cp.n === fp.n && cp.suf === fp.suf && fp.pre.some(x => cp.pre.includes(x))) return f;
+  }
+  return "";
+};
+window.FLIGHT_CAT = {id:"flight", icon:"🔔", en:"A flight you follow", name:"טיסה שעקבת אחריה"};
+window.FLIGHTS_MAX = 10;
 // עובדה לילדים לפי סוג
 window.KIDFACT_EN = {
   fighter:"A fighter jet can fly faster than sound, over 1,200 km/h!",
