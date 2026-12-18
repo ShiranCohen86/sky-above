@@ -1,6 +1,6 @@
 // שירות רקע: שומר את קבצי האפליקציה לפתיחה מהירה, ומטפל בהתראות
-const CACHE = "sky-9b3058e9b7";
-const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
+const CACHE = "sky-252c891a44";
+const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
 // כדי שתגובות פרטיות או שגיאות לא יישמרו במכשיר.
 const SHELL_PATHS = new Set(SHELL.map(p => p === "./" ? "" : p));
@@ -29,6 +29,15 @@ self.addEventListener("fetch", e => {
 // פוש מהשרת: {title, body, hex, icon?, image?} — icon/image הם תמונת המטוס עצמו כשיש
 self.addEventListener("push", e => {
   let d = {}; try { d = e.data.json(); } catch {}
+  // היסטוריית התראות גם מהפוש כשהאפליקציה סגורה: נשמר ב-cache, האפליקציה ממזגת בפתיחה
+  if (d.hex) e.waitUntil((async () => {
+    try {
+      const c = await caches.open("sky-recent");
+      const old = await c.match("recent").then(r => r ? r.json() : []).catch(() => []);
+      const list = [{ hex: d.hex, name: d.title || "", type: "", cat: "", at: Date.now() }, ...old].slice(0, 10);
+      await c.put("recent", new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json" } }));
+    } catch {}
+  })());
   e.waitUntil(self.registration.showNotification(d.title || "מטוס מתקרב", { body: d.body || "", tag: d.hex || "test", renotify: true, vibrate: [300, 150, 300], timestamp: Date.now(), dir: "auto", icon: d.icon || "icons/icon-192.png", ...(d.image ? { image: d.image } : {}), badge: "icons/icon-192.png", data: { hex: d.hex } }));
 });
 self.addEventListener("notificationclick", e => {
