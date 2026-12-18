@@ -1,7 +1,12 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.7.2";
+window.APP_VERSION = "2.7.3";
 window.CHANGELOG = [
+  {
+    version: "2.7.3", date: "2026-12-18",
+    he: ["המטוסים על המפה דקים ואלגנטיים יותר, כמו ב-Flightradar, והמקרא מראה את צורת כל מטוס"],
+    en: ["Planes on the map are slimmer and more elegant, Flightradar-style, and the legend shows each plane's shape"]
+  },
   {
     version: "2.7.2", date: "2026-12-18",
     he: ["מהיר וחסכוני יותר בסוללה ובנתונים, גם מחוץ לישראל"],

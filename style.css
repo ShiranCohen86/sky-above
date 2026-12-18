@@ -53,19 +53,19 @@ button:active,.fab:active{background:var(--acc-soft)}
 .tag.hot{background:#fda4af;color:#20060b;font-weight:700}
 .ac{position:relative;width:0;height:0;cursor:pointer;--c:var(--acc)}
 .ac::before{content:"";position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%}
-.ac svg{position:absolute;left:-19px;top:-19px;width:38px;height:38px;filter:drop-shadow(0 1px 2px rgba(22,35,63,.55));transition:transform .9s linear}
-.ac svg path{fill:var(--c);stroke:#fff;stroke-width:1;stroke-linejoin:round}
-.ac svg .rotor{fill:none;stroke:var(--c);stroke-width:2.3;stroke-linecap:round}
-.ac svg .hub{fill:#fff;stroke:var(--c);stroke-width:1.2}
-.ac .vec{position:absolute;left:-1px;top:-24px;width:2px;height:10px;border-radius:2px;background:var(--c);opacity:.75;transform-origin:50% 24px;transition:transform .9s linear}
-.ac .ring{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;border:2px solid transparent;pointer-events:none}
-.ac.hot .ring{border-color:var(--hot);border-width:2.5px;animation:pulse 1.6s ease-out infinite}
+.ac svg{position:absolute;left:-14px;top:-14px;width:28px;height:28px;filter:drop-shadow(0 1px 1.5px rgba(22,35,63,.35));transition:transform .9s linear}
+.ac svg path{fill:var(--c);stroke:#fff;stroke-width:.75;stroke-linejoin:round;paint-order:stroke}
+.ac svg .rotor{fill:none;stroke:var(--c);stroke-width:1.1;stroke-linecap:round}
+.ac svg .hub{fill:#fff;stroke:var(--c);stroke-width:.9}
+.ac .vec{position:absolute;left:-.75px;top:-19px;width:1.5px;height:7px;border-radius:2px;background:var(--c);opacity:.55;transform-origin:50% 19px;transition:transform .9s linear}
+.ac .ring{position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;border:1.5px solid transparent;pointer-events:none}
+.ac.hot .ring{border-color:var(--hot);border-width:1.8px;animation:pulse 1.6s ease-out infinite}
 .ac.hot .vec{background:var(--hot)}
 .ac.hot .cs{border-inline-start-color:var(--hot)}
-.ac.sel .ring{border-color:#f59e0b;border-width:3px;box-shadow:0 0 0 2px #fff,0 0 12px rgba(245,158,11,.75);animation:pulse 1.6s ease-out infinite}
-.ac.sel svg path{stroke:#16233f;stroke-width:1.1}
+.ac.sel .ring{border-color:#f59e0b;border-width:2px;box-shadow:0 0 0 1.5px #fff,0 0 8px rgba(245,158,11,.6);animation:pulse 1.6s ease-out infinite}
+.ac.sel svg path{stroke:#16233f;stroke-width:.85}
 @keyframes pulse{0%{transform:scale(.82);opacity:1}70%{transform:scale(1.12);opacity:.35}100%{transform:scale(1.12);opacity:.35}}
-.ac .cs{position:absolute;left:16px;top:-11px;display:flex;flex-direction:column;line-height:1.15;font-family:Rubik,sans-serif;color:var(--ink);background:rgba(255,255,255,.93);border:1px solid var(--line);border-inline-start:3px solid var(--c);border-radius:7px;padding:2px 6px;white-space:nowrap;box-shadow:0 1px 4px rgba(22,35,63,.18)}
+.ac .cs{position:absolute;left:13px;top:-11px;display:flex;flex-direction:column;line-height:1.15;font-family:Rubik,sans-serif;color:var(--ink);background:rgba(255,255,255,.93);border:1px solid var(--line);border-inline-start:3px solid var(--c);border-radius:7px;padding:2px 6px;white-space:nowrap;box-shadow:0 1px 4px rgba(22,35,63,.18)}
 .ac .cs b{font-size:11.5px;font-weight:700}
 .ac .cs i{font-size:10.5px;font-style:normal;color:var(--muted);font-weight:500;direction:ltr;text-align:start}
 .zlow .ac .cs i{display:none}
@@ -78,6 +78,10 @@ button:active,.fab:active{background:var(--acc-soft)}
 .lg-dot{width:14px;height:14px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 0 0 1px var(--line);flex:none}
 .lg-dot.hot{box-shadow:0 0 0 2px var(--hot)}
 .lg-dot.sel{box-shadow:0 0 0 2px #f59e0b}
+.lg-shape{width:20px;height:20px;flex:none;overflow:visible}
+.lg-shape path{fill:var(--c);stroke:#fff;stroke-width:.75;stroke-linejoin:round;paint-order:stroke}
+.lg-shape .rotor{fill:none;stroke:var(--c);stroke-width:1.1;stroke-linecap:round}
+.lg-shape .hub{fill:#fff;stroke:var(--c);stroke-width:.9}
 .me{width:16px;height:16px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 0 0 7px rgba(37,99,235,.25)}
 #settings{min-height:100%;background:var(--bg)}
 #settings[hidden],#main[hidden]{display:none}
