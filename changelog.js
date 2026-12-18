@@ -1,7 +1,14 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.8.3";
+window.APP_VERSION = "2.9.0";
 window.CHANGELOG = [
+  {
+    version: "2.9.0", date: "2026-12-18",
+    he: ["אפשר לקבוע מיקום ידנית לפי עיר או מרכז המפה, בלי GPS",
+         "שעות שקט בלילה (23:00–07:00) ותקרה יומית להתראות, כדי לא להעיר ולא להציף"],
+    en: ["Set your location manually by city or map center, no GPS needed",
+         "Quiet hours at night (23:00-07:00) and a daily alert cap, so alerts never wake or flood you"]
+  },
   {
     version: "2.8.3", date: "2026-12-18",
     he: ["האפליקציה נפתחת באנגלית כברירת מחדל, אפשר לעבור לעברית בהגדרות",
