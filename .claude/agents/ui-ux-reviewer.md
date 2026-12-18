@@ -17,4 +17,4 @@ Walk through the app as three people would, on a 390px-wide phone: a first-time 
 8. **Copy**: Hebrew and English texts that are unclear, too long or inconsistent.
 
 ## Report
-At most 10 findings, ranked by how much they help users. Each: **id · שם קצר** — השפעה · מאמץ; then the current state with `file:line`, what to change (concrete: sizes, wording, order), and the first step in one sentence. Open with the one change you would make first.
+At most 10 findings, ranked by how much they help users. Use the unified format from APP_CONTEXT (id, severity, confidence, `file:line`, evidence, fix, effort), keeping this agent's specifics: Each: **id · שם קצר** — השפעה · מאמץ; then the current state with `file:line`, what to change (concrete: sizes, wording, order), and the first step in one sentence. Open with the one change you would make first.

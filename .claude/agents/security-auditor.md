@@ -19,4 +19,4 @@ Check:
 8. **Supply chain**: scripts and CSS from CDNs without Subresource Integrity, pinned versions.
 
 ## Report
-Group by severity: 🔴 קריטי/גבוה, 🟠 בינוני, 🟢 נמוך. Each finding: **id** `file:line` — the risk in plain words (who could do what), how likely, and the fix in one or two sentences. Open with the single most urgent fix. The repo is public, so do not include step-by-step exploit instructions; describe the issue, not a recipe.
+Group by severity: 🔴 קריטי/גבוה, 🟠 בינוני, 🟢 נמוך. Use the unified format from APP_CONTEXT (id, severity, confidence, `file:line`, evidence, fix, effort), keeping this agent's specifics: Each finding: **id** `file:line` — the risk in plain words (who could do what), how likely, and the fix in one or two sentences. Open with the single most urgent fix. The repo is public, so do not include step-by-step exploit instructions; describe the issue, not a recipe.

@@ -70,3 +70,30 @@ test("Leaflet CDN files carry SRI and the admin key stays in sessionStorage", as
   assert.match(headers, /X-Content-Type-Options: nosniff/);
   assert.match(headers, /Referrer-Policy:/);
 });
+
+test("every agent reads APP_CONTEXT first, and writers never merge", async () => {
+  const files = (await readdir(new URL(".claude/agents/", root))).filter(f => f.endsWith(".md"));
+  for (const f of files) {
+    const text = await read(`.claude/agents/${f}`);
+    assert.match(text, /APP_CONTEXT\.md/, `${f} does not read APP_CONTEXT`);
+  }
+  for (const f of ["fixer.md", "designer.md"]) {
+    const text = await read(`.claude/agents/${f}`);
+    assert.match(text, /never merge/i, `${f} must not merge`);
+    assert.match(text, /branch/i, `${f} must work on a branch`);
+  }
+  const designer = await read(".claude/agents/designer.md");
+  assert.match(designer, /bright, clean and minimalist/i);
+});
+
+test("commands have frontmatter and daily-review log format is unambiguous", async () => {
+  const files = (await readdir(new URL(".claude/commands/", root))).filter(f => f.endsWith(".md"));
+  assert.ok(files.includes("fix.md") && files.includes("design.md"));
+  for (const f of files) {
+    const text = await read(`.claude/commands/${f}`);
+    assert.match(text, /^---\ndescription: \S/m, `${f}: missing description`);
+  }
+  const daily = await read(".claude/commands/daily-review.md");
+  assert.match(daily, /git fetch origin main/);
+  assert.match(daily, /Line 1: `last-reviewed:/);
+});

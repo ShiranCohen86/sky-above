@@ -15,4 +15,4 @@ Check:
 6. **Third-party terms**: credit and usage rules for map tiles, flight data and Planespotters.
 
 ## Report
-At most 8 findings, ranked by risk to users. Each: **id · שם** — סיכון · מאמץ; what happens today (`file:line`), what to change, first step. Open with the one fix you would do first.
+At most 8 findings, ranked by risk to users. Use the unified format from APP_CONTEXT (id, severity, confidence, `file:line`, evidence, fix, effort), keeping this agent's specifics: Each: **id · שם** — סיכון · מאמץ; what happens today (`file:line`), what to change, first step. Open with the one fix you would do first.

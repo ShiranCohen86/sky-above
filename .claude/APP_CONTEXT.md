@@ -20,7 +20,13 @@ A Hebrew/English PWA that shows live planes on a map around the user and alerts 
 - Third-party terms: Planespotters photos need the photographer credit next to the image and a link, no re-hosting; map tiles and flight data need credit (the small "i" button).
 
 ## Rules for every agent
-- Read-only: never edit, commit, push, deploy, install packages, or call the live servers. Quick local checks (`node --check`, a small node script importing a `lib/*.mjs` function) are fine; say what you ran.
+- Read-only, except `fixer` and `designer`: never edit, commit, push, deploy, install packages, or call the live servers. Quick local checks (`node --check`, `npm test`, a small node script importing a `lib/*.mjs` function) are fine; say what you ran. `fixer` and `designer` may edit on a branch and open a PR, but never merge or deploy.
+- Tests live in `tests/` and run with `npm test` (`node --test`, no dependencies).
 - Before reporting, if a findings log path was given to you, read it and leave out anything already listed there (open, approved, done or rejected), unless it got worse.
 - Write the report in Hebrew; code, file names and identifiers stay as they are. Cite `file:line`. Mark guesses as "לא בטוח:". Do not invent findings; if all is well, say so in one line.
 - Give each finding a short stable id in English, like `SEC-admin-bruteforce`, so it can be tracked across runs.
+
+## Report format (every reporting agent)
+One block per finding, ranked by severity, in Hebrew:
+`**<id> · <שם קצר>** — חומרה: קריטי/גבוה/בינוני/נמוך · ביטחון: בטוח/סביר/לא בטוח · מאמץ: קטן/בינוני/גדול`
+then `file:line`, the evidence (what the code does today), why it matters to a user, and the fix in one or two sentences. Ideas and improvements use the same fields, with השפעה instead of חומרה.

@@ -15,4 +15,4 @@ Check against WCAG 2.2 AA where it applies:
 6. **Languages**: every `TXT.he` key exists in `TXT.en` and back (check with a script), hard-coded text in either language in `app.js`, `index.html`, `admin.html`, `sw.js`, `lib/alerts.mjs`; `lang`/`dir` switching; numbers, units and directions in each language; mixed RTL/LTR strings (flight numbers, airport codes) that render in the wrong order; English copy that reads naturally.
 
 ## Report
-At most 10 findings, ranked by how many users they block. Each: **id · שם** — השפעה · מאמץ; `file:line`; the fix (exact attribute, color or text); first step. Open with the fix you would do first.
+At most 10 findings, ranked by how many users they block. Use the unified format from APP_CONTEXT (id, severity, confidence, `file:line`, evidence, fix, effort), keeping this agent's specifics: Each: **id · שם** — השפעה · מאמץ; `file:line`; the fix (exact attribute, color or text); first step. Open with the fix you would do first.
