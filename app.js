@@ -892,6 +892,17 @@ if ("serviceWorker" in navigator) {
   })).catch(() => {});
 }
 
+// ---------- חוזה פוקוס ו-Escape ----------
+let lastFocus = null;
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (!$("nearlist").hidden) { $("nearlist").hidden = true; $("count").focus(); }
+  else if (!$("sheet").hidden) { closeSheet(); if (lastFocus) lastFocus.focus(); }
+  else if (!$("legend").hidden) { $("legend").hidden = true; $("legend-btn").setAttribute("aria-expanded", "false"); $("legend-btn").focus(); }
+  else if (!$("whatsnew").hidden) { $("whatsnew-x").click(); }
+  else if (!$("layers-menu").hidden) { $("layers-menu").hidden = true; $("layers").focus(); }
+});
+
 // ---------- רשימת הכי קרוב אליי ----------
 function nearestPlanes() {
   return [...planes.values()].filter(p => p.km <= 90).sort((a, b) => a.km - b.km);
@@ -904,11 +915,11 @@ function drawNearList() {
     return `<li><button class="near-row" data-hex="${esc(p.hex)}"><span class="gdot" style="--c:${GROUPS[g].color}"></span><span class="near-main"><b>${esc(label(p))}</b><small>${esc(typeName(p))}</small></span><span class="near-meta">${p.km.toFixed(1)} ${t("km")} · ${esc(dir(p.bearing))}${when}</span></button></li>`;
   }).join("")}</ul>` : `<p class="hint">${esc(t("listEmpty"))}</p>`;
 }
-$("count").addEventListener("click", () => { drawNearList(); $("nearlist").hidden = false; $("nearlist-x").focus(); });
+$("count").addEventListener("click", () => { lastFocus = document.activeElement; drawNearList(); $("nearlist").hidden = false; $("nearlist-x").focus(); });
 $("nearlist-x").addEventListener("click", () => { $("nearlist").hidden = true; $("count").focus(); });
 $("nearlist-body").addEventListener("click", e => {
   const b = e.target.closest("[data-hex]"); if (!b) return;
-  $("nearlist").hidden = true;
+  $("nearlist").hidden = true; lastFocus = $("count");
   const p = planes.get(b.dataset.hex);
   if (p) { map.panTo([p.lat, p.lon]); pick(p.hex); }
 });
