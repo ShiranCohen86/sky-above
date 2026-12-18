@@ -181,3 +181,26 @@ test("first-load shell stays within budget and icons cannot break SW install", a
   assert.match(html, /rel="preconnect" href="https:\/\/unpkg\.com"/);
   assert.doesNotMatch(html, /Rubik:wght@400;500;700;800/);
 });
+
+test("audit 28/33/34/35: README, content-hash cache, agent ownership and tool limits", async () => {
+  const readme = await read("README.md"), ctx = await read(".claude/APP_CONTEXT.md"),
+    quality = await read(".claude/QUALITY.md"), pkg = JSON.parse(await read("package.json"));
+  for (const k of ["Run locally", "npm test", "Deploy and rollback", "Data sources", "Not for navigation", "License"]) {
+    assert.ok(readme.includes(k), `README missing ${k}`);
+  }
+  for (const k of ["lang.js", "changelog.js", "/api/track", "bump-cache", "README.md"]) {
+    assert.ok(ctx.includes(k), `APP_CONTEXT drift: ${k}`);
+  }
+  assert.match(quality, /בעלות תחומים/);
+  assert.equal(pkg.scripts.check, "node scripts/check.mjs");
+  const { shellHash } = await import("../scripts/check.mjs");
+  const sw = await read("sw.js");
+  assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE must equal shell content hash");
+  const files = (await readdir(new URL(".claude/agents/", root))).filter(f => f.endsWith(".md"));
+  for (const f of files) {
+    const tools = (await read(`.claude/agents/${f}`)).match(/^tools:\s*(.+)$/m)?.[1] || "";
+    if (!["fixer.md", "designer.md"].includes(f)) {
+      assert.doesNotMatch(tools, /\b(Edit|Write)\b/, `${f} must be read-only by tools`);
+    }
+  }
+});
