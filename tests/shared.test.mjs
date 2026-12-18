@@ -8,6 +8,8 @@ import { pick } from "../lib/alerts.mjs";
 
 const ME = [32.0853, 34.7818];
 const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+const kyAt = lat => 111.13292 - 0.55982 * Math.cos(2 * lat * Math.PI / 180) + 0.00117 * Math.cos(4 * lat * Math.PI / 180);
+const kxAt = lat => Math.max(5, 111.32 * Math.cos(lat * Math.PI / 180));
 const extractFn = (name, sandbox = {}) => {
   const start = app.indexOf(`function ${name}(`);
   assert.notEqual(start, -1, name);
@@ -21,12 +23,12 @@ const { CATS, ACINFO, TYPES } = globalThis;
 function clientDecision(a, alerts) {
   const planes = new Map();
   const infoFor = extractFn("infoFor", { ACINFO, TYPES, title: s => s || "" });
-  const ingest = extractFn("ingest", { planes, infoFor, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, KY: 110.57, KX: () => 94 });
+  const ingest = extractFn("ingest", { planes, infoFor, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
   ingest([a]);
   const p = planes.get(a.hex);
   if (!p || p.suspect) return null;
-  const pos = extractFn("pos", { KY: 110.57, KX: () => 94 });
-  const enrich = extractFn("enrich", { pos, me: ME, CATS, S: { alerts }, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), KY: 110.57 });
+  const pos = extractFn("pos", { kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
+  const enrich = extractFn("enrich", { pos, me: ME, CATS, S: { alerts }, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), kyAt, kxAt, KY: () => kyAt(ME[0]) });
   enrich(p);
   if (!p.hot) return null;
   return extractFn("alertDecision", {})(p, 180, 5);
