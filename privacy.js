@@ -17,8 +17,9 @@ const EN = {
   <p><b>Third parties:</b> map tiles (Esri, OpenStreetMap, OpenTopoMap), the font (Google Fonts), the map library (Leaflet from unpkg) and plane photos (Planespotters) load from their servers and see your IP address, as on any website.</p>
   <p><b>What there isn't:</b> no account, no ad tracking, no selling data. Flight data is not for navigation.</p>`
 };
-let lang = "he";
-try { lang = JSON.parse(localStorage.getItem("sky-settings") || "{}").lang === "en" ? "en" : "he"; } catch {}
+let lang = "en"; // חדש: אנגלית; קיים בלי שפה שמורה: לפי המכשיר
+try { const raw = localStorage.getItem("sky-settings"), saved = JSON.parse(raw || "{}").lang;
+  lang = saved === "he" || saved === "en" ? saved : raw && /^he|^iw/i.test(navigator.language || "") ? "he" : "en"; } catch {}
 const d = lang === "en" ? EN : HE;
 document.documentElement.lang = lang;
 document.documentElement.dir = lang === "en" ? "ltr" : "rtl";
