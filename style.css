@@ -55,6 +55,7 @@ body.sheet-open .alerts{display:none}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:12px 0}
 .grid2 div{display:flex;flex-direction:column;font-size:16px;font-weight:600}
 .grid2 span{color:var(--muted);font-size:12px;font-weight:400}
+.alert-status{background:var(--hot-soft);border:1px solid #fda4af;color:var(--ink);border-radius:var(--r-sm);padding:10px 12px;font-size:15px;line-height:1.55;margin:8px 0}
 .eta{background:var(--hot-soft);color:#be123c;font-weight:700;border-radius:var(--r-sm);padding:8px 12px;font-size:15px;margin:8px 0}
 .fact{color:var(--muted);font-size:14px;margin:8px 0 0}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
