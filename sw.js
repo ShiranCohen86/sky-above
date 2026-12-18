@@ -1,5 +1,5 @@
 // שירות רקע: שומר את קבצי האפליקציה לפתיחה מהירה, ומטפל בהתראות
-const CACHE = "sky-641b7917ab";
+const CACHE = "sky-49db4e249d";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
 // כדי שתגובות פרטיות או שגיאות לא יישמרו במכשיר.
@@ -18,6 +18,8 @@ self.addEventListener("fetch", e => {
   const rel = u.pathname.startsWith(scope) ? u.pathname.slice(scope.length) : u.pathname.replace(/^\//, "");
   const page = rel === "" || rel === "index.html";
   if (!page && !SHELL_PATHS.has(rel)) return;
+  // בדיקת גרסה חייבת להגיע לרשת, לא למטמון הישן
+  if (u.searchParams.has("nocache") || e.request.cache === "no-store" || e.request.cache === "reload") return;
   // ניווט לאפליקציה (גם עם ?focus= או ?demo=) נשמר תמיד כ-index.html, בלי וריאציות query במטמון
   const key = page ? "index.html" : rel;
   // פתיחה מהירה: מהמטמון קודם אם יש, ובמקביל מרעננים מהרשת לפעם הבאה.

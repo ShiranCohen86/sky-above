@@ -1,7 +1,12 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.9.6";
+window.APP_VERSION = "2.9.7";
 window.CHANGELOG = [
+  {
+    version: "2.9.7", date: "2026-12-18",
+    he: ["האפליקציה בודקת עכשיו גרסה חדשה בכל פתיחה וחזרה למסך ומתעדכנת לבד, בלי להישאר על גרסה ישנה"],
+    en: ["The app now checks for a new version on every open and return to the screen and updates itself, instead of staying on an old version"]
+  },
   {
     version: "2.9.6", date: "2026-12-18",
     he: ["כל המטוסים בצהוב אחד בדיוק כמו ב-Flightradar — רק מטוס שנבחר מקבל צבע אחר"],
