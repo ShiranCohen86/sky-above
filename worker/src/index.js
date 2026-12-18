@@ -4,7 +4,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { planes } from "../../lib/flights.mjs";
 import { vapid, upsert, remove, run, queueTest, flushTests, nextDue } from "../../lib/pushhub.mjs";
-import { cleanText, allowed, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
+import { cleanText, allowed, blocked, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization" };
 const json = (body, status = 200, extra = {}) =>
@@ -27,6 +27,7 @@ export class Hub extends DurableObject {
   async notes() { return listNotes(this.ctx.storage); }
   async dropNote(id) { return deleteNote(this.ctx.storage, id); }
   async adminTry(who) { return allowed(this.ctx.storage, "admin:" + who); }
+  async adminBlocked(who) { return blocked(this.ctx.storage, "admin:" + who); }
   async alarm() {
     const next = await flushTests(this.ctx.storage);
     if (next != null) await this.ctx.storage.setAlarm(next);
@@ -87,9 +88,12 @@ export default {
     // דף המנהל: הסיסמה ADMIN_KEY מוגדרת ב-Cloudflare בלבד, אף פעם לא בקוד
     if (u.pathname.startsWith("/admin/")) {
       if (!env.ADMIN_KEY) return json({ error: "not configured" }, 503);
+      // אחרי 5 ניסיונות שגויים בשעה הכתובת נעולה, גם לסיסמה הנכונה, כדי שאי אפשר יהיה לנחש בלי סוף
       const key = (req.headers.get("Authorization") || "").replace(/^Bearer /, "");
+      const who = await hashIp(req.headers.get("CF-Connecting-IP"));
+      if (await hub(env).adminBlocked(who)) return json({ error: "too many" }, 429);
       if (!(await sameKey(key, env.ADMIN_KEY))) {
-        if (!(await hub(env).adminTry(await hashIp(req.headers.get("CF-Connecting-IP"))))) return json({ error: "too many" }, 429);
+        await hub(env).adminTry(who);
         return json({ error: "wrong key" }, 401);
       }
       if (u.pathname === "/admin/notes" && req.method === "GET") return json({ notes: await hub(env).notes() }, 200, { "Cache-Control": "no-store" });
