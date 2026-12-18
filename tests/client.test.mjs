@@ -126,3 +126,22 @@ test("whatsNewEntries picks versions between seen and current", () => {
   assert.deepEqual([...entries("2.0.0")], []);
   assert.deepEqual([...entries(null)].map(e => e.version), ["2.0.0", "1.0.0"]);
 });
+
+test("planeGroup maps types to distinct map groups; labelDetail shows altitude trend and speed", () => {
+  const CARGO = new Set(["FDX"]);
+  const planeGroup = extractFn("planeGroup", { CARGO });
+  const P = (c, extra = {}) => ({ info: { c, ...extra }, pre: "", mil: false });
+  assert.equal(planeGroup(P("narrow")), "narrow");
+  assert.equal(planeGroup(P("giant")), "wide");
+  assert.equal(planeGroup(P("wide", { cargo: 1 })), "cargo");
+  assert.equal(planeGroup({ info: { c: "narrow" }, pre: "FDX", mil: false }), "cargo");
+  assert.equal(planeGroup(P("fighter")), "mil");
+  assert.equal(planeGroup({ info: { c: "heli", mil: 1 }, pre: "", mil: true }), "mil");
+  assert.equal(planeGroup(P("heli")), "heli");
+  assert.equal(planeGroup(P("prop")), "small");
+  assert.equal(planeGroup(P(null)), "unknown");
+  const labelDetail = extractFn("labelDetail", {});
+  assert.equal(labelDetail({ altM: 10668, vs: 5, gsKnown: true, kmh: 796.4 }), "FL350▲ · 796");
+  assert.equal(labelDetail({ altM: 450, vs: -5, gsKnown: true, kmh: 180 }), "450m▼ · 180");
+  assert.equal(labelDetail({ altM: null, vs: 0, gsKnown: false, kmh: 0 }), "");
+});

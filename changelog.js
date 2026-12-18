@@ -1,7 +1,20 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.0.0";
+window.APP_VERSION = "2.1.0";
 window.CHANGELOG = [
+  {
+    version: "2.1.0", date: "2026-12-18",
+    he: [
+      "כל מטוס בצבע ובצורה לפי הסוג שלו, עם מקרא במפה",
+      "תוויות חכמות: שם, גובה ומהירות, בלי חפיפות",
+      "מטוס שמתקרב אליך ומטוס נבחר בולטים עם טבעת, והתנועה במפה חלקה"
+    ],
+    en: [
+      "Every plane has a color and shape by type, with a map legend",
+      "Smart labels: name, altitude and speed, without overlaps",
+      "Approaching and selected planes stand out with a ring, and map movement is smooth"
+    ]
+  },
   {
     version: "2.0.0", date: "2026-12-18",
     he: [
