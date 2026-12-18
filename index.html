@@ -58,6 +58,7 @@
   </section>
   <section class="sheet welcome" id="welcome" hidden role="dialog" aria-modal="false" aria-labelledby="welcome-title">
     <h2 id="welcome-title" data-i18n="welcomeTitle"></h2>
+    <button class="welcome-lang" id="welcome-lang"></button>
     <p class="welcome-sub" id="welcome-sub" data-i18n="welcomeSub"></p><p class="hint warn" id="welcome-warn" hidden data-i18n="catsWarn"></p>
     <div class="welcome-cats" id="welcome-cats"></div>
     <button class="wide welcome-go" id="welcome-go" data-i18n="welcomeGo"></button>
@@ -87,6 +88,11 @@
   </header>
   <div class="setbody">
     <div class="group">
+      <h2>Language · <span lang="he">שפה</span></h2>
+      <label class="line"><span>Language · <span lang="he">שפה</span></span>
+        <select id="lang"><option value="en">English</option><option value="he">עברית</option></select></label>
+    </div>
+    <div class="group">
       <h2 data-i18n="alerts"></h2>
       <h3 class="cat-h" data-i18n="whichPlanes"></h3>
       <p class="hint warn" id="cats-warn" hidden data-i18n="catsWarn"></p><div id="cats"></div>
@@ -115,11 +121,6 @@
       <button class="wide" id="use-gps" data-i18n="useGps"></button>
       <label class="line"><span data-i18n="city"></span><select id="city"></select></label>
       <button class="wide" id="use-center" data-i18n="useCenter"></button>
-    </div>
-    <div class="group">
-      <h2>Language · שפה</h2>
-      <label class="line"><span>Language · שפה</span>
-        <select id="lang"><option value="en">English</option><option value="he">עברית</option></select></label>
     </div>
     <div class="group">
       <h2 data-i18n="about"></h2>

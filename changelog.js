@@ -1,7 +1,12 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.10.6";
+window.APP_VERSION = "2.10.7";
 window.CHANGELOG = [
+  {
+    version: "2.10.7", date: "2026-12-18",
+    he: ["אפשר לעבור לעברית כבר במסך הפתיחה, ובחירת השפה נמצאת עכשיו ראשונה בהגדרות", "במסך קטן הכפתור הראשי של מסך הפתיחה תמיד נראה", "כפתורים וטקסטים קטנים גדלו, כדי שיהיה קל יותר ללחוץ ולקרוא", "מקלדת ושלט של טלוויזיה מגיעים עכשיו גם למטוסים שעל המפה", "ההודעה שהמיקום לא מוגדר כבר לא מכסה את כפתורי הזום"],
+    en: ["You can switch to Hebrew right on the welcome screen, and Language is now first in Settings", "On small screens the welcome screen's main button is always visible", "Small buttons and text are bigger, so they're easier to tap and read", "A keyboard or TV remote can now reach the planes on the map", "The 'location not set' message no longer covers the zoom buttons"]
+  },
   {
     version: "2.10.6", date: "2026-12-18",
     he: ["כשפותחים חלון, החלונות האחרים נסגרים", "גוררים חלון למטה מהכותרת כדי למזער אותו, ושוב כדי לסגור. נגיעה בפס מחזירה אותו"],

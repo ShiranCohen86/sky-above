@@ -109,7 +109,7 @@ async function layoutIssues(page, dev, lang) {
       .map(el => `${name(el)} (${getComputedStyle(el).fontSize})`);
     if (tiny.length) out.push({ kind: "tiny-text", msg: `טקסט קטן מ-12px: ${[...new Set(tiny)].slice(0, 5).join(", ")}` });
     if (lang === "en") {
-      const heb = [...document.querySelectorAll("body *")].filter(el => el.childElementCount === 0 && /[\u0590-\u05FF]/.test(el.textContent) && vis(el) && !el.closest("#lang, .leaflet-tile-pane"))
+      const heb = [...document.querySelectorAll("body *")].filter(el => el.childElementCount === 0 && /[\u0590-\u05FF]/.test(el.textContent) && vis(el) && !el.closest("#lang, #welcome-lang, [lang=he], .leaflet-tile-pane"))
         .map(el => el.textContent.trim().slice(0, 25));
       if (heb.length) out.push({ kind: "lang-leak", msg: `עברית במצב אנגלית: ${[...new Set(heb)].slice(0, 4).join(" | ")}` });
     }
@@ -204,12 +204,11 @@ const SCENARIOS = {
         .catch(() => { throw new Error("אין מטוסים על המפה אחרי 15 שניות"); });
     }],
     ["tap-plane", "מקיש על מטוס כדי לראות מה זה", async (page, a) => {
-      if (a.tv) { // לסמנים במפה אין פוקוס מהשלט, אז משתמש טלוויזיה ינסה דרך הרשימה
-        await a.press("#nav-closest"); await waitVisible(page, "#nearlist .near-row");
-        await a.press("#nearlist .near-row"); await waitVisible(page, "#sheet");
-        warn("בטלוויזיה אי אפשר להגיע עם השלט למטוסים שעל המפה, רק דרך 'הכי קרוב אליי'");
-      }
-      await pickPlaneOnMap(page, a);
+      if (a.tv) { // בשלט: Tab עד מטוס על המפה ו-Enter
+        const n = await a.reach(".leaflet-marker-icon[tabindex]", 80);
+        if (n < 0) warn("בטלוויזיה אי אפשר להגיע עם השלט למטוסים שעל המפה, רק דרך 'הכי קרוב אליי'");
+        await page.keyboard.press("Enter"); await waitVisible(page, "#sheet");
+      } else await pickPlaneOnMap(page, a);
       const txt = (await page.locator("#sheet").innerText()).trim();
       if (txt.length < 10) throw new Error("חלון הפרטים נפתח ריק");
     }],
