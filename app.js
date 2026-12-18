@@ -489,7 +489,7 @@ function tick() {
     if (p.km <= 90 && !p.stale) n++; // אותו רדיוס כמו רשימת הקרובים; מיקום ישן לא נספר כחי
     const g = planeGroup(p);
     if (!p.marker) {
-      p.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="ac"><svg viewBox="-10 -10 20 20" aria-hidden="true">${shapeFor(g)}</svg><span class="cs"><b></b><i></i></span></div>`, iconSize: [0, 0] }), keyboard: false, title: label(p) }).addTo(map);
+      p.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="ac"><svg viewBox="-10 -10 20 20" aria-hidden="true">${shapeFor(g)}</svg><span class="cs"><b></b><i></i></span></div>`, iconSize: [0, 0] }), keyboard: true, title: label(p) }).addTo(map); // מקלדת ושלט טלוויזיה מגיעים למטוס ב-Tab ופותחים ב-Enter
       p.marker.on("click", () => pick(p.hex));
       const mel = p.marker.getElement();
       if (mel) {
@@ -1352,9 +1352,12 @@ function showWelcome() {
   }).join("");
   $("welcome-warn").hidden = S.alerts.length > 0;
   $("welcome-go").textContent = t(S.me ? "welcomeGo" : "welcomeLoc");
+  const other = S.lang === "he" ? "en" : "he"; // מעבר שפה כבר במסך הראשון, בלי לחפש בהגדרות
+  $("welcome-lang").textContent = other === "he" ? "עברית" : "English"; $("welcome-lang").lang = other;
   $("welcome").hidden = false;
   return true;
 }
+$("welcome-lang").addEventListener("click", () => { $("lang").value = S.lang === "he" ? "en" : "he"; $("lang").dispatchEvent(new Event("change")); $("welcome-lang").focus(); });
 $("welcome-cats").addEventListener("click", e => {
   const b = e.target.closest("[data-cat]"); if (!b) return;
   const id = b.dataset.cat, on = b.getAttribute("aria-pressed") !== "true";

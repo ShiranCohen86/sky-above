@@ -326,8 +326,8 @@ test("sticky bottom navigation, alerts history out of settings", async () => {
   assert.equal((html.match(/id="recent"/g) || []).length, 1);
   // אין כפתור הגדרות צף כפול על המפה
   assert.doesNotMatch(html, /class="fab" href="#settings"/);
-  // מקטעי הגדרות בסדר: התראות, מפה, מיקום, שפה, אודות
-  const order = ['data-i18n="alerts"', 'data-i18n="map"', 'data-i18n="location"', "Language · שפה", 'data-i18n="about"']
+  // מקטעי הגדרות בסדר: שפה (ראשונה, כדי שמי שלא מבין אנגלית ימצא אותה), התראות, מפה, מיקום, אודות
+  const order = ["Language · שפה", 'data-i18n="alerts"', 'data-i18n="map"', 'data-i18n="location"', 'data-i18n="about"']
     .map(s => html.indexOf(s, html.indexOf('id="settings"')));
   assert.ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), "settings sections in order");
 });

@@ -35,7 +35,7 @@ button:active,.fab:active{background:var(--acc-soft)}
 [dir=ltr] .alert{padding:2px 14px 2px 4px}
 .alert-main{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;min-height:40px;text-align:start;flex:1;min-width:0}
 .alert-txt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;line-height:1.35;padding:4px 0} /* כל ההתראה נקראת: מתי ולאן להסתכל */
-.alert-x{flex:none;width:36px;min-height:36px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted)}
+.alert-x{flex:none;width:44px;min-height:44px;margin:-4px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted)}
 body.sheet-open .alerts{display:none}
 .status.inactive{color:#be123c;border-color:#be123c;font-weight:700;cursor:pointer;text-align:start}
 .leaflet-marker-icon:focus-visible{outline:none}
@@ -78,6 +78,8 @@ body.sheet-open .alerts{display:none}
 .ac.sel svg path,.ac.sel svg .eng{stroke:#7c2d12;stroke-width:.7}
 .ac .cs{position:absolute;left:13px;top:-11px;display:flex;flex-direction:column;line-height:1.15;font-family:Rubik,sans-serif;color:var(--ink);background:rgba(255,255,255,.93);border:1px solid var(--line);border-inline-start:3px solid var(--c);border-radius:7px;padding:2px 6px;white-space:nowrap;box-shadow:0 1px 4px rgba(22,35,63,.18)}
 .ac .cs b{font-size:11.5px;font-weight:700}
+.leaflet-marker-icon:focus{outline:none}
+.leaflet-marker-icon:focus-visible .ac::before{box-shadow:0 0 0 3px var(--acc),0 0 0 5px #fff}
 .ac .cs i{font-size:10.5px;font-style:normal;color:var(--muted);font-weight:500;direction:ltr;text-align:start}
 .zlow .ac .cs i{display:none}
 .ac.lab-left .cs{left:auto;right:13px;border-inline-start:1px solid var(--line);border-inline-end:3px solid var(--c)}
@@ -138,9 +140,9 @@ input.sw:checked::after{inset-inline-start:23px}
 .prog-txt{font-size:12.5px;color:var(--muted);text-align:center;margin-top:7px;font-weight:500}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px;margin:14px 0 4px}
 .grid3 div{display:flex;flex-direction:column;font-size:16.5px;font-weight:700;line-height:1.25}
-.grid3 span{color:var(--muted);font-size:11.5px;font-weight:500}
+.grid3 span{color:var(--muted);font-size:12px;font-weight:500}
 .grid3 small{color:var(--muted);font-size:12px;font-weight:500}
-.trailkey{display:flex;align-items:center;gap:8px;margin:12px 0 2px;font-size:11.5px;color:var(--muted);font-weight:600}
+.trailkey{display:flex;align-items:center;gap:8px;margin:12px 0 2px;font-size:12px;color:var(--muted);font-weight:600}
 .trailkey .grad{flex:0 0 110px;height:7px;border-radius:99px;background:linear-gradient(90deg,hsl(20,95%,55%),hsl(90,95%,45%),hsl(160,95%,40%),hsl(220,95%,55%),hsl(270,95%,60%))}
 .trailkey em{font-style:normal;font-weight:500;margin-inline-start:auto;text-align:end}
 .follow{position:sticky;bottom:0;width:100%;margin-top:14px;font-weight:800;background:var(--acc);border-color:var(--acc);color:#fff;min-height:48px;border-radius:14px}
@@ -148,7 +150,11 @@ input.sw:checked::after{inset-inline-start:23px}
 .apt.from{border-color:#7c3aed;color:#5b21b6}
 .apt.to{border-color:#16233f;background:#16233f;color:#fff}
 .photo img{height:190px}
-.welcome{z-index:1005}
+.welcome{z-index:1005;display:flex;flex-direction:column;overflow:hidden}
+.welcome-cats{flex:0 1 auto;min-height:0;overflow-y:auto} /* במסך קטן רק הצ'יפים נגללים, הכפתור הראשי תמיד נראה */
+.welcome-go,.welcome-skip{flex:none}
+.welcome-lang{position:absolute;top:14px;inset-inline-end:14px;min-height:44px;padding:0 14px;border-radius:999px;background:var(--acc-soft);border:0;color:var(--acc);font-weight:700}
+.welcome h2{padding-inline-end:96px}
 .welcome-sub{color:var(--muted);font-size:15.5px;margin:8px 0 14px}
 .welcome-cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .chip{min-height:44px;border-radius:999px;padding:0 16px;font-weight:700;background:var(--bg);border:1.5px solid var(--line)}
@@ -169,7 +175,7 @@ button.pill{cursor:pointer}
 .hud.top-start{flex-direction:column;align-items:flex-start}
 .status{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:12px;font-weight:600;color:var(--muted);box-shadow:var(--shadow);max-width:calc(100vw - 92px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .status.stale{color:var(--hot);border-color:var(--hot)}
-.credit{position:absolute;z-index:999;bottom:calc(10px + var(--sb));direction:ltr;unicode-bidi:isolate;margin:0;font-size:10.5px;color:var(--muted);background:rgba(255,255,255,.94);border-radius:6px;padding:2px 7px;max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.credit{position:absolute;z-index:999;bottom:calc(10px + var(--sb));direction:ltr;unicode-bidi:isolate;margin:0;font-size:12px;color:var(--muted);background:rgba(255,255,255,.94);border-radius:6px;padding:2px 7px;max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .zoomctl{position:absolute;z-index:1000;bottom:calc(124px + var(--sb));inset-inline-end:12px;display:grid;gap:6px}
 .zoomctl button{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:22px;font-weight:700;background:var(--panel);box-shadow:var(--shadow)}
 .areanote{position:absolute;z-index:1001;top:calc(66px + var(--st));left:50%;transform:translateX(-50%);margin:0;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 8px 4px 16px;font-size:13.5px;font-weight:600;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:8px;white-space:nowrap}
@@ -227,7 +233,7 @@ body:has(.sheet:not([hidden])) .feedback-fab{display:none}
 .credit{bottom:10px}
 .info{bottom:72px;inset-inline-start:16px} /* מעל כפתור התגובות, לא מתחתיו */
 .infobox{bottom:34px}
-.note{bottom:28px}
+.note{bottom:162px} /* מעל כפתורי הזום וכפתור התגובות, לא עליהם */
 .demobar{bottom:16px}
 .updatebar{bottom:76px}
 .menu{top:calc(120px + var(--st))}
