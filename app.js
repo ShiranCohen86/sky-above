@@ -148,7 +148,10 @@ function locate(fly) {
   navigator.geolocation.getCurrentPosition(pos => { S.me = [pos.coords.latitude, pos.coords.longitude]; save(); moveMe(S.me, fly); load(); pushSync(); startWatch(); }, () => { if (fly) note(t("gpsFail")); }, { timeout: 10000, maximumAge: 60000 });
 }
 // מיקום חי כל עוד האפליקציה פתוחה: הסמן והטבעת זזים, המפה לא קופצת
-function movedKm(a, b) { return Math.hypot((a[0] - b[0]) * 111, (a[1] - b[1]) * 94); }
+// ק"מ למעלת רוחב/אורך לפי קו הרוחב, לא קבועים של ישראל
+const kyAt = lat => 111.13292 - 0.55982 * Math.cos(2 * lat * Math.PI / 180) + 0.00117 * Math.cos(4 * lat * Math.PI / 180);
+const kxAt = lat => Math.max(5, 111.32 * Math.cos(lat * Math.PI / 180));
+function movedKm(a, b) { return Math.hypot((a[0] - b[0]) * kyAt(a[0]), (a[1] - b[1]) * kxAt(a[0])); }
 // סנכרון פוש רק בתזוזה של מעל חצי ק"מ ולכל היותר פעם בדקה; טעינת מטוסים מחדש בתזוזה גדולה
 function watchDecision(syncedMe, loadMe, ll, now, lastSyncAt) {
   return { sync: movedKm(syncedMe, ll) > .5 && now - lastSyncAt > 60000, reload: movedKm(loadMe, ll) > 5 };
@@ -171,7 +174,7 @@ function startWatch() {
     else if (movedKm(watchSyncedMe, ll) > .5 && !watchRetry) // זז ועצר בתוך דקת ה-throttle: בודקים שוב אחריה
       watchRetry = setTimeout(() => { watchRetry = 0; pushSync(); }, 61000);
   }, err => { if (err.code === 1) { navigator.geolocation.clearWatch(watchId); watchId = null; } },
-  { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+  { enableHighAccuracy: canNotify(), maximumAge: 30000, timeout: 20000 }); // דיוק גבוה רק כשיש התראות פעילות
 }
 // בפתיחה ראשונה מסבירים לפני שמבקשים הרשאת מיקום, כדי שלא תידחה לצמיתות בלי להבין למה
 function showLocExplain() {
@@ -190,8 +193,9 @@ let fails = 0, lastDataAt = 0;
 const planes = new Map(); // hex -> מטוס
 
 // כל המקורות נבדקים במקביל, והתוצאות מתאחדות (מכל מטוס נשמר הדיווח הטרי ביותר)
-async function fetchSource(s, la, lo) {
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 7000);
+const anySignal = (a, ms) => { const t = AbortSignal.timeout(ms); return a && AbortSignal.any ? AbortSignal.any([a, t]) : t; };
+async function fetchSource(s, la, lo, signal) {
+  const ctl = { signal: anySignal(signal, 7000) }, timer = 0;
   try {
     const r = await fetch(s.url(la, lo), { cache: "no-store", signal: ctl.signal });
     if (!r.ok) throw new Error(r.status);
@@ -199,8 +203,8 @@ async function fetchSource(s, la, lo) {
     return j.ac || j.aircraft || [];
   } finally { clearTimeout(timer); }
 }
-async function fetchServer(la, lo) {
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 6000);
+async function fetchServer(la, lo, signal) {
+  const ctl = { signal: anySignal(signal, 6000) }, timer = 0;
   try {
     const r = await fetch(`${API_URL.replace(/\/$/, "")}/planes?lat=${la}&lon=${lo}`, { cache: "no-store", signal: ctl.signal });
     if (!r.ok) throw new Error(r.status);
@@ -210,11 +214,11 @@ async function fetchServer(la, lo) {
     return j.ac || [];
   } finally { clearTimeout(timer); }
 }
-async function fetchLive() {
+async function fetchLive(signal) {
   // מיקום מעוגל לכקילומטר לפני שליחה לשרת ולמקורות; המרחקים מחושבים מקומית מהמיקום המדויק
   const la = me[0].toFixed(2), lo = me[1].toFixed(2);
-  if (typeof API_URL === "string" && API_URL) { try { return await fetchServer(la, lo); } catch {} }
-  const res = await Promise.allSettled(SOURCES.map(s => fetchSource(s, la, lo)));
+  if (typeof API_URL === "string" && API_URL) { try { return await fetchServer(la, lo, signal); } catch (e) { if (signal?.aborted) throw e; } }
+  const res = await Promise.allSettled(SOURCES.map(s => fetchSource(s, la, lo, signal)));
   const ok = SOURCES.filter((s, i) => res[i].status === "fulfilled");
   if (!ok.length) throw new Error("no source");
   const names = ok.map(s => s.name).join(",");
@@ -233,9 +237,9 @@ function bestReport(list) {
   // מקדמים כל דיווח לגיל אפס לפני ההשוואה, כדי שדיווחים ישנים שמסכימים לא ינצחו דיווח טרי
   const at = a => {
     const age = Math.min(a.seen_pos || 0, 60), d = (a.gs || 0) * 1.852 / 3600 * age, r = (a.track ?? a.true_heading ?? 0) * Math.PI / 180;
-    return [a.lat + Math.cos(r) * d / 110.57, a.lon + Math.sin(r) * d / 94];
+    return [a.lat + Math.cos(r) * d / kyAt(a.lat), a.lon + Math.sin(r) * d / kxAt(a.lat)];
   };
-  const score = a => { const [la, lo] = at(a); return list.filter(b => { const [lb, lob] = at(b); return Math.hypot((la - lb) * 111, (lo - lob) * 94) <= 15; }).length; };
+  const score = a => { const [la, lo] = at(a); return list.filter(b => { const [lb, lob] = at(b); return Math.hypot((la - lb) * kyAt(la), (lo - lob) * kxAt(la)) <= 15; }).length; };
   const best = [...list].sort((x, y) => score(y) - score(x) || (x.seen_pos ?? 99) - (y.seen_pos ?? 99))[0];
   const out = { ...best };
   for (const f of ["flight", "r", "t", "desc", "category", "gs", "track", "alt_baro", "dbFlags", "ownOp"])
@@ -262,7 +266,7 @@ function ingest(list) {
     // קפיצת מיקום לא סבירה ביחס לזמן ולמהירות (MLAT שגוי) נדחית, והמטוס מסומן כחשוד להתראות
     if (p.lat0 != null) {
       const dt = Math.max(0, (t0 - p.t0) / 1000);
-      const dist = Math.hypot((a.lat - p.lat0) * 111, (a.lon - p.lon0) * 94);
+      const dist = Math.hypot((a.lat - p.lat0) * kyAt(a.lat), (a.lon - p.lon0) * kxAt(a.lat));
       if (dist > Math.max(p.kmh || 0, (a.gs || 0) * 1.852, 600) / 3600 * dt + 3 && dt < 300) { p.suspect = true; continue; }
     }
     p.suspect = false;
@@ -278,40 +282,47 @@ function ingest(list) {
       const r0 = p.track * Math.PI / 180;
       for (let i = 14; i >= 1; i--) {
         const d = i * 2.2, bend = Math.sin(i / 3) * .8;
-        tr.push([a.lat - Math.cos(r0) * d / 110.57 + bend / 110.57, a.lon - Math.sin(r0) * d / 94, Math.max(300, (p.altM || 6000) * (1 - i / 18))]);
+        tr.push([a.lat - Math.cos(r0) * d / kyAt(a.lat) + bend / kyAt(a.lat), a.lon - Math.sin(r0) * d / kxAt(a.lat), Math.max(300, (p.altM || 6000) * (1 - i / 18))]);
       }
     }
     const last = tr[tr.length - 1];
-    if (!last || Math.hypot((a.lat - last[0]) * 111, (a.lon - last[1]) * 94) > .3) { tr.push([a.lat, a.lon, p.altM]); if (tr.length > 400) tr.shift(); if (tracked === a.hex) trailDirty = true; }
+    if (!last || Math.hypot((a.lat - last[0]) * kyAt(a.lat), (a.lon - last[1]) * kxAt(a.lat)) > .3) { tr.push([a.lat, a.lon, p.altM]); if (tr.length > 400) tr.shift(); if (tracked === a.hex) trailDirty = true; }
   }
-  for (const [hex, p] of planes) if (now - p.seen > 60000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); }
+  for (const [hex, p] of planes) if (now - p.seen > 60000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); if (hex !== picked) EXTRA.delete(hex); }
+  extraSweep(now);
 }
 
-// טעינה חדשה מבטלת את הקודמת: תשובה ישנה שמגיעה באיחור לא תדרוס נתונים טריים
-let loadSeq = 0;
-async function load() {
-  const seq = ++loadSeq;
+// טעינה חדשה מבטלת את הקודמת באמת (abort), ותשובה ישנה לא דורסת נתונים טריים.
+// כשלונות מגדילים את מרווח הניסיון החוזר במקום להציף מקורות חינמיים.
+let loadSeq = 0, loadCtl = null, loadInFlight = false, nextLoadAt = 0;
+async function load(force) {
+  if (loadInFlight && !force) return;
+  if (loadCtl) loadCtl.abort();
+  const ctl = loadCtl = new AbortController(), seq = ++loadSeq;
+  loadInFlight = true;
   try {
-    const list = DEMO ? demoData() : await fetchLive();
+    const list = DEMO ? demoData() : await fetchLive(ctl.signal);
     if (seq !== loadSeq) return;
     ingest(list);
-    fails = 0; lastDataAt = Date.now(); $("note").hidden = true;
+    fails = 0; nextLoadAt = 0; lastDataAt = Date.now(); $("note").hidden = true;
   } catch {
-    if (seq !== loadSeq) return;
-    if (++fails >= 2) note(t("noData"), true);
-  }
+    if (seq !== loadSeq || ctl.signal.aborted) return;
+    fails++;
+    nextLoadAt = Date.now() + Math.min(8000 * 2 ** fails, 60000);
+    if (fails >= 2) note(t("noData"), true);
+  } finally { if (seq === loadSeq) loadInFlight = false; }
 }
 
 // ---------- חישובים ----------
-const KX = () => 111.32 * Math.cos(me[0] * Math.PI / 180), KY = 110.57;
+const KX = () => kxAt(me[0]), KY = () => kyAt(me[0]);
 function pos(p) {
   if (!p.trackKnown || !p.gsKnown) return [p.lat0, p.lon0]; // בלי כיוון+מהירות לא ממציאים תנועה
   const dt = (Date.now() - p.t0) / 1000, d = p.kmh / 3600 * Math.min(dt, 40), a = p.track * Math.PI / 180;
-  return [p.lat0 + Math.cos(a) * d / KY, p.lon0 + Math.sin(a) * d / (111.32 * Math.cos(p.lat0 * Math.PI / 180))];
+  return [p.lat0 + Math.cos(a) * d / kyAt(p.lat0), p.lon0 + Math.sin(a) * d / kxAt(p.lat0)];
 }
 function enrich(p) {
   [p.lat, p.lon] = pos(p);
-  const x = (p.lon - me[1]) * KX(), y = (p.lat - me[0]) * KY;
+  const x = (p.lon - me[1]) * KX(), y = (p.lat - me[0]) * KY();
   p.km = Math.hypot(x, y);
   // הנקודה הכי קרובה אליך במסלול הישר של המטוס
   p.motionKnown = !!(p.trackKnown && p.gsKnown);
@@ -386,6 +397,12 @@ $("legend-btn").addEventListener("click", e => {
 let picked = null, tracked = null; // tracked: המטוס שהעקבות שלו מוצגות, נשאר גם אחרי סגירת הפרטים
 
 function tick() {
+  // ברקע או בהגדרות לא מציירים מפה: רק מחשבים ומתריעים
+  if (document.hidden || !$("settings").hidden) {
+    for (const p of planes.values()) enrich(p);
+    checkAlerts();
+    return;
+  }
   let n = 0;
   for (const [hex, p] of planes) if (Date.now() - p.seen > 90000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); }
   for (const p of planes.values()) {
@@ -470,7 +487,7 @@ function layoutLabels() {
 // תנועה חלקה בין עדכוני הנתונים: המיקום מוקרן קדימה כמה פעמים בשנייה
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function moveMarkers() {
-  if (document.hidden) return;
+  if (document.hidden || !$("settings").hidden) return;
   for (const p of planes.values()) {
     if (!p.marker) continue;
     const [la, lo] = pos(p);
@@ -489,7 +506,7 @@ function pick(hex) {
   if (p) { const pt = map.latLngToContainerPoint([p.lat, p.lon]); map.panBy([0, pt.y - innerHeight * .3], { animate: true }); }
 }
 // מרחק ק"מ בין שתי נקודות [lat, lon]
-function distKm(a, b) { return Math.hypot((a[0] - b[0]) * 111, (a[1] - b[1]) * 94); }
+function distKm(a, b) { return Math.hypot((a[0] - b[0]) * kyAt(a[0]), (a[1] - b[1]) * kxAt(a[0])); }
 // התקדמות במסלול: אחוז מהדרך, מרחק שנשאר וזמן משוער לנחיתה
 function routeProgress(from, to, here, kmh) {
   const done = distKm(from, here), left = distKm(here, to), total = done + left;
@@ -558,7 +575,7 @@ function mergeTrail(hist, session) {
   if (!hist?.length) return session || [];
   if (!session?.length) return hist;
   const end = hist[hist.length - 1];
-  const extra = session.filter(pt => Math.hypot((pt[0] - end[0]) * 111, (pt[1] - end[1]) * 94) > 1);
+  const extra = session.filter(pt => Math.hypot((pt[0] - end[0]) * kyAt(pt[0]), (pt[1] - end[1]) * kxAt(pt[0])) > 1);
   return [...hist, ...extra];
 }
 function clearTrack() { if (trackLayer) map.removeLayer(trackLayer); if (liveSeg) map.removeLayer(liveSeg); trackLayer = liveSeg = null; }
@@ -616,12 +633,27 @@ function drawTrack() {
 // ---------- תמונה ומסלול ----------
 // התמונה מגיעה מ-Planespotters ישירות לדפדפן, עם קרדיט לצלם וקישור לתמונה המקורית, כפי שהם מבקשים.
 // המסלול מגיע מהשרת שלנו (/api/route), לפי מספר הטיסה.
-const EXTRA = new Map();
+const EXTRA = new Map(); // hex -> {route, photo, track, ...at} מוגבל LRU+TTL, לא גדל לנצח
+const EXTRA_MAX = 60, EXTRA_TTL = 30 * 60000;
+function extraGet(hex) {
+  let x = EXTRA.get(hex);
+  if (x) { EXTRA.delete(hex); EXTRA.set(hex, x); x.at = Date.now(); return x; } // LRU touch
+  x = { route: null, photo: null, track: null, photoAt: 0, routeAt: 0, trackAt: 0, at: Date.now() };
+  EXTRA.set(hex, x);
+  while (EXTRA.size > EXTRA_MAX) {
+    const oldest = EXTRA.keys().next().value;
+    if (oldest === picked) break;
+    EXTRA.delete(oldest);
+  }
+  return x;
+}
+function extraSweep(now = Date.now()) {
+  for (const [hex, x] of EXTRA) if (hex !== picked && now - (x.at || 0) > EXTRA_TTL) EXTRA.delete(hex);
+}
 function loadExtra(hex) {
   const p = planes.get(hex);
   if (!p) return;
-  let x = EXTRA.get(hex);
-  if (!x) { x = { route: null, photo: null, track: null, photoAt: 0, routeAt: 0, trackAt: 0 }; EXTRA.set(hex, x); }
+  const x = extraGet(hex);
   if (DEMO) { // במצב דוגמה מציגים מסלול לדוגמה, כדי לראות איך הגיליון נראה באמת
     if (!x.route) x.route = { airline: "", from: { iata: "TLV", city: S.lang === "en" ? "Tel Aviv" : "תל אביב", country: "", lat: 32.0055, lon: 34.8854 },
       to: { iata: "LHR", city: S.lang === "en" ? "London" : "לונדון", country: "", lat: 51.47, lon: -0.4543 } };
@@ -770,7 +802,7 @@ function pushSync(force) {
 }
 async function pushSend(force) {
   if (DEMO || !pushApi() || !S.me || !("PushManager" in window) || !canNotify()) return;
-  const sent = S.pushSent || {}, moved = !sent.at || Math.hypot((S.me[0] - sent.lat) * 111, (S.me[1] - sent.lon) * 94) > .5;
+  const sent = S.pushSent || {}, moved = !sent.at || movedKm(S.me, [sent.lat, sent.lon]) > .5;
   if (!force && !moved && Date.now() - sent.at < 6 * 3600000 && pushLive) return;
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
@@ -884,8 +916,8 @@ addEventListener("hashchange", route);
 const TEMPL = [["ELY", "B789"], ["ISR", "A320"], ["WZZ", "A21N"], ["UAE", "A388"], ["IAF", "F16"], ["IAF", "F35"], ["ICL", "B744"], ["DLH", "A346"], ["", "C172"], ["", "EC35"], ["RYR", "B738"], ["RCH", "C17"]];
 let demo = null;
 function demoData() {
-  if (!demo) demo = TEMPL.map(([pre, ty], i) => { const a = i * 0.52, d = 15 + i * 6, c = ACINFO[ty].c; return { hex: "d" + i, flight: pre ? pre + (100 + i * 37) : "", r: pre ? "" : "4X-C" + "ABDEFGHK"[i % 8] + "Z", t: ty, dbFlags: ["IAF", "RCH"].includes(pre) ? 1 : 0, lat: me[0] + Math.cos(a) * d / KY, lon: me[1] + Math.sin(a) * d / KX(), track: (a * 180 / Math.PI + 180 + (i % 3 - 1) * 8) % 360, gs: c === "fighter" ? 600 : c === "small" ? 100 : c === "heli" ? 120 : 430, alt_baro: c === "small" || c === "heli" ? 1500 : 20000 + i * 1500 }; });
-  for (const a of demo) { const d = a.gs * 1.852 / 3600 * 8, r = a.track * Math.PI / 180; a.lat += Math.cos(r) * d / KY; a.lon += Math.sin(r) * d / KX(); if (Math.hypot((a.lat - me[0]) * KY, (a.lon - me[1]) * KX()) > 95) a.track = (a.track + 180) % 360; }
+  if (!demo) demo = TEMPL.map(([pre, ty], i) => { const a = i * 0.52, d = 15 + i * 6, c = ACINFO[ty].c; return { hex: "d" + i, flight: pre ? pre + (100 + i * 37) : "", r: pre ? "" : "4X-C" + "ABDEFGHK"[i % 8] + "Z", t: ty, dbFlags: ["IAF", "RCH"].includes(pre) ? 1 : 0, lat: me[0] + Math.cos(a) * d / KY(), lon: me[1] + Math.sin(a) * d / KX(), track: (a * 180 / Math.PI + 180 + (i % 3 - 1) * 8) % 360, gs: c === "fighter" ? 600 : c === "small" ? 100 : c === "heli" ? 120 : 430, alt_baro: c === "small" || c === "heli" ? 1500 : 20000 + i * 1500 }; });
+  for (const a of demo) { const d = a.gs * 1.852 / 3600 * 8, r = a.track * Math.PI / 180; a.lat += Math.cos(r) * d / KY(); a.lon += Math.sin(r) * d / KX(); if (Math.hypot((a.lat - me[0]) * KY(), (a.lon - me[1]) * KX()) > 95) a.track = (a.track + 180) % 360; }
   return demo;
 }
 
@@ -1031,8 +1063,7 @@ $("area-back").addEventListener("click", () => map.setView(me, Math.max(map.getZ
 // תמונת מטוס מ-Planespotters, עם קרדיט וקישור; נטענת גם מראש למטוס חם שמתקרב
 function loadPhoto(hex, redraw) {
   if (DEMO || !/^[0-9a-f]{6}$/.test(hex)) return;
-  let x = EXTRA.get(hex);
-  if (!x) { x = { route: null, photo: null, track: null, photoAt: 0, routeAt: 0, trackAt: 0 }; EXTRA.set(hex, x); }
+  const x = extraGet(hex);
   const now = Date.now();
   if (x.photo || now - x.photoAt <= 5 * 60000) return;
   x.photoAt = now;
@@ -1060,7 +1091,7 @@ else showLocExplain();
 pushSync();
 const focus = new URLSearchParams(location.search).get("focus");
 load().then(() => { tick(); if (focus && planes.has(focus)) pick(focus); });
-setInterval(() => { if (!document.hidden || canNotify()) load(); }, 8000);
+setInterval(() => { if ((!document.hidden || canNotify()) && Date.now() >= nextLoadAt) load(); }, 8000);
 setInterval(tick, 1000);
 if (!REDUCED) setInterval(moveMarkers, 200);
 // חזרה לאפליקציה מרעננת מיד, בלי לחכות לסבב הבא

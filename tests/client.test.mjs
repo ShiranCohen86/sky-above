@@ -6,6 +6,8 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+const kyAt = lat => 111.13292 - 0.55982 * Math.cos(2 * lat * Math.PI / 180) + 0.00117 * Math.cos(4 * lat * Math.PI / 180);
+const kxAt = lat => Math.max(5, 111.32 * Math.cos(lat * Math.PI / 180));
 // מחלץ פונקציה אחת מ-app.js ומריץ אותה עם תלויות מדומות
 function extractFn(name, sandbox) {
   const start = app.indexOf(`function ${name}(`);
@@ -41,15 +43,15 @@ test("a stale load response does not overwrite a newer one", async () => {
   let resolveFirst;
   let calls = 0;
   const sandbox = {
-    DEMO: false, fails: 0, loadSeq: 0,
+    DEMO: false, AbortController, lastDataAt: 0,
     fetchLive: () => (++calls === 1 ? new Promise(r => { resolveFirst = r; }) : Promise.resolve(["fresh"])),
     ingest: list => ingested.push(list),
     $: () => ({ hidden: false }), note: () => {}, t: k => k
   };
   // loadSeq/fails הם let בקובץ; כאן הם בתוך ה-sandbox כמשתנים גלובליים של ההקשר
-  const load = vm.runInNewContext(`let loadSeq = 0, fails = 0;\n${app.slice(app.indexOf("async function load()"), app.indexOf("\n}\n", app.indexOf("async function load()")) + 3)}\nload;`, sandbox);
-  const first = load();
-  await load();
+  const load = vm.runInNewContext(`let loadSeq = 0, fails = 0, loadCtl = null, loadInFlight = false, nextLoadAt = 0, lastDataAt = 0;\n${app.slice(app.indexOf("async function load(force)"), app.indexOf("\n}\n", app.indexOf("async function load(force)")) + 3)}\nload;`, sandbox);
+  const first = load(true);
+  await load(true); // טעינה כפויה מבטלת את הקודמת
   resolveFirst(["stale"]);
   await first;
   assert.deepEqual(ingested, [["fresh"]]);
@@ -64,6 +66,7 @@ test("loadExtra retries missing route/photo after a few minutes, not immediately
     drawExtra: () => {}, drawSheet: () => {}, drawTrack: () => {},
     fetch: async url => { fetched.push(url); return { ok: true, json: async () => ({ route: null, photos: [] }) }; }
   };
+  sandbox.extraGet = hex => { let x = EXTRA.get(hex); if (!x) { x = { route: null, photo: null, track: null, photoAt: 0, routeAt: 0, trackAt: 0, at: Date.now() }; EXTRA.set(hex, x); } return x; };
   sandbox.loadPhoto = extractFn("loadPhoto", sandbox);
   const loadExtra = extractFn("loadExtra", sandbox);
   loadExtra("abc123");
@@ -86,7 +89,7 @@ test("infoFor does not default unknown types to narrow; ingest rejects position 
   assert.equal(infoFor({ t: "ZZZZ", category: "A3" }).c, "narrow");
 
   const planes = new Map();
-  const ingest = extractFn("ingest", { planes, infoFor, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} } });
+  const ingest = extractFn("ingest", { planes, infoFor, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {} });
   const base = { hex: "abc123", flight: "", t: "NG5", lat: 32.3, lon: 34.85, track: 180, gs: 107, seen_pos: 0 };
   ingest([base]);
   assert.equal(planes.get("abc123").altM, null); // גובה חסר אינו 0
@@ -99,7 +102,7 @@ test("infoFor does not default unknown types to narrow; ingest rejects position 
 });
 
 test("watchDecision syncs push only on real movement, reloads on big movement", () => {
-  const movedKm = extractFn("movedKm", {});
+  const movedKm = extractFn("movedKm", { kyAt, kxAt });
   const watchDecision = extractFn("watchDecision", { movedKm });
   const me = [32.0853, 34.7818];
   assert.deepEqual({ ...watchDecision(me, me, me, 100000, 0) }, { sync: false, reload: false });
@@ -150,14 +153,14 @@ test("planeGroup maps types to distinct map groups; labelDetail shows altitude t
 test("client: missing track/speed means no invented motion or CPA", () => {
   const planes = new Map();
   const infoFor = extractFn("infoFor", { ACINFO: { B738: { c: "narrow" } }, TYPES: {}, title: s => s || "" });
-  const ingest = extractFn("ingest", { planes, infoFor, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} } });
+  const ingest = extractFn("ingest", { planes, infoFor, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {} });
   ingest([{ hex: "abc123", flight: "ELY1", t: "B738", lat: 31.9, lon: 34.78, seen_pos: 0 }]);
   const p = planes.get("abc123");
   assert.equal(p.trackKnown, false);
   assert.equal(p.gsKnown, false);
-  const pos = extractFn("pos", {});
+  const pos = extractFn("pos", { kyAt, kxAt });
   assert.deepEqual([...pos(p)], [31.9, 34.78]); // לא זז צפונה
-  const enrich = extractFn("enrich", { pos, me: [32.0853, 34.7818], CATS: [], S: { alerts: [] }, KX: () => 94, KY: 110.57 });
+  const enrich = extractFn("enrich", { pos, me: [32.0853, 34.7818], CATS: [], S: { alerts: [] }, KX: () => 94, kyAt, kxAt, KY: () => kyAt(32.0853) });
   enrich(p);
   assert.equal(p.motionKnown, false);
   assert.equal(p.cpaT, -1);
@@ -170,4 +173,21 @@ test("alertWording says over-you only when the pass is really close", () => {
   assert.equal(alertWording({ cpaT: 120, cpaKm: 1.2, km: 20 }, "soon"), "alertLine:");
   assert.equal(alertWording({ cpaT: 120, cpaKm: 14.6, km: 20 }, "soon"), "alertNear:15");
   assert.equal(alertWording({ cpaT: -5, cpaKm: 0, km: 18 }, "now"), "alertNear:18");
+});
+
+test("EXTRA cache is bounded LRU with TTL sweep; latitude constants vary", () => {
+  const EXTRA = new Map();
+  const sandbox = { EXTRA, picked: "keep00", EXTRA_MAX: 60, EXTRA_TTL: 30 * 60000 };
+  const extraGet = extractFn("extraGet", sandbox);
+  const extraSweep = extractFn("extraSweep", sandbox);
+  for (let i = 0; i < 200; i++) extraGet("h" + String(i).padStart(5, "0"));
+  assert.ok(EXTRA.size <= 60, `EXTRA grew to ${EXTRA.size}`);
+  const old = extraGet("old000"); old.at = Date.now() - 31 * 60000;
+  extraSweep();
+  assert.equal(EXTRA.has("old000"), false);
+  // ק"מ למעלת אורך: קו המשווה ~111, ישראל ~94, קו 60 ~56
+  assert.ok(Math.abs(kxAt(0) - 111.32) < 0.1);
+  assert.ok(Math.abs(kxAt(32) - 94.4) < 0.5);
+  assert.ok(Math.abs(kxAt(60) - 55.7) < 0.5);
+  assert.ok(kyAt(0) < kyAt(60));
 });
