@@ -11,7 +11,7 @@ A Hebrew/English PWA that shows live planes on a map around the user and alerts 
 - `config.js`: `API_URL` (Vercel) and `PUSH_URL` (Cloudflare). No secrets in the repo, ever. The repo is public.
 - `lib/*.mjs`, shared server code: `flights.mjs` (adsb.fi, airplanes.live, adsb.lol, optional OpenSky; merged by hex), `route.mjs` (adsbdb), `alerts.mjs` (who gets an alert; must match the math in `app.js`), `pushhub.mjs` (subscriptions, Web Push, VAPID, queued pushes), `webpush.mjs`, `feedback.mjs` (feedback notes + rate limits).
 - `api/*.mjs`: Vercel functions `/api/planes`, `/api/route`. Flight sources block Cloudflare's servers, so flight data is fetched from Vercel.
-- `worker/src/index.js` + `wrangler.jsonc`: Cloudflare Worker. Serves the static files (`.assetsignore` keeps server files and `.claude` out), one Durable Object `Hub` (subscriptions, VAPID keys, feedback, rate limits), cron every minute, `/admin/*` behind the `ADMIN_KEY` secret, `admin.html` reads feedback.
+- `worker/src/index.js` + `wrangler.jsonc` (backup/VAPID rotation procedure: `.claude/OPS.md`): Cloudflare Worker. Serves the static files (`.assetsignore` keeps server files and `.claude` out), one Durable Object `Hub` (subscriptions, VAPID keys, feedback, rate limits), cron every minute, `/admin/*` behind the `ADMIN_KEY` secret, `admin.html` reads feedback.
 
 ## Known limits (do not suggest what cannot work)
 - A web app cannot run in the background on Android; on some Android phones push only shows when the screen wakes. iPhone push needs "Add to Home Screen". A native build (Capacitor) was offered and put off.

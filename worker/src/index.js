@@ -6,8 +6,10 @@ import { planes } from "../../lib/flights.mjs";
 import { vapid, upsert, remove, run, queueTest, flushTests, nextDue } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
 import { cleanText, allowed, adminAttempt, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
+import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
+import { allow as rateAllow } from "../../lib/ratelimit.mjs";
 
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization" };
+let CORS = {};
 const json = (body, status = 200, extra = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...CORS, ...extra } });
 
@@ -68,7 +70,10 @@ async function readJson(req) {
 
 export default {
   async fetch(req, env, ctx) {
+    CORS = corsHeaders(req);
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+    // כתיבות רק מהאפליקציה הרשמית: preview או אתר זר לא כותבים ל-production
+    if (req.method === "POST" && !writeAllowed(req)) return json({ error: "origin not allowed" }, 403);
     const u = new URL(req.url);
     if (u.pathname === "/push/key" && req.method === "GET") return json({ key: await hub(env).key() });
     if (u.pathname === "/push/sub" && req.method === "POST") {
@@ -111,6 +116,7 @@ export default {
       return json({ error: "not found" }, 404);
     }
     if (u.pathname === "/planes") {
+      if (!rateAllow("planes:" + (req.headers.get("CF-Connecting-IP") || "?"), 120)) return json({ error: "too many requests" }, 429, { "Retry-After": "60" });
       const la = Number(u.searchParams.get("lat")), lo = Number(u.searchParams.get("lon"));
       if (!u.searchParams.get("lat") || !u.searchParams.get("lon") || !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180)
         return json({ error: "lat and lon are required" }, 400);

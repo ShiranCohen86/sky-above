@@ -39,3 +39,14 @@ test("feedback notes expire after 180 days", async () => {
   assert.equal(m.has("fbm:old"), false);
   assert.equal(m.size, 1);
 });
+
+test("CORS allowlist: official origin reflected, foreign origin gets no CORS and no writes", async () => {
+  const { allowedOrigin, corsHeaders, writeAllowed } = await import("../lib/cors.mjs");
+  const req = origin => ({ headers: { get: k => k === "origin" ? origin : null } });
+  assert.equal(allowedOrigin(req("https://sky-above.shiranc86.workers.dev")), "https://sky-above.shiranc86.workers.dev");
+  assert.equal(allowedOrigin(req("https://evil.example")), null);
+  assert.equal(corsHeaders(req("https://evil.example"))["Access-Control-Allow-Origin"], undefined);
+  assert.equal(writeAllowed(req("https://sky-above.shiranc86.workers.dev")), true);
+  assert.equal(writeAllowed(req("https://sky-above-git-preview.vercel.app")), false);
+  assert.equal(writeAllowed(req(null)), false);
+});

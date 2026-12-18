@@ -743,11 +743,14 @@ async function pushSend(force) {
   if (!force && !moved && Date.now() - sent.at < 6 * 3600000 && pushLive) return;
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
-  if (!sub) {
-    const r = await fetch(pushApi() + "/push/key", { cache: "no-store" });
-    const { key } = await r.json();
-    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
+  const r0 = await fetch(pushApi() + "/push/key", { cache: "no-store" });
+  const { key } = await r0.json();
+  // רוטציית VAPID בשרת: מנוי עם מפתח ישן מבוטל ונרשם מחדש לבד
+  if (sub && sub.options?.applicationServerKey) {
+    const cur = [...new Uint8Array(sub.options.applicationServerKey)], want = [...keyBytes(key)];
+    if (cur.length !== want.length || cur.some((b, i) => b !== want[i])) { await sub.unsubscribe(); sub = null; }
   }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
   const r = await fetch(pushApi() + "/push/sub", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ sub: sub.toJSON(), lat: +S.me[0].toFixed(3), lon: +S.me[1].toFixed(3), alerts: S.alerts, lead: S.lead, near: S.near, lang: S.lang }) });
   if (!r.ok) throw new Error(r.status);
