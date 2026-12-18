@@ -1,5 +1,5 @@
 // שירות רקע: שומר את קבצי האפליקציה לפתיחה מהירה, ומטפל בהתראות
-const CACHE = "sky-aa1d046983";
+const CACHE = "sky-99e3e87fe4";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
 // כדי שתגובות פרטיות או שגיאות לא יישמרו במכשיר.
@@ -49,7 +49,7 @@ self.addEventListener("fetch", e => {
   e.waitUntil(fresh.catch(() => {}));
   e.respondWith(caches.open(CACHE).then(c => c.match(key)).then(async cached => cached ? clean(cached) : fresh)); // רק המטמון הנוכחי
 });
-// פוש מהשרת: {title, body, hex, icon?, image?} — icon/image הם תמונת המטוס עצמו כשיש
+// פוש מהשרת: {title, body, hex, icon?, badge?, image?} — image היא תמונת המטוס עצמו כשיש
 self.addEventListener("push", e => {
   let d = {}; try { d = e.data.json(); } catch {}
   // היסטוריית התראות גם מהפוש כשהאפליקציה סגורה: נשמר ב-cache, האפליקציה ממזגת בפתיחה
@@ -61,7 +61,11 @@ self.addEventListener("push", e => {
       await c.put("recent", new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json" } }));
     } catch {}
   })());
-  e.waitUntil(self.registration.showNotification(d.title || "מטוס מתקרב", { body: d.body || "", tag: d.tag || d.hex || "test", renotify: true, vibrate: [300, 150, 300], timestamp: Date.now(), dir: "auto", icon: d.icon || "icons/icon-192.png", ...(d.image ? { image: d.image } : {}), badge: "icons/icon-192.png", data: { hex: d.hex, ctx: d.ctx, url: d.url === "admin.html" ? "admin.html" : "" } }));
+  // סמל ההתראה הוא צורת כלי הטיס (icons/n-*.png), וסמל שורת המצב צללית לבנה שלו (icons/b-*.png).
+  // אנדרואיד מצייר את סמל שורת המצב בצבע אחד, ולכן אייקון מלא נראה שם כריבוע לבן.
+  const icon = /^icons\/n-[a-z]+\.png$/.test(d.icon || "") ? d.icon : /^https:\/\//.test(d.icon || "") ? d.icon : "icons/icon-192.png";
+  const badge = /^icons\/b-[a-z]+\.png$/.test(d.badge || "") ? d.badge : "icons/b-jet.png";
+  e.waitUntil(self.registration.showNotification(d.title || "מטוס מתקרב", { body: d.body || "", tag: d.tag || d.hex || "test", renotify: true, vibrate: [300, 150, 300], timestamp: Date.now(), dir: "auto", icon, ...(d.image ? { image: d.image } : {}), badge, data: { hex: d.hex, ctx: d.ctx, url: d.url === "admin.html" ? "admin.html" : "" } }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();

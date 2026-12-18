@@ -15,7 +15,35 @@ test("known airliner inbound alerts, with current distance and category in the b
   const out = pick(sub(["narrow"]), [inbound()], () => 0);
   assert.equal(out.length, 1);
   assert.match(out[0].payload.body, /במרחק 22 ק"מ/);
-  assert.match(out[0].payload.body, /קטגוריה: מטוסי נוסעים רגילים/);
+  assert.match(out[0].payload.body, /בחרת: מטוסי נוסעים רגילים/);
+});
+
+test("friendly title says what happens, in Hebrew order, with the plane's shape as the icon", () => {
+  const out = pick(sub(["narrow"]), [inbound()], () => 0);
+  const { title, body, icon, badge } = out[0].payload;
+  assert.match(title, /^\u200FEl Al יעבור מעליך בעוד דקה$/); // ישר מעל המשתמש, 22 ק"מ ב-741 קמ"ש
+  assert.ok(body.split("\n").every(l => l.startsWith("\u200F")), body); // כל שורה עברית נשארת מימין לשמאל
+  assert.match(body, /Boeing 737-800 · גובה 3,048 מ' · 741 קמ"ש/);
+  assert.equal(icon, "icons/n-jet.png");
+  assert.equal(badge, "icons/b-jet.png");
+  assert.match(out[0].overTitle, /El Al מעליך ממש עכשיו/);
+});
+
+test("a plane passing farther than 3 km says how far, not 'over you'", () => {
+  const out = pick({ ...sub(["narrow"]), near: 10 }, [inbound({ lon: ME[1] + 0.07 })], () => 0); // כ-6.6 ק"מ מזרחה
+  assert.match(out[0].payload.title, /El Al יעבור כ-7 ק"מ ממך בעוד/);
+  assert.match(out[0].overTitle, /הכי קרוב אליך עכשיו, כ-7 ק"מ/);
+});
+
+test("icon and badge follow the aircraft shape", async () => {
+  const { shapeOf, iconsFor } = await import("../lib/alerts.mjs");
+  assert.equal(shapeOf(plane(inbound({ t: "EC35" }), ME)), "heli");
+  assert.equal(shapeOf(plane(inbound({ t: "B77W" }), ME)), "wide");
+  assert.equal(shapeOf(plane(inbound({ t: "ZZZZ", category: "A6" }), ME)), "fighter");
+  assert.equal(shapeOf(plane(inbound({ t: "NG5" }), ME)), "prop");
+  assert.deepEqual(iconsFor("../x"), { icon: "icons/n-jet.png", badge: "icons/b-jet.png" });
+  const { existsSync } = await import("node:fs");
+  for (const s of ["jet", "wide", "fighter", "prop", "heli"]) for (const k of ["n", "b"]) assert.ok(existsSync(new URL(`../icons/${k}-${s}.png`, import.meta.url)), `${k}-${s}`);
 });
 
 test("unknown type is not a regular airliner by default", () => {

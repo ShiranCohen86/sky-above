@@ -119,13 +119,14 @@ test("run puts the plane photo in the payload, and falls back without one", asyn
   const photo = { icon: "https://t.plnspttrs.net/1.jpg", image: "https://t.plnspttrs.net/2.jpg", by: "Someone" };
   const r1 = await run(memStorage({ "sub:test1": sub }), async () => plane, send, NOW, null, async () => photo);
   assert.equal(r1.pushed, 1);
-  assert.equal(payloads[0].icon, photo.icon);
+  assert.match(payloads[0].icon, /^icons\/n-[a-z]+\.png$/); // הסמל הקטן הוא צורת כלי הטיס, התמונה בגדול
+  assert.match(payloads[0].badge, /^icons\/b-[a-z]+\.png$/);
   assert.equal(payloads[0].image, photo.image);
   assert.match(payloads[0].body, /צילום: Someone/);
-  // כשל בהבאת תמונה לא מפיל את השליחה, וה-payload בלי icon/image (הלקוח נופל לאייקון האפליקציה)
+  // כשל בהבאת תמונה לא מפיל את השליחה, וה-payload בלי תמונה, עם צורת כלי הטיס
   const r2 = await run(memStorage({ "sub:test1": sub }), async () => plane, send, NOW, null, async () => { throw new Error("down"); });
   assert.equal(r2.pushed, 1);
-  assert.equal(payloads[1].icon, undefined);
+  assert.match(payloads[1].icon, /^icons\/n-/);
   assert.equal(payloads[1].image, undefined);
 });
 
