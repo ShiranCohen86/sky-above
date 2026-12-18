@@ -47,6 +47,10 @@ body.sheet-open .alerts{display:none}
 .note button{margin-top:8px;min-height:44px;background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 .sheet{position:absolute;z-index:1003;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;background:var(--solid);border-top:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px 20px calc(18px + var(--sb));box-shadow:var(--shadow-lg);animation:up .25s ease-out}
 @keyframes up{from{transform:translateY(30px);opacity:0}}
+/* ידית גרירה בראש החלון: גוררים למטה כדי למזער, ושוב כדי לסגור */
+#sheet::before,#nearlist::before,#alerts-sheet::before{content:"";position:absolute;top:7px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--line)}
+#sheet,#nearlist,#alerts-sheet{transition:transform .2s ease-out,max-height .2s ease-out}
+.sheet.min{max-height:calc(76px + var(--sb));overflow:hidden;cursor:pointer}
 .sheet .x{position:absolute;top:12px;inset-inline-end:12px;width:44px;min-height:44px;padding:0;border-radius:50%;background:var(--acc-soft);border:0;color:var(--ink)}
 .whatsnew{z-index:1004}
 .whatsnew ul{margin:10px 0;padding-inline-start:20px;display:grid;gap:6px;font-size:15px}

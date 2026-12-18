@@ -632,7 +632,10 @@ function alertStatusHtml(p) {
 }
 function pick(hex, ctx) {
   picked = tracked = hex; following = false;
-  alertCtx = ctx || alertCtxByHex.get(hex) || (alertCtx?.hex === hex ? alertCtx : null); $("sheet").hidden = false; document.body.classList.add("sheet-open"); if (!lastFocus || lastFocus === document.body) lastFocus = document.activeElement;
+  alertCtx = ctx || alertCtxByHex.get(hex) || (alertCtx?.hex === hex ? alertCtx : null);
+  // חלון אחד פתוח בכל פעם: פרטי מטוס סוגרים את הרשימות
+  if (!$("nearlist").hidden || !$("alerts-sheet").hidden) { $("nearlist").hidden = true; $("alerts-sheet").hidden = true; setNav("nav-map"); }
+  $("sheet").hidden = false; $("sheet").classList.remove("min"); document.body.classList.add("sheet-open"); if (!lastFocus || lastFocus === document.body) lastFocus = document.activeElement;
   $("sheet").innerHTML = `<button class="x" aria-label="${t("close")}">✕</button><div class="top"></div><div class="extra"></div><div class="live"></div><div class="sheet-btns"><button class="follow" aria-pressed="false"></button><button class="share"></button></div>`;
   drawSheet(); drawExtra(); loadExtra(hex); trailDirty = true; tick();
   const p = planes.get(hex); // המטוס נשאר גלוי מעל הגיליון, לא מאחוריו
@@ -1136,16 +1139,45 @@ function route() {
   if (set) { drawCats(); pushStatus(); scrollTo(0, 0); } else setTimeout(() => map.invalidateSize(), 0);
 }
 $("nav-map").addEventListener("click", () => { $("nearlist").hidden = true; $("alerts-sheet").hidden = true; });
-$("nav-closest").addEventListener("click", () => {
+// חלון אחד פתוח בכל פעם: פתיחת רשימה סוגרת את פרטי המטוס ואת הרשימה האחרת
+function openList(id) {
   if (location.hash === "#settings") location.hash = "#home";
-  $("alerts-sheet").hidden = true; lastFocus = $("nav-closest");
-  drawNearList(); $("nearlist").hidden = false; setNav("nav-closest"); $("nearlist-x").focus();
-});
-$("nav-alerts").addEventListener("click", () => {
-  if (location.hash === "#settings") location.hash = "#home";
-  $("nearlist").hidden = true; lastFocus = $("nav-alerts");
-  drawRecent(); $("alerts-sheet").hidden = false; setNav("nav-alerts"); $("alerts-x").focus();
-});
+  if (!$("sheet").hidden) unpick();
+  const other = id === "nearlist" ? "alerts-sheet" : "nearlist";
+  $(other).hidden = true;
+  if (id === "nearlist") drawNearList(); else drawRecent();
+  $(id).classList.remove("min"); $(id).hidden = false;
+  setNav(id === "nearlist" ? "nav-closest" : "nav-alerts");
+  $(id === "nearlist" ? "nearlist-x" : "alerts-x").focus();
+}
+$("nav-closest").addEventListener("click", () => { lastFocus = $("nav-closest"); openList("nearlist"); });
+$("nav-alerts").addEventListener("click", () => { lastFocus = $("nav-alerts"); openList("alerts-sheet"); });
+// גרירה למטה מהכותרת ממזערת את החלון לפס הכותרת; גרירה למטה שוב סוגרת. נגיעה או גרירה למעלה בפס מחזירה אותו.
+const SWIPE_SHEETS = ["sheet", "nearlist", "alerts-sheet"], GRAB_PX = 84;
+const dismissPanel = el => el.id === "sheet" ? unpick() : (el.hidden = true, setNav("nav-map"));
+let drag = null;
+addEventListener("touchstart", e => {
+  const el = e.target.closest?.(".sheet"); if (!el || !SWIPE_SHEETS.includes(el.id) || e.touches.length !== 1) return;
+  if (e.target.closest(".x")) return; // כפתור הסגירה נשאר כפתור
+  const y = e.touches[0].clientY, top = el.getBoundingClientRect().top;
+  if (y - top > GRAB_PX && !el.classList.contains("min")) return; // רק מאזור הכותרת, כדי לא להפריע לגלילה בתוך החלון
+  drag = { el, y0: y, dy: 0 };
+}, { passive: true });
+addEventListener("touchmove", e => {
+  if (!drag) return;
+  drag.dy = e.touches[0].clientY - drag.y0;
+  if (drag.dy > 0) { e.preventDefault(); drag.el.style.transition = "none"; drag.el.style.transform = `translateY(${drag.dy}px)`; }
+}, { passive: false });
+addEventListener("touchend", () => {
+  if (!drag) return;
+  const { el, dy } = drag; drag = null;
+  el.style.transition = ""; el.style.transform = "";
+  if (dy > 60) { if (el.classList.contains("min")) dismissPanel(el); else el.classList.add("min"); }
+  else if (el.classList.contains("min") && dy < 10) el.classList.remove("min"); // נגיעה או גרירה למעלה בפס מחזירה
+}, { passive: true });
+addEventListener("touchcancel", () => { if (drag) { drag.el.style.transform = ""; drag = null; } });
+// בעכבר: לחיצה על פס ממוזער מחזירה אותו
+for (const id of SWIPE_SHEETS) $(id).addEventListener("click", e => { if ($(id).classList.contains("min") && !e.target.closest(".x")) $(id).classList.remove("min"); });
 $("alerts-x").addEventListener("click", () => { $("alerts-sheet").hidden = true; setNav("nav-map"); $("nav-alerts").focus(); });
 addEventListener("hashchange", route);
 
@@ -1301,7 +1333,7 @@ function drawNearList() {
     return `<li><button class="near-row" data-hex="${esc(p.hex)}"><span class="gdot" style="--c:${groupColor(g)}"></span><span class="near-main"><b><bdi>${esc(label(p))}</bdi></b><small><bdi>${esc(typeName(p))}</bdi> · ${p.km.toFixed(1)} ${t("km")} · ${esc(dir(p.bearing))}${when}</small></span></button></li>`;
   }).join("")}</ul>` : `<p class="hint">${esc(t("listEmpty"))}</p>`;
 }
-$("count").addEventListener("click", () => { lastFocus = document.activeElement; $("alerts-sheet").hidden = true; drawNearList(); $("nearlist").hidden = false; setNav("nav-closest"); $("nearlist-x").focus(); });
+$("count").addEventListener("click", () => { lastFocus = document.activeElement; openList("nearlist"); });
 $("nearlist-x").addEventListener("click", () => { $("nearlist").hidden = true; setNav("nav-map"); (lastFocus && lastFocus.isConnected ? lastFocus : $("count")).focus(); });
 $("nearlist-body").addEventListener("click", e => {
   const b = e.target.closest("[data-hex]"); if (!b) return;
