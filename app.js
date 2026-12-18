@@ -265,7 +265,7 @@ function ingest(list) {
     p.suspect = false;
     Object.assign(p, {
       call, reg: a.r || "", t: a.t || "", desc: title(a.desc), pre: call.slice(0, 3), mil: !!(a.dbFlags & 1), info: infoFor(a),
-      lat0: a.lat, lon0: a.lon, t0, track: a.track ?? a.true_heading ?? 0,
+      lat0: a.lat, lon0: a.lon, t0, track: a.track ?? a.true_heading ?? 0, trackKnown: typeof (a.track ?? a.true_heading) === "number",
       kmh: (a.gs || 0) * 1.852, gsKnown: typeof a.gs === "number", altM: typeof a.alt_baro === "number" ? a.alt_baro * .3048 : typeof a.alt_geom === "number" ? a.alt_geom * .3048 : null,
       vs: (a.baro_rate ?? a.geom_rate ?? 0) * .3048 / 60, owner: a.ownOp || "", seen: now
     });
@@ -302,6 +302,7 @@ async function load() {
 // ---------- חישובים ----------
 const KX = () => 111.32 * Math.cos(me[0] * Math.PI / 180), KY = 110.57;
 function pos(p) {
+  if (!p.trackKnown || !p.gsKnown) return [p.lat0, p.lon0]; // בלי כיוון+מהירות לא ממציאים תנועה
   const dt = (Date.now() - p.t0) / 1000, d = p.kmh / 3600 * Math.min(dt, 40), a = p.track * Math.PI / 180;
   return [p.lat0 + Math.cos(a) * d / KY, p.lon0 + Math.sin(a) * d / (111.32 * Math.cos(p.lat0 * Math.PI / 180))];
 }
@@ -310,9 +311,10 @@ function enrich(p) {
   const x = (p.lon - me[1]) * KX(), y = (p.lat - me[0]) * KY;
   p.km = Math.hypot(x, y);
   // הנקודה הכי קרובה אליך במסלול הישר של המטוס
-  const v = p.kmh / 3600, a = p.track * Math.PI / 180, vx = v * Math.sin(a), vy = v * Math.cos(a), vv = vx * vx + vy * vy;
+  p.motionKnown = !!(p.trackKnown && p.gsKnown);
+  const v = p.motionKnown ? p.kmh / 3600 : 0, a = p.track * Math.PI / 180, vx = v * Math.sin(a), vy = v * Math.cos(a), vv = vx * vx + vy * vy;
   const tt = vv > 0 ? -(x * vx + y * vy) / vv : 0;
-  p.cpaT = tt; p.cpaKm = tt > 0 ? Math.hypot(x + vx * tt, y + vy * tt) : p.km;
+  p.cpaT = p.motionKnown ? tt : -1; p.cpaKm = tt > 0 ? Math.hypot(x + vx * tt, y + vy * tt) : p.km;
   p.bearing = (Math.atan2(x, y) * 180 / Math.PI + 360) % 360; // לאיזה כיוון בשמיים להסתכל
   p.cats = CATS.filter(c => c.t(p)).map(c => c.id);
   p.hot = p.cats.some(c => S.alerts.includes(c));
@@ -406,7 +408,7 @@ function tick() {
       ac.style.setProperty("--c", GROUPS[g].color); // חם מסומן בטבעת אדומה, צבע הקבוצה נשאר
       const svg = ac.querySelector("svg"), tr = `rotate(${p.track}deg) scale(${SIZE[g] || 1})`;
       if (svg.style.transform !== tr) svg.style.transform = tr;
-      const vec = ac.querySelector(".vec"), vtr = `rotate(${p.track}deg)`;
+      const vec = ac.querySelector(".vec"), vtr = `rotate(${p.track}deg)`; vec.style.display = p.trackKnown ? "" : "none";
       if (vec.style.transform !== vtr) vec.style.transform = vtr;
       const cs = ac.querySelector(".cs"), detail = labelDetail(p);
       if (cs.firstChild.textContent !== name) cs.firstChild.textContent = name;
@@ -508,7 +510,7 @@ function drawSheet() {
     <div><span>${t("alt")}</span>${altTxt}</div>
     <div><span>${t("speed")}</span>${p.gsKnown ? fmt(p.kmh) + " " + t("kmh") : "—"}</div>
     <div><span>${t("vspeed")}</span>${vsTxt}</div>
-    <div><span>${t("heading")}</span>${Math.round(p.track)}° ${dir(p.track)}</div>
+    <div><span>${t("heading")}</span>${p.trackKnown ? Math.round(p.track) + "° " + dir(p.track) : "—"}</div>
     <div><span>${t("dist")}</span>${p.km.toFixed(1)} ${t("km")}</div>
     <div><span>${t("reg")}</span>${esc(p.reg || "—")}</div>
   </div>
@@ -677,7 +679,7 @@ function checkAlerts() {
     if (p.alerted && p.km > S.near + 10) p.alerted = 0; // עזב את האזור: כשיחזור, מותר להתריע שוב
     // לא מתריעים על מיקום ישן מדי או חשוד (קפיצה לא סבירה)
     if (!p.hot || p.suspect || now - p.t0 > 60000 || now - p.alerted < alertCooldown(p.kmh, p.gsKnown)) continue;
-    const soon = p.cpaT > 0 && p.cpaT <= lead && p.cpaKm <= S.near, overhead = p.km <= S.near && p.cpaT <= 0;
+    const soon = p.motionKnown && p.cpaT > 0 && p.cpaT <= lead && p.cpaKm <= S.near, overhead = p.km <= S.near && p.cpaT <= 0; // overhead רק כשהמטוס באמת קרוב עכשיו
     if (!soon && !overhead) continue;
     p.alerted = now;
     const cat = CATS.find(c => p.cats.includes(c.id) && S.alerts.includes(c.id) && c.id !== "over") || CATS.find(c => c.id === "over");

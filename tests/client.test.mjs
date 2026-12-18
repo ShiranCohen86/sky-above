@@ -145,3 +145,19 @@ test("planeGroup maps types to distinct map groups; labelDetail shows altitude t
   assert.equal(labelDetail({ altM: 450, vs: -5, gsKnown: true, kmh: 180 }), "450m▼ · 180");
   assert.equal(labelDetail({ altM: null, vs: 0, gsKnown: false, kmh: 0 }), "");
 });
+
+test("client: missing track/speed means no invented motion or CPA", () => {
+  const planes = new Map();
+  const infoFor = extractFn("infoFor", { ACINFO: { B738: { c: "narrow" } }, TYPES: {}, title: s => s || "" });
+  const ingest = extractFn("ingest", { planes, infoFor, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} } });
+  ingest([{ hex: "abc123", flight: "ELY1", t: "B738", lat: 31.9, lon: 34.78, seen_pos: 0 }]);
+  const p = planes.get("abc123");
+  assert.equal(p.trackKnown, false);
+  assert.equal(p.gsKnown, false);
+  const pos = extractFn("pos", {});
+  assert.deepEqual([...pos(p)], [31.9, 34.78]); // לא זז צפונה
+  const enrich = extractFn("enrich", { pos, me: [32.0853, 34.7818], CATS: [], S: { alerts: [] }, KX: () => 94, KY: 110.57 });
+  enrich(p);
+  assert.equal(p.motionKnown, false);
+  assert.equal(p.cpaT, -1);
+});
