@@ -97,3 +97,10 @@ test("commands have frontmatter and daily-review log format is unambiguous", asy
   assert.match(daily, /git fetch origin main/);
   assert.match(daily, /Line 1: `last-reviewed:/);
 });
+
+test("live location: watchPosition, explanation before first permission request", async () => {
+  const app = await read("app.js");
+  assert.match(app, /watchPosition/);
+  assert.match(app, /showLocExplain/);
+  assert.doesNotMatch(app, /if \(!S\.me\) locate\(true\)/);
+});

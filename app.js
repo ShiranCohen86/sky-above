@@ -35,7 +35,7 @@ const TXT = {
     whichPlanes: "על אילו מטוסים להתריע", map: "מפה", labels: "להציג שמות טיסות על המפה", only: "להציג רק את הסוגים שבחרתי",
     location: "מיקום", useGps: "📍 להשתמש במיקום שלי", install: "📲 להתקין על הטלפון",
     iosTip: "באייפון: כדי לקבל התראות, פתחו את האתר בספארי, לחצו על כפתור השיתוף ואז על \"הוספה למסך הבית\", ופתחו את האפליקציה משם.",
-    pushOn: "ההתראות לטלפון פועלות כשהאפליקציה פתוחה או ברקע.", pushClosed: "ההתראות לטלפון פועלות גם כשהאפליקציה סגורה, לפי המיקום האחרון שלך.", pushNeedLoc: "כדי לקבל התראות גם כשהאפליקציה סגורה, צריך לאשר מיקום.", pushDenied: "ההתראות חסומות. אפשר להפעיל אותן בהגדרות הדפדפן לאתר הזה.",
+    pushOn: "ההתראות לטלפון פועלות כשהאפליקציה פתוחה או ברקע.", pushClosed: "ההתראות לטלפון פועלות גם כשהאפליקציה סגורה, לפי המיקום האחרון הידוע שלך, שמתעדכן כשהאפליקציה פתוחה.", locExplain: "כדי להראות מטוסים מעליך ולהתריע לפני שהם מגיעים, האפליקציה צריכה את המיקום שלך. הוא נשאר במכשיר, ורק אזור מעוגל נשלח לשרת ההתראות.", locBtn: "להשתמש במיקום שלי", pushNeedLoc: "כדי לקבל התראות גם כשהאפליקציה סגורה, צריך לאשר מיקום.", pushDenied: "ההתראות חסומות. אפשר להפעיל אותן בהגדרות הדפדפן לאתר הזה.",
     testBtn: "🧪 לשלוח התראת בדיקה", testSent: "התראת הבדיקה תגיע בעוד 10 שניות. אפשר לסגור את האפליקציה עכשיו ולחכות לה.", testFail: "לא הצלחתי לשלוח התראת בדיקה. נסה שוב בעוד רגע.",
     fbTitle: "תגובות ורעיונות לשיפור", fbHint: "מה היית רוצה שישתנה או יתווסף? מה שכתבת מגיע רק למנהל האפליקציה.", fbPh: "למשל: להציג גם מסוקים", fbBtn: "✉️ לשלוח",
     fbSent: "תודה! התגובה נשלחה.", fbFail: "לא הצלחתי לשלוח את התגובה. נסה שוב בעוד רגע.", fbMany: "שלחת הרבה תגובות. אפשר לשלוח עוד בעוד שעה.", fbShort: "כתוב קודם מה היית רוצה לשפר.",
@@ -58,7 +58,7 @@ const TXT = {
     whichPlanes: "Which planes to alert about", map: "Map", labels: "Show flight names on the map", only: "Show only the types I picked",
     location: "Location", useGps: "📍 Use my location", install: "📲 Install on my phone",
     iosTip: "On iPhone: to get notifications, open the site in Safari, tap Share, then \"Add to Home Screen\", and open the app from there.",
-    pushOn: "Phone notifications work while the app is open or in the background.", pushClosed: "Phone notifications work even when the app is closed, based on your last location.", pushNeedLoc: "To get notifications when the app is closed, allow your location.", pushDenied: "Notifications are blocked. You can allow them in the browser settings for this site.",
+    pushOn: "Phone notifications work while the app is open or in the background.", pushClosed: "Phone notifications work even when the app is closed, based on your last known location, which updates while the app is open.", locExplain: "To show the planes above you and alert you before they arrive, the app needs your location. It stays on your device; only a rounded area is sent to the alert server.", locBtn: "Use my location", pushNeedLoc: "To get notifications when the app is closed, allow your location.", pushDenied: "Notifications are blocked. You can allow them in the browser settings for this site.",
     testBtn: "🧪 Send a test notification", testSent: "The test notification arrives in 10 seconds. You can close the app now and wait for it.", testFail: "I couldn't send a test notification. Try again in a moment.",
     fbTitle: "Feedback and ideas", fbHint: "What would you like changed or added? Only the app's admin sees what you write.", fbPh: "For example: show helicopters too", fbBtn: "✉️ Send",
     fbSent: "Thanks! Your feedback was sent.", fbFail: "I couldn't send your feedback. Try again in a moment.", fbMany: "You've sent a lot of feedback. You can send more in an hour.", fbShort: "Write what you'd like improved first.",
@@ -138,7 +138,32 @@ function moveMe(ll, fly) {
 }
 function locate(fly) {
   if (!navigator.geolocation) return;
-  navigator.geolocation.getCurrentPosition(pos => { S.me = [pos.coords.latitude, pos.coords.longitude]; save(); moveMe(S.me, fly); load(); pushSync(); }, () => { if (fly) note(t("gpsFail")); }, { timeout: 10000, maximumAge: 300000 });
+  navigator.geolocation.getCurrentPosition(pos => { S.me = [pos.coords.latitude, pos.coords.longitude]; save(); moveMe(S.me, fly); load(); pushSync(); startWatch(); }, () => { if (fly) note(t("gpsFail")); }, { timeout: 10000, maximumAge: 300000 });
+}
+// מיקום חי כל עוד האפליקציה פתוחה: הסמן והטבעת זזים, המפה לא קופצת
+function movedKm(a, b) { return Math.hypot((a[0] - b[0]) * 111, (a[1] - b[1]) * 94); }
+// סנכרון פוש רק בתזוזה של מעל חצי ק"מ ולכל היותר פעם בדקה; טעינת מטוסים מחדש בתזוזה גדולה
+function watchDecision(syncedMe, loadMe, ll, now, lastSyncAt) {
+  return { sync: movedKm(syncedMe, ll) > .5 && now - lastSyncAt > 60000, reload: movedKm(loadMe, ll) > 5 };
+}
+let watchId = null, watchSyncedMe = null, watchLoadMe = null, watchSyncAt = 0;
+function startWatch() {
+  if (watchId != null || !navigator.geolocation || !S.me) return;
+  watchSyncedMe = watchLoadMe = S.me;
+  watchId = navigator.geolocation.watchPosition(pos => {
+    const ll = [pos.coords.latitude, pos.coords.longitude];
+    if (movedKm(me, ll) < .05) return; // רעש GPS קטן לא מזיז כלום
+    S.me = ll; save(); moveMe(ll, false);
+    const d = watchDecision(watchSyncedMe, watchLoadMe, ll, Date.now(), watchSyncAt);
+    if (d.reload) { watchLoadMe = ll; load(); }
+    if (d.sync) { watchSyncedMe = ll; watchSyncAt = Date.now(); pushSync(); }
+  }, err => { if (err.code === 1) { navigator.geolocation.clearWatch(watchId); watchId = null; } },
+  { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+}
+// בפתיחה ראשונה מסבירים לפני שמבקשים הרשאת מיקום, כדי שלא תידחה לצמיתות בלי להבין למה
+function showLocExplain() {
+  $("note").innerHTML = esc(t("locExplain")) + `<br><button id="loc-btn">${esc(t("locBtn"))}</button>`;
+  $("note").hidden = false;
 }
 
 // ---------- נתוני טיסות ----------
@@ -469,7 +494,7 @@ function note(text, retry) {
   $("note").innerHTML = esc(text) + (retry && !DEMO ? `<br><button id="demo-btn">${t("demoBtn")}</button>` : "");
   $("note").hidden = false;
 }
-$("note").addEventListener("click", e => { if (e.target.id === "demo-btn") location.search = "?demo=1"; });
+$("note").addEventListener("click", e => { if (e.target.id === "demo-btn") location.search = "?demo=1"; if (e.target.id === "loc-btn") { $("note").hidden = true; locate(true); } });
 
 // ---------- פוש והתקנה ----------
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -494,7 +519,7 @@ function pushSync(force) {
 }
 async function pushSend(force) {
   if (!pushApi() || !S.me || !("PushManager" in window) || !canNotify()) return;
-  const sent = S.pushSent || {}, moved = !sent.at || Math.hypot((S.me[0] - sent.lat) * 111, (S.me[1] - sent.lon) * 94) > 1;
+  const sent = S.pushSent || {}, moved = !sent.at || Math.hypot((S.me[0] - sent.lat) * 111, (S.me[1] - sent.lon) * 94) > .5;
   if (!force && !moved && Date.now() - sent.at < 6 * 3600000 && pushLive) return;
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
@@ -580,7 +605,9 @@ setLayer(S.layer);
 moveMe(me);
 $("count").textContent = t("loading");
 route();
-if (!S.me) locate(true); else locate(false);
+if (S.me) locate(false);
+else if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => p.state === "granted" ? locate(true) : showLocExplain()).catch(showLocExplain);
+else showLocExplain();
 pushSync();
 const focus = new URLSearchParams(location.search).get("focus");
 load().then(() => { tick(); if (focus && planes.has(focus)) pick(focus); });
