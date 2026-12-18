@@ -5,7 +5,22 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 
 // ---------- הגדרות ----------
 const DEF = { alerts: ["fighter", "four", "giant"], lead: 3, near: 5, sound: true, layer: "terrain", labels: true, only: false, me: null, lang: /^he|^iw/i.test(navigator.language || "") ? "he" : "en" };
-const S = Object.assign({}, DEF, store.get("sky-settings", {}));
+// הגדרות ישנות או פגומות באחסון לא יפילו את האפליקציה: כל שדה לא תקין חוזר לברירת המחדל
+function cleanSettings(raw) {
+  const s = { ...DEF };
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return s;
+  if (Array.isArray(raw.alerts)) s.alerts = [...new Set(raw.alerts.filter(a => CATS.some(c => c.id === a)))];
+  if ([1, 2, 3, 5, 8].includes(+raw.lead)) s.lead = +raw.lead;
+  if ([2, 5, 10, 20].includes(+raw.near)) s.near = +raw.near;
+  for (const k of ["sound", "labels", "only"]) if (typeof raw[k] === "boolean") s[k] = raw[k];
+  if (["terrain", "street", "sat", "topo", "dark"].includes(raw.layer)) s.layer = raw.layer;
+  if (Array.isArray(raw.me) && raw.me.length === 2 && raw.me.every(Number.isFinite) && Math.abs(raw.me[0]) <= 90 && Math.abs(raw.me[1]) <= 180) s.me = [+raw.me[0], +raw.me[1]];
+  if (raw.lang === "he" || raw.lang === "en") s.lang = raw.lang;
+  const ps = raw.pushSent;
+  if (ps && typeof ps === "object" && [ps.at, ps.lat, ps.lon].every(Number.isFinite)) s.pushSent = { at: ps.at, lat: ps.lat, lon: ps.lon };
+  return s;
+}
+const S = cleanSettings(store.get("sky-settings", {}));
 const save = () => store.set("sky-settings", S);
 const TLV = [32.0853, 34.7818];
 let me = S.me || TLV;
@@ -200,11 +215,17 @@ function ingest(list) {
   for (const [hex, p] of planes) if (now - p.seen > 60000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); }
 }
 
+// טעינה חדשה מבטלת את הקודמת: תשובה ישנה שמגיעה באיחור לא תדרוס נתונים טריים
+let loadSeq = 0;
 async function load() {
+  const seq = ++loadSeq;
   try {
-    ingest(DEMO ? demoData() : await fetchLive());
+    const list = DEMO ? demoData() : await fetchLive();
+    if (seq !== loadSeq) return;
+    ingest(list);
     fails = 0; $("note").hidden = true;
   } catch {
+    if (seq !== loadSeq) return;
     if (++fails >= 2) note(t("noData"), true);
   }
 }
@@ -341,21 +362,26 @@ function drawTrack() {
 const EXTRA = new Map();
 function loadExtra(hex) {
   const p = planes.get(hex);
-  if (!p || EXTRA.has(hex)) return;
-  const x = { route: null, photo: null };
-  EXTRA.set(hex, x);
+  if (!p || DEMO) return;
+  let x = EXTRA.get(hex);
+  if (!x) { x = { route: null, photo: null, photoAt: 0, routeAt: 0 }; EXTRA.set(hex, x); }
   const redraw = () => { if (picked === hex) { drawExtra(); drawSheet(); trailDirty = true; drawTrack(); } };
-  if (DEMO) return;
-  if (/^[0-9a-f]{6}$/.test(hex))
+  const now = Date.now(), retryMs = 5 * 60000;
+  // כשל או תשובה ריקה אינם סופיים: בבחירה הבאה, אחרי כמה דקות, מנסים שוב את מה שחסר
+  if (!x.photo && now - x.photoAt > retryMs && /^[0-9a-f]{6}$/.test(hex)) {
+    x.photoAt = now;
     fetch(`https://api.planespotters.net/pub/photos/hex/${hex}`, { referrerPolicy: "strict-origin-when-cross-origin" })
       .then(r => r.ok ? r.json() : null).then(j => {
         const ph = j?.photos?.[0], src = ph?.thumbnail_large?.src || ph?.thumbnail?.src;
         if (src && /^https:\/\//.test(src) && /^https:\/\/www\.planespotters\.net\//.test(ph.link || "")) { x.photo = { src, link: ph.link, by: ph.photographer || "" }; redraw(); }
       }).catch(() => {});
+  }
   const call = (p.call || "").toUpperCase();
-  if (typeof API_URL === "string" && API_URL && /^[A-Z0-9]{3,8}$/.test(call))
+  if (!x.route && now - x.routeAt > retryMs && typeof API_URL === "string" && API_URL && /^[A-Z0-9]{3,8}$/.test(call)) {
+    x.routeAt = now;
     fetch(`${API_URL.replace(/\/$/, "")}/route?call=${call}`).then(r => r.ok ? r.json() : null)
       .then(j => { if (j?.route?.from && j.route.to) { x.route = j.route; redraw(); } }).catch(() => {});
+  }
 }
 function drawExtra() {
   const box = $("sheet").querySelector(".extra");
@@ -526,4 +552,6 @@ const focus = new URLSearchParams(location.search).get("focus");
 load().then(() => { tick(); if (focus && planes.has(focus)) pick(focus); });
 setInterval(() => { if (!document.hidden || canNotify()) load(); }, 8000);
 setInterval(tick, 1000);
+// חזרה לאפליקציה מרעננת מיד, בלי לחכות לסבב הבא
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); tick(); } });
 }
