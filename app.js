@@ -33,8 +33,8 @@ const DEMO = new URLSearchParams(location.search).has("demo");
 // ---------- שפות ----------
 const TXT = {
   he: {
-    title: "השמיים מעלינו", mapLabel: "מפת המטוסים סביבך", settings: "הגדרות", mapType: "סוג מפה", myLocation: "חזרה למיקום שלי", back: "חזרה למפה", close: "סגירה",
-    count: "{n} מטוסים סביבך", loading: "טוען…",
+    title: "השמיים מעלינו", mapLabel: "מפת המטוסים ברדיוס 90 ק״מ", settings: "הגדרות", mapType: "סוג מפה", myLocation: "חזרה למיקום שלי", back: "חזרה למפה", close: "סגירה",
+    count: "{n} מטוסים ברדיוס 90 ק״מ", loading: "טוען…",
     alerts: "התראות", pushBtn: "להפעיל התראות לטלפון", pushOff: "לכבות התראות לטלפון", lead: "כמה זמן לפני שהמטוס מגיע", near: "כמה קרוב אליי הוא צריך לעבור", sound: "צליל בהתראה", voice: "הקראה קולית של ההתראה", look: "הסתכל לכיוון {d}", demoBar: "מצב דוגמה — המטוסים לא אמיתיים", demoExit: "יציאה", whatsNew: "מה חדש", gotIt: "הבנתי", appUpdated: "האפליקציה עודכנה", refresh: "רענון",
     whichPlanes: "על אילו מטוסים להתריע", map: "מפה", labels: "להציג שמות טיסות על המפה", only: "להציג רק את הסוגים שבחרתי",
     location: "מיקום", useGps: "להשתמש במיקום שלי", install: "להתקין על הטלפון",
@@ -56,8 +56,8 @@ const TXT = {
     layers: { terrain: "שטח ומדינות", street: "רגילה", sat: "לוויין", topo: "טופוגרפית", dark: "לילה" }
   },
   en: {
-    title: "Sky Above", mapLabel: "Map of the planes around you", settings: "Settings", mapType: "Map type", myLocation: "Back to my location", back: "Back to the map", close: "Close",
-    count: "{n} planes around you", loading: "Loading…",
+    title: "Sky Above", mapLabel: "Map of the planes within 90 km", settings: "Settings", mapType: "Map type", myLocation: "Back to my location", back: "Back to the map", close: "Close",
+    count: "{n} planes within 90 km", loading: "Loading…",
     alerts: "Alerts", pushBtn: "Turn on phone notifications", pushOff: "Turn off phone notifications", lead: "How long before the plane arrives", near: "How close it has to pass", sound: "Alert sound", voice: "Read alerts aloud", look: "Look {d}", demoBar: "Demo mode — these planes are not real", demoExit: "Exit", whatsNew: "What's new", gotIt: "Got it", appUpdated: "The app was updated", refresh: "Refresh",
     whichPlanes: "Which planes to alert about", map: "Map", labels: "Show flight names on the map", only: "Show only the types I picked",
     location: "Location", useGps: "Use my location", install: "Install on my phone",

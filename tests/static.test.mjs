@@ -24,6 +24,15 @@ test("Hebrew and English UI texts have the same keys", async () => {
   assert.equal(TXT.en.dirs.length, TXT.he.dirs.length);
 });
 
+test("counter wording states the 90 km radius in both languages", async () => {
+  // רגרסיה: PR מקביל שנבנה על בסיס ישן דרס את ניסוח המונה מ-PR #37.
+  const TXT = extract(await read("app.js"), "TXT");
+  assert.equal(TXT.he.count, "{n} מטוסים ברדיוס 90 ק״מ");
+  assert.equal(TXT.en.count, "{n} planes within 90 km");
+  assert.equal(TXT.he.mapLabel, "מפת המטוסים ברדיוס 90 ק״מ");
+  assert.equal(TXT.en.mapLabel, "Map of the planes within 90 km");
+});
+
 test("every service worker shell file exists", async () => {
   const SHELL = extract(await read("sw.js"), "SHELL");
   for (const p of SHELL) await access(new URL(p === "./" ? "index.html" : p, root));
