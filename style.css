@@ -135,3 +135,11 @@ input.sw:checked::after{inset-inline-start:23px}
 .apt.from{border-color:#7c3aed;color:#5b21b6}
 .apt.to{border-color:#16233f;background:#16233f;color:#fff}
 .photo img{height:190px}
+.welcome{z-index:1005}
+.welcome-sub{color:var(--muted);font-size:15.5px;margin:8px 0 14px}
+.welcome-cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{min-height:44px;border-radius:999px;padding:0 16px;font-weight:700;background:var(--bg);border:1.5px solid var(--line)}
+.chip[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
+.welcome-go{background:var(--acc);border-color:var(--acc);color:#fff;min-height:52px;font-size:17px;border-radius:14px}
+.welcome-skip{background:transparent;border-color:transparent;color:var(--muted)}
+.hint.warn{color:var(--hot);font-weight:700}

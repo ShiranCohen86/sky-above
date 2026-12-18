@@ -4,7 +4,8 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 // ---------- הגדרות ----------
-const DEF = { alerts: ["fighter", "four", "giant"], lead: 3, near: 5, sound: true, voice: false, layer: "terrain", labels: true, only: false, me: null, lang: /^he|^iw/i.test(navigator.language || "") ? "he" : "en" };
+// ברירת מחדל שמייצרת חוויית התראה ראשונה, לא רק מטוסים נדירים
+const DEF = { alerts: ["fighter", "giant", "wide", "heli"], lead: 3, near: 5, sound: true, voice: false, layer: "terrain", labels: true, only: false, me: null, lang: /^he|^iw/i.test(navigator.language || "") ? "he" : "en" };
 // הגדרות ישנות או פגומות באחסון לא יפילו את האפליקציה: כל שדה לא תקין חוזר לברירת המחדל
 function cleanSettings(raw) {
   const s = { ...DEF };
@@ -49,7 +50,7 @@ const TXT = {
     dirs: ["צפון", "צפון-מזרח", "מזרח", "דרום-מזרח", "דרום", "דרום-מערב", "מערב", "צפון-מערב"],
     lt1: "פחות מדקה", m1: "דקה", mN: "{n} דקות", in: "בעוד {t}", now: "עכשיו",
     alertLine: "{name} יעבור מעליך <b>{when}</b>", pushBody: "{call} עכשיו במרחק {km} ק\"מ ממך, יעבור עד {near} ק\"מ ממך",
-    mil: "צבאי", priv: "פרטי", aircraft: "מטוס", nearOpt: "עד {n} ק\"מ", legend: "מקרא", lgHot: "מתקרב אליך", lgSel: "נבחר", follow: "לעקוב אחרי המטוס", following: "עוקב אחרי המטוס", vspeed: "קצב טיפוס", reg: "רישום", remaining: "נשארו {km} ק\"מ", etaDest: "נחיתה בעוד {t} בערך", trailHist: "עקבות מההמראה · OpenSky", trailSession: "עקבות מאז פתיחת האפליקציה", ft: "רגל", mpm: "מ'/דקה", lowAlt: "נמוך", highAlt: "גבוה",
+    mil: "צבאי", priv: "פרטי", aircraft: "מטוס", nearOpt: "עד {n} ק\"מ", legend: "מקרא", lgHot: "מתקרב אליך", lgSel: "נבחר", follow: "לעקוב אחרי המטוס", following: "עוקב אחרי המטוס", vspeed: "קצב טיפוס", reg: "רישום", remaining: "נשארו {km} ק\"מ", etaDest: "נחיתה בעוד {t} בערך", trailHist: "עקבות מההמראה · OpenSky", trailSession: "עקבות מאז פתיחת האפליקציה", ft: "רגל", mpm: "מ'/דקה", lowAlt: "נמוך", highAlt: "גבוה", welcomeTitle: "השמיים מעלינו", welcomeSub: "רואים את המטוסים מעליך על מפה חיה, ומקבלים התראה לפני שמטוס מעניין עובר מעליך. על אילו מטוסים להתריע?", welcomeGo: "להפעיל התראות", welcomeSkip: "רק להסתכל במפה", catsWarn: "לא נבחר אף סוג מטוס — לא יגיעו התראות.", noLoc: "המיקום שלך לא נקבע, אז מוצג אזור תל אביב לדוגמה.",
     layers: { terrain: "שטח ומדינות", street: "רגילה", sat: "לוויין", topo: "טופוגרפית", dark: "לילה" }
   },
   en: {
@@ -72,7 +73,7 @@ const TXT = {
     dirs: ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
     lt1: "under a minute", m1: "1 minute", mN: "{n} minutes", in: "in {t}", now: "now",
     alertLine: "{name} passes over you <b>{when}</b>", pushBody: "{call} is {km} km away now, will pass within {near} km of you",
-    mil: "Military", priv: "Private", aircraft: "Aircraft", nearOpt: "within {n} km", legend: "Legend", lgHot: "Approaching you", lgSel: "Selected", follow: "Follow this plane", following: "Following", vspeed: "Climb rate", reg: "Registration", remaining: "{km} km to go", etaDest: "Landing in about {t}", trailHist: "Trail since takeoff · OpenSky", trailSession: "Trail since you opened the app", ft: "ft", mpm: "m/min", lowAlt: "Low", highAlt: "High",
+    mil: "Military", priv: "Private", aircraft: "Aircraft", nearOpt: "within {n} km", legend: "Legend", lgHot: "Approaching you", lgSel: "Selected", follow: "Follow this plane", following: "Following", vspeed: "Climb rate", reg: "Registration", remaining: "{km} km to go", etaDest: "Landing in about {t}", trailHist: "Trail since takeoff · OpenSky", trailSession: "Trail since you opened the app", ft: "ft", mpm: "m/min", lowAlt: "Low", highAlt: "High", welcomeTitle: "Sky Above", welcomeSub: "See the planes above you on a live map, and get an alert before an interesting plane passes over you. Which planes should alert you?", welcomeGo: "Turn on alerts", welcomeSkip: "Just look at the map", catsWarn: "No plane types selected — no alerts will arrive.", noLoc: "Your location is not set, so the Tel Aviv area is shown as an example.",
     layers: { terrain: "Terrain", street: "Streets", sat: "Satellite", topo: "Topographic", dark: "Night" }
   }
 };
@@ -137,6 +138,8 @@ const ring = L.circle(me, { radius: S.near * 1000, color: "#ff5d73", weight: 1.5
 function drawWhere() { $("where").textContent = S.me ? t("whereSet", { c: `${me[0].toFixed(3)}, ${me[1].toFixed(3)}` }) : t("whereNone"); }
 function moveMe(ll, fly) {
   me = ll; meMarker.setLatLng(ll); ring.setLatLng(ll);
+  if (S.me) { if (!map.hasLayer(meMarker)) meMarker.addTo(map); if (!map.hasLayer(ring)) ring.addTo(map); }
+  else { if (map.hasLayer(meMarker)) map.removeLayer(meMarker); if (map.hasLayer(ring)) map.removeLayer(ring); }
   if (fly) map.setView(ll, Math.max(map.getZoom(), 9));
   drawWhere();
 }
@@ -794,12 +797,13 @@ $("install-btn").addEventListener("click", async () => { if (!installEvt) return
 
 // ---------- דף הגדרות ----------
 function drawCats() {
+  $("cats-warn").hidden = S.alerts.length > 0;
   $("cats").innerHTML = CATS.map(c => `<label class="cat"><span aria-hidden="true">${c.icon}</span><span class="nm">${esc(catName(c))}</span><input type="checkbox" class="sw" data-cat="${c.id}"${S.alerts.includes(c.id) ? " checked" : ""}></label>`).join("");
 }
 $("cats").addEventListener("change", e => {
   const c = e.target.dataset.cat; if (!c) return;
   S.alerts = e.target.checked ? [...new Set([...S.alerts, c])] : S.alerts.filter(x => x !== c);
-  save(); pushSync(true);
+  save(); pushSync(true); drawCats();
 });
 for (const id of ["lead", "near"]) $(id).addEventListener("change", e => { S[id] = +e.target.value; save(); pushSync(true); if (id === "near") ring.setRadius(S.near * 1000); });
 for (const id of ["sound", "voice", "labels", "only"]) { $(id).checked = S[id]; $(id).addEventListener("change", e => { S[id] = e.target.checked; save(); document.body.classList.toggle("nolabels", !S.labels); }); }
@@ -868,6 +872,32 @@ if ("serviceWorker" in navigator) {
   })).catch(() => {});
 }
 
+// ---------- פתיחה ראשונה ----------
+function showWelcome() {
+  if (DEMO || store.get("sky-welcomed", false)) return false;
+  const picks = ["fighter", "giant", "wide", "heli", "narrow", "cargo"];
+  $("welcome-cats").innerHTML = picks.map(id => {
+    const c = CATS.find(x => x.id === id);
+    return `<button class="chip" data-cat="${id}" aria-pressed="${S.alerts.includes(id)}">${c.icon} ${esc(catName(c))}</button>`;
+  }).join("");
+  $("welcome").hidden = false;
+  return true;
+}
+$("welcome-cats").addEventListener("click", e => {
+  const b = e.target.closest("[data-cat]"); if (!b) return;
+  const id = b.dataset.cat, on = b.getAttribute("aria-pressed") !== "true";
+  b.setAttribute("aria-pressed", on);
+  S.alerts = on ? [...new Set([...S.alerts, id])] : S.alerts.filter(x => x !== id);
+  save();
+});
+function closeWelcome() { store.set("sky-welcomed", true); $("welcome").hidden = true; }
+$("welcome-skip").addEventListener("click", () => { closeWelcome(); if (!S.me) note(t("noLoc"), true); });
+$("welcome-go").addEventListener("click", async () => {
+  closeWelcome();
+  try { if ("Notification" in window) await Notification.requestPermission(); } catch {}
+  pushStatus(); locate(true); pushSync(true);
+});
+
 // ---------- הפעלה ----------
 document.body.classList.toggle("nolabels", !S.labels);
 applyLang();
@@ -878,6 +908,7 @@ route();
 showWhatsNew();
 if (DEMO) { $("demo-bar").hidden = false; $("demo-exit").addEventListener("click", () => { location.search = ""; }); }
 if (S.me) locate(false);
+else if (showWelcome()) { /* משתמש חדש: כרטיס פתיחה במקום בקשת מיקום קרה */ }
 else if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => p.state === "granted" ? locate(true) : showLocExplain()).catch(showLocExplain);
 else showLocExplain();
 pushSync();

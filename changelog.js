@@ -1,7 +1,12 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.2.0";
+window.APP_VERSION = "2.3.0";
 window.CHANGELOG = [
+  {
+    version: "2.3.0", date: "2026-12-18",
+    he: ["פתיחה ראשונה ברורה: בוחרים סוגי מטוסים ומפעילים התראות בלחיצה אחת"],
+    en: ["A clear first run: pick plane types and turn on alerts in one tap"]
+  },
   {
     version: "2.2.0", date: "2026-12-18",
     he: [

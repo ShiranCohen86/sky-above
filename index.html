@@ -35,6 +35,13 @@
   <p class="infobox" id="infobox" hidden></p>
   <p class="note" id="note" hidden></p>
   <section class="sheet" id="sheet" hidden></section>
+  <section class="sheet welcome" id="welcome" hidden role="dialog" aria-modal="false" aria-labelledby="welcome-title">
+    <h2 id="welcome-title" data-i18n="welcomeTitle"></h2>
+    <p class="welcome-sub" data-i18n="welcomeSub"></p>
+    <div class="welcome-cats" id="welcome-cats"></div>
+    <button class="wide welcome-go" id="welcome-go" data-i18n="welcomeGo"></button>
+    <button class="wide welcome-skip" id="welcome-skip" data-i18n="welcomeSkip"></button>
+  </section>
   <section class="sheet whatsnew" id="whatsnew" hidden role="dialog" aria-modal="false" aria-labelledby="whatsnew-title">
     <h2 id="whatsnew-title" data-i18n="whatsNew"></h2>
     <div id="whatsnew-body"></div>
@@ -67,7 +74,7 @@
     </div>
     <div class="group">
       <h2 data-i18n="whichPlanes"></h2>
-      <div id="cats"></div>
+      <p class="hint warn" id="cats-warn" hidden data-i18n="catsWarn"></p><div id="cats"></div>
     </div>
     <div class="group">
       <h2 data-i18n="map"></h2>
