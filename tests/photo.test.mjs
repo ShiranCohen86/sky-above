@@ -20,3 +20,17 @@ test("photoFor falls back to null: no photo, bad link, fetch failure, bad hex", 
   assert.equal(await photoFor("def458", async () => { throw new Error("down"); }, 1000), null);
   assert.equal(await photoFor("not-hex!", ok(PH), 1000), null);
 });
+
+test("2.10.9: a failed photo lookup is retried after 10 minutes, a real 'no photo' is kept a day", async () => {
+  let calls = 0;
+  const down = async () => { calls++; throw new Error("down"); };
+  await photoFor("aaa111", down, 0);
+  await photoFor("aaa111", down, 5 * 60000);
+  assert.equal(calls, 1);
+  assert.deepEqual(await photoFor("aaa111", ok(PH), 11 * 60000), { icon: "https://t.plnspttrs.net/1.jpg", image: "https://t.plnspttrs.net/2.jpg", by: "Someone" });
+  let n = 0;
+  const none = async (...a) => { n++; return ok([])(...a); };
+  await photoFor("aaa222", none, 0);
+  await photoFor("aaa222", none, 3 * 3600000);
+  assert.equal(n, 1);
+});

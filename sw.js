@@ -1,5 +1,5 @@
 // שירות רקע: שומר את קבצי האפליקציה לפתיחה מהירה, ומטפל בהתראות
-const CACHE = "sky-8d9f026c0e";
+const CACHE = "sky-6332f0f438";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
 // כדי שתגובות פרטיות או שגיאות לא יישמרו במכשיר.
@@ -66,6 +66,17 @@ self.addEventListener("push", e => {
   const icon = /^icons\/n-[a-z]+\.png$/.test(d.icon || "") ? d.icon : /^https:\/\//.test(d.icon || "") ? d.icon : "icons/icon-192.png";
   const badge = /^icons\/b-[a-z]+\.png$/.test(d.badge || "") ? d.badge : "icons/b-jet.png";
   e.waitUntil(self.registration.showNotification(d.title || "מטוס מתקרב", { body: d.body || "", tag: d.tag || d.hex || "test", renotify: true, vibrate: [300, 150, 300], timestamp: Date.now(), dir: "auto", icon, ...(d.image ? { image: d.image } : {}), badge, data: { hex: d.hex, ctx: d.ctx, url: d.url === "admin.html" ? "admin.html" : "" } }));
+});
+// הדפדפן החליף את מינוי הפוש (פג תוקף/סובב): נרשמים מחדש לבד עם ההגדרות של הסנכרון האחרון,
+// כדי שההתראות ימשיכו להגיע גם אם לא פותחים את האפליקציה. בלי העתק שמור (כיבוי/מחיקה) לא עושים כלום.
+self.addEventListener("pushsubscriptionchange", e => {
+  e.waitUntil((async () => {
+    const saved = await (await caches.open("sky-recent")).match("push-sync").then(r => r ? r.json() : null).catch(() => null);
+    if (!saved || typeof saved.url !== "string" || !/^https:\/\//.test(saved.url) || !saved.key || !saved.body) return;
+    const raw = atob(saved.key.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - saved.key.length % 4) % 4));
+    const sub = e.newSubscription || await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) });
+    await fetch(saved.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...saved.body, sub: sub.toJSON() }) });
+  })().catch(() => {}));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();

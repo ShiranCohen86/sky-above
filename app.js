@@ -632,7 +632,7 @@ function alertStatusHtml(p) {
     if (Number.isFinite(c.km)) lines.push(esc(t("alertLast", { km: c.km, d: c.cpaKm })));
     if (c.km >= 2 && Number.isFinite(c.bearing)) lines.push(esc(t("look", { d: dir(c.bearing) })));
   }
-  return `<div class="alert-status" role="status">${lines.join("<br>")}</div>`;
+  return `<div class="alert-status">${lines.join("<br>")}</div>`; // בלי role=status: מתעדכן כל שנייה ולא צריך להיות מוקרא כל פעם
 }
 function pick(hex, ctx) {
   picked = tracked = hex; following = false;
@@ -643,6 +643,9 @@ function pick(hex, ctx) {
   $("sheet").innerHTML = `<button class="x" aria-label="${t("close")}">✕</button><div class="top"></div><div class="extra"></div><div class="live"></div><div class="sheet-btns"><button class="follow" aria-pressed="false"></button><button class="share"></button></div>`;
   drawSheet(); drawExtra(); loadExtra(hex); trailDirty = true; tick();
   const p = planes.get(hex); // המטוס נשאר גלוי מעל הגיליון, לא מאחוריו
+  // קורא מסך: הגיליון הוא חלון עם שם, והפוקוס עובר אליו כדי שיידעו שנפתח
+  $("sheet").setAttribute("role", "dialog"); $("sheet").setAttribute("aria-label", p ? typeName(p) : t("aircraft"));
+  $("sheet").querySelector(".x")?.focus({ preventScroll: true });
   if (p && ctx) framePlane(p);
   else if (p) { const pt = map.latLngToContainerPoint([p.lat, p.lon]); map.panBy([0, pt.y - innerHeight * .3], { animate: true }); }
 }
@@ -964,6 +967,15 @@ function pushStatus() {
 // פוש מהשרת: נרשמים פעם אחת, ומעדכנים את השרת במיקום ובהגדרות, כדי שיתריע גם כשהאפליקציה סגורה
 let pushLive = false, pushTimer = 0, pushForce = false, pushRetryMs = 60000, pushFull = false;
 // טוקן רישום מקומי: בלי הטוקן אי אפשר לשנות/למחוק את המנוי גם אם ה-endpoint דלף
+// העתק של הגדרות הסנכרון האחרון, כדי ששירות הרקע ירשום מחדש לבד אם הדפדפן מחליף את מינוי הפוש
+// (pushsubscriptionchange), גם לפני שפותחים את האפליקציה. נמחק כשמכבים התראות או מוחקים נתונים.
+async function savePushSync(key) {
+  try {
+    const body = { token: pushToken(), lat: +S.me[0].toFixed(3), lon: +S.me[1].toFixed(3), alerts: S.alerts, lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, tz: -new Date().getTimezoneOffset(), zone: zoneName() };
+    await (await caches.open("sky-recent")).put("push-sync", new Response(JSON.stringify({ url: pushApi() + "/push/sub", key, body }), { headers: { "Content-Type": "application/json" } }));
+  } catch {}
+}
+async function dropPushSync() { try { await (await caches.open("sky-recent")).delete("push-sync"); } catch {} }
 function pushToken() {
   let tok = store.get("sky-push-token", "");
   if (!/^[A-Za-z0-9_-]{16,128}$/.test(tok || "")) {
@@ -1000,6 +1012,7 @@ async function pushSend(force) {
   const sendSub = s2 => fetch(pushApi() + "/push/sub", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ sub: s2.toJSON(), token: pushToken(), lat: +S.me[0].toFixed(3), lon: +S.me[1].toFixed(3), alerts: S.alerts, lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, tz: -new Date().getTimezoneOffset(), zone: zoneName() }) });
   let r = await sendSub(sub);
+  if (r.ok) savePushSync(key);
   if (r.status === 403) { // הטוקן אבד/השתנה: מנוי חדש עם endpoint חדש, בלי לאבד התראות
     await sub.unsubscribe();
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
@@ -1034,7 +1047,7 @@ $("push-off").addEventListener("click", async () => {
       await sub.unsubscribe();
     }
   } catch { $("push-status").textContent = t("deleteFail"); return; }
-  pushLive = false; delete S.pushSent; S.pushOff = true; save(); pushStatus();
+  pushLive = false; delete S.pushSent; S.pushOff = true; save(); pushStatus(); dropPushSync();
 });
 let deleteArmed = 0;
 $("delete-data").addEventListener("click", async e => {
@@ -1052,6 +1065,7 @@ $("delete-data").addEventListener("click", async e => {
       await sub.unsubscribe();
     }
   } catch { note(t("deleteFail"), false, "explain"); deleteArmed = 0; return; } // לא מוחקים מקומית בלי אישור שרת
+  try { await caches.delete("sky-recent"); } catch {} // היסטוריית התראות מהפוש והעתק הסנכרון
   try { localStorage.removeItem("sky-settings"); localStorage.removeItem("sky-welcomed"); localStorage.removeItem("sky-seen-version"); localStorage.removeItem("sky-push-token"); localStorage.removeItem("sky-recent"); } catch {}
   location.href = "./";
 });
@@ -1372,7 +1386,7 @@ $("welcome-cats").addEventListener("click", e => {
   $("welcome-warn").hidden = S.alerts.length > 0;
 });
 function closeWelcome() { store.set("sky-welcomed", true); $("welcome").hidden = true; }
-$("welcome-skip").addEventListener("click", () => { closeWelcome(); if (!S.me) note(t("noLoc"), true, "explain"); });
+$("welcome-skip").addEventListener("click", () => { closeWelcome(); if (!S.me) { note(t("noLoc"), false, "explain"); $("note").insertAdjacentHTML("beforeend", `<br><button id="loc-btn">${esc(t("locBtn"))}</button>`); } });
 let welcomeStep = 0;
 $("welcome-go").addEventListener("click", async () => {
   // שלב אחד בכל פעם, עם הסבר: קודם מיקום, אחר כך התראות. לא שתי הרשאות ברצף בלי הקשר.
@@ -1412,7 +1426,11 @@ function retryFocus() {
   if (!pendingFocus) return;
   const { hex, ctx, until } = pendingFocus;
   if (planes.has(hex)) { pendingFocus = null; pick(hex, ctx || undefined); return; }
-  if (Date.now() > until) { pendingFocus = null; pick(hex, ctx || { hex, at: Date.now() }); } // גיליון כן: כבר לא באזור + פרטי התראה
+  if (Date.now() > until) {
+    pendingFocus = null;
+    if (ctx) pick(hex, ctx); // מהתראה: גיליון עם "כבר לא באזור" ופרטי ההתראה
+    else note(t("focusGone"), false, "explain"); // קישור ששותף ממקום אחר: לא ממציאים התראה שלא הייתה
+  }
 }
 
 // ---------- שיתוף, היסטוריית התראות, זום ואזור נתונים ----------

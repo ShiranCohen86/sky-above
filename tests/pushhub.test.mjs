@@ -263,3 +263,11 @@ test("2.10.8: the second push is dropped when the subscriber paused, went quiet,
   await flushTests(s, async () => { sends++; return 201; }, NOW);
   assert.equal(sends, 0);
 });
+
+test("2.10.9: an alert's push lifetime matches how long it stays relevant", async () => {
+  const s = memStorage({ "sub:test1": sub });
+  const ttls = [];
+  await run(s, async () => plane, async (_s, _p, _v, _subj, ttl) => { ttls.push(ttl); return 201; }, NOW);
+  assert.equal(ttls.length, 1);
+  assert.ok(ttls[0] >= 60 && ttls[0] <= 600, String(ttls[0]));
+});
