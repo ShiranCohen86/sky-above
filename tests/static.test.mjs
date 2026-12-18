@@ -149,7 +149,7 @@ test("audit 17-21/36-38: status, credit, zoom, settings order, early lang, QTR n
   assert.doesNotMatch(html, /aria-label="i"/);
   assert.match(html, /<script src="lang\.js"><\/script>/);
   assert.ok(html.indexOf('src="lang.js"') < html.indexOf('href="style.css"'), "lang.js must run before paint");
-  const order = ["location", "whichPlanes", "alerts", "map", "fbTitle", "privacy", "help"].map(k => html.indexOf(`data-i18n="${k}"`));
+  const order = ["alerts", "whichPlanes", "map", "location", "about", "help"].map(k => html.indexOf(`data-i18n="${k}"`, html.indexOf('id="settings"')));
   assert.deepEqual(order, [...order].sort((a, b) => a - b), "settings must be in use order");
   assert.doesNotMatch(cats, /"QTR"/, "Qatar passenger flights are not cargo by prefix");
   assert.match(cats, /KIDFACT_TYPE/);
@@ -297,4 +297,23 @@ test("Vercel serves only the API and redirects the app to Workers", async () => 
     assert.ok(!re.test(p), `${p} must stay on Vercel`);
   const ignored = new Set((await read(".assetsignore")).split("\n").map(s => s.trim()).filter(Boolean));
   assert.ok(ignored.has("vercel.json"), "vercel.json stays out of the Workers assets");
+});
+
+test("sticky bottom navigation, alerts history out of settings", async () => {
+  const html = await read("index.html"), app = await read("app.js"), css = await read("style.css");
+  for (const id of ["nav-map", "nav-closest", "nav-alerts", "nav-settings"])
+    assert.match(html, new RegExp(`id="${id}"`), id);
+  assert.match(html, /class="bottomnav"/);
+  assert.match(css, /\.bottomnav\{[^}]*position:fixed/);
+  assert.match(app, /function setNav/);
+  assert.match(app, /setAttribute\("aria-current", "page"\)/);
+  // היסטוריית התראות בגיליון Alerts, לא בהגדרות
+  assert.ok(html.indexOf('id="recent"') < html.indexOf('id="settings"'), "recent lives in alerts sheet");
+  assert.equal((html.match(/id="recent"/g) || []).length, 1);
+  // אין כפתור הגדרות צף כפול על המפה
+  assert.doesNotMatch(html, /class="fab" href="#settings"/);
+  // מקטעי הגדרות בסדר: התראות, מפה, מיקום, שפה, אודות
+  const order = ['data-i18n="alerts"', 'data-i18n="map"', 'data-i18n="location"', "Language · שפה", 'data-i18n="about"']
+    .map(s => html.indexOf(s, html.indexOf('id="settings"')));
+  assert.ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), "settings sections in order");
 });

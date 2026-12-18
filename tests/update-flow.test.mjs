@@ -20,7 +20,7 @@ test("version check bypasses the SW cache and runs on open/foreground/interval",
 
 test("auto reload is once per version and never over an open sheet/modal", () => {
   assert.match(app, /sessionStorage\.getItem\("sky-updated-to"\) === v/);
-  assert.match(app, /"sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "settings"/);
+  assert.match(app, /"sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "alerts-sheet", "settings"/);
   // כפתור הרענון מוחק מטמון shell אבל שומר היסטוריית התראות
   assert.match(app, /k !== "sky-recent"/);
   assert.match(app, /\$\("update-refresh"\)\.addEventListener\("click", applyUpdate\)/);
