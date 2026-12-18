@@ -127,3 +127,27 @@ test("run puts the plane photo in the payload, and falls back without one", asyn
   assert.equal(payloads[1].icon, undefined);
   assert.equal(payloads[1].image, undefined);
 });
+
+test("upsert only accepts real push service endpoints", async () => {
+  const s = memStorage();
+  for (const host of ["fcm.googleapis.com", "updates.push.services.mozilla.com", "web.push.apple.com", "wns2-par02p.notify.windows.com"]) {
+    const b = body(host); b.sub.endpoint = `https://${host}/x`;
+    assert.equal((await upsert(s, b, NOW, "ip-" + host)).ok, true, host);
+  }
+  for (const bad of ["https://evil.example.com/x", "http://fcm.googleapis.com/x", "https://fcm.googleapis.com.evil.com/x"]) {
+    const b = body(bad); b.sub.endpoint = bad;
+    assert.equal((await upsert(s, b, NOW, "ip-bad")).error, "bad endpoint", bad);
+  }
+});
+
+test("run stops at the external call budget and reports it", async () => {
+  const s = memStorage({
+    "sub:a": { ...sub, lat: 32, lon: 34.8 },
+    "sub:b": { ...sub, lat: 33, lon: 35.5 }
+  });
+  let fetches = 0;
+  const r = await run(s, async () => { fetches++; return []; }, async () => 201, NOW, null, null, 1);
+  assert.equal(fetches, 1); // רק קבוצת מיקום אחת נמשכה
+  assert.equal(r.budgetHit, true);
+  assert.equal(r.calls, 1);
+});
