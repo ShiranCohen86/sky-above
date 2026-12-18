@@ -938,6 +938,7 @@ function note(text, retry, kind = "data") {
   $("note").innerHTML = esc(text) + (retry && !DEMO ? `<br><button id="demo-btn">${t("demoBtn")}</button>` : "");
   $("note").hidden = false;
 }
+new ResizeObserver(() => { const h = $("note").hidden ? 0 : $("note").offsetHeight; document.body.style.setProperty("--noteh", h + "px"); document.body.classList.toggle("note-open", h > 0); }).observe($("note"));
 $("note").addEventListener("click", e => { if (e.target.id === "demo-btn") location.search = "?demo=1"; if (e.target.id === "loc-btn") { $("note").hidden = true; locate(true); } });
 
 // ---------- פוש והתקנה ----------

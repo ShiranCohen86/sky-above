@@ -327,7 +327,7 @@ test("sticky bottom navigation, alerts history out of settings", async () => {
   // אין כפתור הגדרות צף כפול על המפה
   assert.doesNotMatch(html, /class="fab" href="#settings"/);
   // מקטעי הגדרות בסדר: שפה (ראשונה, כדי שמי שלא מבין אנגלית ימצא אותה), התראות, מפה, מיקום, אודות
-  const order = ["Language · שפה", 'data-i18n="alerts"', 'data-i18n="map"', 'data-i18n="location"', 'data-i18n="about"']
+  const order = ["<h2>Language ·", 'data-i18n="alerts"', 'data-i18n="map"', 'data-i18n="location"', 'data-i18n="about"']
     .map(s => html.indexOf(s, html.indexOf('id="settings"')));
   assert.ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), "settings sections in order");
 });
@@ -352,10 +352,17 @@ test("urgent fixes 2.10.3: alerts outside main, manual location kept, push-off r
 test("2.10.7: welcome language switch, language first, bigger targets, welcome still hides", async () => {
   const html = await readFile(new URL("index.html", root), "utf8"), css = await readFile(new URL("style.css", root), "utf8"), app = await readFile(new URL("app.js", root), "utf8");
   assert.match(html, /id="welcome-lang"/);
-  assert.ok(html.indexOf("Language · שפה", html.indexOf('id="settings"')) < html.indexOf('data-i18n="alerts"', html.indexOf('id="settings"')));
+  assert.ok(html.indexOf("<h2>Language ·", html.indexOf('id="settings"')) < html.indexOf('data-i18n="alerts"', html.indexOf('id="settings"')));
   // display:flex על החלון גובר על hidden, אז צריך כלל מפורש, אחרת "רק להסתכל על המפה" לא סוגר אותו
   assert.match(css, /\.welcome\{[^}]*display:flex/);
   assert.match(css, /\.welcome\[hidden\]\{display:none\}/);
   assert.match(css, /\.alert-x\{[^}]*width:44px;min-height:44px/);
   assert.match(app, /keyboard: true, title: label\(p\)/);
+});
+
+test("2.10.7: the 'location not set' note lifts the bottom buttons instead of covering them", async () => {
+  const css = await readFile(new URL("style.css", root), "utf8"), app = await readFile(new URL("app.js", root), "utf8");
+  assert.match(css, /body\.note-open \.zoomctl,body\.note-open \.feedback-fab\{bottom:calc\(40px \+ var\(--noteh\)\)\}/);
+  assert.match(app, /new ResizeObserver\(.*\.observe\(\$\("note"\)\)/);
+  assert.match(app, /classList\.toggle\("note-open"/);
 });
