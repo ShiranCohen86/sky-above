@@ -228,8 +228,10 @@ function enrich(p) {
   return p;
 }
 const dir = deg => tx("dirs")[Math.round(deg / 45) % 8];
-const label = p => p.call || p.reg || p.hex.toUpperCase();
 const airline = p => (S.lang === "en" ? AIRLINES_EN : AIRLINES)[p.pre] || (p.mil ? t("mil") : p.owner) || (p.call ? "" : t("priv"));
+const code = p => p.call || p.reg || p.hex.toUpperCase();
+// על המפה ובכותרת: שם חברת התעופה. אם לא ידוע, מספר הטיסה.
+const label = p => airline(p) || EXTRA.get(p.hex)?.route?.airline || code(p);
 
 // ---------- ציור ----------
 const PLANE = '<svg viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0-6c.5 0 .8.6.8 1.3v3.4l5 3v1.3l-5-1.6v2.9l1.4 1.1v1l-2.2-.7-2.2.7v-1l1.4-1.1v-2.9l-5 1.6v-1.3l5-3v-3.4C-.8-5.4-.5-6 0-6z"/></svg>';
@@ -273,8 +275,8 @@ function drawSheet() {
   const tags = CATS.filter(c => p.cats.includes(c.id) && c.id !== "over").map(c => `<span class="tag${S.alerts.includes(c.id) ? " hot" : ""}">${c.icon} ${esc(catName(c))}</span>`).join("");
   const eta = p.cpaT > 0 && p.cpaT < 1800 ? `<p class="eta">${t("eta", { t: mins(p.cpaT), d: p.cpaKm.toFixed(1) })}</p>` : p.km < 3 ? `<p class="eta">${t("overNow")}</p>` : "";
   const kf = (S.lang === "en" ? KIDFACT_EN : KIDFACT)[p.info.c], fact = kf ? `<p class="fact">💡 ${kf}</p>` : "";
-  const trend = p.vs < -2 ? " ⬇️" : p.vs > 2 ? " ⬆️" : "", al = airline(p) || EXTRA.get(p.hex)?.route?.airline || "";
-  const head = `<h2>${esc(label(p))}</h2><p class="model">${esc(typeName(p))}${al ? " · " + esc(al) : ""}</p>`;
+  const trend = p.vs < -2 ? " ⬇️" : p.vs > 2 ? " ⬆️" : "", name = label(p), cd = code(p);
+  const head = `<h2>${esc(name)}</h2><p class="model">${esc(typeName(p))}${cd !== name ? " · " + esc(cd) : ""}</p>`;
   if (top.dataset.k !== head) { top.dataset.k = head; top.innerHTML = head; }
   live.innerHTML = `<div class="tags">${tags}</div>${eta}
   <div class="grid2"><div><span>${t("alt")}</span>${fmt(p.altM)} ${t("m")}${trend}</div><div><span>${t("speed")}</span>${fmt(p.kmh)} ${t("kmh")}</div><div><span>${t("dist")}</span>${p.km.toFixed(1)} ${t("km")}</div><div><span>${t("heading")}</span>${dir(p.track)}</div></div>${fact}`;
