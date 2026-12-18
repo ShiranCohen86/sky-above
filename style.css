@@ -112,7 +112,7 @@ input.sw:checked{background:var(--acc)}
 input.sw:checked::after{inset-inline-start:23px}
 @media(prefers-reduced-motion:reduce){.ac svg,.alert,.sheet,input.sw::after{transition:none;animation:none}}
 .leaflet-control-attribution{display:none}
-.info{position:absolute;z-index:1000;bottom:calc(8px + var(--sb));inset-inline-start:8px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font:700 12px/1 Georgia,serif;background:rgba(255,255,255,.75);color:var(--muted);border:0}
+.info{position:absolute;z-index:1000;bottom:calc(8px + var(--sb));inset-inline-start:8px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font:700 12px/1 Georgia,serif;background:var(--solid);color:var(--ink);border:0;box-shadow:var(--shadow)} /* ניגודיות מלאה גם על מפה כהה או לוויין */
 .infobox{position:absolute;z-index:1000;bottom:calc(34px + var(--sb));inset-inline-start:8px;margin:0;max-width:80%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:11px;color:var(--muted)}
 .infobox[hidden]{display:none}
 .route{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:10px 0;font-size:15px}
@@ -137,6 +137,8 @@ input.sw:checked::after{inset-inline-start:23px}
 .prog .bar{position:relative;height:6px;border-radius:99px;background:var(--line)}
 .prog .fill{position:absolute;inset-inline-start:0;top:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#f59e0b,#22c55e,#2563eb,#7c3aed)}
 .prog .plane-at{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:15px;color:var(--ink);background:var(--solid);border-radius:50%;width:24px;height:24px;display:grid;place-items:center;box-shadow:var(--shadow)}
+[dir=rtl] .prog .plane-at{transform:translate(50%,-50%) scaleX(-1)} /* בעברית ההתקדמות מימין לשמאל: המטוס במקום ופונה שמאלה */
+[dir=rtl] .prog .fill{background:linear-gradient(270deg,#f59e0b,#22c55e,#2563eb,#7c3aed)}
 .prog-txt{font-size:12.5px;color:var(--muted);text-align:center;margin-top:7px;font-weight:500}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px;margin:14px 0 4px}
 .grid3 div{display:flex;flex-direction:column;font-size:16.5px;font-weight:700;line-height:1.25}

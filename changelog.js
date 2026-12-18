@@ -1,7 +1,12 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.10.8";
+window.APP_VERSION = "2.10.9";
 window.CHANGELOG = [
+  {
+    version: "2.10.9", date: "2026-12-18",
+    he: ["כשהטלפון מחדש את הרישום להתראות, ההתראות ממשיכות להגיע גם בלי לפתוח את האפליקציה", "התראה שלא הספיקה להגיע עד שהמטוס עבר כבר לא תקפוץ באיחור", "אחרי \"רק להסתכל במפה\" מופיע כפתור לקביעת המיקום שלך, ולא כפתור הדגמה", "קישור ששותף על מטוס שכבר לא באזור שלך מציג הודעה ברורה", "בעברית סמל המטוס בפס ההתקדמות פונה לכיוון הנכון", "כפתור המידע קריא יותר על מפה כהה, ועמוד הפרטים ידידותי יותר לקורא מסך", "דף הפרטיות מפרט עכשיו גם מה נשמר לגבי כתובת ה-IP ושעות השקט"],
+    en: ["When your phone renews its alert registration, alerts keep arriving without opening the app", "An alert that couldn't arrive before the plane passed no longer shows up late", "After \"Just look at the map\" you get a button to set your location, not a demo button", "A shared link to a plane that isn't near you shows a clear message", "In Hebrew, the plane in the progress bar points the right way", "The info button is easier to read on dark maps, and the details panel works better with screen readers", "The privacy page now also covers what's kept about your IP address and quiet hours"]
+  },
   {
     version: "2.10.8", date: "2026-12-18",
     he: ["שעות השקט זזות לבד במעבר בין שעון קיץ לחורף", "ההתראה השנייה (כשהמטוס ממש מעליך) לא מגיעה בשעות השקט, אחרי שהתראות כובו או כשעברת את מספר ההתראות היומי", "מטוס מהיר שחוזר לעבור מעליך יכול להתריע שוב אחרי 20 דקות", "שמות דגמים מוצגים נכון, למשל PC-12 ולא Pc-12", "מטוס בלי אות קריאה כבר לא מסומן בטעות כמטוס פרטי", "משך זמן ארוך לא מוצג יותר כמו 1:60"],
