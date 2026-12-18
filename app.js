@@ -20,6 +20,7 @@ function cleanSettings(raw) {
   if (ps && typeof ps === "object" && [ps.at, ps.lat, ps.lon].every(Number.isFinite)) s.pushSent = { at: ps.at, lat: ps.lat, lon: ps.lon };
   return s;
 }
+const HAD_SETTINGS = (() => { try { return !!localStorage.getItem("sky-settings"); } catch { return false; } })();
 const S = cleanSettings(store.get("sky-settings", {}));
 const save = () => store.set("sky-settings", S);
 const TLV = [32.0853, 34.7818];
@@ -31,7 +32,7 @@ const TXT = {
   he: {
     title: "השמיים מעלינו", mapLabel: "מפת המטוסים סביבך", settings: "הגדרות", mapType: "סוג מפה", myLocation: "חזרה למיקום שלי", back: "חזרה למפה", close: "סגירה",
     count: "{n} מטוסים סביבך", loading: "טוען…",
-    alerts: "התראות", pushBtn: "להפעיל התראות לטלפון", pushOff: "לכבות התראות לטלפון", lead: "כמה זמן לפני שהמטוס מגיע", near: "כמה קרוב אליי הוא צריך לעבור", sound: "צליל בהתראה", voice: "הקראה קולית של ההתראה", look: "הסתכל לכיוון {d}", demoBar: "מצב דוגמה — המטוסים לא אמיתיים", demoExit: "יציאה",
+    alerts: "התראות", pushBtn: "להפעיל התראות לטלפון", pushOff: "לכבות התראות לטלפון", lead: "כמה זמן לפני שהמטוס מגיע", near: "כמה קרוב אליי הוא צריך לעבור", sound: "צליל בהתראה", voice: "הקראה קולית של ההתראה", look: "הסתכל לכיוון {d}", demoBar: "מצב דוגמה — המטוסים לא אמיתיים", demoExit: "יציאה", whatsNew: "מה חדש", gotIt: "הבנתי", appUpdated: "האפליקציה עודכנה", refresh: "רענון",
     whichPlanes: "על אילו מטוסים להתריע", map: "מפה", labels: "להציג שמות טיסות על המפה", only: "להציג רק את הסוגים שבחרתי",
     location: "מיקום", useGps: "להשתמש במיקום שלי", install: "להתקין על הטלפון",
     iosTip: "באייפון: כדי לקבל התראות, פתחו את האתר בספארי, לחצו על כפתור השיתוף ואז על \"הוספה למסך הבית\", ופתחו את האפליקציה משם.",
@@ -54,7 +55,7 @@ const TXT = {
   en: {
     title: "Sky Above", mapLabel: "Map of the planes around you", settings: "Settings", mapType: "Map type", myLocation: "Back to my location", back: "Back to the map", close: "Close",
     count: "{n} planes around you", loading: "Loading…",
-    alerts: "Alerts", pushBtn: "Turn on phone notifications", pushOff: "Turn off phone notifications", lead: "How long before the plane arrives", near: "How close it has to pass", sound: "Alert sound", voice: "Read alerts aloud", look: "Look {d}", demoBar: "Demo mode — these planes are not real", demoExit: "Exit",
+    alerts: "Alerts", pushBtn: "Turn on phone notifications", pushOff: "Turn off phone notifications", lead: "How long before the plane arrives", near: "How close it has to pass", sound: "Alert sound", voice: "Read alerts aloud", look: "Look {d}", demoBar: "Demo mode — these planes are not real", demoExit: "Exit", whatsNew: "What's new", gotIt: "Got it", appUpdated: "The app was updated", refresh: "Refresh",
     whichPlanes: "Which planes to alert about", map: "Map", labels: "Show flight names on the map", only: "Show only the types I picked",
     location: "Location", useGps: "Use my location", install: "Install on my phone",
     iosTip: "On iPhone: to get notifications, open the site in Safari, tap Share, then \"Add to Home Screen\", and open the app from there.",
@@ -646,6 +647,48 @@ function demoData() {
   return demo;
 }
 
+// ---------- מה חדש ועדכונים ----------
+// השוואת גרסאות מספרית: 2.10.0 חדשה מ-2.9.0
+function versionNewer(a, b) {
+  const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
+  }
+  return false;
+}
+// הרשומות שהמשתמש עוד לא ראה: חדשות מהגרסה שראה, ולא מעבר לגרסה הנוכחית
+function whatsNewEntries(seen) {
+  return (typeof CHANGELOG !== "undefined" ? CHANGELOG : [])
+    .filter(e => versionNewer(e.version, seen || "0") && !versionNewer(e.version, APP_VERSION));
+}
+function showWhatsNew() {
+  if (DEMO || typeof APP_VERSION === "undefined") return;
+  const seen = store.get("sky-seen-version", null);
+  if (seen == null && !HAD_SETTINGS) { store.set("sky-seen-version", APP_VERSION); return; } // משתמש חדש: לא מציקים
+  const entries = whatsNewEntries(seen);
+  if (!entries.length) return;
+  $("whatsnew-body").innerHTML = entries.map(e =>
+    `<p class="ver">${esc(e.version)} · ${esc(e.date)}</p><ul>${(e[S.lang] || e.he).map(i => `<li>${esc(i)}</li>`).join("")}</ul>`).join("");
+  $("whatsnew").hidden = false;
+  $("whatsnew-ok").focus();
+}
+$("whatsnew-ok").addEventListener("click", () => {
+  $("whatsnew").hidden = true;
+  store.set("sky-seen-version", APP_VERSION); // נשמר רק אחרי סגירה
+});
+// חיווי עדין כשהאפליקציה עודכנה ברקע, בלי לרענן בכוח באמצע שימוש
+function showUpdateBar() { $("update-bar").hidden = false; }
+$("update-refresh").addEventListener("click", () => location.reload());
+$("update-dismiss").addEventListener("click", () => { $("update-bar").hidden = true; });
+if ("serviceWorker" in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController) showUpdateBar(); });
+  navigator.serviceWorker.ready.then(reg => reg.addEventListener("updatefound", () => {
+    const w = reg.installing;
+    if (w) w.addEventListener("statechange", () => { if (w.state === "installed" && hadController) showUpdateBar(); });
+  })).catch(() => {});
+}
+
 // ---------- הפעלה ----------
 document.body.classList.toggle("nolabels", !S.labels);
 applyLang();
@@ -653,6 +696,7 @@ setLayer(S.layer);
 moveMe(me);
 $("count").textContent = t("loading");
 route();
+showWhatsNew();
 if (DEMO) { $("demo-bar").hidden = false; $("demo-exit").addEventListener("click", () => { location.search = ""; }); }
 if (S.me) locate(false);
 else if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => p.state === "granted" ? locate(true) : showLocExplain()).catch(showLocExplain);
