@@ -1,0 +1,6 @@
+---
+description: תיקון ממצא אחד מקצה לקצה - טסט שמשחזר, תיקון בענף, ו-PR (בלי מיזוג)
+argument-hint: "<מזהה ממצא או תיאור הבאג>"
+---
+Use the fixer subagent to fix: $ARGUMENTS
+It works on a branch, reproduces with a test first, and opens a PR. It must not merge. Show me its report as it is.

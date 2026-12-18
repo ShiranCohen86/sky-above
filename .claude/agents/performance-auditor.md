@@ -16,4 +16,4 @@ Check:
 5. **Server**: upstream calls per request and per cron minute, timeouts, parallel vs sequential calls, rate limits of sources, Vercel and Cloudflare free-tier quotas per day at 10, 100 and 1,000 users.
 
 ## Report
-At most 8 findings, ranked by impact on a real phone. Each: **id · שם** — השפעה · מאמץ; current state with `file:line` and a number (bytes, calls per minute, ms) where you have one; the change; the first step. Open with the change you would make first.
+At most 8 findings, ranked by impact on a real phone. Use the unified format from APP_CONTEXT (id, severity, confidence, `file:line`, evidence, fix, effort), keeping this agent's specifics: Each: **id · שם** — השפעה · מאמץ; current state with `file:line` and a number (bytes, calls per minute, ms) where you have one; the change; the first step. Open with the change you would make first.

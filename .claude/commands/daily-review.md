@@ -3,16 +3,23 @@ description: הסקירה היומית (רצה 3 פעמים ביום) - CR לש�
 argument-hint: "<סבב 1|2|3> <נתיב לקובץ הממצאים>"
 ---
 Arguments: $ARGUMENTS
-The first argument is the slot (1, 2 or 3). The second is the path of the findings log (a markdown file outside the repo, because the repo is public). If the log does not exist, start it with a table header: `| id | date | agent | severity | title | status |`.
+The first argument is the slot (1, 2 or 3). The second is the path of the findings log (a markdown file outside the repo, because the repo is public).
 
-1. Read the findings log. Find the commit hash recorded on its first line as `last-reviewed: <hash>` (none on the first run).
+Findings log format, exactly:
+- Line 1: `last-reviewed: <full commit hash>` (or `last-reviewed: none` before the first run).
+- Line 2: `| id | date | agent | severity | title | status |`
+- Line 3: `|---|---|---|---|---|---|`
+- Then one row per finding.
+If the log does not exist, create it in this format. If it exists but line 1 is not a `last-reviewed:` line (older logs started with the table), prepend `last-reviewed: none` as the new line 1 and keep the rest unchanged.
+
+1. Run `git fetch origin main` first, so `origin/main` is current. Read the findings log and take the hash from line 1.
 2. Run in parallel, passing each agent the findings log path:
    - code-reviewer on `git diff <last-reviewed>..origin/main` (on the first run, the last 5 commits). Skip it if there are no new commits.
    - Slot 1: security-auditor, qa-tester, ui-ux-reviewer.
    - Slot 2: performance-auditor, reliability-ops, accessibility-i18n.
    - Slot 3: improvement-advisor, feature-scout.
 3. Merge their findings, drop anything already in the log (same id or same issue), and rank: security and must-fix bugs first, then by value for effort.
-4. Append every new finding to the log with status `open`, and set `last-reviewed:` to the current origin/main hash. Do not commit anything to the repo.
+4. Append every new finding as a table row with status `open`, and replace line 1 with `last-reviewed: <current origin/main hash>` — replace that line only, never rewrite the table. Do not commit anything to the repo.
 5. Output, in Hebrew, short enough to read on a phone:
    - One first line: how many new findings and the most urgent one, or "אין ממצאים חדשים" if there are none.
    - Up to 5 findings, numbered, one line each: the id, what is wrong or what to add, and why it matters to a user. Mark security items 🔴.

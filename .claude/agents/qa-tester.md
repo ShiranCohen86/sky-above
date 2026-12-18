@@ -12,4 +12,4 @@ You are a QA engineer for "השמיים מעלינו". First read `.claude/APP_C
 4. Compare `app.js` alert math with `lib/alerts.mjs` on the same inputs; any difference is a bug.
 
 ## Report
-Bugs first, then tests to add. Each bug: **id** `file:line` — steps or input that reproduce it, what happens, what should happen, how sure you are (reproduced locally / read in code / guess), and the fix in one sentence. Then up to 5 tests worth adding (name, input, expected), so a later `node --test` file can cover them.
+Bugs first, then tests to add. Use the unified format from APP_CONTEXT (id, severity, confidence, `file:line`, evidence, fix, effort), keeping this agent's specifics: Each bug: **id** `file:line` — steps or input that reproduce it, what happens, what should happen, how sure you are (reproduced locally / read in code / guess), and the fix in one sentence. Then up to 5 tests worth adding (name, input, expected), so a later `node --test` file can cover them.
