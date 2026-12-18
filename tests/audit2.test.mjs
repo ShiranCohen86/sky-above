@@ -58,8 +58,6 @@ test("every shipped JS file parses (CI syntax gate, locally too)", async () => {
   for (const d of ["lib", "api", "worker/src", "scripts"]) {
     for (const f of await readdir(new URL("../" + d, import.meta.url))) if (/\.m?js$/.test(f)) files.push(d + "/" + f);
   }
-  for (const f of files) {
-    const code = await readFile(new URL("../" + f, import.meta.url), "utf8");
-    assert.doesNotThrow(() => new vm.Script(code, { filename: f }), f);
-  }
+  const { execFileSync } = await import("node:child_process");
+  for (const f of files) execFileSync(process.execPath, ["--check", new URL("../" + f, import.meta.url).pathname]);
 });
