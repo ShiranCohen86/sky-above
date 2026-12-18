@@ -34,7 +34,7 @@
   <div class="hud top-end">
     <a class="fab" href="#settings" data-i18n-aria="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-2.6-1.5L14 2.5h-4L9.6 5a7.7 7.7 0 0 0-2.6 1.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.7 7.7 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"/></svg></a>
     <button class="fab" id="layers-btn" data-i18n-aria="mapType" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 13l9 5 9-5"/></svg></button>
-    <button class="fab" id="legend-btn" data-i18n-aria="legend" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.4" fill="currentColor" stroke="none"/></svg></button>
+    <button class="fab legend-fab" id="legend-btn" data-i18n-aria="legend" aria-expanded="false" aria-controls="legend"><svg class="lg-ico" viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-9.8c.55.9.8 2.1.8 3.6v4l7.1 4.6v1.6L.8 2.7v3.4l2.3 2.1v1.1L.7 8.5 0 9.6-.7 8.5l-2.4.8V8.2L-.8 6.1V2.7L-7.9 5V3.4L-.8-1.2v-4c0-1.5.25-2.7.8-3.6z"/></svg><span data-i18n="legend">Legend</span></button>
     <button class="fab" id="locate" data-i18n-aria="myLocation"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></svg></button>
   </div>
   <div class="menu" id="layers" hidden role="menu"></div>
@@ -98,14 +98,14 @@
       <label class="line"><span data-i18n="sound"></span><input type="checkbox" class="sw" id="sound"></label>
       <label class="line"><span data-i18n="voice"></span><input type="checkbox" class="sw" id="voice"></label>
       <label class="line"><span data-i18n="quiet"></span><input type="checkbox" class="sw" id="quiet"></label>
-      <label class="line"><span data-i18n="quiet"></span><input type="checkbox" class="sw" id="quiet"></label>
-      <label class="line"><span data-i18n="quiet"></span><input type="checkbox" class="sw" id="quiet"></label>
     </div>
     <div class="group">
       <h2 data-i18n="map"></h2>
       <label class="line"><span data-i18n="mapType"></span><select id="layer"></select></label>
       <label class="line"><span data-i18n="labels"></span><input type="checkbox" class="sw" id="labels"></label>
       <label class="line"><span data-i18n="only"></span><input type="checkbox" class="sw" id="only"></label>
+      <label class="line"><span data-i18n="colorByType"></span><input type="checkbox" class="sw" id="colorByType"></label>
+      <p class="hint" data-i18n="colorByTypeHint"></p>
     </div>
     <div class="group">
       <label class="line"><span>Language · שפה</span>
