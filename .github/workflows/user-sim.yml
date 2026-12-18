@@ -49,7 +49,7 @@ jobs:
         env:
           DEVICES: ${{ github.event.inputs.devices }}
           PERSONAS: ${{ github.event.inputs.personas }}
-        run: node scripts/user-sim.mjs --out=user-sim-report ${DEVICES:+--devices=$DEVICES} ${PERSONAS:+--personas=$PERSONAS}
+        run: node scripts/user-sim.mjs --out=user-sim-report --log-shots ${DEVICES:+--devices=$DEVICES} ${PERSONAS:+--personas=$PERSONAS}
       - name: Report
         if: always()
         run: cat user-sim-report/report.md >> "$GITHUB_STEP_SUMMARY" || true

@@ -20,6 +20,9 @@ const { devices } = pw;
 
 const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || "").split("=")[1] || d;
 const OUT = arg("out", "user-sim-report");
+// --log-shots: מדפיס צילומים מוקטנים של צעדים בעייתיים ללוג (לסביבה שקוראת לוגים אבל לא artifacts)
+const LOG_SHOTS = process.argv.includes("--log-shots");
+const logShots = [];
 
 // ---------- מכשירים ----------
 const TIZEN_UA = "Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) 94.0.4606.31/7.0 TV Safari/537.36";
@@ -75,15 +78,17 @@ function fixture(lat, lon) {
       lat: lat + Math.cos(a) * km / ky, lon: lon + Math.sin(a) * km / kx, track: (brg + 180 + i * 7) % 360, seen: 1, seen_pos: 1 };
   });
 }
+const CORS = { "Access-Control-Allow-Origin": "*" }; // האפליקציה פונה לשרת מדומיין אחר, אז התשובה המדומה צריכה CORS
 async function mockNetwork(page) {
+  // Playwright בודק קודם את הנתיב שנרשם אחרון, אז הכלליים קודם ו-planes בסוף
+  await page.route(/sky-above-phi\.vercel\.app\/api\//, r => r.fulfill({ status: 404, headers: CORS, body: "" })); // מסלול/תמונה: כאילו אין מידע
+  await page.route(/sky-above\.shiranc86\.workers\.dev/, r => r.fulfill({ status: 200, contentType: "application/json", headers: CORS, body: "{}" })); // בלי פוש/משוב אמיתי
+  await page.route(/adsb\.fi|airplanes\.live|adsb\.lol|opensky-network|planespotters|adsbdb|hexdb/, r => r.fulfill({ status: 503, headers: CORS, body: "" }));
   await page.route(/sky-above-phi\.vercel\.app\/api\/planes/, async r => {
     const u = new URL(r.request().url());
     const lat = +u.searchParams.get("lat") || HOME.latitude, lon = +u.searchParams.get("lon") || HOME.longitude;
-    await r.fulfill({ contentType: "application/json", body: JSON.stringify({ ac: fixture(lat, lon), now: Date.now(), sources: ["adsb.fi", "airplanes.live", "adsb.lol"], failed: [] }) });
+    await r.fulfill({ contentType: "application/json", headers: CORS, body: JSON.stringify({ ac: fixture(lat, lon), now: Date.now(), sources: ["adsb.fi", "airplanes.live", "adsb.lol"], failed: [] }) });
   });
-  await page.route(/sky-above-phi\.vercel\.app\/api\//, r => r.fulfill({ status: 404, body: "" })); // מסלול/תמונה: כאילו אין מידע
-  await page.route(/sky-above\.shiranc86\.workers\.dev/, r => r.fulfill({ status: 200, contentType: "application/json", body: "{}" })); // בלי פוש/משוב אמיתי
-  await page.route(/api\.adsb\.|airplanes\.live|adsb\.lol|opensky-network|planespotters|adsbdb|hexdb/, r => r.fulfill({ status: 503, body: "" }));
 }
 
 // ---------- בדיקות פריסה אחרי כל צעד ----------
@@ -192,9 +197,8 @@ const SCENARIOS = {
       await waitHidden(page, "#welcome", 8000);
     }],
     ["see-planes", "רואה מטוסים על המפה", async (page) => {
-      await page.waitForFunction(() => /\d/.test(document.getElementById("count")?.textContent || ""), null, { timeout: 15000 });
-      const n = await page.locator(".leaflet-marker-icon .ac").count();
-      if (!n) throw new Error("אין מטוסים על המפה");
+      await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon .ac").length > 0, null, { timeout: 15000 })
+        .catch(() => { throw new Error("אין מטוסים על המפה אחרי 15 שניות"); });
     }],
     ["tap-plane", "מקיש על מטוס כדי לראות מה זה", async (page, a) => {
       if (a.tv) { // לסמנים במפה אין פוקוס מהשלט, אז משתמש טלוויזיה ינסה דרך הרשימה
@@ -235,7 +239,7 @@ const SCENARIOS = {
       await waitVisible(page, "#welcome", 10000);
       await a.press("#welcome-skip");
       await waitHidden(page, "#welcome");
-      await page.waitForFunction(() => /\d/.test(document.getElementById("count")?.textContent || ""), null, { timeout: 15000 });
+      await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon .ac").length > 0, null, { timeout: 15000 });
     }],
     ["legend", "פותח וסוגר את המקרא", async (page, a) => {
       await a.press("#legend-btn"); await waitVisible(page, "#legend");
@@ -330,6 +334,10 @@ async function runOne(devKey, perKey, browsers) {
     let issues = [];
     if (status !== "skip") {
       await page.screenshot({ path: join(dir, shot) }).catch(() => {});
+      if (LOG_SHOTS && (status !== "ok" || ["first-open", "tap-plane", "switch-hebrew", "open-skip"].includes(id))) {
+        const buf = await page.screenshot({ type: "jpeg", quality: 45, scale: "css" }).catch(() => null);
+        if (buf) logShots.push([`${devKey}--${perKey}--${shot.replace(".png", ".jpg")}`, buf.toString("base64")]);
+      }
       const lang = await page.evaluate(() => document.documentElement.lang).catch(() => "");
       issues = await layoutIssues(page, dev, lang).catch(() => []);
     }
@@ -381,4 +389,5 @@ await mkdir(OUT, { recursive: true });
 await writeFile(join(OUT, "report.json"), JSON.stringify({ at: new Date().toISOString(), runs }, null, 2));
 await writeFile(join(OUT, "report.md"), md);
 console.log(md);
+for (const [n, b64] of logShots) console.log(`SIMSHOT ${n} ${b64}`);
 if (runs.length && runs.every(r => r.crashed)) process.exit(2);
