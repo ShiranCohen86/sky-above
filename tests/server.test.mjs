@@ -26,3 +26,27 @@ test("rate limit allows up to the limit per window, then blocks", () => {
   assert.equal(allow("t:other", 3, 60000, NOW), true);
   assert.equal(allow("t:ip", 3, 60000, NOW + 60001), true);
 });
+
+test("feedback notes expire after 180 days", async () => {
+  const { saveNote, FB_TTL } = await import("../lib/feedback.mjs");
+  const m = new Map([["fbm:old", { id: "old", at: 0, text: "old" }]]);
+  const storage = {
+    get: async k => m.get(k), put: async (k, v) => m.set(k, v),
+    delete: async k => { for (const x of [].concat(k)) m.delete(x); },
+    list: async ({ prefix }) => new Map([...m].filter(([k]) => k.startsWith(prefix)))
+  };
+  await saveNote(storage, "new note", "he", FB_TTL + 1000);
+  assert.equal(m.has("fbm:old"), false);
+  assert.equal(m.size, 1);
+});
+
+test("CORS allowlist: official origin reflected, foreign origin gets no CORS and no writes", async () => {
+  const { allowedOrigin, corsHeaders, writeAllowed } = await import("../lib/cors.mjs");
+  const req = origin => ({ headers: { get: k => k === "origin" ? origin : null } });
+  assert.equal(allowedOrigin(req("https://sky-above.shiranc86.workers.dev")), "https://sky-above.shiranc86.workers.dev");
+  assert.equal(allowedOrigin(req("https://evil.example")), null);
+  assert.equal(corsHeaders(req("https://evil.example"))["Access-Control-Allow-Origin"], undefined);
+  assert.equal(writeAllowed(req("https://sky-above.shiranc86.workers.dev")), true);
+  assert.equal(writeAllowed(req("https://sky-above-git-preview.vercel.app")), false);
+  assert.equal(writeAllowed(req(null)), false);
+});

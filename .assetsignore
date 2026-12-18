@@ -11,3 +11,4 @@ package.json
 .wrangler
 .claude
 .gitignore
+scripts
