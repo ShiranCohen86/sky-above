@@ -282,3 +282,19 @@ test("feedback opens in one modal from a sticky round button, not a settings for
   assert.match(css, /\.feedback-fab\{[^}]*inset-inline-start:12px/);
   assert.match(css, /body\.sheet-open \.feedback-fab\{display:none\}/);
 });
+
+test("Vercel serves only the API and redirects the app to Workers", async () => {
+  // שורש בעיית העדכון: ה-PWA הותקן מהכתובת של Vercel, שמגישה גם את האתר הסטטי
+  // ונתקעה על גרסה ישנה. Vercel לנתוני טיסות בלבד; האפליקציה רק ב-Workers.
+  const cfg = JSON.parse(await read("vercel.json"));
+  assert.equal(cfg.redirects.length, 1);
+  const [r] = cfg.redirects;
+  assert.equal(r.destination, "https://sky-above.shiranc86.workers.dev/$1");
+  const re = new RegExp("^" + r.source + "$");
+  for (const p of ["/", "/index.html", "/app.js", "/sw.js", "/privacy.html", "/admin.html"])
+    assert.ok(re.test(p), `${p} must redirect to Workers`);
+  for (const p of ["/api/planes", "/api/route", "/api/track"])
+    assert.ok(!re.test(p), `${p} must stay on Vercel`);
+  const ignored = new Set((await read(".assetsignore")).split("\n").map(s => s.trim()).filter(Boolean));
+  assert.ok(ignored.has("vercel.json"), "vercel.json stays out of the Workers assets");
+});
