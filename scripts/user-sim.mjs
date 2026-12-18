@@ -149,9 +149,9 @@ class Warn extends Error {}
 const warn = m => { throw new Warn(m); };
 
 async function pickPlaneOnMap(page, a) {
-  // מקישים על המטוס הקרוב למרכז המסך, כמו משתמש
+  // מקישים על המטוס הקרוב למרכז המסך, כמו משתמש (‎.ac עצמו ברוחב 0, אז מודדים את הציור)
   const box = await page.evaluate(() => {
-    const els = [...document.querySelectorAll(".leaflet-marker-icon .ac")].map(e => e.getBoundingClientRect()).filter(r => r.width && r.top > 60 && r.bottom < innerHeight - 90 && r.left > 0 && r.right < innerWidth);
+    const els = [...document.querySelectorAll(".leaflet-marker-icon .ac svg")].map(e => e.getBoundingClientRect()).filter(r => r.width && r.top > 60 && r.bottom < innerHeight - 90 && r.left > 0 && r.right < innerWidth);
     els.sort((p, q) => Math.hypot(p.x - innerWidth / 2, p.y - innerHeight / 2) - Math.hypot(q.x - innerWidth / 2, q.y - innerHeight / 2));
     return els[0] ? { x: els[0].x + els[0].width / 2, y: els[0].y + els[0].height / 2 } : null;
   });
