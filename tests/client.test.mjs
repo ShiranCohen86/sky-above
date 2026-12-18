@@ -1,0 +1,79 @@
+// טסטים לאמינות הלקוח: הגדרות פגומות, טעינות חופפות וניסיון חוזר למסלול/תמונה.
+// הרצה: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+
+const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+// מחלץ פונקציה אחת מ-app.js ומריץ אותה עם תלויות מדומות
+function extractFn(name, sandbox) {
+  const start = app.indexOf(`function ${name}(`);
+  assert.notEqual(start, -1, `${name} not found`);
+  const end = app.indexOf("\n}\n", start) + 3;
+  return vm.runInNewContext(`${app.slice(start, end)}\n${name};`, sandbox);
+}
+
+test("cleanSettings falls back per-field on corrupt stored settings", () => {
+  const DEF = { alerts: ["fighter"], lead: 3, near: 5, sound: true, layer: "terrain", labels: true, only: false, me: null, lang: "he" };
+  const clean = extractFn("cleanSettings", { DEF, CATS: [{ id: "fighter" }, { id: "giant" }] });
+  assert.deepEqual({ ...clean(null) }, DEF);
+  assert.deepEqual({ ...clean("junk") }, DEF);
+  const s = clean({ alerts: "fighter", lead: 99, near: "10", sound: "yes", layer: "moon", me: ["x", 1], lang: "fr", pushSent: { at: 1 } });
+  assert.deepEqual([...s.alerts], ["fighter"]);
+  assert.equal(s.lead, 3);
+  assert.equal(s.near, 10);
+  assert.equal(s.sound, true);
+  assert.equal(s.layer, "terrain");
+  assert.equal(s.me, null);
+  assert.equal(s.lang, "he");
+  assert.equal(s.pushSent, undefined);
+  const ok = clean({ alerts: ["giant", "giant", "nope"], lead: 5, me: [32.1, 34.8], lang: "en", only: true });
+  assert.deepEqual([...ok.alerts], ["giant"]);
+  assert.equal(ok.lead, 5);
+  assert.deepEqual([...ok.me], [32.1, 34.8]);
+  assert.equal(ok.lang, "en");
+  assert.equal(ok.only, true);
+});
+
+test("a stale load response does not overwrite a newer one", async () => {
+  const ingested = [];
+  let resolveFirst;
+  let calls = 0;
+  const sandbox = {
+    DEMO: false, fails: 0, loadSeq: 0,
+    fetchLive: () => (++calls === 1 ? new Promise(r => { resolveFirst = r; }) : Promise.resolve(["fresh"])),
+    ingest: list => ingested.push(list),
+    $: () => ({ hidden: false }), note: () => {}, t: k => k
+  };
+  // loadSeq/fails הם let בקובץ; כאן הם בתוך ה-sandbox כמשתנים גלובליים של ההקשר
+  const load = vm.runInNewContext(`let loadSeq = 0, fails = 0;\n${app.slice(app.indexOf("async function load()"), app.indexOf("\n}\n", app.indexOf("async function load()")) + 3)}\nload;`, sandbox);
+  const first = load();
+  await load();
+  resolveFirst(["stale"]);
+  await first;
+  assert.deepEqual(ingested, [["fresh"]]);
+});
+
+test("loadExtra retries missing route/photo after a few minutes, not immediately", async () => {
+  const fetched = [];
+  const EXTRA = new Map();
+  const planes = new Map([["abc123", { hex: "abc123", call: "ELY517" }]]);
+  const sandbox = {
+    planes, EXTRA, DEMO: false, API_URL: "https://api.example.com", picked: "abc123", trailDirty: false,
+    drawExtra: () => {}, drawSheet: () => {}, drawTrack: () => {},
+    fetch: async url => { fetched.push(url); return { ok: true, json: async () => ({ route: null, photos: [] }) }; }
+  };
+  const loadExtra = extractFn("loadExtra", sandbox);
+  loadExtra("abc123");
+  await new Promise(r => setImmediate(r));
+  assert.equal(fetched.length, 2); // תמונה + מסלול
+  loadExtra("abc123"); // מיד שוב: לא מנסים שוב
+  await new Promise(r => setImmediate(r));
+  assert.equal(fetched.length, 2);
+  const x = EXTRA.get("abc123");
+  x.photoAt -= 6 * 60000; x.routeAt -= 6 * 60000;
+  loadExtra("abc123"); // אחרי כמה דקות: מנסים שוב את מה שחסר
+  await new Promise(r => setImmediate(r));
+  assert.equal(fetched.length, 4);
+});
