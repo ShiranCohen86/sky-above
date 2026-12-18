@@ -372,15 +372,17 @@ function planeGroup(p) {
   return "unknown";
 }
 const SHAPES = {
-  // צלליות מלאות וגדולות: ילד צריך להבין במבט אחד מה זה
-  jet: '<path d="M0-8.5c1.2 0 1.9 1.4 1.9 3.4v3.1l6.6 4.8v1.9L1.9 2.7v3l1.7 1.9v1.4L0 8l-3.6 1V7.6l1.7-1.9v-3l-6.6 2V2.8L-1.9-2v-3.1c0-2 .7-3.4 1.9-3.4z"/>',
-  wide: '<path d="M0-9c1.5 0 2.4 1.5 2.4 3.6v2.6l7.1 5.2v2L2.4 2.3v3.1l2 2.1V9L0 8-4.4 9V7.5l2-2.1V2.3l-7.1 2.1v-2L-2.4-2.8v-2.6C-2.4-7.5-1.5-9 0-9z"/>',
-  fighter: '<path d="M0-9.2 2.1-1.2 8.4 5.6v1.6L2.6 5.4 2 8.6 0 7.4l-2 1.2-.6-3.2L-8.4 7.2V5.6L-2.1-1.2z"/>',
-  prop: '<path d="M0-7.5c.9 0 1.4 1 1.4 2.4v2.9l7.4 1v1.9l-7.4-.7v4l2.2 1.2v1.5L0 6-3.6 6.7V5.2l2.2-1.2V0l-7.4.7V-1.2l7.4-1V-5.1c0-1.4.5-2.4 1.4-2.4z"/>',
-  heli: '<path class="rotor" d="M-7.6-8.2 7.6 4.6M7.6-8.2-7.6 4.6"/><path d="M0-6c2.1 0 3.4 1.9 3.4 4.2 0 2.1-1.1 3.8-2.6 4.5l.6 3.9L3.2 8.4v1.4H-3.2V8.4l1.8-1.8.6-3.9C-2.3 2-3.4.3-3.4-1.8 0-4.1-2.1-6 0-6z"/><circle class="hub" cx="0" cy="-1.8" r="1.5"/>'
+  // צלליות דקות ואלגנטיות בסגנון Flightradar: גוף צר וארוך, כנפיים swept דקות, זנב קטן.
+  // לא מגושם ולא מצויר, אבל עדיין מובחן צורתית לפי קבוצה גם בלי צבע.
+  jet: '<path d="M0-9.4c.7.8 1 2 1 3.6v4.2l6.8 5v1.4L1 2.4v3.6l2.5 2.5v.9L.8 8 0 8.7-.8 8l-2.7 1.4v-.9L-1 6V2.4l-6.8 2.4V3.4l6.8-5V-5.8c0-1.6.3-2.8 1-3.6z"/>',
+  wide: '<path d="M0-9.6c.9.8 1.3 2.1 1.3 3.8v3.4l7.3 5.4v1.5L1.3 2.2v3.6l2.9 2.7v1L.9 8.2 0 9-.9 8.2l-3.3 1.3v-1l2.9-2.7V2.2L-8.6 4.5V3l7.3-5.4V-5.8c0-1.7.4-3 1.3-3.8z"/>',
+  fighter: '<path d="M0-9.6c.6 1.4.9 3 .9 4.8l5.9 6.7v1.3L2.2 2.4l.7 4.9L0 6.2l-2.9 1.1.7-4.9-4.6.8V1.9l5.9-6.7c0-1.8.3-3.4.9-4.8z"/>',
+  prop: '<path d="M0-8.2c.6.7.9 1.7.9 3v2.6l6.9 1.5v1.3L.9.2v4.9l2.7 1.6v1L.7 7 0 7.6-.7 7l-2.9.7v-1L-.9 5.1V.2l-6.9 0V-1.1l6.9-1.5V-5.2c0-1.3.3-2.3.9-3z"/>',
+  heli: '<path class="rotor" d="M-7.6-6.6 7.6 1M7.6-6.6-7.6 1"/><path d="M0-6.2c1.5 0 2.4 1.6 2.4 3.4 0 1.6-.9 2.7-1.9 3.3l.4 6.3 1.6 2v.8L.4 8.9 0 9.4-.4 8.9l-2.1.7v-.8l1.6-2 .4-6.3c-1-.6-1.9-1.7-1.9-3.3 0-1.8.9-3.4 2.4-3.4z"/><circle class="hub" cx="0" cy="-2.8" r="1"/>'
 };
 const shapeFor = g => g === "heli" ? SHAPES.heli : g === "mil" ? SHAPES.fighter : g === "wide" || g === "cargo" ? SHAPES.wide : g === "small" ? SHAPES.prop : SHAPES.jet;
-const SIZE = { wide: 1.15, cargo: 1.1, mil: 1, narrow: 1, biz: .9, small: .85, heli: 1, unknown: .95 };
+// גודל בסיס 28px ב-CSS; רחב/ענק מעט גדול יותר, קטן/מנהלים מעט קטן יותר
+const SIZE = { wide: 1.12, cargo: 1.08, mil: .96, narrow: 1, biz: .9, small: .88, heli: .95, unknown: .92 };
 // שורת התווית השנייה: גובה (FL או מטרים נמוך), מגמת גובה ומהירות
 function labelDetail(p) {
   const alt = p.altM == null ? "" : p.altM < 1000 ? Math.round(p.altM) + "m" : "FL" + Math.round(p.altM / 30.48);
@@ -391,8 +393,10 @@ function labelDetail(p) {
 function drawLegend() {
   const el = $("legend"); if (!el) return;
   const row = (color, name, cls = "") => `<div class="lg-row"><span class="lg-dot ${cls}" style="--c:${color}"></span>${esc(name)}</div>`;
+  // המקרא מראה את הצללית עצמה בצבע הקבוצה, לא רק נקודה
+  const shapeRow = (id, g) => `<div class="lg-row"><svg class="lg-shape" viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${g.color}">${shapeFor(id)}</svg>${esc(S.lang === "en" ? g.en : g.he)}</div>`;
   el.innerHTML = `<h2>${esc(t("legend"))}</h2>`
-    + Object.entries(GROUPS).map(([id, g]) => row(g.color, S.lang === "en" ? g.en : g.he)).join("")
+    + Object.entries(GROUPS).map(([id, g]) => shapeRow(id, g)).join("")
     + row("#e11d48", t("lgHot"), "hot") + row("#f59e0b", t("lgSel"), "sel");
 }
 $("legend-btn").addEventListener("click", e => {
@@ -484,7 +488,7 @@ function layoutLabels() {
     const pt = map.latLngToContainerPoint([p.lat, p.lon]);
     const name = label(p), detail = zoom >= 10 ? labelDetail(p) : "";
     const w = Math.max(name.length, detail.length) * 7 + 16, h = detail ? 34 : 20;
-    items.push({ ac, must, km: p.km, box: [pt.x + 14, pt.y - h / 2, pt.x + 14 + w, pt.y + h / 2] });
+    items.push({ ac, must, km: p.km, box: [pt.x + 11, pt.y - h / 2, pt.x + 11 + w, pt.y + h / 2] });
   }
   items.sort((a, b) => (b.must - a.must) || (a.km - b.km));
   const placed = [];
