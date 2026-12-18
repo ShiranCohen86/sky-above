@@ -1,7 +1,7 @@
 // טסטים לסינון שדות נתוני הטיסות. הרצה: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { slim, fromOpenSkyStates } from "../lib/flights.mjs";
+import { slim, fromOpenSkyStates, bestReport } from "../lib/flights.mjs";
 
 test("slim keeps only the fields the app and server read", () => {
   const raw = {
@@ -35,4 +35,14 @@ test("fromOpenSkyStates maps states and skips ground/no-position", () => {
   assert.equal(out[0].hex, "abc123");
   assert.equal(out[0].category, "A5");
   assert.equal(out[0].seen_pos, 10);
+});
+
+test("bestReport prefers the position sources agree on over a fresher outlier", () => {
+  const near = { hex: "abc123", lat: 32.30, lon: 34.85, seen_pos: 5 };
+  const near2 = { hex: "abc123", lat: 32.31, lon: 34.86, seen_pos: 8 };
+  const outlier = { hex: "abc123", lat: 32.60, lon: 35.30, seen_pos: 0 }; // למשל MLAT שגוי בעפולה
+  assert.equal(bestReport([outlier, near, near2]), near);
+  // בלי מחלוקת: הטרי ביותר, ו-OpenSky רק משלים
+  assert.equal(bestReport([near, near2]), near);
+  assert.equal(bestReport([{ ...near, src: "opensky", seen_pos: 0 }, near2]), near2);
 });

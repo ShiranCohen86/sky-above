@@ -1,0 +1,49 @@
+// טסטים לסיווג מטוסים ולאיכות נתוני התראות בשרת. הרצה: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { plane, pick } from "../lib/alerts.mjs";
+
+const ME = [32.0853, 34.7818]; // תל אביב
+// מטוס כ-22 ק"מ צפונית, טס דרומה ישר אל המשתמש
+const inbound = over => ({
+  hex: "abc123", flight: "ELY517", t: "B738", lat: ME[0] + 0.2, lon: ME[1],
+  track: 180, gs: 400, alt_baro: 10000, seen_pos: 1, ...over
+});
+const sub = alerts => ({ lat: ME[0], lon: ME[1], lead: 3, near: 5, alerts, lang: "he" });
+
+test("known airliner inbound alerts, with current distance and category in the body", () => {
+  const out = pick(sub(["narrow"]), [inbound()], () => 0);
+  assert.equal(out.length, 1);
+  assert.match(out[0].payload.body, /במרחק 22 ק"מ/);
+  assert.match(out[0].payload.body, /קטגוריה: מטוסי נוסעים רגילים/);
+});
+
+test("unknown type is not a regular airliner by default", () => {
+  const a = inbound({ t: "ZZZZ", category: undefined, flight: "", alt_baro: 500 });
+  const p = plane(a, ME);
+  assert.ok(!p.cats.includes("narrow"));
+  assert.equal(pick(sub(["narrow"]), [a], () => 0).length, 0);
+});
+
+test("small GA types like NG5 classify as small, not narrow", () => {
+  const a = inbound({ t: "NG5", flight: "", r: "4X-HZB", gs: 107, alt_baro: 125 });
+  const p = plane(a, ME);
+  assert.ok(p.cats.includes("small"));
+  assert.ok(p.cats.includes("prop"));
+  assert.ok(!p.cats.includes("narrow"));
+  assert.equal(pick(sub(["narrow"]), [a], () => 0).length, 0);
+});
+
+test("missing altitude is not flying low", () => {
+  const a = inbound({ alt_baro: undefined, alt_geom: undefined });
+  const p = plane(a, ME);
+  assert.equal(p.altM, null);
+  assert.ok(!p.cats.includes("low"));
+  assert.equal(pick(sub(["low"]), [a], () => 0).length, 0);
+});
+
+test("stale position does not alert", () => {
+  assert.equal(plane(inbound({ seen_pos: 120 }), ME), null);
+  assert.equal(pick(sub(["narrow"]), [inbound({ seen_pos: 120 })], () => 0).length, 0);
+  assert.equal(pick(sub(["narrow"]), [inbound({ seen_pos: 30 })], () => 0).length, 1);
+});

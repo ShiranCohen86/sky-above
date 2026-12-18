@@ -47,7 +47,7 @@ const TXT = {
     from: "יוצא מ", to: "נוחת ב", photoBy: "📷 צילום: {n}", alt: "גובה", speed: "מהירות", dist: "מרחק ממך", heading: "טס לכיוון", m: "מ'", kmh: "קמ\"ש", km: "ק\"מ",
     dirs: ["צפון", "צפון-מזרח", "מזרח", "דרום-מזרח", "דרום", "דרום-מערב", "מערב", "צפון-מערב"],
     lt1: "פחות מדקה", m1: "דקה", mN: "{n} דקות", in: "בעוד {t}", now: "עכשיו",
-    alertLine: "{name} יעבור מעליך <b>{when}</b>", pushBody: "{call} יעבור עד {near} ק\"מ ממך",
+    alertLine: "{name} יעבור מעליך <b>{when}</b>", pushBody: "{call} עכשיו במרחק {km} ק\"מ ממך, יעבור עד {near} ק\"מ ממך",
     mil: "צבאי", priv: "פרטי", aircraft: "מטוס", nearOpt: "עד {n} ק\"מ",
     layers: { terrain: "שטח ומדינות", street: "רגילה", sat: "לוויין", topo: "טופוגרפית", dark: "לילה" }
   },
@@ -70,7 +70,7 @@ const TXT = {
     from: "From", to: "To", photoBy: "📷 Photo: {n}", alt: "Altitude", speed: "Speed", dist: "Distance", heading: "Heading", m: "m", kmh: "km/h", km: "km",
     dirs: ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
     lt1: "under a minute", m1: "1 minute", mN: "{n} minutes", in: "in {t}", now: "now",
-    alertLine: "{name} passes over you <b>{when}</b>", pushBody: "{call} will pass within {near} km of you",
+    alertLine: "{name} passes over you <b>{when}</b>", pushBody: "{call} is {km} km away now, will pass within {near} km of you",
     mil: "Military", priv: "Private", aircraft: "Aircraft", nearOpt: "within {n} km",
     layers: { terrain: "Terrain", street: "Streets", sat: "Satellite", topo: "Topographic", dark: "Night" }
   }
@@ -181,20 +181,26 @@ async function fetchLive() {
   if (!ok.length) throw new Error("no source");
   const names = ok.map(s => s.name).join(",");
   if (names !== srcList.map(s => s.name).join(",")) { srcList = ok; drawInfo(); }
-  const best = new Map();
+  const byHex = new Map();
   res.forEach(r => { if (r.status === "fulfilled") for (const a of r.value) {
-    if (!a || !a.hex) continue;
-    const o = best.get(a.hex);
-    if (!o || (a.seen_pos ?? 99) < (o.seen_pos ?? 99)) best.set(a.hex, a);
+    if (!a || !a.hex || a.lat == null || a.lon == null) continue;
+    if (!byHex.has(a.hex)) byHex.set(a.hex, []);
+    byHex.get(a.hex).push(a);
   } });
-  return [...best.values()];
+  return [...byHex.values()].map(bestReport);
 }
 
+// כשמקורות חלוקים על מיקום מטוס (למשל MLAT שגוי), הדיווח שמסכים עם האחרים מנצח
+function bestReport(list) {
+  const score = a => list.filter(b => Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 94) <= 15).length;
+  return [...list].sort((x, y) => score(y) - score(x) || (x.seen_pos ?? 99) - (y.seen_pos ?? 99))[0];
+}
 const title = s => s ? s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : "";
 function infoFor(a) {
   const i = ACINFO[a.t];
   if (i) return i;
-  const c = { A1: "small", A2: "biz", A3: "narrow", A4: "narrow", A5: "wide", A7: "heli" }[a.category] || "narrow";
+  // מטוס לא מוכר אינו "מטוס נוסעים רגיל" כברירת מחדל
+  const c = { A1: "small", A2: "biz", A3: "narrow", A4: "narrow", A5: "wide", A7: "heli" }[a.category] || null;
   return { n: TYPES[a.t] || a.t, en: title(a.desc) || a.t, e: 0, c };
 }
 
@@ -205,10 +211,18 @@ function ingest(list) {
     const call = (a.flight || "").trim();
     let p = planes.get(a.hex);
     if (!p) { p = { hex: a.hex, alerted: 0 }; planes.set(a.hex, p); }
+    const t0 = now - (a.seen_pos || 0) * 1000;
+    // קפיצת מיקום לא סבירה ביחס לזמן ולמהירות (MLAT שגוי) נדחית, והמטוס מסומן כחשוד להתראות
+    if (p.lat0 != null) {
+      const dt = Math.max(0, (t0 - p.t0) / 1000);
+      const dist = Math.hypot((a.lat - p.lat0) * 111, (a.lon - p.lon0) * 94);
+      if (dist > Math.max(p.kmh || 0, (a.gs || 0) * 1.852, 600) / 3600 * dt + 3 && dt < 300) { p.suspect = true; continue; }
+    }
+    p.suspect = false;
     Object.assign(p, {
       call, reg: a.r || "", t: a.t || "", desc: title(a.desc), pre: call.slice(0, 3), mil: !!(a.dbFlags & 1), info: infoFor(a),
-      lat0: a.lat, lon0: a.lon, t0: now - (a.seen_pos || 0) * 1000, track: a.track ?? a.true_heading ?? 0,
-      kmh: (a.gs || 0) * 1.852, altM: typeof a.alt_baro === "number" ? a.alt_baro * .3048 : (a.alt_geom || 0) * .3048,
+      lat0: a.lat, lon0: a.lon, t0, track: a.track ?? a.true_heading ?? 0,
+      kmh: (a.gs || 0) * 1.852, altM: typeof a.alt_baro === "number" ? a.alt_baro * .3048 : typeof a.alt_geom === "number" ? a.alt_geom * .3048 : null,
       vs: (a.baro_rate ?? a.geom_rate ?? 0) * .3048 / 60, owner: a.ownOp || "", seen: now
     });
     // עקבות: הנקודות שהמטוס עבר מאז שהאפליקציה פתוחה
@@ -311,7 +325,7 @@ function drawSheet() {
   const head = `<h2>${esc(name)}</h2><p class="model">${esc(typeName(p))}${cd !== name ? " · " + esc(cd) : ""}</p>`;
   if (top.dataset.k !== head) { top.dataset.k = head; top.innerHTML = head; }
   const liveHtml = `<div class="tags">${tags}</div>${eta}
-  <div class="grid2"><div><span>${t("alt")}</span>${fmt(p.altM)} ${t("m")}${trend}</div><div><span>${t("speed")}</span>${fmt(p.kmh)} ${t("kmh")}</div><div><span>${t("dist")}</span>${p.km.toFixed(1)} ${t("km")}</div><div><span>${t("heading")}</span>${dir(p.track)}</div></div>${fact}`;
+  <div class="grid2"><div><span>${t("alt")}</span>${p.altM == null ? "—" : fmt(p.altM) + " " + t("m")}${trend}</div><div><span>${t("speed")}</span>${fmt(p.kmh)} ${t("kmh")}</div><div><span>${t("dist")}</span>${p.km.toFixed(1)} ${t("km")}</div><div><span>${t("heading")}</span>${dir(p.track)}</div></div>${fact}`;
   if (live.dataset.k !== liveHtml) { live.dataset.k = liveHtml; live.innerHTML = liveHtml; }
 }
 
@@ -429,7 +443,8 @@ const canNotify = () => "Notification" in window && Notification.permission === 
 function checkAlerts() {
   const lead = S.lead * 60, now = Date.now();
   for (const p of planes.values()) {
-    if (!p.hot || now - p.alerted < 20 * 60000) continue;
+    // לא מתריעים על מיקום ישן מדי או חשוד (קפיצה לא סבירה)
+    if (!p.hot || p.suspect || now - p.t0 > 60000 || now - p.alerted < 20 * 60000) continue;
     const soon = p.cpaT > 0 && p.cpaT <= lead && p.cpaKm <= S.near, overhead = p.km <= S.near && p.cpaT <= 0;
     if (!soon && !(overhead && !p.alerted)) continue;
     p.alerted = now;
@@ -446,7 +461,7 @@ function showAlert(p, cat, when) {
   setTimeout(() => b.remove(), 9000);
   beep();
   if (document.hidden && swReg && canNotify())
-    swReg.showNotification(`${cat.icon} ${typeName(p)} · ${when}`, { body: t("pushBody", { call: label(p), near: S.near }), tag: p.hex, icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: { hex: p.hex } });
+    swReg.showNotification(`${cat.icon} ${typeName(p)} · ${when}`, { body: t("pushBody", { call: label(p), km: Math.round(p.km), near: S.near }) + "\n" + catName(cat), tag: p.hex, icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: { hex: p.hex } });
 }
 $("alerts").addEventListener("click", e => { const b = e.target.closest(".alert"); if (b) { const p = planes.get(b.dataset.hex); if (p) map.panTo([p.lat, p.lon]); pick(b.dataset.hex); b.remove(); } });
 

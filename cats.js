@@ -22,6 +22,10 @@ window.ACINFO = {
   C172:{en:"Cessna 172",n:"ססנה 172",e:1,c:"small",prop:1}, C152:{en:"Cessna 152",n:"ססנה 152",e:1,c:"small",prop:1}, C182:{en:"Cessna 182",n:"ססנה 182",e:1,c:"small",prop:1},
   PA28:{en:"Piper Cherokee",n:"פייפר צ'רוקי",e:1,c:"small",prop:1}, P28A:{en:"Piper Cherokee",n:"פייפר צ'רוקי",e:1,c:"small",prop:1},
   DA40:{en:"Diamond DA40",n:"דיאמונד DA40",e:1,c:"small",prop:1}, SR22:{en:"Cirrus SR22",n:"סירוס SR22",e:1,c:"small",prop:1},
+  NG5:{en:"BRM Aero Bristell",n:"בריסטל NG5",e:1,c:"small",prop:1}, WT9:{en:"Aerospool WT9 Dynamic",n:"WT9 דינמיק",e:1,c:"small",prop:1},
+  VL3:{en:"JMB VL-3",n:"VL-3",e:1,c:"small",prop:1}, SR20:{en:"Cirrus SR20",n:"סירוס SR20",e:1,c:"small",prop:1},
+  DA42:{en:"Diamond DA42",n:"דיאמונד DA42",e:2,c:"small",prop:1}, DA62:{en:"Diamond DA62",n:"דיאמונד DA62",e:2,c:"small",prop:1},
+  C150:{en:"Cessna 150",n:"ססנה 150",e:1,c:"small",prop:1}, C206:{en:"Cessna 206",n:"ססנה 206",e:1,c:"small",prop:1},
   GLF5:{en:"Gulfstream G550",n:"גלפסטרים G550",e:2,c:"biz"}, GLF6:{en:"Gulfstream G650",n:"גלפסטרים G650",e:2,c:"biz"}, GLEX:{en:"Bombardier Global",n:"בומברדייה גלובל",e:2,c:"biz"},
   GL7T:{en:"Bombardier Global 7500",n:"בומברדייה גלובל 7500",e:2,c:"biz"}, CL35:{en:"Bombardier Challenger 350",n:"בומברדייה צ'לנג'ר 350",e:2,c:"biz"}, C68A:{en:"Cessna Latitude",n:"ססנה לטיטיוד",e:2,c:"biz"},
   C56X:{en:"Cessna Citation Excel",n:"ססנה אקסל",e:2,c:"biz"}, LJ45:{en:"Learjet 45",n:"לירג'ט 45",e:2,c:"biz"}, FA7X:{en:"Dassault Falcon 7X",n:"דאסו פאלקון 7X",e:3,c:"biz"},
@@ -55,7 +59,7 @@ window.CATS = [
   {id:"biz", icon:"💼", en:"Business jets", name:"מטוסי מנהלים", t:p => p.info.c === "biz"},
   {id:"heli", icon:"🚁", en:"Helicopters", name:"מסוקים", t:p => p.info.c === "heli"},
   {id:"il", icon:"🇮🇱", en:"Israeli airlines", name:"חברות ישראליות", t:p => ISRAELI.has(p.pre)},
-  {id:"low", icon:"⬇️", en:"Flying low (under 1,000 m)", name:"טסים נמוך (מתחת ל-1,000 מ')", t:p => p.altM < 1000},
+  {id:"low", icon:"⬇️", en:"Flying low (under 1,000 m)", name:"טסים נמוך (מתחת ל-1,000 מ')", t:p => p.altM != null && p.altM < 1000},
   {id:"over", icon:"🎯", en:"Right over me (within 3 km)", name:"עוברים ממש מעליי (עד 3 ק\"מ)", t:p => (p.cpaKm ?? p.km) <= 3}
 ];
 // עובדה לילדים לפי סוג
