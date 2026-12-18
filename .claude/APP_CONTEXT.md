@@ -20,6 +20,10 @@ A Hebrew/English PWA that shows live planes on a map around the user and alerts 
 - Free tiers: Vercel Hobby (cron daily only), Cloudflare Workers free, free flight APIs with rate limits (adsb.fi about 1 request/second).
 - Third-party terms: Planespotters photos need the photographer credit next to the image and a link, no re-hosting; map tiles and flight data need credit (the small "i" button).
 
+## Agent roster (9, one owner per domain)
+- `alert-data-specialist` — alert logic and flight-data quality. `code-reviewer` — diff review. `company-audit` — full company audit plus improvements/features modes. `designer` — implements visual design. `fixer` — implements one reproduced fix. `qa-tester` — QA plus simulated users/devices. `reliability-ops` — reliability/ops plus performance. `security-auditor` — security/privacy. `ui-ux-reviewer` — UX plus accessibility/i18n.
+- Former overlapping agents were merged into these owners; do not recreate them or report the same finding twice. Familiar commands (`/improve`, `/ideas`, `/a11y`, `/perf`, `/users`) are aliases into the merged owners; `/alerts` runs the alert/data specialist.
+
 ## Rules for every agent
 - Read-only, except `fixer` and `designer`: never edit, commit, push, deploy, install packages, or call the live servers. Quick local checks (`node --check`, `npm test`, a small node script importing a `lib/*.mjs` function) are fine; say what you ran. `fixer` and `designer` may edit on a branch and open a PR, but never merge or deploy.
 - Tests live in `tests/` and run with `npm test` (`node --test`, no dependencies).

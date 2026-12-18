@@ -15,9 +15,9 @@ If the log does not exist, create it in this format. If it exists but line 1 is 
 1. Run `git fetch origin main` first, so `origin/main` is current. Read the findings log and take the hash from line 1.
 2. Run in parallel, passing each agent the findings log path:
    - code-reviewer on `git diff <last-reviewed>..origin/main` (on the first run, the last 5 commits). Skip it if there are no new commits.
-   - Slot 1: security-auditor, qa-tester, ui-ux-reviewer.
-   - Slot 2: performance-auditor, reliability-ops, accessibility-i18n.
-   - Slot 3: improvement-advisor, feature-scout.
+   - Slot 1: security-auditor, qa-tester, ui-ux-reviewer (including accessibility/i18n).
+   - Slot 2: reliability-ops (including performance), alert-data-specialist.
+   - Slot 3: company-audit in improvements mode and company-audit in features mode (focused modes only, not the expensive full audit).
 3. Merge their findings, drop anything already in the log (same id or same issue), and rank: security and must-fix bugs first, then by value for effort.
 4. Append every new finding as a table row with status `open`, and replace line 1 with `last-reviewed: <current origin/main hash>` — replace that line only, never rewrite the table. Do not commit anything to the repo.
 5. Output, in Hebrew, short enough to read on a phone:
