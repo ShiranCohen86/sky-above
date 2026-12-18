@@ -1,7 +1,12 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.9.8";
+window.APP_VERSION = "2.9.9";
 window.CHANGELOG = [
+  {
+    version: "2.9.9", date: "2026-12-18",
+    he: ["האפליקציה בודקת גרסה חדשה מיד בכניסה ומתעדכנת לבד בפתיחה אחת, בלי להישאר על גרסה ישנה"],
+    en: ["The app checks for a new version the moment it opens and updates itself in a single open, instead of staying on an old version"]
+  },
   {
     version: "2.9.8", date: "2026-12-18",
     he: ["הכתובת הישנה ב-Vercel מפנה עכשיו לכתובת הראשית, כדי שלא תישאר גרסה ישנה של האפליקציה"],

@@ -1,14 +1,31 @@
 // שירות רקע: שומר את קבצי האפליקציה לפתיחה מהירה, ומטפל בהתראות
-const CACHE = "sky-3a599ab2f0";
+const CACHE = "sky-f0fc7e44cd";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
 // כדי שתגובות פרטיות או שגיאות לא יישמרו במכשיר.
 const SHELL_PATHS = new Set(SHELL.map(p => p === "./" ? "" : p));
 // ליבה אטומית, אייקונים בנפרד: כשל אייקון אחד לא מפיל את כל ההתקנה
 const CORE = SHELL.filter(p => !p.startsWith("icons/")), ICONS = SHELL.filter(p => p.startsWith("icons/"));
+// Cloudflare מפנה /index.html ו-/privacy.html ב-307. תשובה מופנית שנשמרה במטמון
+// והוגשה לניווט מפילה אותו ב-ERR_FAILED (שוחזר ב-Chrome: הפתיחה הקרה הראשונה
+// אחרי כל עדכון SW נכשלה). לכן שומרים ומגישים תמיד עותק נקי, לא מופנה.
+async function clean(r) {
+  if (!r.redirected) return r;
+  const headers = new Headers(r.headers);
+  headers.delete("content-encoding"); headers.delete("content-length");
+  return new Response(await r.clone().arrayBuffer(), { status: r.status, headers });
+}
+async function precache(c, p) {
+  const r = await fetch(new Request(p, { cache: "reload" })); // לא shell מעורב מגרסאות
+  if (!r.ok) throw new Error(p + " " + r.status);
+  await c.put(p, await clean(r));
+}
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(async c => {
-  await c.addAll(CORE.map(p => new Request(p, { cache: "reload" }))); // לא shell מעורב מגרסאות
-  await Promise.allSettled(ICONS.map(p => c.add(new Request(p, { cache: "reload" }))));
+  // ליבה אטומית כמו addAll: קודם מורידים הכל, ורק אז שומרים
+  const core = await Promise.all(CORE.map(async p => [p, await fetch(new Request(p, { cache: "reload" }))])); 
+  for (const [p, r] of core) if (!r.ok) throw new Error(p + " " + r.status);
+  for (const [p, r] of core) await c.put(p, await clean(r));
+  await Promise.allSettled(ICONS.map(p => precache(c, p)));
 }).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== "sky-recent").map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
@@ -24,12 +41,13 @@ self.addEventListener("fetch", e => {
   const key = page ? "index.html" : rel;
   // פתיחה מהירה: מהמטמון קודם אם יש, ובמקביל מרעננים מהרשת לפעם הבאה.
   // תשובות שגיאה לא נשמרות אף פעם.
-  const fresh = fetch(e.request).then(r => {
-    if (r.ok) { const c = r.clone(); return caches.open(CACHE).then(x => x.put(key, c)).then(() => r); }
-    return r;
+  // רענון רקע עם revalidation כפוי (no-cache), לא לפי כותרות שאולי חסרות
+  const fresh = fetch(e.request.url, { cache: "no-cache", credentials: "same-origin" }).then(async r => {
+    if (r.ok) { const x = await caches.open(CACHE); await x.put(key, await clean(r.clone())); }
+    return clean(r);
   });
   e.waitUntil(fresh.catch(() => {}));
-  e.respondWith(caches.open(CACHE).then(c => c.match(key)).then(cached => cached || fresh)); // רק המטמון הנוכחי
+  e.respondWith(caches.open(CACHE).then(c => c.match(key)).then(async cached => cached ? clean(cached) : fresh)); // רק המטמון הנוכחי
 });
 // פוש מהשרת: {title, body, hex, icon?, image?} — icon/image הם תמונת המטוס עצמו כשיש
 self.addEventListener("push", e => {

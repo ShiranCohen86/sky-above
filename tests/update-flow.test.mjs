@@ -9,7 +9,7 @@ const app = await read("app.js"), sw = await read("sw.js"), headers = await read
 
 test("version check bypasses the SW cache and runs on open/foreground/interval", () => {
   assert.match(app, /fetch\("changelog\.js\?nocache=" \+ Date\.now\(\), \{ cache: "no-store" \}\)/);
-  assert.match(app, /swReg\?\.update\(\)/);
+  assert.match(app, /\(swReg \|\| await swReady\)\?\.update\(\)/);
   assert.match(app, /visibilitychange/);
   assert.match(app, /pageshow/);
   assert.match(app, /setInterval\(checkForUpdate, 5 \* 60 \* 1000\)/);
@@ -19,7 +19,8 @@ test("version check bypasses the SW cache and runs on open/foreground/interval",
 });
 
 test("auto reload is once per version and never over an open sheet/modal", () => {
-  assert.match(app, /sessionStorage\.getItem\("sky-updated-to"\) === v/);
+  // מגן לולאה עם חותמת זמן, לא חסימה לכל חיי הדף
+  assert.match(app, /prev\.v === v && Date\.now\(\) - prev\.at < 2 \* 60 \* 1000/);
   assert.match(app, /"sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "settings"/);
   // כפתור הרענון מוחק מטמון shell אבל שומר היסטוריית התראות
   assert.match(app, /k !== "sky-recent"/);
@@ -42,4 +43,32 @@ test("old client + newer server version is detected in one open", async () => {
   // גרסה נוכחית מוצגת בהגדרות כדי שאפשר יהיה לוודא
   assert.match(app, /\$\("version"\)\.textContent = t\("version"/);
   assert.match(await read("index.html"), /id="version"/);
+});
+
+test("update check runs immediately on entry, not after a delay", () => {
+  assert.match(app, /\ncheckForUpdate\(\); \/\/ מיד בכניסה/);
+  assert.doesNotMatch(app, /setTimeout\(checkForUpdate/);
+  assert.match(app, /addEventListener\("pageshow", \(\) => checkForUpdate\(\)\)/);
+  assert.match(app, /addEventListener\("online", \(\) => checkForUpdate\(\)\)/);
+  // רישום SW מוקדם, לפני המפה, ותמיד מול הרשת
+  assert.ok(app.indexOf('register("sw.js", { updateViaCache: "none" })') < app.indexOf("L.map("),
+    "SW registration must precede map init so a CDN failure cannot block updates");
+});
+
+test("SW never stores or serves a redirected response (ERR_FAILED on navigation)", async () => {
+  assert.match(sw, /async function clean\(r\)/);
+  assert.match(sw, /c\.put\(p, await clean\(r\)\)/);
+  assert.match(sw, /cached \? clean\(cached\) : fresh/);
+  assert.match(sw, /cache: "no-cache", credentials: "same-origin"/);
+  // יחידה: clean הופך תשובה מופנית לרגילה עם אותו תוכן
+  const decl = sw.slice(sw.indexOf("async function clean"), sw.indexOf("async function precache"));
+  const clean = vm.runInNewContext(decl + "\nclean;", { Response, Headers });
+  const fake = { redirected: true, status: 200, headers: new Headers({ "content-type": "text/html", "content-length": "2" }),
+    clone: () => ({ arrayBuffer: async () => new TextEncoder().encode("hi").buffer }) };
+  const out = await clean(fake);
+  assert.equal(out.redirected, false);
+  assert.equal(await out.text(), "hi");
+  assert.equal(out.headers.get("content-length"), null);
+  const plain = new Response("ok");
+  assert.equal(await clean(plain), plain);
 });
