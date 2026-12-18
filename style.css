@@ -12,7 +12,7 @@ button,select,.fab{font:inherit;color:var(--ink);background:var(--solid);border:
 button:active,.fab:active{background:var(--acc-soft)}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #main{position:fixed;inset:0}
-#map{position:absolute;inset:0;background:#e8eef5}
+#map{position:absolute;inset:0;z-index:0;background:#e8eef5}
 .leaflet-container{font:inherit}
 .leaflet-control-attribution{font-size:10px}
 .hud{position:absolute;z-index:1000;display:flex;gap:8px;top:calc(12px + var(--st))}
