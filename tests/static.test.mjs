@@ -47,3 +47,16 @@ test("Claude agents have valid frontmatter matching their file name", async () =
     assert.match(fm[1], /^description:\s*\S/m, `${f}: missing description`);
   }
 });
+
+test("only alerts are live regions, and touch targets are at least 44px", async () => {
+  const html = await read("index.html"), css = await read("style.css");
+  assert.doesNotMatch(html, /id="count"[^>]*aria-live/);
+  assert.doesNotMatch(html, /id="sheet"[^>]*aria-live/);
+  assert.match(html, /id="alerts"[^>]*aria-live="polite"/);
+  for (const sel of [".alert", ".sheet .x", ".info", ".note button"]) {
+    const rule = css.match(new RegExp(sel.replace(/\./g, "\\.").replace(/ /g, "\\s+") + "\\{[^}]*\\}"));
+    assert.ok(rule, `${sel} rule missing`);
+    assert.match(rule[0], /(?:min-height|height):44px/, `${sel} target under 44px`);
+  }
+  assert.match(css, /\.tag\.hot\{[^}]*color:#20060b/);
+});

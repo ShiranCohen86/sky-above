@@ -271,13 +271,20 @@ function tick() {
     } else p.marker.setLatLng([p.lat, p.lon]);
     const el = p.marker.getElement();
     if (el) {
-      const ac = el.firstChild;
-      ac.className = "ac" + (p.hot ? " hot" : "") + (picked === p.hex ? " sel" : "") + (S.only && !p.hot && picked !== p.hex ? " dim" : "");
+      const ac = el.firstChild, dim = S.only && !p.hot && picked !== p.hex, name = label(p);
+      const cls = "ac" + (p.hot ? " hot" : "") + (picked === p.hex ? " sel" : "") + (dim ? " dim" : "");
+      if (ac.className !== cls) ac.className = cls;
       ac.firstChild.style.transform = `rotate(${p.track}deg) scale(${SIZE[p.info.c] || 1})`;
-      ac.lastChild.textContent = label(p);
+      if (ac.lastChild.textContent !== name) ac.lastChild.textContent = name;
+      // סמן מוסתר לא נשאר בסדר הטאב, והשם הנגיש מתעדכן כשהחברה מתגלה
+      if (el.title !== name) el.title = name;
+      const tab = dim ? -1 : 0;
+      if (el.tabIndex !== tab) { el.tabIndex = tab; if (dim && document.activeElement === el) el.blur(); }
+      if (dim) el.setAttribute("aria-hidden", "true"); else el.removeAttribute("aria-hidden");
     }
   }
-  $("count").textContent = t("count", { n });
+  const countText = t("count", { n });
+  if ($("count").textContent !== countText) $("count").textContent = countText;
   checkAlerts();
   if (picked) drawSheet();
   if (tracked) drawTrack();
@@ -299,8 +306,9 @@ function drawSheet() {
   const trend = p.vs < -2 ? " ⬇️" : p.vs > 2 ? " ⬆️" : "", name = label(p), cd = code(p);
   const head = `<h2>${esc(name)}</h2><p class="model">${esc(typeName(p))}${cd !== name ? " · " + esc(cd) : ""}</p>`;
   if (top.dataset.k !== head) { top.dataset.k = head; top.innerHTML = head; }
-  live.innerHTML = `<div class="tags">${tags}</div>${eta}
+  const liveHtml = `<div class="tags">${tags}</div>${eta}
   <div class="grid2"><div><span>${t("alt")}</span>${fmt(p.altM)} ${t("m")}${trend}</div><div><span>${t("speed")}</span>${fmt(p.kmh)} ${t("kmh")}</div><div><span>${t("dist")}</span>${p.km.toFixed(1)} ${t("km")}</div><div><span>${t("heading")}</span>${dir(p.track)}</div></div>${fact}`;
+  if (live.dataset.k !== liveHtml) { live.dataset.k = liveHtml; live.innerHTML = liveHtml; }
 }
 
 // ---------- עקבות ומסלול על המפה ----------
