@@ -77,3 +77,4 @@ input.sw:checked::after{inset-inline-start:23px}
 .photo img{display:block;width:100%;height:150px;object-fit:cover;border-radius:12px;background:#1c2f66}
 .photo figcaption{color:var(--muted);font-size:12px;margin-top:3px}
 .apt{position:absolute;transform:translate(-50%,-50%);font:700 11px Rubik,sans-serif;color:#0b1530;background:#fff;border:2px solid #0b1530;border-radius:6px;padding:1px 5px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+#fb-text{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid var(--muted);background:transparent;color:inherit;resize:vertical;margin-bottom:8px}

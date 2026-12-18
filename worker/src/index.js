@@ -4,6 +4,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { planes } from "../../lib/flights.mjs";
 import { vapid, upsert, remove, run, queueTest, flushTests, nextDue } from "../../lib/pushhub.mjs";
+import { issueFrom, allowed, openIssue, hashIp } from "../../lib/feedback.mjs";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
 const json = (body, status = 200, extra = {}) =>
@@ -19,6 +20,7 @@ export class Hub extends DurableObject {
     if (r.ok) { const cur = await this.ctx.storage.getAlarm(); if (cur == null || cur > r.at) await this.ctx.storage.setAlarm(r.at); }
     return r;
   }
+  async feedbackOk(who) { return allowed(this.ctx.storage, who); }
   async alarm() {
     const next = await flushTests(this.ctx.storage);
     if (next != null) await this.ctx.storage.setAlarm(next);
@@ -67,6 +69,16 @@ export default {
       const body = await readJson(req);
       const r = await hub(env).test(body && body.endpoint);
       return json(r, r.ok ? 200 : r.error === "not subscribed" ? 404 : r.error === "too soon" ? 429 : 502);
+    }
+    // תיבת שיפורים: GITHUB_TOKEN מוגדר ב-Cloudflare בלבד, אף פעם לא בקוד
+    if (u.pathname === "/feedback" && req.method === "POST") {
+      if (!env.GITHUB_TOKEN) return json({ error: "not configured" }, 503);
+      const body = await readJson(req);
+      const issue = issueFrom(body && body.text, body && body.lang);
+      if (!issue) return json({ error: "empty" }, 400);
+      if (!(await hub(env).feedbackOk(await hashIp(req.headers.get("CF-Connecting-IP"))))) return json({ error: "too many" }, 429);
+      const r = await openIssue(env.GITHUB_TOKEN, env.FEEDBACK_REPO || "ShiranCohen86/sky-above", issue);
+      return json(r.ok ? { ok: true } : { error: "github " + r.status }, r.ok ? 200 : 502);
     }
     if (u.pathname === "/planes") {
       const la = Number(u.searchParams.get("lat")), lo = Number(u.searchParams.get("lon"));
