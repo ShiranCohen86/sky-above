@@ -15,12 +15,15 @@ const swReady = "serviceWorker" in navigator
 // ---------- הגדרות ----------
 // ברירת מחדל שמייצרת חוויית התראה ראשונה, לא רק מטוסים נדירים
 const HAD_SETTINGS_EARLY = (() => { try { return !!localStorage.getItem("sky-settings"); } catch { return false; } })();
-const DEF = { alerts: ["fighter", "giant", "wide", "heli"], lead: 3, near: 5, sound: true, voice: false, layer: "terrain", labels: true, only: false, colorByType: false, quiet: true, me: null, meManual: false, lang: HAD_SETTINGS_EARLY && /^he|^iw/i.test(navigator.language || "") ? "he" : "en" }; // חדש: אנגלית; קיים בלי שפה שמורה: לפי המכשיר
+const DEF = { alerts: ["fighter", "giant", "wide", "heli", "over"], overAdded: true, lead: 3, near: 5, sound: true, voice: false, layer: "terrain", labels: true, only: false, colorByType: false, quiet: true, me: null, meManual: false, lang: HAD_SETTINGS_EARLY && /^he|^iw/i.test(navigator.language || "") ? "he" : "en" }; // חדש: אנגלית; קיים בלי שפה שמורה: לפי המכשיר
 // הגדרות ישנות או פגומות באחסון לא יפילו את האפליקציה: כל שדה לא תקין חוזר לברירת המחדל
 function cleanSettings(raw) {
   const s = { ...DEF };
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return s;
   if (Array.isArray(raw.alerts)) s.alerts = [...new Set(raw.alerts.filter(a => CATS.some(c => c.id === a)))];
+  // מטוס ממש מעליך מתריע כברירת מחדל גם אם הסוג שלו לא נבחר; נוסף פעם אחת למשתמשים קיימים, וכיבוי ידני נשמר
+  if (raw.overAdded !== true && CATS.some(c => c.id === "over") && !s.alerts.includes("over")) s.alerts.push("over");
+  s.overAdded = true;
   if ([1, 2, 3, 5, 8].includes(+raw.lead)) s.lead = +raw.lead;
   if ([2, 5, 10, 20].includes(+raw.near)) s.near = +raw.near;
   for (const k of ["sound", "voice", "labels", "only", "colorByType", "quiet", "meManual"]) if (typeof raw[k] === "boolean") s[k] = raw[k];
@@ -857,13 +860,12 @@ function alertCooldown(kmh, known) { return (known && kmh < 200 ? 120 : 20) * 60
 // החלטת התראה אחת, זהה לשרת (lib/alerts.mjs pick): soon רק עם תנועה ידועה, overhead רק כשקרוב עכשיו
 function alertDecision(p, leadSec, nearKm) {
   const soon = p.motionKnown && p.cpaT > 0 && p.cpaT <= leadSec && p.cpaKm <= nearKm;
-  const overhead = p.km <= nearKm && p.cpaT <= 0;
+  const overhead = p.km <= nearKm; // כבר בתוך רדיוס ההתראה: מתריעים עכשיו, גם אם נקודת המעבר עוד בעוד יותר מה-lead
   return soon ? "soon" : overhead ? "overhead" : null;
 }
 function checkAlerts() {
   if (!S.me && !DEMO) return;
   if (S.quiet && !DEMO) { const h = new Date().getHours(); if (h >= 23 || h < 7) return; } // שעות שקט
-  if (!$("settings").hidden) return; // בהגדרות לא צורכים התראה שלא נראתה
   if (document.hidden && !canNotify()) return; // ברקע בלי הרשאה: לא מסמנים alerted על באנר שלא ייראה // בלי מיקום לא מתריעים על תל אביב כאילו המשתמש שם
   const lead = S.lead * 60, now = Date.now();
   for (const p of planes.values()) {
@@ -902,6 +904,7 @@ function showAlert(p, cat, when) {
 $("alerts").addEventListener("click", e => {
   const b = e.target.closest(".alert"); if (!b) return;
   if (e.target.closest(".alert-x")) { b.remove(); return; }
+  if (location.hash === "#settings") location.hash = "#home"; // באנר מההגדרות פותח את המפה עם המטוס
   pick(b.dataset.hex, alertCtxByHex.get(b.dataset.hex)); b.remove();
 });
 
