@@ -138,3 +138,12 @@ test("A2-14/15 CORS vary always; audit log keeps failures, not successes/blocked
   const log = await listAudit(st);
   assert.equal(log.length, 1); assert.equal(log[0].ok, false);
 });
+
+test("A2-30/31/36 manual location + quiet hours wired; static check passes in tests", async () => {
+  assert.match(app, /setManual/); assert.match(app, /CITIES/); assert.match(app, /use-center/);
+  assert.match(app, /S\.quiet/);
+  const hub = await readFile(new URL("../lib/pushhub.mjs", import.meta.url), "utf8");
+  assert.match(hub, /cap:/); assert.match(hub, /7 \* 86400000/);
+  const { execFileSync } = await import("node:child_process");
+  execFileSync(process.execPath, ["scripts/check.mjs"], { cwd: new URL("..", import.meta.url).pathname });
+});
