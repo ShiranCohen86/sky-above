@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pick } from "../lib/alerts.mjs";
 import { bestReport } from "../lib/flights.mjs";
+import { run, validSub, metrics } from "../lib/pushhub.mjs";
+import { adminAttempt, listAudit, listNotes } from "../lib/feedback.mjs";
+import { corsHeaders } from "../lib/cors.mjs";
 import vm from "node:vm";
 
 const dlon = (a, b) => ((a - b + 540) % 360) - 180;
@@ -101,4 +104,37 @@ test("A2-22/28 date line distance and consensus donor rules", () => {
   const out = bestReport([best, groundDonor, farDonor]);
   assert.equal(out.alt_baro, undefined); // תורם "על הקרקע" לא מסתיר מטוס
   assert.equal(out.flight, undefined); // תורם רחוק לא תורם זהות
+});
+
+const memStore = seed => {
+  const m = new Map(Object.entries(seed || {}));
+  return { get: async k => m.get(k), put: async (k, v) => m.set(k, v), delete: async k => m.delete(k),
+    list: async ({ prefix }) => new Map([...m].filter(([k]) => k.startsWith(prefix))), _m: m };
+};
+const goodSub = { endpoint: "https://fcm.googleapis.com/x", keys: { p256dh: "k", auth: "a" },
+  lat: 32, lon: 34.8, alerts: ["wide"], lead: 3, near: 20, lang: "en", updated: Date.now() };
+const inbound = [{ hex: "abc123", flight: "ELY1", t: "B77W", lat: 32.1, lon: 34.8, gs: 400, track: 180, alt_baro: 35000, seen_pos: 0 }];
+
+test("A2-05/10/17 corrupt record isolated, metrics recorded, permanent error disables", async () => {
+  const st = memStore({ "sub:good": goodSub, "sub:bad": "garbage", "q:x": { at: "soon" }, "fbm:y": 42 });
+  let sends = 0;
+  const stats = await run(st, async () => inbound, async () => { sends++; return 403; });
+  assert.equal(sends, 1); // המנוי התקין קיבל ניסיון למרות הרשומות הפגומות
+  assert.ok(st._m.get("sub:good").disabledUntil > Date.now()); // 403 קבוע: השבתה, לא ניסיון כל דקה
+  const m = await metrics(st);
+  assert.ok(m && m.lastRunAt && m.runs >= 1);
+  assert.equal(validSub("garbage"), false);
+  assert.deepEqual(await listNotes(st), []);
+});
+
+test("A2-14/15 CORS vary always; audit log keeps failures, not successes/blocked spam", async () => {
+  const req = o => ({ headers: { get: h => h.toLowerCase() === "origin" ? o : null } });
+  assert.equal(corsHeaders(req("https://evil.example")).Vary, "Origin");
+  assert.equal(corsHeaders(req("https://sky-above.shiranc86.workers.dev"))["Access-Control-Allow-Origin"],
+    "https://sky-above.shiranc86.workers.dev");
+  const st = memStore();
+  await adminAttempt(st, "a", false);
+  for (let i = 0; i < 60; i++) await adminAttempt(st, "b", true);
+  const log = await listAudit(st);
+  assert.equal(log.length, 1); assert.equal(log[0].ok, false);
 });

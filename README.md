@@ -62,13 +62,16 @@ Secrets live only in Cloudflare/Vercel settings (`ADMIN_KEY`, optional
 
 ## Data sources, terms, attribution
 
+Terms checked 2026-12-18. All sources are free/non-commercial tier; adding
+paid features or large scale requires re-checking each source's terms first.
+
 | Source | Used for | Notes |
 |---|---|---|
-| adsb.fi, airplanes.live, adsb.lol | live ADS-B positions | free community feeds; credited in-app; rate limits apply |
-| OpenSky Network | optional extra positions + trail history | non-commercial use; sparse experimental tracks |
-| adsbdb | flight route (from/to) | free API |
-| Planespotters | plane photos | hotlinked, photographer credit + link shown, never re-hosted |
-| Esri / OpenStreetMap / OpenTopoMap | map tiles | attribution shown on the map at all times |
+| [adsb.fi](https://adsb.fi), [airplanes.live](https://airplanes.live), [adsb.lol](https://adsb.lol) | live ADS-B positions | free community feeds; credited in-app; ~1 req/s per source, cached per location cell |
+| [OpenSky Network](https://opensky-network.org) | optional extra positions + trail history | non-commercial use; sparse experimental tracks |
+| [adsbdb](https://www.adsbdb.com) | flight route (from/to) | free API |
+| [Planespotters](https://www.planespotters.net) | plane photos | hotlinked, photographer credit + link shown, never re-hosted |
+| [Esri](https://www.esri.com) / [OpenStreetMap](https://www.openstreetmap.org/copyright) / [OpenTopoMap](https://opentopomap.org) | map tiles | full attribution shown on the map at all times |
 
 Data is incomplete: planes without a transponder, or broadcasting without
 position, do not appear. **Not for navigation or flight safety.**

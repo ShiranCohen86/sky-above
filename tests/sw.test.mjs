@@ -12,6 +12,7 @@ function loadSw({ fetchImpl, cached } = {}) {
   const handlers = {}, puts = [];
   const cache = {
     addAll: async () => {},
+    match: async key => cached && cached[key],
     put: async (key, res) => { puts.push([key, res]); }
   };
   const self = {

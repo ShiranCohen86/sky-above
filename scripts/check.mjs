@@ -8,7 +8,7 @@ const read = p => readFile(new URL(p, root), "utf8");
 export const SHELL_FILES = ["index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js"];
 export async function shellHash() {
   const h = createHash("sha256");
-  for (const f of SHELL_FILES) h.update(await read(f));
+  for (const f of [...SHELL_FILES, "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"]) h.update(await read(f));
   return "sky-" + h.digest("hex").slice(0, 10);
 }
 

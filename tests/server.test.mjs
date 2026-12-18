@@ -51,12 +51,12 @@ test("CORS allowlist: official origin reflected, foreign origin gets no CORS and
   assert.equal(writeAllowed(req(null)), false);
 });
 
-test("admin success resets the failure counter and writes an audit log", async () => {
+test("admin success resets the failure counter; audit log keeps failures only", async () => {
   const { listAudit } = await import("../lib/feedback.mjs");
   const s = memStorage();
   for (let i = 0; i < 4; i++) assert.equal(await adminAttempt(s, "ip9", false, 1700000000000), "wrong");
   assert.equal(await adminAttempt(s, "ip9", true, 1700000000000), "ok");
   for (let i = 0; i < 4; i++) assert.equal(await adminAttempt(s, "ip9", false, 1700000000000), "wrong"); // המונה אופס
   const audit = await listAudit(s);
-  assert.ok(audit.length >= 9 && audit[0].who === "ip9" && audit.some(a => a.ok));
+  assert.ok(audit.length === 8 && audit[0].who === "ip9" && audit.every(a => !a.ok)); // הצלחה לא דוחקת ראיות כשל
 });
