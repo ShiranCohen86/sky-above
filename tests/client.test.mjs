@@ -8,6 +8,7 @@ import vm from "node:vm";
 const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 const kyAt = lat => 111.13292 - 0.55982 * Math.cos(2 * lat * Math.PI / 180) + 0.00117 * Math.cos(4 * lat * Math.PI / 180);
 const kxAt = lat => Math.max(5, 111.32 * Math.cos(lat * Math.PI / 180));
+const dlon = (a, b) => ((a - b + 540) % 360) - 180;
 // מחלץ פונקציה אחת מ-app.js ומריץ אותה עם תלויות מדומות
 function extractFn(name, sandbox) {
   const start = app.indexOf(`function ${name}(`);
@@ -44,7 +45,7 @@ test("a stale load response does not overwrite a newer one", async () => {
   let calls = 0;
   const sandbox = {
     DEMO: false, AbortController, lastDataAt: 0,
-    fetchLive: () => (++calls === 1 ? new Promise(r => { resolveFirst = r; }) : Promise.resolve(["fresh"])),
+    fetchLive: () => (++calls === 1 ? new Promise(r => { resolveFirst = r; }) : Promise.resolve({ ac: ["fresh"], now: Date.now(), partial: false })),
     ingest: list => ingested.push(list),
     $: () => ({ hidden: false }), note: () => {}, t: k => k
   };
@@ -89,7 +90,7 @@ test("infoFor does not default unknown types to narrow; ingest rejects position 
   assert.equal(infoFor({ t: "ZZZZ", category: "A3" }).c, "narrow");
 
   const planes = new Map();
-  const ingest = extractFn("ingest", { planes, infoFor, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {} });
+  const ingest = extractFn("ingest", { planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {} });
   const base = { hex: "abc123", flight: "", t: "NG5", lat: 32.3, lon: 34.85, track: 180, gs: 107, seen_pos: 0 };
   ingest([base]);
   assert.equal(planes.get("abc123").altM, null); // גובה חסר אינו 0
@@ -102,7 +103,7 @@ test("infoFor does not default unknown types to narrow; ingest rejects position 
 });
 
 test("watchDecision syncs push only on real movement, reloads on big movement", () => {
-  const movedKm = extractFn("movedKm", { kyAt, kxAt });
+  const movedKm = extractFn("movedKm", { kyAt, kxAt, dlon });
   const watchDecision = extractFn("watchDecision", { movedKm });
   const me = [32.0853, 34.7818];
   assert.deepEqual({ ...watchDecision(me, me, me, 100000, 0) }, { sync: false, reload: false });
@@ -145,22 +146,22 @@ test("planeGroup maps types to distinct map groups; labelDetail shows altitude t
   assert.equal(planeGroup(P("prop")), "small");
   assert.equal(planeGroup(P(null)), "unknown");
   const labelDetail = extractFn("labelDetail", {});
-  assert.equal(labelDetail({ altM: 10668, vs: 5, gsKnown: true, kmh: 796.4 }), "FL350▲ · 796");
-  assert.equal(labelDetail({ altM: 450, vs: -5, gsKnown: true, kmh: 180 }), "450m▼ · 180");
+  assert.equal(labelDetail({ altM: 10668, vs: 5, vsKnown: true, gsKnown: true, kmh: 796.4 }), "FL350▲ · 796");
+  assert.equal(labelDetail({ altM: 450, vs: -5, vsKnown: true, gsKnown: true, kmh: 180 }), "450m▼ · 180");
   assert.equal(labelDetail({ altM: null, vs: 0, gsKnown: false, kmh: 0 }), "");
 });
 
 test("client: missing track/speed means no invented motion or CPA", () => {
   const planes = new Map();
   const infoFor = extractFn("infoFor", { ACINFO: { B738: { c: "narrow" } }, TYPES: {}, title: s => s || "" });
-  const ingest = extractFn("ingest", { planes, infoFor, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {} });
+  const ingest = extractFn("ingest", { planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {} });
   ingest([{ hex: "abc123", flight: "ELY1", t: "B738", lat: 31.9, lon: 34.78, seen_pos: 0 }]);
   const p = planes.get("abc123");
   assert.equal(p.trackKnown, false);
   assert.equal(p.gsKnown, false);
   const pos = extractFn("pos", { kyAt, kxAt });
   assert.deepEqual([...pos(p)], [31.9, 34.78]); // לא זז צפונה
-  const enrich = extractFn("enrich", { pos, me: [32.0853, 34.7818], CATS: [], S: { alerts: [] }, KX: () => 94, kyAt, kxAt, KY: () => kyAt(32.0853) });
+  const enrich = extractFn("enrich", { dlon, pos, me: [32.0853, 34.7818], CATS: [], S: { alerts: [] }, KX: () => 94, kyAt, kxAt, KY: () => kyAt(32.0853) });
   enrich(p);
   assert.equal(p.motionKnown, false);
   assert.equal(p.cpaT, -1);

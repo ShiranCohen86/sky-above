@@ -60,7 +60,7 @@ window.CATS = [
   {id:"heli", icon:"🚁", en:"Helicopters", name:"מסוקים", t:p => p.info.c === "heli"},
   {id:"il", icon:"🇮🇱", en:"Israeli airlines", name:"חברות ישראליות", t:p => ISRAELI.has(p.pre)},
   {id:"low", icon:"⬇️", en:"Flying low (under 1,000 m)", name:"טסים נמוך (מתחת ל-1,000 מ')", t:p => p.altM != null && p.altM < 1000},
-  {id:"over", icon:"🎯", en:"Right over me (within 3 km)", name:"עוברים ממש מעליי (עד 3 ק\"מ)", t:p => (p.cpaKm ?? p.km) <= 3}
+  {id:"over", icon:"🎯", en:"Right over me (within 3 km)", name:"עוברים ממש מעליי (עד 3 ק\"מ)", t:p => p.km <= 3}
 ];
 // עובדה לילדים לפי סוג
 window.KIDFACT_EN = {
