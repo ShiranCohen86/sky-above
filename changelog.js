@@ -1,7 +1,12 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.9.2";
+window.APP_VERSION = "2.9.3";
 window.CHANGELOG = [
+  {
+    version: "2.9.3", date: "2026-12-18",
+    he: ["לחיצה על התראה פותחת את האפליקציה עם המטוס מסומן, גיליון פרטים פתוח ומצב ההתראה: למה התרענו, מרחק עכשיו ומתי יעבור"],
+    en: ["Tapping an alert opens the app with the plane marked, its details open, and the alert status: why we alerted, distance now, and when it passes"]
+  },
   {
     version: "2.9.2", date: "2026-12-18",
     he: ["המונה למעלה אומר שוב במפורש: מטוסים ברדיוס 90 ק״מ ממך"],
