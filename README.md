@@ -1,0 +1,83 @@
+# השמיים מעלינו · Sky Above
+
+Hebrew/English PWA that shows live planes overhead on a map and alerts you —
+including by push when the app is closed — before the plane types you picked
+(fighters, giants, wide-bodies, helicopters and more) pass close to you.
+
+Production: https://sky-above.shiranc86.workers.dev
+
+## Run locally
+
+No build step, no dependencies. Serve the repo root with any static server:
+
+```sh
+python3 -m http.server 8000
+# open http://localhost:8000/?demo=1   (demo planes, no network data needed)
+```
+
+Flight data comes from the Vercel API in `config.js`; push needs the
+Cloudflare Worker. Demo mode works fully offline except map tiles.
+
+## Test and check
+
+```sh
+npm test        # node --test, no dependencies
+npm run check   # static checks: element ids, shell cache hash, secret patterns, asset allowlist
+node scripts/bump-cache.mjs   # after changing any shell file: sets sw.js CACHE from content hash
+```
+
+CI (`.github/workflows/ci.yml`) syntax-checks every JS/MJS file and runs the tests on each PR.
+
+## Architecture
+
+- Front end at the repo root, plain scripts, no build: `lang.js` (language/dir
+  before first paint), Leaflet (unpkg CDN, SRI), `data.js`, `config.js`,
+  `cats.js`, `changelog.js`, `app.js`, `style.css`, `sw.js`, `privacy.html`,
+  `admin.html` + `admin.js`.
+- `lib/*.mjs` — shared server code: flight sources and merging
+  (`flights.mjs`), route lookup (`route.mjs`, adsbdb), alert decision
+  (`alerts.mjs`, must match `app.js`), push subscriptions/VAPID/queue
+  (`pushhub.mjs`, `webpush.mjs`), feedback + admin lockout/audit
+  (`feedback.mjs`), photo lookup (`photo.mjs`), OpenSky trail history
+  (`track.mjs`), CORS allowlist and rate limits.
+- `api/*.mjs` — Vercel functions `/api/planes`, `/api/route`, `/api/track`.
+  Flight sources block Cloudflare's servers, so flight data is fetched from Vercel.
+- `worker/src/index.js` + `wrangler.jsonc` — Cloudflare Worker: static assets,
+  one Durable Object (`Hub`) for subscriptions/VAPID/feedback/rate limits,
+  per-minute cron, `/admin/*` behind the `ADMIN_KEY` secret, `/health`.
+  Push subscriptions are protected by a per-device registration token
+  (only its hash is stored server-side).
+
+## Deploy and rollback
+
+Merging to `main` deploys: Cloudflare Workers Builds serves the app/push/cron,
+Vercel serves the flight APIs. Both deploy from this repo.
+Rollback = revert the merge commit on `main` (or redeploy a previous commit in
+the Cloudflare/Vercel dashboards). The service worker cache name is derived
+from shell content (`scripts/bump-cache.mjs`), so a rollback also rolls the cache.
+VAPID backup/rotation procedure: `.claude/OPS.md`.
+
+Secrets live only in Cloudflare/Vercel settings (`ADMIN_KEY`, optional
+`OPENSKY_CLIENT_ID`/`OPENSKY_CLIENT_SECRET`) — never in this public repo.
+
+## Data sources, terms, attribution
+
+| Source | Used for | Notes |
+|---|---|---|
+| adsb.fi, airplanes.live, adsb.lol | live ADS-B positions | free community feeds; credited in-app; rate limits apply |
+| OpenSky Network | optional extra positions + trail history | non-commercial use; sparse experimental tracks |
+| adsbdb | flight route (from/to) | free API |
+| Planespotters | plane photos | hotlinked, photographer credit + link shown, never re-hosted |
+| Esri / OpenStreetMap / OpenTopoMap | map tiles | attribution shown on the map at all times |
+
+Data is incomplete: planes without a transponder, or broadcasting without
+position, do not appear. **Not for navigation or flight safety.**
+
+Privacy: exact location stays on the device; the push server stores a location
+rounded to ~100 m for up to 45 days after the last update; feedback is kept up
+to 180 days. Full text in `privacy.html`; delete-my-data is in Settings.
+
+## License
+
+No license has been chosen yet — all rights reserved by the owner until one is.
+Third-party data and tiles remain under their own terms above.

@@ -1,0 +1,41 @@
+// בדיקות סטטיות קלות (ממצאים 28/35): מזהי אלמנטים, hash של מטמון shell,
+// דפוסי סודות, ורשימת קבצי root מותרים לפרסום. הרצה: npm run check
+import { readFile, readdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
+
+const root = new URL("../", import.meta.url);
+const read = p => readFile(new URL(p, root), "utf8");
+export const SHELL_FILES = ["index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html"];
+export async function shellHash() {
+  const h = createHash("sha256");
+  for (const f of SHELL_FILES) h.update(await read(f));
+  return "sky-" + h.digest("hex").slice(0, 10);
+}
+
+async function main() {
+  let failed = 0;
+  const fail = msg => { console.error("✖ " + msg); failed++; };
+  const [html, app, sw] = await Promise.all([read("index.html"), read("app.js"), read("sw.js")]);
+  // 1) כל $("id") ב-app.js קיים ב-index.html
+  const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map(m => m[1]));
+  for (const m of app.matchAll(/\$\("([a-z0-9-]+)"\)/g)) if (!ids.has(m[1])) fail(`app.js references missing #${m[1]}`);
+  // 2) שם מטמון ה-SW נגזר מתוכן קבצי ה-shell
+  const cache = sw.match(/const CACHE = "([^"]+)"/)?.[1], want = await shellHash();
+  if (cache !== want) fail(`sw.js CACHE is ${cache}, content hash is ${want} — run: node scripts/bump-cache.mjs`);
+  // 3) דפוסי סודות בקבצים שמתפרסמים
+  const SECRET = [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bghp_[A-Za-z0-9]{30,}/, /\bgithub_pat_[A-Za-z0-9_]{30,}/, /\bAKIA[0-9A-Z]{16}\b/, /\bxox[baprs]-[A-Za-z0-9-]{10,}/];
+  for (const f of [...SHELL_FILES, "admin.html", "admin.js"]) {
+    const text = await read(f);
+    for (const re of SECRET) if (re.test(text)) fail(`possible secret in ${f}`);
+  }
+  // 4) קבצי root: רק רשימה מותרת; קובץ חדש חייב החלטה מפורשת
+  const ALLOWED_ROOT = new Set([".assetsignore", ".gitignore", "_headers", "admin.html", "admin.js", "app.js",
+    "cats.js", "changelog.js", "config.js", "data.js", "index.html", "lang.js", "manifest.webmanifest",
+    "package.json", "privacy.html", "README.md", "style.css", "sw.js", "wrangler.jsonc"]);
+  for (const e of await readdir(root, { withFileTypes: true })) {
+    if (e.isFile() && !ALLOWED_ROOT.has(e.name)) fail(`unexpected root file ${e.name} — decide allowlist + .assetsignore`);
+  }
+  console.log(failed ? `check: ${failed} failures` : "check: ok");
+  process.exit(failed ? 1 : 0);
+}
+if (import.meta.url === `file://${process.argv[1]}`) main();
