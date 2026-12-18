@@ -271,3 +271,55 @@ test("2.10.9: an alert's push lifetime matches how long it stays relevant", asyn
   assert.equal(ttls.length, 1);
   assert.ok(ttls[0] >= 60 && ttls[0] <= 600, String(ttls[0]));
 });
+
+test("2.11.1: a subscriber who has not opened the app for 10 days still gets alerts; 45 days removes the record", async () => {
+  const s = memStorage({ "sub:old": { ...sub, updated: NOW - 10 * 86400000 } });
+  let sends = 0;
+  const r = await run(s, async () => plane, async () => { sends++; return 201; }, NOW);
+  assert.equal(sends, 1);
+  assert.equal(r.pushed, 1);
+  const gone = memStorage({ "sub:old": { ...sub, updated: NOW - 46 * 86400000 } });
+  await run(gone, async () => plane, async () => 201, NOW);
+  assert.equal(gone.map.has("sub:old"), false);
+});
+
+test("2.11.1: health turns red when every fetch keeps failing, and the streak resets on success", async () => {
+  const { healthOf, FAIL_ALERT_RUNS } = await import("../lib/pushhub.mjs");
+  const s = memStorage({ "sub:a": sub });
+  let r;
+  for (let i = 0; i < 5; i++) r = await run(s, async () => { throw new Error("down"); }, async () => 201, NOW + i * 60000);
+  assert.equal(r.failStreak, 5);
+  let h = healthOf(await s.get("metrics"), NOW + 4 * 60000 + 1000);
+  assert.equal(h.ok, false);
+  assert.equal(h.lastOkFetchAgeSec, null);
+  r = await run(s, async () => plane, async () => 201, NOW + 5 * 60000);
+  assert.equal(r.failStreak, 0);
+  h = healthOf(await s.get("metrics"), NOW + 5 * 60000 + 1000);
+  assert.equal(h.ok, true);
+  assert.equal(h.lastOkFetchAgeSec, 1);
+  assert.equal(FAIL_ALERT_RUNS, 10);
+  assert.equal(healthOf(null).ok, false);
+});
+
+test("2.11.1: slow cleanup runs once an hour, IP rate-limit keys still expire within the hour", async () => {
+  const s = memStorage({ "test:old": NOW - 3600001 });
+  await run(s, async () => [], async () => 201, NOW);
+  assert.equal(await s.get("test:old"), undefined);
+  await s.put("test:old2", NOW - 3600001);
+  await s.put("fb:old", { n: 1, at: NOW + 60000 - 3600001 });
+  await run(s, async () => [], async () => 201, NOW + 60000);
+  assert.ok(await s.get("test:old2")); // ניקוי איטי לא רץ שוב באותה שעה
+  assert.equal(await s.get("fb:old"), undefined); // מפתח קצב ישן נמחק כל דקה
+  await run(s, async () => [], async () => 201, NOW + 3600000);
+  assert.equal(await s.get("test:old2"), undefined);
+});
+
+test("2.11.1: server load limits", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const hub = await readFile(new URL("../lib/pushhub.mjs", import.meta.url), "utf8");
+  const fl = await readFile(new URL("../lib/flights.mjs", import.meta.url), "utf8");
+  const w = await readFile(new URL("../worker/src/index.js", import.meta.url), "utf8");
+  assert.match(hub, /GROUP_CONCURRENCY = 4/);
+  assert.match(fl, /const SOURCE_MS = 3500/);
+  assert.doesNotMatch(w, /cellCache/);
+});

@@ -90,9 +90,9 @@ test("client: emergency default for new and existing users, flights cleaned", ()
 test("client: spoken alert is a full sentence and share sends text with the link", () => {
   const sandbox = { t: (k, v = {}) => `${k}(${Object.values(v).join(",")})`, label: () => "El Al", typeName: () => "Boeing 737-800", dir: () => "north" };
   const say = extractFn("spokenAlert", sandbox);
-  const s = say({ cpaT: 120, cpaKm: 1, km: 20, bearing: 0, sos: "" }, "in 2 minutes");
+  const s = say({ cpaT: 120, cpaKm: 1, km: 20, bearing: 0, sos: "" }, "in 2 minutes", true);
   assert.equal(s, "pnOverIn(El Al,1,in 2 minutes). Boeing 737-800. look(north)");
-  assert.match(say({ cpaT: -1, km: 1, sos: "general" }, "now"), /^sosSay\(\)\. pnOverNow/);
+  assert.match(say({ cpaT: -1, km: 1, sos: "general" }, "now", false), /^sosSay\(\)\. pnOverNow/);
   assert.match(app, /speechSynthesis\.getVoices\(\)\.find/);
   assert.match(app, /if \(id === "voice" && S\.voice\) sayText\(t\("voiceSample"\)\)/);
   const share = extractFn("shareText", { ...sandbox, EXTRA: new Map([["abc123", { route: { from: { city: "Tel Aviv" }, to: { city: "London" } } }]]), dirLine: s => s });
