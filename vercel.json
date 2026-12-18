@@ -1,10 +1,31 @@
 {
     "$schema": "https://openapi.vercel.sh/vercel.json",
+    "git": {
+        "deploymentEnabled": {
+            "*": false,
+            "main": true
+        }
+    },
+    "rewrites": [
+        {
+            "source": "/sw.js",
+            "destination": "/legacy/sw-cleanup.js"
+        }
+    ],
+    "headers": [
+        {
+            "source": "/sw.js",
+            "headers": [
+                { "key": "Cache-Control", "value": "no-store" },
+                { "key": "Service-Worker-Allowed", "value": "/" }
+            ]
+        }
+    ],
     "redirects": [
         {
             "destination": "https://sky-above.shiranc86.workers.dev/$1",
             "permanent": false,
-            "source": "/((?!api/).*)"
+            "source": "/((?!api/|sw\\.js$).*)"
         }
     ]
 }

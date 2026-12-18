@@ -291,12 +291,26 @@ test("Vercel serves only the API and redirects the app to Workers", async () => 
   const [r] = cfg.redirects;
   assert.equal(r.destination, "https://sky-above.shiranc86.workers.dev/$1");
   const re = new RegExp("^" + r.source + "$");
-  for (const p of ["/", "/index.html", "/app.js", "/sw.js", "/privacy.html", "/admin.html"])
+  for (const p of ["/", "/index.html", "/app.js", "/privacy.html", "/admin.html", "/.claude/agents/x.md"])
     assert.ok(re.test(p), `${p} must redirect to Workers`);
-  for (const p of ["/api/planes", "/api/route", "/api/track"])
+  for (const p of ["/api/planes", "/api/route", "/api/track", "/sw.js"])
     assert.ok(!re.test(p), `${p} must stay on Vercel`);
   const ignored = new Set((await read(".assetsignore")).split("\n").map(s => s.trim()).filter(Boolean));
   assert.ok(ignored.has("vercel.json"), "vercel.json stays out of the Workers assets");
+  assert.ok(ignored.has("legacy"), "the cleanup worker stays out of the Workers assets");
+});
+
+test("PWAs installed from Vercel get a cleanup service worker, not a redirect", async () => {
+  // דפדפן לא מעדכן SW שמחזיר הפניה, אז מי שהתקין מ-Vercel היה נשאר תקוע לתמיד.
+  const cfg = JSON.parse(await read("vercel.json"));
+  assert.deepEqual(cfg.rewrites, [{ source: "/sw.js", destination: "/legacy/sw-cleanup.js" }]);
+  const vi = (await read(".vercelignore")).split("\n").map(s => s.trim());
+  assert.ok(vi.includes("/sw.js"), "real sw.js must not reach Vercel, or the rewrite never applies");
+  const sw = await read("legacy/sw-cleanup.js");
+  assert.match(sw, /caches\.delete/);
+  assert.match(sw, /registration\.unregister\(\)/);
+  assert.match(sw, /navigate\("?.*workers\.dev|navigate\(NEW_HOME\)/);
+  assert.deepEqual(cfg.git.deploymentEnabled, { "*": false, main: true }, "only main deploys, previews used up the quota");
 });
 
 test("sticky bottom navigation, alerts history out of settings", async () => {
@@ -316,4 +330,21 @@ test("sticky bottom navigation, alerts history out of settings", async () => {
   const order = ['data-i18n="alerts"', 'data-i18n="map"', 'data-i18n="location"', "Language · שפה", 'data-i18n="about"']
     .map(s => html.indexOf(s, html.indexOf('id="settings"')));
   assert.ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), "settings sections in order");
+});
+
+test("urgent fixes 2.10.3: alerts outside main, manual location kept, push-off remembered", async () => {
+  const html = await read("index.html"), app = await read("app.js"), css = await read("style.css");
+  // באנר ההתראה חייב להיות מחוץ ל-main, שמוסתר כשמסך ההגדרות פתוח
+  assert.ok(html.indexOf('id="alerts"') > html.indexOf("</main>"), "#alerts must sit outside <main>");
+  // מיקום שנבחר ידנית לא נדרס ב-GPS בכל פתיחה
+  assert.match(app, /if \(S\.me && !S\.meManual\) locate\(false\)/);
+  // כיבוי פוש נשמר, ושליחה לשרת לא מחדשת אותו בשקט
+  assert.match(app, /"meManual", "pushOff"\]/);
+  assert.match(app, /if \(DEMO \|\| S\.pushOff \|\|/);
+  assert.match(app, /S\.pushOff = true; save\(\)/);
+  assert.match(app, /p === "granted" && S\.pushOff/);
+  // באנר מציג עד שלוש שורות, וכפתור ה-i לא מוסתר מתחת לכפתור התגובות
+  assert.match(css, /\.alert-txt\{[^}]*-webkit-line-clamp:3/);
+  assert.doesNotMatch(css, /\.alert-txt\{[^}]*white-space:nowrap/);
+  assert.match(css, /\.info\{bottom:72px/);
 });

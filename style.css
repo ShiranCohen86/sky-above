@@ -31,10 +31,10 @@ button:active,.fab:active{background:var(--acc-soft)}
 .demobar[hidden]{display:none}
 .demobar button{background:#fff;color:var(--ink);border:0;border-radius:999px;min-height:36px;font-weight:700}
 .alerts{position:fixed;z-index:1600;top:calc(112px + var(--st));inset-inline-start:12px;display:grid;gap:6px;width:min(300px,calc(100vw - 150px))}
-.alert{display:flex;align-items:center;background:var(--panel);border:1px solid var(--hot);border-radius:999px;padding:2px 4px 2px 14px;font-size:14px;min-height:44px;animation:in .25s ease-out;box-shadow:var(--shadow-lg)}
+.alert{display:flex;align-items:center;background:var(--panel);border:1px solid var(--hot);border-radius:18px;padding:2px 4px 2px 14px;font-size:14px;min-height:44px;animation:in .25s ease-out;box-shadow:var(--shadow-lg)}
 [dir=ltr] .alert{padding:2px 14px 2px 4px}
 .alert-main{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;min-height:40px;text-align:start;flex:1;min-width:0}
-.alert-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alert-txt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;line-height:1.35;padding:4px 0} /* כל ההתראה נקראת: מתי ולאן להסתכל */
 .alert-x{flex:none;width:36px;min-height:36px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted)}
 body.sheet-open .alerts{display:none}
 .status.inactive{color:#be123c;border-color:#be123c;font-weight:700;cursor:pointer;text-align:start}
@@ -221,7 +221,7 @@ body:has(.sheet:not([hidden])) .feedback-fab{display:none}
 .feedback-fab{bottom:12px}
 .zoomctl{bottom:56px}
 .credit{bottom:10px}
-.info{bottom:8px}
+.info{bottom:72px;inset-inline-start:16px} /* מעל כפתור התגובות, לא מתחתיו */
 .infobox{bottom:34px}
 .note{bottom:28px}
 .demobar{bottom:16px}

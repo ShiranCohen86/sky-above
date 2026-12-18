@@ -179,3 +179,25 @@ test("run survives malformed plane records and reports counters", async () => {
   assert.equal(r.quotaWarn, false);
   assert.ok(r.pushed >= 0 && r.errors >= 0);
 });
+
+test("a server-side key error pauses subscribers for an hour, not a week", async () => {
+  const s = memStorage({ "sub:test1": sub, "sub:test2": { ...sub, endpoint: sub.endpoint + "x" } });
+  const r = await run(s, async () => plane, async () => 403, NOW);
+  assert.equal(r.authFault, true);
+  for (const k of ["sub:test1", "sub:test2"]) assert.equal((await s.get(k)).disabledUntil, NOW + 3600000);
+});
+
+test("one subscriber's own key error still pauses only that subscriber for a week", async () => {
+  const bad = { ...sub, endpoint: sub.endpoint + "bad" };
+  const s = memStorage({ "sub:test1": sub, "sub:test2": bad });
+  const r = await run(s, async () => plane, async x => (x.endpoint === bad.endpoint ? 401 : 201), NOW);
+  assert.equal(r.authFault, undefined);
+  assert.equal((await s.get("sub:test1")).disabledUntil, undefined);
+  assert.equal((await s.get("sub:test2")).disabledUntil, NOW + 7 * 86400000);
+});
+
+test("the pause keeps changes the subscriber made during the run", async () => {
+  const s = memStorage({ "sub:test1": sub });
+  await run(s, async () => plane, async () => { await s.put("sub:test1", { ...sub, near: 9 }); return 403; }, NOW);
+  assert.equal((await s.get("sub:test1")).near, 9);
+});
