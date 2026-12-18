@@ -339,6 +339,8 @@ function enrich(p) {
   p.bearing = (Math.atan2(x, y) * 180 / Math.PI + 360) % 360; // לאיזה כיוון בשמיים להסתכל
   p.cats = CATS.filter(c => c.t(p)).map(c => c.id);
   p.hot = (S.me || (typeof DEMO !== "undefined" && DEMO)) && p.cats.some(c => S.alerts.includes(c)); // בלי מיקום אמיתי אין "מתקרב אליך"
+  // אדום רק למי שבאמת מתקרב אליך עכשיו, לא לכל סוג שנבחר להתראה — כמו Flightradar
+  p.approaching = p.hot && (p.km <= S.near || (p.cpaT > 0 && p.cpaT <= S.lead * 60 + 120 && p.cpaKm <= S.near));
   return p;
 }
 const dir = deg => tx("dirs")[Math.round(deg / 45) % 8];
@@ -349,16 +351,17 @@ const label = p => airline(p) || EXTRA.get(p.hex)?.route?.airline || code(p);
 
 // ---------- ציור ----------
 // צבע וצורה לפי קבוצת מטוס, כדי לזהות סוג במבט אחד ולא להסתמך על צבע בלבד.
-// מצב גובר על קבוצה: חם אדום עם טבעת, נבחר עם טבעת כתומה פועמת.
+// מצב גובר על קבוצה בלי שום עיגול: מתקרב אדום, נבחר כתום־אדום בולט, כמו Flightradar.
+// פלטה קרובה ל-Flightradar (צהוב/כתום דומיננטיים), עם הבחנת קטגוריה עדינה לילד.
 const GROUPS = {
-  narrow:  { color: "#2563eb", he: "מטוס נוסעים", en: "Airliner" },
-  wide:    { color: "#7c3aed", he: "רחב גוף / ענק", en: "Wide-body / giant" },
+  narrow:  { color: "#e99a12", he: "מטוס נוסעים", en: "Airliner" },
+  wide:    { color: "#e86a17", he: "רחב גוף / ענק", en: "Wide-body / giant" },
   cargo:   { color: "#b45309", he: "מטען", en: "Cargo" },
   mil:     { color: "#c026d3", he: "קרב / צבאי", en: "Fighter / military" },
   heli:    { color: "#0f766e", he: "מסוק", en: "Helicopter" },
-  small:   { color: "#15803d", he: "קטן / מדחף", en: "Small / propeller" },
-  biz:     { color: "#0284c7", he: "מטוס מנהלים", en: "Business jet" },
-  unknown: { color: "#64748b", he: "לא ידוע", en: "Unknown" }
+  small:   { color: "#3f9e4d", he: "קטן / מדחף", en: "Small / propeller" },
+  biz:     { color: "#2f7fc4", he: "מטוס מנהלים", en: "Business jet" },
+  unknown: { color: "#7a8794", he: "לא ידוע", en: "Unknown" }
 };
 function planeGroup(p) {
   const c = p.info.c;
@@ -372,17 +375,17 @@ function planeGroup(p) {
   return "unknown";
 }
 const SHAPES = {
-  // צלליות דקות ואלגנטיות בסגנון Flightradar: גוף צר וארוך, כנפיים swept דקות, זנב קטן.
-  // לא מגושם ולא מצויר, אבל עדיין מובחן צורתית לפי קבוצה גם בלי צבע.
-  jet: '<path d="M0-9.4c.7.8 1 2 1 3.6v4.2l6.8 5v1.4L1 2.4v3.6l2.5 2.5v.9L.8 8 0 8.7-.8 8l-2.7 1.4v-.9L-1 6V2.4l-6.8 2.4V3.4l6.8-5V-5.8c0-1.6.3-2.8 1-3.6z"/>',
-  wide: '<path d="M0-9.6c.9.8 1.3 2.1 1.3 3.8v3.4l7.3 5.4v1.5L1.3 2.2v3.6l2.9 2.7v1L.9 8.2 0 9-.9 8.2l-3.3 1.3v-1l2.9-2.7V2.2L-8.6 4.5V3l7.3-5.4V-5.8c0-1.7.4-3 1.3-3.8z"/>',
-  fighter: '<path d="M0-9.6c.6 1.4.9 3 .9 4.8l5.9 6.7v1.3L2.2 2.4l.7 4.9L0 6.2l-2.9 1.1.7-4.9-4.6.8V1.9l5.9-6.7c0-1.8.3-3.4.9-4.8z"/>',
-  prop: '<path d="M0-8.2c.6.7.9 1.7.9 3v2.6l6.9 1.5v1.3L.9.2v4.9l2.7 1.6v1L.7 7 0 7.6-.7 7l-2.9.7v-1L-.9 5.1V.2l-6.9 0V-1.1l6.9-1.5V-5.2c0-1.3.3-2.3.9-3z"/>',
-  heli: '<path class="rotor" d="M-7.6-6.6 7.6 1M7.6-6.6-7.6 1"/><path d="M0-6.2c1.5 0 2.4 1.6 2.4 3.4 0 1.6-.9 2.7-1.9 3.3l.4 6.3 1.6 2v.8L.4 8.9 0 9.4-.4 8.9l-2.1.7v-.8l1.6-2 .4-6.3c-1-.6-1.9-1.7-1.9-3.3 0-1.8.9-3.4 2.4-3.4z"/><circle class="hub" cx="0" cy="-2.8" r="1"/>'
+  // צלליות SVG מקוריות בסגנון Flightradar24: סילואט נוסעים קלאסי, גוף ארוך וצר,
+  // כנפיים swept אחורה עם מנועים קטנים מתחתן, זנב קטן. בלי עיגול סביב המטוס בשום מצב.
+  jet: '<path d="M0-9.8c.55.9.8 2.1.8 3.6v4l7.1 4.6v1.6L.8 2.7v3.4l2.3 2.1v1.1L.7 8.5 0 9.6-.7 8.5l-2.4.8V8.2L-.8 6.1V2.7L-7.9 5V3.4L-.8-1.2v-4c0-1.5.25-2.7.8-3.6z"/><ellipse class="eng" cx="-3.3" cy="2.1" rx=".65" ry="1.25" transform="rotate(38 -3.3 2.1)"/><ellipse class="eng" cx="3.3" cy="2.1" rx=".65" ry="1.25" transform="rotate(-38 3.3 2.1)"/>',
+  wide: '<path d="M0-9.9c.75.9 1.1 2.2 1.1 3.9v3.7l7.6 5v1.7L1.1 2.5v3.5l2.7 2.4v1.2L.8 8.7 0 9.8-.8 8.7l-3 .9V8.4L-1.1 6V2.5L-8.7 4.4V2.7l7.6-5V-6c0-1.7.35-3 1.1-3.9z"/><ellipse class="eng" cx="-3.4" cy="1.9" rx=".7" ry="1.35" transform="rotate(38 -3.4 1.9)"/><ellipse class="eng" cx="3.4" cy="1.9" rx=".7" ry="1.35" transform="rotate(-38 3.4 1.9)"/><ellipse class="eng" cx="-6.1" cy="3.3" rx=".6" ry="1.15" transform="rotate(38 -6.1 3.3)"/><ellipse class="eng" cx="6.1" cy="3.3" rx=".6" ry="1.15" transform="rotate(-38 6.1 3.3)"/>',
+  fighter: '<path d="M0-9.8c.5 1.5.8 3.2.8 5l6.1 6.5v1.4L2.2 2.6l.7 5L0 6.4l-2.9 1.2.7-5-4.7.5V1.7l6.1-6.5c0-1.8.3-3.5.8-5z"/>',
+  prop: '<path d="M0-8.4c.55.7.85 1.8.85 3.1v2.4l7 1.7v1.4L.85.4v4.7l2.6 1.7v1.1L.65 7.2 0 7.9-.65 7.2l-2.85.7V6.8L-.85 5.1V.4L-7.85.2V-1.2l7-1.7v-2.4c0-1.3.3-2.4.85-3.1z"/>',
+  heli: '<path class="rotor" d="M-7.8-7 7.8.6M7.8-7-7.8.6"/><path d="M0-6.4c1.35 0 2.2 1.5 2.2 3.2 0 1.5-.8 2.6-1.75 3.2l.35 6.2 1.5 1.9v.9L.35 9.1 0 9.6-.35 9.1l-1.95.9v-.9l1.5-1.9.35-6.2c-.95-.6-1.75-1.7-1.75-3.2 0-1.7.85-3.2 2.2-3.2z"/>'
 };
 const shapeFor = g => g === "heli" ? SHAPES.heli : g === "mil" ? SHAPES.fighter : g === "wide" || g === "cargo" ? SHAPES.wide : g === "small" ? SHAPES.prop : SHAPES.jet;
-// גודל בסיס 28px ב-CSS; רחב/ענק מעט גדול יותר, קטן/מנהלים מעט קטן יותר
-const SIZE = { wide: 1.12, cargo: 1.08, mil: .96, narrow: 1, biz: .9, small: .88, heli: .95, unknown: .92 };
+// גודל בסיס 30px ב-CSS כמו Flightradar; רחב/ענק גדול יותר, קטן/מנהלים קטן יותר
+const SIZE = { wide: 1.14, cargo: 1.1, mil: .98, narrow: 1, biz: .86, small: .82, heli: .94, unknown: .9 };
 // שורת התווית השנייה: גובה (FL או מטרים נמוך), מגמת גובה ומהירות
 function labelDetail(p) {
   const alt = p.altM == null ? "" : p.altM < 1000 ? Math.round(p.altM) + "m" : "FL" + Math.round(p.altM / 30.48);
@@ -392,12 +395,12 @@ function labelDetail(p) {
 }
 function drawLegend() {
   const el = $("legend"); if (!el) return;
-  const row = (color, name, cls = "") => `<div class="lg-row"><span class="lg-dot ${cls}" style="--c:${color}"></span>${esc(name)}</div>`;
+  const row = (color, name) => `<div class="lg-row"><svg class="lg-shape" viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${color}">${SHAPES.jet}</svg>${esc(name)}</div>`;
   // המקרא מראה את הצללית עצמה בצבע הקבוצה, לא רק נקודה
   const shapeRow = (id, g) => `<div class="lg-row"><svg class="lg-shape" viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${g.color}">${shapeFor(id)}</svg>${esc(S.lang === "en" ? g.en : g.he)}</div>`;
   el.innerHTML = `<h2>${esc(t("legend"))}</h2>`
     + Object.entries(GROUPS).map(([id, g]) => shapeRow(id, g)).join("")
-    + row("#e11d48", t("lgHot"), "hot") + row("#f59e0b", t("lgSel"), "sel");
+    + row("#e11d48", t("lgHot")) + row("#f04e23", t("lgSel"));
 }
 $("legend-btn").addEventListener("click", e => {
   e.stopPropagation();
@@ -422,7 +425,7 @@ function tick() {
     if (p.km <= 90) n++; // אותו רדיוס כמו רשימת הקרובים, שהמספרים יתאימו
     const g = planeGroup(p);
     if (!p.marker) {
-      p.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="ac"><span class="ring"></span><span class="vec"></span><svg viewBox="-10 -10 20 20" aria-hidden="true">${shapeFor(g)}</svg><span class="cs"><b></b><i></i></span></div>`, iconSize: [0, 0] }), keyboard: false, title: label(p) }).addTo(map);
+      p.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="ac"><svg viewBox="-10 -10 20 20" aria-hidden="true">${shapeFor(g)}</svg><span class="cs"><b></b><i></i></span></div>`, iconSize: [0, 0] }), keyboard: false, title: label(p) }).addTo(map);
       p.marker.on("click", () => pick(p.hex));
       const mel = p.marker.getElement();
       if (mel) {
@@ -441,17 +444,15 @@ function tick() {
     const el = p.marker.getElement();
     if (el) {
       const ac = el.firstChild, dim = S.only && !p.hot && picked !== p.hex, name = label(p);
-      const cls = "ac g-" + g + (p.hot ? " hot" : "") + (picked === p.hex ? " sel" : "") + (dim ? " dim" : "") + (ac.classList.contains("nolab") ? " nolab" : "");
+      const cls = "ac g-" + g + (p.hot ? " hot" : "") + (p.approaching ? " near" : "") + (picked === p.hex ? " sel" : "") + (dim ? " dim" : "") + (ac.classList.contains("nolab") ? " nolab" : "");
       if (ac.className !== cls) ac.className = cls;
-      ac.style.setProperty("--c", GROUPS[g].color); // חם מסומן בטבעת אדומה, צבע הקבוצה נשאר
+      ac.style.setProperty("--c", picked === p.hex ? "#f04e23" : p.approaching ? "#e11d48" : GROUPS[g].color); // מצב בצבע הצללית בלבד, בלי עיגול
       const svg = ac.querySelector("svg"), tr = `rotate(${p.track}deg) scale(${SIZE[g] || 1})`;
       if (svg.style.transform !== tr) svg.style.transform = tr;
-      const vec = ac.querySelector(".vec"), vtr = `rotate(${p.track}deg)`; vec.style.display = p.trackKnown ? "" : "none";
-      if (vec.style.transform !== vtr) vec.style.transform = vtr;
       const cs = ac.querySelector(".cs"), detail = labelDetail(p);
       if (cs.firstChild.textContent !== name) cs.firstChild.textContent = name;
       if (cs.lastChild.textContent !== detail) cs.lastChild.textContent = detail;
-      cs.style.setProperty("--c", GROUPS[g].color);
+      cs.style.setProperty("--c", picked === p.hex ? "#f04e23" : p.approaching ? "#e11d48" : GROUPS[g].color);
       // סמן מוסתר לא נשאר בסדר הטאב, והשם הנגיש מתעדכן כשהחברה מתגלה
       if (el.title !== name) el.title = name;
       const aria = `${name}, ${typeName(p)}, ${p.km.toFixed(1)} ${t("km")}`;

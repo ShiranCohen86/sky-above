@@ -204,3 +204,11 @@ test("audit 28/33/34/35: README, content-hash cache, agent ownership and tool li
     }
   }
 });
+
+test("markers: Flightradar silhouettes, no circle around any plane", async () => {
+  const app = await read("app.js"), css = await read("style.css");
+  assert.doesNotMatch(app, /class="ring"|class="vec"/, "marker must not render a ring/vector");
+  assert.doesNotMatch(css, /\.ac \.ring|\.ac\.hot \.ring|\.ac\.sel \.ring|@keyframes pulse/, "no ring CSS");
+  assert.match(app, /class="eng"/, "airliner silhouette has engines under the wing");
+  assert.match(app, /picked === p\.hex \? "#f04e23" : p\.approaching \? "#e11d48"/, "state marked by silhouette color");
+});
