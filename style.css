@@ -184,3 +184,4 @@ button.pill{cursor:pointer}
 
 [dir=rtl] .credit{left:10px}
 [dir=ltr] .credit{right:10px}
+.ac.stale{opacity:.45}

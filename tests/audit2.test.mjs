@@ -2,8 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { pick } from "../lib/alerts.mjs";
+import { bestReport } from "../lib/flights.mjs";
 import vm from "node:vm";
 
+const dlon = (a, b) => ((a - b + 540) % 360) - 180;
 const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 const extractFn = (name, sandbox) => {
   const start = app.indexOf(`function ${name}(`);
@@ -28,7 +31,7 @@ test("A2-02 approaching alert fires once over 10 ticks, not every second", () =>
     CATS: [{ id: "wide" }, { id: "over" }],
     alertCooldown: () => 20 * 60000,
     alertDecision: () => "soon",
-    loadPhoto: () => {}, showAlert: () => shown++, t: k => k, mins: () => "x"
+    loadPhoto: () => {}, showAlert: () => shown++, t: k => k, mins: () => "x", $: () => ({ hidden: true }), document: { hidden: false }, canNotify: () => true
   };
   const check = extractFn("checkAlerts", sandbox);
   for (let i = 0; i < 10; i++) check();
@@ -41,7 +44,7 @@ test("A2-06 no location: no alerts at all", () => {
   const sandbox = {
     planes: new Map([["abc123", p]]), S: { lead: 3, near: 5, me: null, alerts: ["wide"] }, DEMO: false,
     CATS: [{ id: "wide" }, { id: "over" }], alertCooldown: () => 0,
-    alertDecision: () => "soon", loadPhoto: () => {}, showAlert: () => shown++, t: k => k, mins: () => "x"
+    alertDecision: () => "soon", loadPhoto: () => {}, showAlert: () => shown++, t: k => k, mins: () => "x", $: () => ({ hidden: true }), document: { hidden: false }, canNotify: () => true
   };
   extractFn("checkAlerts", sandbox)();
   assert.equal(shown, 0);
@@ -60,4 +63,42 @@ test("every shipped JS file parses (CI syntax gate, locally too)", async () => {
   }
   const { execFileSync } = await import("node:child_process");
   for (const f of files) execFileSync(process.execPath, ["--check", new URL("../" + f, import.meta.url).pathname]);
+});
+
+test("A2-03/21 cleanRecord drops malformed, normalizes case, bounds sanity", () => {
+  const clean = extractFn("cleanRecord", {});
+  assert.equal(clean({ hex: "ABC123", flight: 123, lat: 32, lon: 34, t: "b738", gs: 9999, track: 370 }).flight, undefined);
+  const c = clean({ hex: "ABC123", flight: " ely1 ", lat: 32, lon: 34, t: "b738", gs: 400, track: 370 });
+  assert.equal(c.hex, "abc123"); assert.equal(c.flight, "ELY1"); assert.equal(c.t, "B738"); assert.equal(c.track, 10);
+  assert.equal(clean({ hex: "x", lat: 32, lon: 34 }), null);
+  assert.equal(clean(null), null);
+});
+
+test("A2-04/20/21 ingest: jump needs confirmation, stale flagged, missing vs unknown", () => {
+  const planes = new Map();
+  const kyAt = () => 111, kxAt = () => 94;
+  const ingest = extractFn("ingest", { planes, cleanRecord: extractFn("cleanRecord", {}), dlon,
+    infoFor: () => ({ name: "x", cats: [] }), title: s => s || "", tracked: null, DEMO: false,
+    map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {} });
+  const base = { hex: "abc123", flight: "ELY1", lat: 32, lon: 34.8, gs: 400, track: 90, alt_baro: 10000, seen_pos: 0 };
+  ingest([base, { hex: "bad", lat: "x" }, null]);
+  const p = planes.get("abc123");
+  assert.equal(p.vsKnown, false); assert.equal(p.vs, null);
+  ingest([{ ...base, lat: 33.5, seen_pos: 300 }]); // קפיצה + ישן: נדחה, לא מתקבל אחרי זמן
+  assert.equal(p.lat0, 32); assert.equal(p.suspect, true);
+  ingest([{ ...base, lat: 33.51, seen_pos: 300 }]); // דיווח שני עקבי מאשר
+  assert.equal(p.lat0, 33.51); assert.equal(p.stale, true);
+});
+
+test("A2-22/28 date line distance and consensus donor rules", () => {
+  const sub = { lat: 0, lon: 179.95, near: 20, lead: 3, alerts: ["wide"], lang: "en" };
+  const a = { hex: "abc123", flight: "ELY1", t: "B77W", lat: 0, lon: -179.95, gs: 400, track: 270, alt_baro: 35000, seen_pos: 0 };
+  const got = pick(sub, [a], () => 0);
+  assert.ok(got.length && got[0].payload.body.includes("about"), JSON.stringify(got));
+  const best = { hex: "abc123", lat: 32, lon: 34.8, seen_pos: 0 };
+  const groundDonor = { hex: "abc123", lat: 32, lon: 34.8, alt_baro: "ground", t: "B738", seen_pos: 0 };
+  const farDonor = { hex: "abc123", lat: 32.5, lon: 35.3, flight: "XXX1", seen_pos: 0 };
+  const out = bestReport([best, groundDonor, farDonor]);
+  assert.equal(out.alt_baro, undefined); // תורם "על הקרקע" לא מסתיר מטוס
+  assert.equal(out.flight, undefined); // תורם רחוק לא תורם זהות
 });
