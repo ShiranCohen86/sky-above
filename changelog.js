@@ -1,7 +1,12 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.10.7";
+window.APP_VERSION = "2.10.8";
 window.CHANGELOG = [
+  {
+    version: "2.10.8", date: "2026-12-18",
+    he: ["שעות השקט זזות לבד במעבר בין שעון קיץ לחורף", "ההתראה השנייה (כשהמטוס ממש מעליך) לא מגיעה בשעות השקט, אחרי שהתראות כובו או כשעברת את מספר ההתראות היומי", "מטוס מהיר שחוזר לעבור מעליך יכול להתריע שוב אחרי 20 דקות", "שמות דגמים מוצגים נכון, למשל PC-12 ולא Pc-12", "מטוס בלי אות קריאה כבר לא מסומן בטעות כמטוס פרטי", "משך זמן ארוך לא מוצג יותר כמו 1:60"],
+    en: ["Quiet hours now follow daylight saving changes on their own", "The second alert (when the plane is right overhead) respects quiet hours, turned-off alerts and the daily limit", "A fast plane that passes over you again can alert again after 20 minutes", "Model names show correctly, like PC-12 instead of Pc-12", "A plane with no callsign is no longer wrongly labeled Private", "Long durations no longer show as 1:60"]
+  },
   {
     version: "2.10.7", date: "2026-12-18",
     he: ["אפשר לעבור לעברית כבר במסך הפתיחה, ובחירת השפה נמצאת עכשיו ראשונה בהגדרות", "במסך קטן הכפתור הראשי של מסך הפתיחה תמיד נראה", "כפתורים וטקסטים קטנים גדלו, כדי שיהיה קל יותר ללחוץ ולקרוא", "מקלדת ושלט של טלוויזיה מגיעים עכשיו גם למטוסים שעל המפה", "ההודעה שהמיקום לא מוגדר כבר לא מכסה את כפתורי הזום"],

@@ -119,3 +119,19 @@ test("missing track or speed invents no course: no soon alert, overhead only whe
   assert.equal(plane(north, ME).motionKnown, true);
   assert.equal(pick(sub(["narrow"]), [north], () => 0).length, 1);
 });
+
+test("2.10.8: a fast plane can alert again after 20 minutes, a slow or unknown-motion one waits 2 hours", () => {
+  const NOW = 1_700_000_000_000, overMe = { lat: ME[0], lon: ME[1] };
+  // מטוס מהיר ממש מעל: אחרי 21 דקות מתריעים שוב
+  assert.equal(pick(sub(["narrow"]), [inbound(overMe)], () => NOW - 21 * 60000, NOW).length, 1);
+  assert.equal(pick(sub(["narrow"]), [inbound(overMe)], () => NOW - 10 * 60000, NOW).length, 0);
+  // בלי כיוון ומהירות ידועים (מסוק מרחף): שעתיים
+  const hover = inbound({ ...overMe, gs: undefined, track: undefined, t: "EC35" });
+  assert.equal(pick(sub(["heli"]), [hover], () => NOW - 30 * 60000, NOW).length, 0);
+  assert.equal(pick(sub(["heli"]), [hover], () => NOW - 121 * 60000, NOW).length, 1);
+});
+
+test("2.10.8: model codes keep their capitals in the alert", () => {
+  for (const [d, want] of [["PILATUS PC-12/47E", "Pilatus PC-12/47E"], ["GULFSTREAM G-IV", "Gulfstream G-IV"], ["EUROCOPTER EC-135", "Eurocopter EC-135"], ["DE HAVILLAND CANADA DHC-8-400", "De Havilland Canada DHC-8-400"]])
+    assert.equal(plane({ hex: "a", t: "ZZZ9", desc: d, lat: ME[0], lon: ME[1] }, ME).desc, want);
+});
