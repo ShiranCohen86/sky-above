@@ -37,6 +37,10 @@ button:active,.fab:active{background:var(--acc-soft)}
 .sheet{position:absolute;z-index:1003;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;background:var(--panel);border-top:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px 20px calc(18px + var(--sb));box-shadow:var(--shadow-lg);animation:up .25s ease-out}
 @keyframes up{from{transform:translateY(30px);opacity:0}}
 .sheet .x{position:absolute;top:12px;inset-inline-end:12px;width:44px;min-height:44px;padding:0;border-radius:50%;background:var(--acc-soft);border:0;color:var(--ink)}
+.whatsnew{z-index:1004}
+.whatsnew ul{margin:10px 0;padding-inline-start:20px;display:grid;gap:6px;font-size:15px}
+.whatsnew .ver{color:var(--muted);font-size:13px;margin:12px 0 0}
+.updatebar{bottom:calc(116px + var(--sb));background:var(--acc)}
 .sheet h2{margin:0;font-size:24px;font-weight:800;color:var(--ink)}
 .sheet .model{margin:0 0 8px;color:var(--muted);font-weight:500}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:12px 0}

@@ -115,3 +115,14 @@ test("alertCooldown is two hours for slow/hovering, 20 minutes otherwise", () =>
   assert.equal(alertCooldown(0, false), 20 * 60000); // מהירות חסרה אינה ריחוף
   assert.equal(alertCooldown(700, true), 20 * 60000);
 });
+
+test("whatsNewEntries picks versions between seen and current", () => {
+  const versionNewer = extractFn("versionNewer", {});
+  assert.equal(versionNewer("2.10.0", "2.9.0"), true);
+  assert.equal(versionNewer("2.0.0", "2.0.0"), false);
+  const CHANGELOG = [{ version: "2.1.0" }, { version: "2.0.0" }, { version: "1.0.0" }];
+  const entries = extractFn("whatsNewEntries", { versionNewer, CHANGELOG, APP_VERSION: "2.0.0" });
+  assert.deepEqual([...entries("1.0.0")].map(e => e.version), ["2.0.0"]); // לא מעבר לגרסה הנוכחית
+  assert.deepEqual([...entries("2.0.0")], []);
+  assert.deepEqual([...entries(null)].map(e => e.version), ["2.0.0", "1.0.0"]);
+});

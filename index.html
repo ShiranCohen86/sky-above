@@ -33,6 +33,12 @@
   <p class="infobox" id="infobox" hidden></p>
   <p class="note" id="note" hidden></p>
   <section class="sheet" id="sheet" hidden></section>
+  <section class="sheet whatsnew" id="whatsnew" hidden role="dialog" aria-modal="false" aria-labelledby="whatsnew-title">
+    <h2 id="whatsnew-title" data-i18n="whatsNew"></h2>
+    <div id="whatsnew-body"></div>
+    <button class="wide" id="whatsnew-ok" data-i18n="gotIt"></button>
+  </section>
+  <div class="demobar updatebar" id="update-bar" hidden><span data-i18n="appUpdated"></span><button id="update-refresh" data-i18n="refresh"></button><button id="update-dismiss" data-i18n="close"></button></div>
 </main>
 
 <section id="settings" hidden>
@@ -89,6 +95,7 @@
 <script src="data.js"></script>
 <script src="config.js"></script>
 <script src="cats.js"></script>
+<script src="changelog.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
