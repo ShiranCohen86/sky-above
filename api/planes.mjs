@@ -10,7 +10,7 @@ const json = (body, status = 200, extra = {}) =>
 export function OPTIONS() { return new Response(null, { headers: CORS }); }
 
 export async function GET(request) {
-  if (!allow("planes:" + clientIp(request))) return json({ error: "too many requests" }, 429, { "Retry-After": "60" });
+  if (!allow("planes:" + clientIp(request), 300)) return json({ error: "too many requests" }, 429, { "Retry-After": "60" });
   const u = new URL(request.url);
   const la = Number(u.searchParams.get("lat")), lo = Number(u.searchParams.get("lon"));
   if (!u.searchParams.get("lat") || !u.searchParams.get("lon") || !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180)

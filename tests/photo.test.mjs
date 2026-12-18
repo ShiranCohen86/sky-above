@@ -9,7 +9,7 @@ const PH = [{ thumbnail: { src: "https://t.plnspttrs.net/1.jpg" }, thumbnail_lar
 test("photoFor returns icon and large image, and caches", async () => {
   let calls = 0;
   const fetcher = async (...a) => { calls++; return ok(PH)(...a); };
-  assert.deepEqual(await photoFor("abc123", fetcher, 1000), { icon: "https://t.plnspttrs.net/1.jpg", image: "https://t.plnspttrs.net/2.jpg" });
+  assert.deepEqual(await photoFor("abc123", fetcher, 1000), { icon: "https://t.plnspttrs.net/1.jpg", image: "https://t.plnspttrs.net/2.jpg", by: "Someone" });
   await photoFor("abc123", fetcher, 2000);
   assert.equal(calls, 1); // מהמטמון
 });

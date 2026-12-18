@@ -10,7 +10,7 @@ const json = (body, status = 200, extra = {}) =>
 export function OPTIONS() { return new Response(null, { headers: CORS }); }
 
 export async function GET(request) {
-  if (!allow("route:" + clientIp(request))) return json({ error: "too many requests" }, 429, { "Retry-After": "60" });
+  if (!allow("route:" + clientIp(request), 120)) return json({ error: "too many requests" }, 429, { "Retry-After": "60" });
   const call = (new URL(request.url).searchParams.get("call") || "").trim().toUpperCase();
   if (!validCall(call)) return json({ error: "call is required" }, 400);
   try {

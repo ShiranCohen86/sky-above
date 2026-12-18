@@ -43,12 +43,17 @@ export class Hub extends DurableObject {
     return res;
   }
   async scan(api) {
+    if (this.scanning) return { skipped: true }; // ריצה ארוכה מהדקה לא חופפת את הבאה
+    this.scanning = true;
+    try { return await this.scanInner(api); } finally { this.scanning = false; }
+  }
+  async scanInner(api) {
     return run(this.ctx.storage, async (la, lo) => {
       const r = await fetch(`${api}?lat=${la}&lon=${lo}`, { signal: AbortSignal.timeout(15000) });
       if (!r.ok) throw new Error("planes " + r.status);
       return (await r.json()).ac || [];
     }, undefined, Date.now(), async call => {
-      const r = await fetch(`${api.replace(/\/planes$/, "/route")}?call=${encodeURIComponent(call)}`, { signal: AbortSignal.timeout(8000) });
+      const r = await fetch(`${api.replace(/\/planes$/, "/route")}?call=${encodeURIComponent(call)}`, { signal: AbortSignal.timeout(4000) });
       return r.ok ? (await r.json()).route : null;
     }, hex => photoFor(hex));
   }

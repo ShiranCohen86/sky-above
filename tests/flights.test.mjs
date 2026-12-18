@@ -41,8 +41,18 @@ test("bestReport prefers the position sources agree on over a fresher outlier", 
   const near = { hex: "abc123", lat: 32.30, lon: 34.85, seen_pos: 5 };
   const near2 = { hex: "abc123", lat: 32.31, lon: 34.86, seen_pos: 8 };
   const outlier = { hex: "abc123", lat: 32.60, lon: 35.30, seen_pos: 0 }; // למשל MLAT שגוי בעפולה
-  assert.equal(bestReport([outlier, near, near2]), near);
+  assert.equal(bestReport([outlier, near, near2]).lat, near.lat);
   // בלי מחלוקת: הטרי ביותר, ו-OpenSky רק משלים
-  assert.equal(bestReport([near, near2]), near);
-  assert.equal(bestReport([{ ...near, src: "opensky", seen_pos: 0 }, near2]), near2);
+  assert.equal(bestReport([near, near2]).lat, near.lat);
+  assert.equal(bestReport([{ ...near, src: "opensky", seen_pos: 0 }, near2]).lat, near2.lat);
+});
+
+test("bestReport age-normalizes: stale agreeing reports do not beat a fresh one", () => {
+  // מטוס מהיר טס צפונה: דיווחים בני 50-55 שניות מאחור, דיווח טרי 22 ק"מ קדימה
+  const stale1 = { hex: "abc123", lat: 32.0, lon: 34.8, gs: 800, track: 0, seen_pos: 50 };
+  const stale2 = { hex: "abc123", lat: 31.99, lon: 34.8, gs: 800, track: 0, seen_pos: 55 };
+  const fresh = { hex: "abc123", lat: 32.2, lon: 34.8, gs: 800, track: 0, seen_pos: 0, t: "B738" };
+  const out = bestReport([stale1, stale2, fresh]);
+  assert.equal(out.lat, 32.2);
+  assert.equal(out.t, "B738");
 });
