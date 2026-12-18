@@ -4,6 +4,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { planes } from "../../lib/flights.mjs";
 import { vapid, upsert, remove, run, queueTest, flushTests, nextDue } from "../../lib/pushhub.mjs";
+import { photoFor } from "../../lib/photo.mjs";
 import { cleanText, allowed, blocked, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization" };
@@ -46,7 +47,7 @@ export class Hub extends DurableObject {
     }, undefined, Date.now(), async call => {
       const r = await fetch(`${api.replace(/\/planes$/, "/route")}?call=${encodeURIComponent(call)}`, { signal: AbortSignal.timeout(8000) });
       return r.ok ? (await r.json()).route : null;
-    });
+    }, hex => photoFor(hex));
   }
 }
 const hub = env => env.HUB.get(env.HUB.idFromName("hub"));
