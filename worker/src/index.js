@@ -4,8 +4,9 @@
 import { DurableObject } from "cloudflare:workers";
 import { planes } from "../../lib/flights.mjs";
 import { vapid, upsert, remove, run, queueTest, flushTests, nextDue } from "../../lib/pushhub.mjs";
+import { cleanText, allowed, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
 
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization" };
 const json = (body, status = 200, extra = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...CORS, ...extra } });
 
@@ -19,6 +20,13 @@ export class Hub extends DurableObject {
     if (r.ok) { const cur = await this.ctx.storage.getAlarm(); if (cur == null || cur > r.at) await this.ctx.storage.setAlarm(r.at); }
     return r;
   }
+  async feedback(who, text, lang) {
+    if (!(await allowed(this.ctx.storage, who))) return { error: "too many" };
+    return { ok: true, id: await saveNote(this.ctx.storage, text, lang) };
+  }
+  async notes() { return listNotes(this.ctx.storage); }
+  async dropNote(id) { return deleteNote(this.ctx.storage, id); }
+  async adminTry(who) { return allowed(this.ctx.storage, "admin:" + who); }
   async alarm() {
     const next = await flushTests(this.ctx.storage);
     if (next != null) await this.ctx.storage.setAlarm(next);
@@ -67,6 +75,29 @@ export default {
       const body = await readJson(req);
       const r = await hub(env).test(body && body.endpoint);
       return json(r, r.ok ? 200 : r.error === "not subscribed" ? 404 : r.error === "too soon" ? 429 : 502);
+    }
+    // תיבת תגובות: נשמר בשרת, ורק המנהל קורא
+    if (u.pathname === "/feedback" && req.method === "POST") {
+      const body = await readJson(req);
+      const text = cleanText(body && body.text);
+      if (!text) return json({ error: "empty" }, 400);
+      const r = await hub(env).feedback(await hashIp(req.headers.get("CF-Connecting-IP")), text, body.lang);
+      return json(r, r.ok ? 200 : 429);
+    }
+    // דף המנהל: הסיסמה ADMIN_KEY מוגדרת ב-Cloudflare בלבד, אף פעם לא בקוד
+    if (u.pathname.startsWith("/admin/")) {
+      if (!env.ADMIN_KEY) return json({ error: "not configured" }, 503);
+      const key = (req.headers.get("Authorization") || "").replace(/^Bearer /, "");
+      if (!(await sameKey(key, env.ADMIN_KEY))) {
+        if (!(await hub(env).adminTry(await hashIp(req.headers.get("CF-Connecting-IP"))))) return json({ error: "too many" }, 429);
+        return json({ error: "wrong key" }, 401);
+      }
+      if (u.pathname === "/admin/notes" && req.method === "GET") return json({ notes: await hub(env).notes() }, 200, { "Cache-Control": "no-store" });
+      if (u.pathname === "/admin/delete" && req.method === "POST") {
+        const body = await readJson(req);
+        return json({ ok: await hub(env).dropNote(body && body.id) });
+      }
+      return json({ error: "not found" }, 404);
     }
     if (u.pathname === "/planes") {
       const la = Number(u.searchParams.get("lat")), lo = Number(u.searchParams.get("lon"));
