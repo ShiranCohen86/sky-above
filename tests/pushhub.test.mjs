@@ -152,3 +152,30 @@ test("run stops at the external call budget and reports it", async () => {
   assert.equal(r.budgetHit, true);
   assert.equal(r.calls, 3);
 });
+
+test("registration token: endpoint alone cannot update, delete or test a claimed subscription", async () => {
+  const { remove, queueTest } = await import("../lib/pushhub.mjs");
+  const s = memStorage();
+  const tok = "a".repeat(32), wrong = "b".repeat(32);
+  assert.equal((await upsert(s, { ...body(7), token: tok }, NOW, "ip1")).ok, true);
+  assert.equal((await upsert(s, { ...body(7), token: wrong }, NOW, "ip1")).error, "bad token");
+  assert.equal((await upsert(s, body(7), NOW, "ip1")).error, "bad token"); // בלי טוקן בכלל
+  assert.equal((await upsert(s, { ...body(7), token: tok }, NOW, "ip1")).ok, true);
+  assert.equal((await remove(s, body(7).sub.endpoint, wrong)).error, "bad token");
+  assert.equal((await queueTest(s, body(7).sub.endpoint, NOW, 10000, wrong)).error, "bad token");
+  assert.equal((await remove(s, body(7).sub.endpoint, tok)).ok, true);
+  // מנוי ותיק בלי טוקן נתבע בעדכון הראשון עם טוקן, בלי לאבד רישום
+  assert.equal((await upsert(s, body(8), NOW, "ip1")).ok, true);
+  assert.equal((await upsert(s, { ...body(8), token: tok }, NOW, "ip1")).ok, true);
+  assert.equal((await upsert(s, { ...body(8), token: wrong }, NOW, "ip1")).error, "bad token");
+});
+
+test("run survives malformed plane records and reports counters", async () => {
+  const s = memStorage({ "sub:test1": sub });
+  const junk = [null, 42, { hex: 1 }, { hex: "abc123", lat: "x", lon: null }, ...plane];
+  const r = await run(s, async () => junk, async () => 201, NOW);
+  assert.equal(r.subs, 1);
+  assert.equal(r.live, 1);
+  assert.equal(r.quotaWarn, false);
+  assert.ok(r.pushed >= 0 && r.errors >= 0);
+});

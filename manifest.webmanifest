@@ -1,4 +1,7 @@
 {
+  "id": "./",
+  "lang": "he",
+  "dir": "rtl",
   "name": "השמיים מעלינו · Sky Above",
   "short_name": "Sky Above",
   "description": "Live planes overhead, with alerts before the types you pick pass over you",

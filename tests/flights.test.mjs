@@ -56,3 +56,13 @@ test("bestReport age-normalizes: stale agreeing reports do not beat a fresh one"
   assert.equal(out.lat, 32.2);
   assert.equal(out.t, "B738");
 });
+
+test("cleanRecord drops malformed records and wrong-typed fields", async () => {
+  const { cleanRecord } = await import("../lib/flights.mjs");
+  assert.equal(cleanRecord(null), null);
+  assert.equal(cleanRecord({ hex: "abc123", lat: "32", lon: 34 }), null);
+  assert.equal(cleanRecord({ hex: "xyz", lat: 32, lon: 34 }), null);
+  assert.equal(cleanRecord({ hex: "abc123", lat: 999, lon: 34 }), null);
+  const out = cleanRecord({ hex: "ABC123", lat: 32, lon: 34, gs: "fast", flight: 7, alt_baro: "ground", evil: "<script>" });
+  assert.deepEqual(out, { hex: "abc123", lat: 32, lon: 34, alt_baro: "ground" });
+});

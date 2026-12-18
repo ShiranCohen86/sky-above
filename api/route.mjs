@@ -23,6 +23,6 @@ export async function GET(request) {
       : { "Cache-Control": "public, max-age=300", "CDN-Cache-Control": "max-age=300" };
     return json({ route: r }, 200, cache);
   } catch (e) {
-    return json({ error: String(e.message || e) }, 502);
+    return json({ error: "route unavailable" }, 502);
   }
 }

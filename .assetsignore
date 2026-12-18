@@ -12,3 +12,14 @@ package.json
 .claude
 .gitignore
 scripts
+README.md
+LICENSE
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+credentials*
+*secret*
+admin.js.map
