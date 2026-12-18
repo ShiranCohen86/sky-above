@@ -9,8 +9,10 @@ window.CHANGELOG = [
   },
   {
     version: "2.8.1", date: "2026-12-18",
-    he: ["המונה למעלה אומר עכשיו במפורש: מטוסים ברדיוס 90 ק״מ ממך"],
-    en: ["The counter now says it plainly: planes within 90 km of you"]
+    he: ["נתונים נקיים יותר: רשומה פגומה לא מפילה את המפה, קפיצת מיקום בודדת לא מקפיצה מטוס, ומיקום ישן לא מוצג כחי",
+         "חוסך סוללה ברקע, וניסוח התראה עם מרחק המעבר האמיתי"],
+    en: ["Cleaner data: a malformed record no longer breaks the map, a single position jump no longer teleports a plane, and stale positions are not shown as live",
+         "Less battery use in the background, and alerts state the real pass distance"]
   },
   {
     version: "2.8.0", date: "2026-12-18",
