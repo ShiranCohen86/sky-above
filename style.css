@@ -177,3 +177,31 @@ button.pill{cursor:pointer}
 [dir=rtl] .credit{left:10px}
 [dir=ltr] .credit{right:10px}
 .ac.stale{opacity:.45}
+
+/* כפתור משוב עגול קבוע ומודל משוב */
+.feedback-fab{position:absolute;z-index:1001;bottom:calc(64px + var(--sb));inset-inline-start:12px;width:52px;height:52px;min-height:52px;padding:0;border-radius:50%;background:var(--acc);border-color:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:var(--shadow-lg)}
+.feedback-fab svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.feedback-fab:active{background:var(--ink)}
+body.sheet-open .feedback-fab{display:none}
+body:has(.sheet:not([hidden])) .feedback-fab{display:none}
+.modal-backdrop{position:fixed;inset:0;z-index:2000;background:rgba(22,35,63,.45);display:grid;align-items:end;justify-items:center;padding:12px;padding-bottom:calc(12px + var(--sb))}
+.modal-backdrop[hidden]{display:none}
+.modal-card{position:relative;width:100%;max-width:520px;max-height:90dvh;overflow-y:auto;background:var(--solid);border-radius:24px;padding:20px;box-shadow:var(--shadow-lg);animation:up .25s ease-out}
+.modal-card h2{margin:0 44px 6px 0;font-size:22px;font-weight:800}
+[dir=rtl] .modal-card h2{margin:0 0 6px 44px}
+.modal-card .x{position:absolute;top:12px;inset-inline-end:12px;width:44px;min-height:44px;padding:0;border-radius:50%;background:var(--acc-soft);border:0;color:var(--ink)}
+.fb-kinds{border:0;margin:6px 0 12px;padding:0;display:flex;gap:8px;flex-wrap:wrap}
+.fb-kinds legend{font-weight:700;margin-bottom:8px}
+.fb-kind{display:inline-flex;align-items:center;min-height:44px;border:1.5px solid var(--line);border-radius:999px;padding:0 16px;font-weight:700;cursor:pointer;background:var(--bg)}
+.fb-kind input{position:absolute;opacity:0;width:1px;height:1px}
+.fb-kind:has(input:checked){background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
+.fb-kind:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
+.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.modal-actions button{min-height:48px;border-radius:14px;font-weight:800}
+.modal-actions .primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.modal-actions .primary:disabled{opacity:.6}
+@media(min-width:640px){.modal-backdrop{align-items:center}}
+@media(prefers-reduced-motion:reduce){.modal-card{animation:none}}
+.demobar{left:auto;inset-inline-start:76px;transform:none;max-width:calc(100vw - 88px)}
+.demobar span{overflow:hidden;text-overflow:ellipsis}
+.demobar button{flex:none}

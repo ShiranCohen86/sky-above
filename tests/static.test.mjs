@@ -237,3 +237,17 @@ test("language: English by default, airline and model names always English", asy
   assert.match(alerts, /const al = AIRLINES_EN\[p\.pre\]/);
   assert.match(app, /reg: "Registration"/);
 });
+
+test("feedback opens in one modal from a sticky round button, not a settings form", async () => {
+  const html = await read("index.html"), app = await read("app.js"), css = await read("style.css");
+  assert.match(html, /id="feedback-fab"[^>]*aria-haspopup="dialog"[^>]*aria-controls="feedback-modal"/);
+  assert.match(html, /id="feedback-modal" hidden/);
+  assert.match(html, /role="dialog" aria-modal="true" aria-labelledby="fb-modal-title"/);
+  assert.equal((html.match(/id="fb-text"/g) || []).length, 1, "exactly one feedback form");
+  assert.match(html, /id="fb-open-settings"/);
+  assert.match(app, /openFeedback\(e\.currentTarget\)/);
+  assert.match(app, /pushApi\(\) \+ "\/feedback"/);
+  assert.match(css, /\.feedback-fab\{[^}]*width:52px;height:52px/);
+  assert.match(css, /\.feedback-fab\{[^}]*inset-inline-start:12px/);
+  assert.match(css, /body\.sheet-open \.feedback-fab\{display:none\}/);
+});

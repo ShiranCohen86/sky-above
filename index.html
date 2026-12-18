@@ -65,6 +65,7 @@
     <div id="whatsnew-body"></div>
     <button class="wide" id="whatsnew-ok" data-i18n="gotIt"></button>
   </section>
+  <button class="feedback-fab" id="feedback-fab" aria-haspopup="dialog" aria-controls="feedback-modal" data-i18n-aria="fbOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 10.5h8M8 13.5h5"/></svg></button>
   <div class="demobar updatebar" id="update-bar" hidden><span data-i18n="appUpdated"></span><button id="update-refresh" data-i18n="refresh"></button><button id="update-dismiss" data-i18n="close"></button></div>
 </main>
 
@@ -113,9 +114,7 @@
     <div class="group">
       <h2 data-i18n="fbTitle"></h2>
       <p class="hint" data-i18n="fbHint"></p>
-      <textarea id="fb-text" rows="4" maxlength="1000" data-i18n-ph="fbPh"></textarea>
-      <button class="wide" id="fb-btn" data-i18n="fbBtn"></button>
-      <p class="hint" id="fb-status" aria-live="polite"></p>
+      <button class="wide" id="fb-open-settings" aria-haspopup="dialog" aria-controls="feedback-modal" data-i18n="fbOpenBtn"></button>
     </div>
     <div class="group">
       <h2 data-i18n="privacy"></h2>
@@ -135,6 +134,26 @@
     </div>
   </div>
 </section>
+
+<div class="modal-backdrop" id="feedback-modal" hidden>
+  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="fb-modal-title">
+    <button class="x" id="fb-close" data-i18n-aria="close">✕</button>
+    <h2 id="fb-modal-title" data-i18n="fbTitle"></h2>
+    <p class="hint" data-i18n="fbHint"></p>
+    <fieldset class="fb-kinds">
+      <legend data-i18n="fbKind"></legend>
+      <label class="fb-kind"><input type="radio" name="fb-kind" value="bug"><span data-i18n="fbBug"></span></label>
+      <label class="fb-kind"><input type="radio" name="fb-kind" value="idea" checked><span data-i18n="fbIdea"></span></label>
+      <label class="fb-kind"><input type="radio" name="fb-kind" value="review"><span data-i18n="fbReview"></span></label>
+    </fieldset>
+    <textarea id="fb-text" rows="4" maxlength="1000" data-i18n-ph="fbPh"></textarea>
+    <p class="hint" id="fb-status" aria-live="polite"></p>
+    <div class="modal-actions">
+      <button id="fb-cancel" data-i18n="fbCancel"></button>
+      <button class="primary" id="fb-btn" data-i18n="fbBtn"></button>
+    </div>
+  </section>
+</div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="data.js"></script>
