@@ -1,7 +1,12 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.10.4";
+window.APP_VERSION = "2.10.5";
 window.CHANGELOG = [
+  {
+    version: "2.10.5", date: "2026-12-18",
+    he: ["התראה לטלפון ברורה יותר: כותרת אחת שאומרת מתי ואיפה המטוס יעבור, ושורות קצרות", "הסמל בהתראה ובשורת המצב הוא צורת כלי הטיס עצמו, ולא ריבוע לבן"],
+    en: ["Phone alerts are clearer: one title that says when and where the plane passes, and short lines", "The alert and status bar icon is the aircraft's own shape, not a white square"]
+  },
   {
     version: "2.10.4", date: "2026-12-18",
     he: ["תגובה ששולחים מתיבת התגובות מגיעה מיד לצוות האפליקציה ונבדקת"],

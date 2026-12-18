@@ -97,7 +97,7 @@ test("A2-22/28 date line distance and consensus donor rules", () => {
   const sub = { lat: 0, lon: 179.95, near: 20, lead: 3, alerts: ["wide"], lang: "en" };
   const a = { hex: "abc123", flight: "ELY1", t: "B77W", lat: 0, lon: -179.95, gs: 400, track: 270, alt_baro: 35000, seen_pos: 0 };
   const got = pick(sub, [a], () => 0);
-  assert.ok(got.length && got[0].payload.body.includes("about"), JSON.stringify(got));
+  assert.ok(got.length && /passes over you/.test(got[0].payload.title), JSON.stringify(got));
   const best = { hex: "abc123", lat: 32, lon: 34.8, seen_pos: 0 };
   const groundDonor = { hex: "abc123", lat: 32, lon: 34.8, alt_baro: "ground", t: "B738", seen_pos: 0 };
   const farDonor = { hex: "abc123", lat: 32.5, lon: 35.3, flight: "XXX1", seen_pos: 0 };
