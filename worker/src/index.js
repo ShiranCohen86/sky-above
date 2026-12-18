@@ -13,7 +13,7 @@ const json = (body, status = 200, extra = {}) =>
 // מקום אחד ששומר את כל המנויים ואת מפתחות ה-VAPID
 export class Hub extends DurableObject {
   async key() { return (await vapid(this.ctx.storage)).publicKey; }
-  async subscribe(body) { return upsert(this.ctx.storage, body); }
+  async subscribe(body, who) { return upsert(this.ctx.storage, body, Date.now(), who); }
   async unsubscribe(endpoint) { return remove(this.ctx.storage, endpoint); }
   async test(endpoint) {
     const r = await queueTest(this.ctx.storage, endpoint);
@@ -65,8 +65,8 @@ export default {
     if (u.pathname === "/push/sub" && req.method === "POST") {
       const body = await readJson(req);
       if (!body) return json({ error: "bad request" }, 400);
-      const r = await hub(env).subscribe(body);
-      return json(r, r.error ? 400 : 200);
+      const r = await hub(env).subscribe(body, await hashIp(req.headers.get("CF-Connecting-IP")));
+      return json(r, r.error === "too many" ? 429 : r.error ? 400 : 200);
     }
     if (u.pathname === "/push/unsub" && req.method === "POST") {
       const body = await readJson(req);

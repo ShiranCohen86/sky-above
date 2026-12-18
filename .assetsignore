@@ -6,5 +6,6 @@ wrangler.jsonc
 .assetsignore
 lib
 api
+tests
 .wrangler
 .claude

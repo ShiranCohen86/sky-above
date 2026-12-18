@@ -1,0 +1,100 @@
+// טסטים למגבלת ההרשמה, למניעת התראות כפולות ול-retry של התראות מתוזמנות.
+// הרצה: node --test "tests/*.test.mjs"
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { upsert, run, flushTests } from "../lib/pushhub.mjs";
+import { newVapidKeys, sendPush, b64u } from "../lib/webpush.mjs";
+
+const NOW = 1_700_000_000_000;
+const p256dh = b64u(Uint8Array.from({ length: 65 }, (_, i) => (i === 0 ? 4 : i)));
+const auth = b64u(new Uint8Array(16).fill(7));
+const body = n => ({
+  sub: { endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, keys: { p256dh, auth } },
+  lat: 32, lon: 34.8, alerts: ["over"], lead: 3, near: 5, lang: "he"
+});
+
+function memStorage(seed = {}) {
+  const m = new Map(Object.entries(seed));
+  return {
+    map: m,
+    get: async k => m.get(k),
+    put: async (k, v) => { m.set(k, v); },
+    delete: async k => m.delete(k),
+    list: async ({ prefix }) => new Map([...m].filter(([k]) => k.startsWith(prefix)))
+  };
+}
+
+test("upsert rejects malformed push keys", async () => {
+  const s = memStorage();
+  const bad = body(1);
+  bad.sub.keys = { p256dh: b64u(new Uint8Array(10)), auth };
+  assert.equal((await upsert(s, bad, NOW, "ip1")).error, "bad keys");
+  const badAuth = body(2);
+  badAuth.sub.keys = { p256dh, auth: b64u(new Uint8Array(4)) };
+  assert.equal((await upsert(s, badAuth, NOW, "ip1")).error, "bad keys");
+});
+
+test("new subscriptions are rate limited per address, updates are not", async () => {
+  const s = memStorage();
+  for (let i = 0; i < 5; i++) assert.equal((await upsert(s, body(i), NOW, "ip1")).ok, true);
+  assert.equal((await upsert(s, body(99), NOW, "ip1")).error, "too many");
+  // עדכון מנוי קיים מאותה כתובת עדיין עובד, וכתובת אחרת לא מושפעת
+  assert.equal((await upsert(s, body(0), NOW, "ip1")).ok, true);
+  assert.equal((await upsert(s, body(100), NOW, "ip2")).ok, true);
+  // אחרי שעה אפשר להירשם שוב
+  assert.equal((await upsert(s, body(101), NOW + 3600001, "ip1")).ok, true);
+});
+
+const sub = { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh, auth }, lat: 32, lon: 34.8, alerts: ["over"], lead: 3, near: 5, lang: "he", updated: NOW };
+const plane = [{ hex: "abc123", flight: "ELY1", t: "B738", lat: 32, lon: 34.8, alt_baro: 10000, gs: 0, track: 0 }];
+
+test("run skips an alert another overlapping run already claimed", async () => {
+  const s = memStorage({ "sub:test1": sub });
+  let sends = 0;
+  const fetchPlanes = async () => { await s.put("sent:test1:abc123", NOW); return plane; };
+  const r = await run(s, fetchPlanes, async () => { sends++; return 201; }, NOW);
+  assert.equal(sends, 0);
+  assert.equal(r.pushed, 0);
+});
+
+test("run releases the claim when sending fails, so the next run retries", async () => {
+  const s = memStorage({ "sub:test1": sub });
+  const fail = await run(s, async () => plane, async () => 500, NOW);
+  assert.equal(fail.errors, 1);
+  assert.equal(await s.get("sent:test1:abc123"), undefined);
+  const ok = await run(s, async () => plane, async () => 201, NOW + 60000);
+  assert.equal(ok.pushed, 1);
+  assert.equal(await s.get("sent:test1:abc123"), NOW + 60000);
+});
+
+test("scheduled overhead alert retries once after a transient failure", async () => {
+  const s = memStorage({ "sub:test1": sub, "q:test1:abc123": { at: NOW, p: { title: "t", body: "b", hex: "abc123" } } });
+  let calls = 0;
+  const send = async () => (++calls === 1 ? 500 : 201);
+  const next = await flushTests(s, send, NOW);
+  assert.equal(next, NOW + 60000);
+  assert.equal((await s.get("q:test1:abc123")).tries, 1);
+  await flushTests(s, send, NOW + 60000);
+  assert.equal(calls, 2);
+  assert.equal(await s.get("q:test1:abc123"), undefined);
+});
+
+test("scheduled overhead alert is dropped after the retry also fails", async () => {
+  const s = memStorage({ "sub:test1": sub, "q:test1:abc123": { at: NOW, p: { title: "t", body: "b", hex: "abc123" } } });
+  const send = async () => 500;
+  await flushTests(s, send, NOW);
+  await flushTests(s, send, NOW + 60000);
+  assert.equal(await s.get("q:test1:abc123"), undefined);
+});
+
+test("sendPush passes an abort timeout to fetch", async () => {
+  const kp = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const realSub = { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh: b64u(await crypto.subtle.exportKey("raw", kp.publicKey)), auth } };
+  const realFetch = globalThis.fetch;
+  let seen;
+  globalThis.fetch = async (url, opts) => { seen = opts; return { status: 201 }; };
+  try {
+    assert.equal(await sendPush(realSub, { title: "t" }, await newVapidKeys(), "https://example.com"), 201);
+  } finally { globalThis.fetch = realFetch; }
+  assert.ok(seen.signal instanceof AbortSignal);
+});
