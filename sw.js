@@ -1,5 +1,5 @@
 // שירות רקע: שומר את קבצי האפליקציה לפתיחה מהירה, ומטפל בהתראות
-const CACHE = "sky-e257e97f38";
+const CACHE = "sky-aa1d046983";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
 // כדי שתגובות פרטיות או שגיאות לא יישמרו במכשיר.
@@ -61,10 +61,18 @@ self.addEventListener("push", e => {
       await c.put("recent", new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json" } }));
     } catch {}
   })());
-  e.waitUntil(self.registration.showNotification(d.title || "מטוס מתקרב", { body: d.body || "", tag: d.hex || "test", renotify: true, vibrate: [300, 150, 300], timestamp: Date.now(), dir: "auto", icon: d.icon || "icons/icon-192.png", ...(d.image ? { image: d.image } : {}), badge: "icons/icon-192.png", data: { hex: d.hex, ctx: d.ctx } }));
+  e.waitUntil(self.registration.showNotification(d.title || "מטוס מתקרב", { body: d.body || "", tag: d.tag || d.hex || "test", renotify: true, vibrate: [300, 150, 300], timestamp: Date.now(), dir: "auto", icon: d.icon || "icons/icon-192.png", ...(d.image ? { image: d.image } : {}), badge: "icons/icon-192.png", data: { hex: d.hex, ctx: d.ctx, url: d.url === "admin.html" ? "admin.html" : "" } }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
+  // התראה על תגובה חדשה פותחת את דף המנהל (רק הדף הזה, לא כתובת שמגיעה מבחוץ)
+  if (e.notification.data?.url === "admin.html") {
+    e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
+      const open = cs.find(c => new URL(c.url).pathname.endsWith("/admin.html"));
+      return open ? open.focus() : self.clients.openWindow("./admin.html"); // דף פתוח מתרענן לבד כשהוא חוזר למסך
+    }));
+    return;
+  }
   const hex = e.notification.data?.hex;
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
     for (const c of cs) { c.postMessage({ hex, ctx: e.notification.data?.ctx }); return c.focus(); }

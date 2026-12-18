@@ -14,14 +14,16 @@ async function load() {
   try { r = await call("/admin/notes"); } catch { $("msg").textContent = "אין חיבור לשרת. נסה שוב בעוד רגע."; return; }
   if (r.status === 401 || r.status === 429 || r.status === 503) {
     $("msg").textContent = r.status === 401 ? "הסיסמה לא נכונה." : r.status === 429 ? "יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה." : "עוד לא הוגדרה סיסמת מנהל ב-Cloudflare (ADMIN_KEY).";
-    key = ""; sessionStorage.removeItem("sky-admin"); $("login").hidden = false; $("bar").hidden = true; $("list").textContent = ""; return;
+    key = ""; sessionStorage.removeItem("sky-admin"); $("login").hidden = false; $("bar").hidden = true; $("fb-push").hidden = true; $("list").textContent = ""; return;
   }
   if (!r.ok) { $("msg").textContent = "משהו השתבש. נסה שוב בעוד רגע."; return; }
   sessionStorage.setItem("sky-admin", key);
   $("login").hidden = true; $("bar").hidden = false;
-  const { notes, audit } = await r.json();
+  const { notes, audit, ai } = await r.json();
   const fails = (audit || []).filter(a => !a.ok).length;
-  $("msg").textContent = (notes.length ? `${notes.length} תגובות, החדשות למעלה` : "עוד אין תגובות.") + (fails ? ` · ${fails} ניסיונות כניסה כושלים אחרונים` : "");
+  $("msg").textContent = (notes.length ? `${notes.length} תגובות, החדשות למעלה` : "עוד אין תגובות.") + (fails ? ` · ${fails} ניסיונות כניסה כושלים אחרונים` : "")
+    + (ai ? "" : " · הבדיקה האוטומטית כבויה: עוד לא הוגדר ANTHROPIC_API_KEY ב-Cloudflare");
+  pushState();
   const list = $("list"); list.textContent = "";
   for (const n of notes) {
     const box = document.createElement("article"); box.className = "note";
@@ -34,10 +36,84 @@ async function load() {
       const d = await call("/admin/delete", { method: "POST", body: JSON.stringify({ id: n.id }) }).catch(() => null);
       if (d && d.ok) load(); else { b.disabled = false; $("msg").textContent = "לא הצלחתי למחוק. נסה שוב."; }
     });
-    meta.append(s, b); box.append(p, meta); list.append(box);
+    meta.append(s, b); box.append(p);
+    const t = triageView(n.triage); if (t) box.append(t);
+    box.append(meta); list.append(box);
   }
 }
+// מה שהבדיקה האוטומטית החליטה על התגובה
+const URG = { high: "דחוף", medium: "בינוני", low: "לא דחוף" };
+const KIND = { bug: "באג", feature: "בקשה", question: "שאלה", praise: "מחמאה", noise: "לא רלוונטי" };
+function triageView(t) {
+  if (!t || typeof t !== "object") return null;
+  const box = document.createElement("div"); box.className = "triage";
+  const head = document.createElement("strong");
+  if (t.error) {
+    head.textContent = t.error === "cap" ? "⏸️ לא נבדקה: הגעתי לתקרת הבדיקות של היום" : "⚠️ הבדיקה האוטומטית לא הצליחה";
+    box.append(head); return box;
+  }
+  box.classList.add(t.needsFix ? "fix" : "ok");
+  head.textContent = t.needsFix ? `🔧 צריך תיקון · ${URG[t.urgency] || ""} · ${KIND[t.kind] || ""}` : `✅ לא צריך תיקון · ${KIND[t.kind] || ""}`;
+  box.append(head);
+  for (const [label, text] of [["", t.summary], ["מה לעשות: ", t.fix]]) {
+    if (!text) continue;
+    const p = document.createElement("p"); p.textContent = label + text; box.append(p);
+  }
+  return box;
+}
+
+// התראות על תגובות חדשות למכשיר הזה. משתמש באותו רישום פוש של האפליקציה, ולא מבטל אותו בכיבוי.
+const pushOk = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const keyBytes = k => Uint8Array.from(atob(k.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((k.length + 3) % 4)), c => c.charCodeAt(0));
+let pushOn = false;
+async function currentSub() {
+  const reg = await navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(() => navigator.serviceWorker.ready);
+  return { reg, sub: await reg.pushManager.getSubscription() };
+}
+function showPush() {
+  const b = $("fb-push"); b.hidden = !pushOk;
+  b.textContent = pushOn ? "🔕 להפסיק התראות על תגובות במכשיר הזה" : "🔔 לקבל התראה על כל תגובה במכשיר הזה";
+}
+async function pushState() {
+  if (!pushOk) return showPush();
+  try {
+    const { sub } = await currentSub();
+    pushOn = false;
+    if (sub && Notification.permission === "granted") {
+      const r = await call("/admin/push/state", { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint }) });
+      pushOn = r.ok && (await r.json()).on;
+      // הרישום של המכשיר התחלף (למשל אחרי רישום מחדש באפליקציה): נרשמים שוב בשקט
+      if (!pushOn && localStorage.getItem("sky-admin-push") === "1") pushOn = await turnOn(sub);
+    }
+  } catch {}
+  showPush();
+}
+async function turnOn(existing) {
+  const r = await call("/admin/push/on", { method: "POST", body: JSON.stringify({ sub: existing.toJSON() }) });
+  if (r.ok) localStorage.setItem("sky-admin-push", "1");
+  return r.ok;
+}
+$("fb-push").addEventListener("click", async () => {
+  const b = $("fb-push"); b.disabled = true;
+  try {
+    const { reg, sub } = await currentSub();
+    if (pushOn) {
+      if (sub) await call("/admin/push/off", { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint }) });
+      localStorage.removeItem("sky-admin-push"); pushOn = false;
+    } else {
+      if (await Notification.requestPermission() !== "granted") { $("msg").textContent = "צריך לאשר התראות בדפדפן כדי לקבל עדכון על תגובות."; return; }
+      const { key } = await (await fetch(api + "/push/key", { cache: "no-store" })).json();
+      const s = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
+      pushOn = await turnOn(s);
+      $("msg").textContent = pushOn ? "מעכשיו תגיע לכאן התראה על כל תגובה חדשה, עם ההחלטה אם צריך תיקון." : "לא הצלחתי להפעיל התראות. נסה שוב בעוד רגע.";
+    }
+  } catch { $("msg").textContent = "לא הצלחתי לשנות את ההתראות. נסה שוב בעוד רגע."; }
+  finally { b.disabled = false; showPush(); }
+});
+// חוזרים לדף (למשל מהתראה): רואים את התגובה החדשה בלי ללחוץ רענון
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && key) load(); });
+
 $("login").addEventListener("submit", e => { e.preventDefault(); key = $("key").value.trim(); $("key").value = ""; if (key) load(); });
 $("reload").addEventListener("click", load);
-$("out").addEventListener("click", () => { key = ""; sessionStorage.removeItem("sky-admin"); $("list").textContent = ""; $("msg").textContent = ""; $("bar").hidden = true; $("login").hidden = false; });
+$("out").addEventListener("click", () => { key = ""; sessionStorage.removeItem("sky-admin"); $("list").textContent = ""; $("msg").textContent = ""; $("bar").hidden = true; $("fb-push").hidden = true; $("login").hidden = false; });
 if (key) load();

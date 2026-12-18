@@ -26,3 +26,4 @@ admin.js.map
 vercel.json
 legacy
 .vercelignore
+package-lock.json
