@@ -47,3 +47,8 @@ test("stale position does not alert", () => {
   assert.equal(pick(sub(["narrow"]), [inbound({ seen_pos: 120 })], () => 0).length, 0);
   assert.equal(pick(sub(["narrow"]), [inbound({ seen_pos: 30 })], () => 0).length, 1);
 });
+
+test("alert title and body carry no emojis", () => {
+  const out = pick(sub(["narrow"]), [inbound()], () => 0);
+  assert.doesNotMatch(out[0].payload.title + out[0].payload.body + out[0].overTitle, /\p{Extended_Pictographic}/u);
+});

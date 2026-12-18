@@ -485,8 +485,10 @@ function showAlert(p, cat, when) {
   while ($("alerts").children.length > 2) $("alerts").lastChild.remove();
   setTimeout(() => b.remove(), 9000);
   beep();
-  if (document.hidden && swReg && canNotify())
-    swReg.showNotification(`${cat.icon} ${typeName(p)} · ${when}`, { body: t("pushBody", { call: label(p), km: Math.round(p.km), near: S.near }) + "\n" + catName(cat), tag: p.hex, icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: { hex: p.hex } });
+  if (document.hidden && swReg && canNotify()) {
+    const photo = EXTRA.get(p.hex)?.photo?.src; // תמונת המטוס עצמו, אם כבר נטענה לגיליון
+    swReg.showNotification(`${typeName(p)} · ${when}`, { body: t("pushBody", { call: label(p), km: Math.round(p.km), near: S.near }) + "\n" + catName(cat), tag: p.hex, icon: photo || "icons/icon-192.png", ...(photo ? { image: photo } : {}), badge: "icons/icon-192.png", data: { hex: p.hex } });
+  }
 }
 $("alerts").addEventListener("click", e => { const b = e.target.closest(".alert"); if (b) { const p = planes.get(b.dataset.hex); if (p) map.panTo([p.lat, p.lon]); pick(b.dataset.hex); b.remove(); } });
 
