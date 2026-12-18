@@ -67,3 +67,8 @@ test("alert body says where to look", () => {
   const out = pick(sub(["narrow"]), [inbound()], () => 0); // המטוס צפונית למשתמש
   assert.match(out[0].payload.body, /הסתכל לכיוון צפון/);
 });
+
+test("unknown high-performance type (A6) classifies as fighter", () => {
+  const p = plane(inbound({ t: "ZZZZ", category: "A6", flight: "" }), ME);
+  assert.ok(p.cats.includes("fighter"));
+});

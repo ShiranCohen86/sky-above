@@ -116,11 +116,12 @@ test("run cleans up expired rate-limit keys", async () => {
 test("run puts the plane photo in the payload, and falls back without one", async () => {
   const payloads = [];
   const send = async (s, payload) => { payloads.push(payload); return 201; };
-  const photo = { icon: "https://t.plnspttrs.net/1.jpg", image: "https://t.plnspttrs.net/2.jpg" };
+  const photo = { icon: "https://t.plnspttrs.net/1.jpg", image: "https://t.plnspttrs.net/2.jpg", by: "Someone" };
   const r1 = await run(memStorage({ "sub:test1": sub }), async () => plane, send, NOW, null, async () => photo);
   assert.equal(r1.pushed, 1);
   assert.equal(payloads[0].icon, photo.icon);
   assert.equal(payloads[0].image, photo.image);
+  assert.match(payloads[0].body, /צילום: Someone/);
   // כשל בהבאת תמונה לא מפיל את השליחה, וה-payload בלי icon/image (הלקוח נופל לאייקון האפליקציה)
   const r2 = await run(memStorage({ "sub:test1": sub }), async () => plane, send, NOW, null, async () => { throw new Error("down"); });
   assert.equal(r2.pushed, 1);
@@ -146,8 +147,8 @@ test("run stops at the external call budget and reports it", async () => {
     "sub:b": { ...sub, lat: 33, lon: 35.5 }
   });
   let fetches = 0;
-  const r = await run(s, async () => { fetches++; return []; }, async () => 201, NOW, null, null, 1);
+  const r = await run(s, async () => { fetches++; return []; }, async () => 201, NOW, null, null, 3);
   assert.equal(fetches, 1); // רק קבוצת מיקום אחת נמשכה
   assert.equal(r.budgetHit, true);
-  assert.equal(r.calls, 1);
+  assert.equal(r.calls, 3);
 });

@@ -1,5 +1,5 @@
 // שירות רקע: שומר את קבצי האפליקציה לפתיחה מהירה, ומטפל בהתראות
-const CACHE = "sky-v28";
+const CACHE = "sky-v29";
 const SHELL = ["./", "index.html", "style.css", "app.js", "data.js", "cats.js", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
 // כדי שתגובות פרטיות או שגיאות לא יישמרו במכשיר.
@@ -18,7 +18,7 @@ self.addEventListener("fetch", e => {
   // פתיחה מהירה: מהמטמון קודם אם יש, ובמקביל מרעננים מהרשת לפעם הבאה.
   // תשובות שגיאה לא נשמרות אף פעם.
   const fresh = fetch(e.request).then(r => {
-    if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(key, c)); }
+    if (r.ok) { const c = r.clone(); return caches.open(CACHE).then(x => x.put(key, c)).then(() => r); }
     return r;
   });
   e.waitUntil(fresh.catch(() => {}));
