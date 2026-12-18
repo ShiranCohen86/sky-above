@@ -48,7 +48,10 @@ window.CARGO = new Set(["FDX","UPS","GTI","CLX","ABW","CKS","BOX","GEC","MPH","I
 window.ISRAELI = new Set(["ELY","ISR","AIZ","ICL","IAF"]);
 // קודי חירום שמטוס משדר (squawk) או מצב חירום מדווח: 7700 חירום כללי, 7600 תקלת קשר, 7500 חטיפה
 window.SOS = {"7700":"general","7600":"radio","7500":"hijack"};
-window.sosOf = a => (a && (SOS[a.squawk] || {general:"general",lifeguard:"general",minfuel:"general",nordo:"radio",unlawful:"hijack",downed:"general"}[a.emergency])) || "";
+// מצב חירום מדווח (ADS-B) -> סוג. רק ערכים מוכרים, כדי שערך מוזר ממקור לא יפיל את ההתראות
+window.SOS_EMERG = {general:"general",lifeguard:"general",minfuel:"general",nordo:"radio",unlawful:"hijack",downed:"general"};
+const ownKey = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : "";
+window.sosOf = a => (a && (ownKey(SOS, a.squawk) || ownKey(SOS_EMERG, a.emergency))) || "";
 // רדיוס ההתראה למטוס במצוקה: נדיר וחשוב, אז מתריעים גם כשהוא רחוק יותר
 window.SOS_KM = 30;
 window.CATS = [

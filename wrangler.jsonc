@@ -8,5 +8,7 @@
   "vars": { "PLANES_API": "https://sky-above-phi.vercel.app/api/planes" },
   "triggers": { "crons": ["* * * * *"] },
   "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
+  // יומני ריצה ב-Cloudflare, כדי לראות תקלות של ה-cron
+  "observability": { "enabled": true }
 }

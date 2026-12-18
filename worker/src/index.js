@@ -3,7 +3,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { planes } from "../../lib/flights.mjs";
-import { vapid, upsert, remove, run, queueTest, flushTests, nextDue, metrics } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
 import { cleanText, allowed, adminAttempt, auditLog, listAudit, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
@@ -70,6 +70,9 @@ export class Hub extends DurableObject {
   async health() { return metrics(this.ctx.storage); }
   async check(api) {
     const res = await this.scan(api);
+    if (res && res.failStreak === FAIL_ALERT_RUNS) {
+      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "src-down", title: "⚠️ השרת לא מצליח להביא מטוסים", body: "כבר 10 דקות כל המשיכות ממקורות הטיסות נכשלות, ולכן לא נשלחות התראות. כדאי לבדוק את Vercel ואת המקורות." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
+    }
     const n = await nextDue(this.ctx.storage), cur = await this.ctx.storage.getAlarm();
     if (n != null && (cur == null || cur > n)) await this.ctx.storage.setAlarm(n);
     return res;
@@ -81,21 +84,16 @@ export class Hub extends DurableObject {
   }
   async scanInner(api) {
     return run(this.ctx.storage, async (la, lo) => {
-      const cell = `${la},${lo}`, hit = cellCache.get(cell);
-      if (hit && Date.now() - hit.at < 45000) return hit.ac; // מטמון תא: לא מציפים מקורות
+      // בלי מטמון בין ריצות: נתונים בני יותר מדקה היו מזיזים את המטוסים ומשבשים את זמני ההתראה
       const r = await fetch(`${api}?lat=${la}&lon=${lo}`, { signal: AbortSignal.timeout(15000) });
       if (!r.ok) throw new Error("planes " + r.status);
-      const ac = (await r.json()).ac || [];
-      cellCache.set(cell, { at: Date.now(), ac });
-      if (cellCache.size > 200) cellCache.delete(cellCache.keys().next().value);
-      return ac;
+      return (await r.json()).ac || [];
     }, undefined, Date.now(), async call => {
       const r = await fetch(`${api.replace(/\/planes$/, "/route")}?call=${encodeURIComponent(call)}`, { signal: AbortSignal.timeout(4000) });
       return r.ok ? (await r.json()).route : null;
     }, hex => photoFor(hex));
   }
 }
-const cellCache = new Map(); // מטמון תאי מיקום קצר בין ריצות cron
 const hub = env => env.HUB.get(env.HUB.idFromName("hub"));
 
 async function readJson(req) {
@@ -170,10 +168,8 @@ export default {
     }
     if (u.pathname === "/health") {
       const m = await hub(env).health().catch(() => null);
-      const ageMs = m?.lastRunAt ? Date.now() - m.lastRunAt : null;
-      const ok = ageMs != null && ageMs < 5 * 60000; // cron מת = לא בריא, לא ירוק קבוע
-      return json(req, { ok, service: "sky-above", lastRunAgeSec: ageMs == null ? null : Math.round(ageMs / 1000),
-        subs: m?.subs ?? null, quotaWarn: !!m?.quotaWarn }, ok ? 200 : 503, { "Cache-Control": "no-store" });
+      const h = healthOf(m); // cron מת או משיכות שנכשלות כל הזמן = לא בריא, לא ירוק קבוע
+      return json(req, { ...h, service: "sky-above", subs: m?.subs ?? null, quotaWarn: !!m?.quotaWarn }, h.ok ? 200 : 503, { "Cache-Control": "no-store" });
     }
     if (u.pathname === "/" || u.pathname === "/api") return json(req, { ok: true, name: "sky-above-api" });
     return json(req, { error: "not found" }, 404);

@@ -1,7 +1,20 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.11.0";
+window.APP_VERSION = "2.11.1";
 window.CHANGELOG = [
+  {
+    version: "2.11.1", date: "2026-12-18",
+    he: ["מטוס במצוקה מוסבר במילים בהתראה, במקרא ובתווית, וגם טיסה שעוקבים אחריה אומרת כשהיא במצוקה",
+      "מי שלא פתח את האפליקציה שבוע ממשיך לקבל התראות לטלפון",
+      "מיקום המטוסים במפה מדויק יותר, וההתראה אומרת את המרחק הנכון",
+      "הודעות קטנות נסגרות לבד או בהקשה, והמטוס שבחרת לא מוסתר מתחת לחלון הפרטים",
+      "תיקוני יציבות ועומס בשרת ההתראות"],
+    en: ["A plane in an emergency is explained in words in the alert, the legend and its label, and a flight you follow says when it's in an emergency",
+      "Phone alerts keep coming even if you haven't opened the app for a week",
+      "Planes sit more accurately on the map, and alerts give the right distance",
+      "Small messages close by themselves or with a tap, and the plane you picked isn't hidden under the details panel",
+      "Stability and load fixes on the alert server"]
+  },
   {
     version: "2.11.0", date: "2026-12-18",
     he: ["התראה על מטוס במצוקה: מטוס שמשדר קוד חירום מסומן באדום, ומקבלים התראה כשהוא עד 30 ק\"מ ממך",
@@ -39,36 +52,6 @@ window.CHANGELOG = [
     version: "2.10.6", date: "2026-12-18",
     he: ["כשפותחים חלון, החלונות האחרים נסגרים", "גוררים חלון למטה מהכותרת כדי למזער אותו, ושוב כדי לסגור. נגיעה בפס מחזירה אותו"],
     en: ["Opening a panel closes the others", "Drag a panel down from its top to minimize it, and again to close it. Tap the strip to bring it back"]
-  },
-  {
-    version: "2.10.5", date: "2026-12-18",
-    he: ["התראה לטלפון ברורה יותר: כותרת אחת שאומרת מתי ואיפה המטוס יעבור, ושורות קצרות", "הסמל בהתראה ובשורת המצב הוא צורת כלי הטיס עצמו, ולא ריבוע לבן"],
-    en: ["Phone alerts are clearer: one title that says when and where the plane passes, and short lines", "The alert and status bar icon is the aircraft's own shape, not a white square"]
-  },
-  {
-    version: "2.10.4", date: "2026-12-18",
-    he: ["תגובה ששולחים מתיבת התגובות מגיעה מיד לצוות האפליקציה ונבדקת"],
-    en: ["Feedback you send now reaches the app team right away and gets checked"]
-  },
-  {
-    version: "2.10.3", date: "2026-12-18",
-    he: ["התראה מוצגת גם כשמסך ההגדרות פתוח, ובאנר ההתראה מראה את כל הטקסט", "מיקום שבחרת ידנית נשמר גם אחרי שסוגרים ופותחים", "כיבוי התראות לטלפון נשמר, ואפשר להפעיל אותן שוב מההגדרות"],
-    en: ["Alerts now show while Settings is open, and the alert banner shows its full text", "A location you set by hand stays after you close and reopen the app", "Turning off phone notifications now sticks, and you can turn them back on in Settings"]
-  },
-  {
-    version: "2.10.2", date: "2026-12-18",
-    he: ["מטוס שעובר ממש מעליך מתריע עכשיו תמיד, גם אם הסוג שלו לא נבחר, והתראה לא הולכת לאיבוד כשאתה בהגדרות"],
-    en: ["A plane passing right over you now always alerts, even if its type is not selected, and an alert is no longer lost while you are in Settings"]
-  },
-  {
-    version: "2.10.1", date: "2026-12-18",
-    he: ["האפליקציה בודקת גרסה חדשה מיד בכניסה ומתעדכנת לבד בפתיחה אחת, בלי להישאר על גרסה ישנה"],
-    en: ["The app checks for a new version the moment it opens and updates itself in a single open, instead of staying on an old version"]
-  },
-  {
-    version: "2.10.0", date: "2026-12-18",
-    he: ["סרגל ניווט חדש למטה: מפה, הכי קרוב, התראות והגדרות — וההגדרות מסודרות במקטעים קצרים וברורים"],
-    en: ["A new bottom navigation bar: Map, Closest, Alerts and Settings — and Settings is organized into short, clear sections"]
   }
-  // גרסאות קודמות (2.9.8 ומטה) נשמרות בהיסטוריית ה-git, כדי שהקובץ שנטען בכל פתיחה יישאר קטן
+  // גרסאות קודמות (2.10.5 ומטה) נשמרות בהיסטוריית ה-git, כדי שהקובץ שנטען בכל פתיחה יישאר קטן
 ];

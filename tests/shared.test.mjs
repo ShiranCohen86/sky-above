@@ -59,6 +59,9 @@ const CASES = [
   ["emergency but sos turned off", { ...base, lon: ME[1] + 0.21, squawk: "7700" }, ["fighter"], false],
   ["emergency by status, no squawk", { ...base, lon: ME[1] + 0.21, emergency: "general" }, ["sos"], true],
   ["squawk 1200 is not an emergency", { ...base, squawk: "1200" }, ["sos"], false],
+  // ערך חירום מוזר ממקור לא מפיל את ההתראות ולא נחשב חירום
+  ["unknown emergency value is ignored", { ...base, lon: ME[1] + 0.21, emergency: "constructor" }, ["sos"], false],
+  ["proto emergency value is ignored", { ...base, lon: ME[1] + 0.21, emergency: "__proto__" }, ["sos"], false],
   // טיסה שעוקבים אחריה: גם בלי שום קטגוריה, ולפי מספר הכרטיס LY517
   ["followed flight by ticket number", { ...base, lon: ME[1] + 0.21 }, [], true, ["LY517"]],
   ["followed flight by callsign", base, [], true, ["ELY517"]],
@@ -72,4 +75,45 @@ test("client and server agree on every alert fixture", () => {
     assert.equal(server, expected, `server: ${name}`);
     assert.equal(client, server, `divergence: ${name}`);
   }
+});
+
+test("sosOf only returns known codes, never prototype keys", () => {
+  for (const e of ["constructor", "__proto__", "toString", "hasOwnProperty", "weird"]) assert.equal(sosOf({ emergency: e }), "", e);
+  assert.equal(sosOf({ squawk: "constructor" }), "");
+  assert.equal(sosOf({ emergency: "unlawful" }), "hijack");
+  assert.equal(sosOf({ squawk: "7600" }), "radio");
+  // השרת לא זורק על רשומה עם ערך חירום מוזר
+  assert.doesNotThrow(() => pick({ lat: ME[0], lon: ME[1], lead: 3, near: 5, alerts: ["sos"], flights: [], lang: "he" }, [{ ...base, emergency: "constructor" }], () => 0));
+});
+
+test("client and server wait the same time before alerting on the same plane again", () => {
+  const alertCooldown = extractFn("alertCooldown", {});
+  const sub = { lat: ME[0], lon: ME[1], lead: 3, near: 5, alerts: ["heli"], flights: [], lang: "he" };
+  const now = 1_700_000_000_000;
+  const cases = [
+    ["hovering heli, no speed", { ...base, t: "EC35", flight: "", lat: ME[0], track: undefined, gs: undefined, alt_baro: 1000 }, 0, false],
+    ["fast heli, known motion", { ...base, t: "EC35", flight: "", lat: ME[0] + 0.01, gs: 300, alt_baro: 1000 }, 300, true]
+  ];
+  for (const [name, a, kmh, known] of cases) {
+    const wait = alertCooldown(kmh, known);
+    for (const ago of [30, 60, 119, 121].map(m => m * 60000)) {
+      const server = pick(sub, [a], () => now - ago, now).length > 0;
+      assert.equal(server, ago >= wait, `${name} after ${ago / 60000} min`);
+    }
+  }
+});
+
+test("2.11.1: an emergency is never cut by the three-alert limit, and a followed flight in distress says so", () => {
+  const sub = { lat: ME[0], lon: ME[1], lead: 3, near: 5, alerts: ["narrow", "sos"], flights: ["ELY9"], lang: "en" };
+  // ארבעה מטוסים רגילים שעוברים מעל בקרוב, ומטוס במצוקה רחוק יותר
+  const many = [1, 2, 3, 4].map(i => ({ ...base, hex: "aa000" + i, flight: "ISR" + i, lat: ME[0] + 0.02 * i }));
+  const sos = { ...base, hex: "bb0001", flight: "XYZ1", lon: ME[1] + 0.21, squawk: "7700" };
+  const out = pick(sub, [...many, sos], () => 0);
+  assert.equal(out.length, 3);
+  assert.equal(out[0].hex, "bb0001");
+  const followed = { ...base, hex: "cc0001", flight: "ELY9", squawk: "7600" };
+  const [f] = pick(sub, [followed], () => 0);
+  assert.equal(f.payload.ctx.cat, "flight");
+  assert.match(f.payload.body, /You follow flight/);
+  assert.match(f.payload.body, /lost radio contact/);
 });

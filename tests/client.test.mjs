@@ -117,8 +117,9 @@ test("watchDecision syncs push only on real movement, reloads on big movement", 
 test("alertCooldown is two hours for slow/hovering, 20 minutes otherwise", () => {
   const alertCooldown = extractFn("alertCooldown", {});
   assert.equal(alertCooldown(50, true), 120 * 60000);
-  assert.equal(alertCooldown(0, false), 20 * 60000); // מהירות חסרה אינה ריחוף
+  assert.equal(alertCooldown(0, false), 120 * 60000); // בלי תנועה ידועה: שקט ארוך, כמו בשרת
   assert.equal(alertCooldown(700, true), 20 * 60000);
+  assert.equal(alertCooldown(700, false), 120 * 60000);
 });
 
 test("whatsNewEntries picks versions between seen and current", () => {
@@ -149,6 +150,7 @@ test("planeGroup maps types to distinct map groups; labelDetail shows altitude t
   assert.equal(labelDetail({ altM: 10668, vs: 5, vsKnown: true, gsKnown: true, kmh: 796.4 }), "FL350▲ · 796");
   assert.equal(labelDetail({ altM: 450, vs: -5, vsKnown: true, gsKnown: true, kmh: 180 }), "450m▼ · 180");
   assert.equal(labelDetail({ altM: null, vs: 0, gsKnown: false, kmh: 0 }), "");
+  assert.equal(labelDetail({ altM: 450, vs: 0, vsKnown: true, gsKnown: true, kmh: 180, sos: "general" }), "🆘 · 450m · 180");
 });
 
 test("client: missing track/speed means no invented motion or CPA", () => {
@@ -171,9 +173,11 @@ test("alertWording says over-you only when the pass is really close", () => {
   const t = (k, v = {}) => k + ":" + (v.d ?? "");
   const esc = s => s, typeName = () => "Plane";
   const alertWording = extractFn("alertWording", { t, esc, typeName });
-  assert.equal(alertWording({ cpaT: 120, cpaKm: 1.2, km: 20 }, "soon"), "alertLine:");
-  assert.equal(alertWording({ cpaT: 120, cpaKm: 14.6, km: 20 }, "soon"), "alertNear:15");
-  assert.equal(alertWording({ cpaT: -5, cpaKm: 0, km: 18 }, "now"), "alertNear:18");
+  assert.equal(alertWording({ cpaT: 120, cpaKm: 1.2, km: 20 }, "soon", true), "alertLine:");
+  assert.equal(alertWording({ cpaT: 120, cpaKm: 14.6, km: 20 }, "soon", true), "alertNear:15");
+  assert.equal(alertWording({ cpaT: -5, cpaKm: 0, km: 18 }, "now", false), "alertNear:18");
+  // התראת "עכשיו" כשנקודת המעבר רחוקה מה-lead: המרחק האמיתי עכשיו, לא נקודת המעבר העתידית (כמו בשרת)
+  assert.equal(alertWording({ cpaT: 900, cpaKm: 0.5, km: 4 }, "now", false), "alertNear:4");
 });
 
 test("EXTRA cache is bounded LRU with TTL sweep; latitude constants vary", () => {
@@ -191,4 +195,33 @@ test("EXTRA cache is bounded LRU with TTL sweep; latitude constants vary", () =>
   assert.ok(Math.abs(kxAt(32) - 94.4) < 0.5);
   assert.ok(Math.abs(kxAt(60) - 55.7) < 0.5);
   assert.ok(kyAt(0) < kyAt(60));
+});
+
+test("2.11.1: planes are placed by the real age of a cached server answer", () => {
+  const cacheAgeSec = extractFn("cacheAgeSec", {});
+  const now = 1_700_000_000_000;
+  assert.equal(cacheAgeSec("25", now - 999999, now), 25); // כותרת Age קודמת לשעון
+  assert.equal(cacheAgeSec("500", now, now), 60);
+  assert.equal(cacheAgeSec(null, now - 20000, now), 20);
+  assert.equal(cacheAgeSec(null, now - 300000, now), 0); // שעון מכשיר לא מדויק: לא מתקנים
+  assert.equal(cacheAgeSec(null, now + 5000, now), 0);
+  assert.equal(cacheAgeSec(null, undefined, now), 0);
+  assert.match(app, /ingest\(res\.ac, res\.age \|\| 0\)/);
+  assert.match(app, /\(\(a\.seen_pos \|\| 0\) \+ extraAge\) \* 1000/);
+});
+
+test("2.11.1: a short message closes by itself or on a tap, and sits above the plane sheet", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const css = await readFile(new URL("../style.css", import.meta.url), "utf8");
+  assert.match(html, /id="note" role="status" aria-live="polite"/);
+  assert.match(app, /noteTimer = setTimeout\(\(\) => \{ if \(!\$\("note"\)\.querySelector\("button"\)\) \$\("note"\)\.hidden = true; \}, 5000\)/);
+  assert.match(app, /if \(!e\.target\.closest\("button"\)\) \{ \$\("note"\)\.hidden = true; return; \}/);
+  const z = sel => Number(css.match(new RegExp("\\." + sel + "\\{[^}]*z-index:(\\d+)"))[1]);
+  assert.ok(z("note") > z("sheet"));
+});
+
+test("2.11.1: a plane in an emergency is explained in words, not only by color", () => {
+  assert.match(app, /\$\{p\.sos \? `<b class="alert-sos">\$\{esc\(t\("sos_" \+ p\.sos\)\)\}<\/b> ` : ""\}\$\{alertWording/);
+  assert.match(app, /row\(SOS_COLOR, t\("lgSos"\)\)/);
+  assert.match(app, /p\.sos \? ", " \+ t\("sos_" \+ p\.sos\)/);
 });
