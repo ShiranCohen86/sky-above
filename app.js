@@ -49,7 +49,7 @@ const TXT = {
     dirs: ["צפון", "צפון-מזרח", "מזרח", "דרום-מזרח", "דרום", "דרום-מערב", "מערב", "צפון-מערב"],
     lt1: "פחות מדקה", m1: "דקה", mN: "{n} דקות", in: "בעוד {t}", now: "עכשיו",
     alertLine: "{name} יעבור מעליך <b>{when}</b>", pushBody: "{call} עכשיו במרחק {km} ק\"מ ממך, יעבור עד {near} ק\"מ ממך",
-    mil: "צבאי", priv: "פרטי", aircraft: "מטוס", nearOpt: "עד {n} ק\"מ",
+    mil: "צבאי", priv: "פרטי", aircraft: "מטוס", nearOpt: "עד {n} ק\"מ", legend: "מקרא", lgHot: "מתקרב אליך", lgSel: "נבחר",
     layers: { terrain: "שטח ומדינות", street: "רגילה", sat: "לוויין", topo: "טופוגרפית", dark: "לילה" }
   },
   en: {
@@ -72,7 +72,7 @@ const TXT = {
     dirs: ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
     lt1: "under a minute", m1: "1 minute", mN: "{n} minutes", in: "in {t}", now: "now",
     alertLine: "{name} passes over you <b>{when}</b>", pushBody: "{call} is {km} km away now, will pass within {near} km of you",
-    mil: "Military", priv: "Private", aircraft: "Aircraft", nearOpt: "within {n} km",
+    mil: "Military", priv: "Private", aircraft: "Aircraft", nearOpt: "within {n} km", legend: "Legend", lgHot: "Approaching you", lgSel: "Selected",
     layers: { terrain: "Terrain", street: "Streets", sat: "Satellite", topo: "Topographic", dark: "Night" }
   }
 };
@@ -98,6 +98,7 @@ function applyLang() {
   $("layer").innerHTML = Object.keys(LAYERS).map(id => `<option value="${id}">${tx("layers")[id]}</option>`).join("");
   $("layer").value = S.layer;
   $("lang").value = S.lang;
+  drawLegend();
 }
 
 // ---------- מפה ----------
@@ -107,7 +108,8 @@ const LAYERS = {
   street: { url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attr: "© OpenStreetMap contributors", max: 19 },
   sat: { url: ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}", attr: "Tiles © Esri", max: 19, labels: ESRI + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}" },
   topo: { url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", attr: "© OpenTopoMap (CC-BY-SA) © OpenStreetMap contributors", max: 17 },
-  dark: { url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", attr: "© OpenStreetMap contributors © CARTO", max: 20 }
+  // CARTO התחילו לדרוש מפתח API והאריחים חזרו עם כיתוב; Esri כהה עובד בלי מפתח
+  dark: { url: ESRI + "Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", attr: "Tiles © Esri", max: 16, labels: ESRI + "Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}" }
 };
 // אם Leaflet לא נטען מה-CDN, מציגים הודעה ברורה במקום דף שבור
 if (typeof L === "undefined") { const n = $("note"); n.textContent = t("mapFail"); n.hidden = false; throw new Error("Leaflet failed to load"); }
@@ -314,9 +316,58 @@ const code = p => p.call || p.reg || p.hex.toUpperCase();
 const label = p => airline(p) || EXTRA.get(p.hex)?.route?.airline || code(p);
 
 // ---------- ציור ----------
-const PLANE = '<svg viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0-6c.5 0 .8.6.8 1.3v3.4l5 3v1.3l-5-1.6v2.9l1.4 1.1v1l-2.2-.7-2.2.7v-1l1.4-1.1v-2.9l-5 1.6v-1.3l5-3v-3.4C-.8-5.4-.5-6 0-6z"/></svg>';
-const HELI = '<svg viewBox="-8 -8 16 16" aria-hidden="true"><path d="M-1-3.5h2v7h-2zM-1 2h2v4h-2z"/><path d="M-6-6L6 6M6-6L-6 6" stroke-width="1.4" style="stroke:currentColor"/></svg>';
-const SIZE = { giant: 1.35, wide: 1.2, narrow: 1, prop: .95, biz: .85, small: .75, fighter: .9, heli: 1 };
+// צבע וצורה לפי קבוצת מטוס, כדי לזהות סוג במבט אחד ולא להסתמך על צבע בלבד.
+// מצב גובר על קבוצה: חם אדום עם טבעת, נבחר עם טבעת כתומה פועמת.
+const GROUPS = {
+  narrow:  { color: "#2563eb", he: "מטוס נוסעים", en: "Airliner" },
+  wide:    { color: "#7c3aed", he: "רחב גוף / ענק", en: "Wide-body / giant" },
+  cargo:   { color: "#b45309", he: "מטען", en: "Cargo" },
+  mil:     { color: "#c026d3", he: "קרב / צבאי", en: "Fighter / military" },
+  heli:    { color: "#0f766e", he: "מסוק", en: "Helicopter" },
+  small:   { color: "#15803d", he: "קטן / מדחף", en: "Small / propeller" },
+  biz:     { color: "#0284c7", he: "מטוס מנהלים", en: "Business jet" },
+  unknown: { color: "#64748b", he: "לא ידוע", en: "Unknown" }
+};
+function planeGroup(p) {
+  const c = p.info.c;
+  if (c === "fighter" || p.mil || p.info.mil) return "mil";
+  if (c === "heli") return "heli";
+  if (p.info.cargo || CARGO.has(p.pre)) return "cargo";
+  if (c === "wide" || c === "giant") return "wide";
+  if (c === "biz") return "biz";
+  if (c === "small" || c === "prop") return "small";
+  if (c === "narrow") return "narrow";
+  return "unknown";
+}
+const SHAPES = {
+  jet: '<path d="M0-7c.6 0 1 .7 1 1.6v3.6l5.6 3.4v1.5L1 1.4v3l1.6 1.3v1.1L0 6l-2.6.8V5.7L-1 4.4v-3L-6.6 3.1V1.6L-1-1.8V-5.4C-1-6.3-.6-7 0-7z"/>',
+  wide: '<path d="M0-7.5c.8 0 1.3.8 1.3 1.8v3l6.7 4.2v1.6l-6.7-2v2.8l1.9 1.5v1.2L0 6.2l-3.2.4V5.4l1.9-1.5V1.1l-6.7 2V1.5l6.7-4.2v-3c0-1 .5-1.8 1.3-1.8z"/>',
+  fighter: '<path d="M0-7.5 1.2-2 6.5 3.5v1.4L1.2 3.4v2.4l1.5 1.4v1L0 7.4l-2.7.8v-1l1.5-1.4V3.4l-5.3 1.5V3.5L-1.2-2z"/>',
+  prop: '<path d="M0-6.5c.5 0 .8.6.8 1.3v2.2l6.2.8v1.4l-6.2-.5v3.4l2 .9v1.2L0 5.6l-2.8.6V5l2-.9V.7l-6.2.5V-.2l6.2-.8V-5.2c0-.7.3-1.3.8-1.3z"/>',
+  heli: '<path d="M0-4.5c1.3 0 2.2 1.4 2.2 3.2 0 1.5-.7 2.8-1.7 3.4l.4 3.4h1.6v1.2H-2.5V5.5h1.6l.4-3.4C-1.5 1.5-2.2.2-2.2-1.3c0-1.8.9-3.2 2.2-3.2z"/><path class="rotor" d="M-7-6.5 7 3.5M7-6.5-7 3.5"/>'
+};
+const shapeFor = g => g === "heli" ? SHAPES.heli : g === "mil" ? SHAPES.fighter : g === "wide" || g === "cargo" ? SHAPES.wide : g === "small" ? SHAPES.prop : SHAPES.jet;
+const SIZE = { wide: 1.15, cargo: 1.1, mil: 1, narrow: 1, biz: .9, small: .85, heli: 1, unknown: .95 };
+// שורת התווית השנייה: גובה (FL או מטרים נמוך), מגמת גובה ומהירות
+function labelDetail(p) {
+  const alt = p.altM == null ? "" : p.altM < 1000 ? Math.round(p.altM) + "m" : "FL" + Math.round(p.altM / 30.48);
+  const trend = p.vs > 2 ? "▲" : p.vs < -2 ? "▼" : "";
+  const spd = p.gsKnown ? Math.round(p.kmh) + "" : "";
+  return [alt + trend, spd].filter(Boolean).join(" · ");
+}
+function drawLegend() {
+  const el = $("legend"); if (!el) return;
+  const row = (color, name, cls = "") => `<div class="lg-row"><span class="lg-dot ${cls}" style="--c:${color}"></span>${esc(name)}</div>`;
+  el.innerHTML = `<h2>${esc(t("legend"))}</h2>`
+    + Object.entries(GROUPS).map(([id, g]) => row(g.color, S.lang === "en" ? g.en : g.he)).join("")
+    + row("#e11d48", t("lgHot"), "hot") + row("#f59e0b", t("lgSel"), "sel");
+}
+$("legend-btn").addEventListener("click", e => {
+  e.stopPropagation();
+  const h = !$("legend").hidden;
+  $("legend").hidden = h;
+  e.currentTarget.setAttribute("aria-expanded", !h);
+});
 let picked = null, tracked = null; // tracked: המטוס שהעקבות שלו מוצגות, נשאר גם אחרי סגירת הפרטים
 
 function tick() {
@@ -325,18 +376,33 @@ function tick() {
   for (const p of planes.values()) {
     enrich(p);
     if (p.km <= 50) n++;
+    const g = planeGroup(p);
     if (!p.marker) {
-      p.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="ac">${p.info.c === "heli" ? HELI : PLANE}<span class="cs"></span></div>`, iconSize: [0, 0] }), keyboard: true, title: label(p) }).addTo(map);
+      p.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="ac"><span class="ring"></span><span class="vec"></span><svg viewBox="-10 -10 20 20" aria-hidden="true">${shapeFor(g)}</svg><span class="cs"><b></b><i></i></span></div>`, iconSize: [0, 0] }), keyboard: true, title: label(p) }).addTo(map);
       p.marker.on("click", () => pick(p.hex));
-    } else p.marker.setLatLng([p.lat, p.lon]);
+      p.group = g;
+    } else {
+      p.marker.setLatLng([p.lat, p.lon]);
+      if (p.group !== g) { // הסוג התגלה באיחור: מחליפים צורה
+        p.group = g;
+        const svg = p.marker.getElement()?.querySelector("svg");
+        if (svg) svg.innerHTML = shapeFor(g);
+      }
+    }
     const el = p.marker.getElement();
     if (el) {
       const ac = el.firstChild, dim = S.only && !p.hot && picked !== p.hex, name = label(p);
-      const cls = "ac" + (p.hot ? " hot" : "") + (picked === p.hex ? " sel" : "") + (dim ? " dim" : "");
+      const cls = "ac g-" + g + (p.hot ? " hot" : "") + (picked === p.hex ? " sel" : "") + (dim ? " dim" : "") + (ac.classList.contains("nolab") ? " nolab" : "");
       if (ac.className !== cls) ac.className = cls;
-      const tr = `rotate(${p.track}deg) scale(${SIZE[p.info.c] || 1})`;
-      if (ac.firstChild.style.transform !== tr) ac.firstChild.style.transform = tr;
-      if (ac.lastChild.textContent !== name) ac.lastChild.textContent = name;
+      ac.style.setProperty("--c", GROUPS[g].color); // חם מסומן בטבעת אדומה, צבע הקבוצה נשאר
+      const svg = ac.querySelector("svg"), tr = `rotate(${p.track}deg) scale(${SIZE[g] || 1})`;
+      if (svg.style.transform !== tr) svg.style.transform = tr;
+      const vec = ac.querySelector(".vec"), vtr = `rotate(${p.track}deg)`;
+      if (vec.style.transform !== vtr) vec.style.transform = vtr;
+      const cs = ac.querySelector(".cs"), detail = labelDetail(p);
+      if (cs.firstChild.textContent !== name) cs.firstChild.textContent = name;
+      if (cs.lastChild.textContent !== detail) cs.lastChild.textContent = detail;
+      cs.style.setProperty("--c", GROUPS[g].color);
       // סמן מוסתר לא נשאר בסדר הטאב, והשם הנגיש מתעדכן כשהחברה מתגלה
       if (el.title !== name) el.title = name;
       const tab = dim ? -1 : 0;
@@ -346,10 +412,46 @@ function tick() {
   }
   const countText = t("count", { n });
   if ($("count").textContent !== countText) $("count").textContent = countText;
+  layoutLabels();
   checkAlerts();
   if (picked) drawSheet();
   if (tracked) drawTrack();
 }
+// תוויות חכמות: לפי זום, ובלי חפיפה — עדיפות לנבחר, לחם ולקרוב
+function layoutLabels() {
+  const zoom = map.getZoom();
+  document.body.classList.toggle("zlow", zoom < 10);
+  const items = [];
+  for (const p of planes.values()) {
+    const el = p.marker?.getElement(), ac = el?.firstChild;
+    if (!ac) continue;
+    const must = picked === p.hex || p.hot;
+    if (!S.labels || (zoom < 8 && !must) || ac.classList.contains("dim")) { ac.classList.add("nolab"); continue; }
+    const pt = map.latLngToContainerPoint([p.lat, p.lon]);
+    const name = label(p), detail = zoom >= 10 ? labelDetail(p) : "";
+    const w = Math.max(name.length, detail.length) * 7 + 16, h = detail ? 34 : 20;
+    items.push({ ac, must, km: p.km, box: [pt.x + 14, pt.y - h / 2, pt.x + 14 + w, pt.y + h / 2] });
+  }
+  items.sort((a, b) => (b.must - a.must) || (a.km - b.km));
+  const placed = [];
+  for (const it of items) {
+    const hit = placed.some(b => it.box[0] < b[2] && it.box[2] > b[0] && it.box[1] < b[3] && it.box[3] > b[1]);
+    it.ac.classList.toggle("nolab", hit && !it.must);
+    if (!hit || it.must) placed.push(it.box);
+  }
+}
+// תנועה חלקה בין עדכוני הנתונים: המיקום מוקרן קדימה כמה פעמים בשנייה
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function moveMarkers() {
+  if (document.hidden) return;
+  for (const p of planes.values()) {
+    if (!p.marker) continue;
+    const [la, lo] = pos(p);
+    p.lat = la; p.lon = lo;
+    p.marker.setLatLng([la, lo]);
+  }
+}
+map.on("zoomend moveend", layoutLabels);
 
 function pick(hex) {
   picked = tracked = hex; $("sheet").hidden = false;
@@ -473,6 +575,7 @@ $("sheet").addEventListener("click", e => { if (e.target.closest(".x")) unpick()
 map.on("click", () => {
   if (picked) unpick();
   $("layers").hidden = true; $("layers-btn").setAttribute("aria-expanded", false); $("infobox").hidden = true;
+  $("legend").hidden = true; $("legend-btn").setAttribute("aria-expanded", false);
 });
 
 // ---------- התראות ----------
@@ -706,6 +809,7 @@ const focus = new URLSearchParams(location.search).get("focus");
 load().then(() => { tick(); if (focus && planes.has(focus)) pick(focus); });
 setInterval(() => { if (!document.hidden || canNotify()) load(); }, 8000);
 setInterval(tick, 1000);
+if (!REDUCED) setInterval(moveMarkers, 200);
 // חזרה לאפליקציה מרעננת מיד, בלי לחכות לסבב הבא
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); tick(); } });
 }
