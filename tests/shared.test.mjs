@@ -48,6 +48,8 @@ const CASES = [
   ["unknown type", { ...base, t: "ZZZZ", flight: "" }, ["narrow"], false],
   ["category not selected", base, ["fighter"], false],
   ["hovering heli overhead", { ...base, t: "EC35", flight: "", lat: ME[0], gs: 30, alt_baro: 1000 }, ["heli"], true],
+  ["slow heli already within near, CPA beyond lead", { ...base, t: "EC35", flight: "", lat: ME[0] + 0.03, lon: ME[1] - 0.03, track: 90, gs: 20, alt_baro: 1000 }, ["heli"], true],
+  ["regular airliner right overhead via over category", { ...base, lat: ME[0] + 0.01 }, ["over"], true],
   ["too far to arrive in lead", { ...base, lat: ME[0] + 1.5 }, ["narrow"], false]
 ];
 test("client and server agree on every alert fixture", () => {
