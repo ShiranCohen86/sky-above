@@ -77,3 +77,22 @@ test("loadExtra retries missing route/photo after a few minutes, not immediately
   await new Promise(r => setImmediate(r));
   assert.equal(fetched.length, 4);
 });
+
+test("infoFor does not default unknown types to narrow; ingest rejects position jumps", () => {
+  const infoFor = extractFn("infoFor", { ACINFO: { NG5: { c: "small" } }, TYPES: {}, title: s => s || "" });
+  assert.equal(infoFor({ t: "NG5" }).c, "small");
+  assert.equal(infoFor({ t: "ZZZZ" }).c, null);
+  assert.equal(infoFor({ t: "ZZZZ", category: "A3" }).c, "narrow");
+
+  const planes = new Map();
+  const ingest = extractFn("ingest", { planes, infoFor, title: s => s || "", tracked: null, map: { removeLayer() {} } });
+  const base = { hex: "abc123", flight: "", t: "NG5", lat: 32.3, lon: 34.85, track: 180, gs: 107, seen_pos: 0 };
+  ingest([base]);
+  assert.equal(planes.get("abc123").altM, null); // גובה חסר אינו 0
+  ingest([{ ...base, lat: 32.3 + 0.005 }]); // תזוזה רגילה מתקבלת
+  assert.equal(planes.get("abc123").suspect, false);
+  ingest([{ ...base, lat: 32.6, lon: 35.3 }]); // קפיצה לעפולה נדחית
+  const p = planes.get("abc123");
+  assert.equal(p.suspect, true);
+  assert.ok(Math.abs(p.lat0 - 32.305) < 1e-9);
+});
