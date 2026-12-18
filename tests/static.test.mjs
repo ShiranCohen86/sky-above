@@ -172,7 +172,7 @@ test("audit 22/23/39: CSP, secret ignores, manifest id/lang, external admin scri
 test("first-load shell stays within budget and icons cannot break SW install", async () => {
   const { stat } = await import("node:fs/promises");
   let total = 0;
-  for (const f of ["index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html"]) {
+  for (const f of ["index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js"]) {
     total += (await stat(new URL(f, root))).size;
   }
   assert.ok(total < 200 * 1024, `shell is ${total} bytes, budget 200KB`);
