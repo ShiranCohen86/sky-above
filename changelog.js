@@ -1,13 +1,18 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.9.2";
+window.APP_VERSION = "2.9.3";
 window.CHANGELOG = [
   {
-    version: "2.9.2", date: "2026-12-18",
+    version: "2.9.3", date: "2026-12-18",
     he: ["המטוסים בצהוב אחיד כמו ב-Flightradar — הצבע מסמן רק מטוס מתקרב או נבחר, וכפתור המקרא ברור עם כיתוב",
          "מי שרוצה צבע שונה לכל סוג מטוס יכול להפעיל זאת בהגדרות, תחת מפה"],
     en: ["Planes are one Flightradar yellow — color only marks an approaching or selected plane, and the Legend button is clearly labeled",
          "Want a different color per plane type? Turn it on in Settings, under Map"]
+  },
+  {
+    version: "2.9.2", date: "2026-12-18",
+    he: ["המונה למעלה אומר שוב במפורש: מטוסים ברדיוס 90 ק״מ ממך"],
+    en: ["The counter again says it plainly: planes within 90 km of you"]
   },
   {
     version: "2.9.1", date: "2026-12-18",
