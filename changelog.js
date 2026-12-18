@@ -10,6 +10,7 @@ window.CHANGELOG = [
     en: ["Privacy page loads again, approaching alerts no longer repeat every second, and no location means no Tel Aviv alerts",
          "Short alert banners with a close button that never cover the selected plane",
          "Step-by-step first run with explanations, and a clear note when alerts are off"]
+  },
   {
     version: "2.7.3", date: "2026-12-18",
     he: ["המטוסים על המפה דקים ואלגנטיים יותר, כמו ב-Flightradar, והמקרא מראה את צורת כל מטוס"],

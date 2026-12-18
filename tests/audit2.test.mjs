@@ -51,3 +51,15 @@ test("A2-13 trail gradient is mirrored in RTL", async () => {
   const css = await readFile(new URL("../style.css", import.meta.url), "utf8");
   assert.match(css, /\[dir=rtl\] \.trailkey \.grad\{background:linear-gradient\(-90deg/);
 });
+
+test("every shipped JS file parses (CI syntax gate, locally too)", async () => {
+  const { readdir } = await import("node:fs/promises");
+  const files = ["app.js", "cats.js", "data.js", "lang.js", "config.js", "changelog.js", "privacy.js", "admin.js", "sw.js"];
+  for (const d of ["lib", "api", "worker/src", "scripts"]) {
+    for (const f of await readdir(new URL("../" + d, import.meta.url))) if (/\.m?js$/.test(f)) files.push(d + "/" + f);
+  }
+  for (const f of files) {
+    const code = await readFile(new URL("../" + f, import.meta.url), "utf8");
+    assert.doesNotThrow(() => new vm.Script(code, { filename: f }), f);
+  }
+});
