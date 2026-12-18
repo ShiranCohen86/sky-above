@@ -24,3 +24,5 @@ credentials*
 *secret*
 admin.js.map
 vercel.json
+legacy
+.vercelignore

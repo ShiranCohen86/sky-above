@@ -1,7 +1,12 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.10.2";
+window.APP_VERSION = "2.10.3";
 window.CHANGELOG = [
+  {
+    version: "2.10.3", date: "2026-12-18",
+    he: ["התראה מוצגת גם כשמסך ההגדרות פתוח, ובאנר ההתראה מראה את כל הטקסט", "מיקום שבחרת ידנית נשמר גם אחרי שסוגרים ופותחים", "כיבוי התראות לטלפון נשמר, ואפשר להפעיל אותן שוב מההגדרות"],
+    en: ["Alerts now show while Settings is open, and the alert banner shows its full text", "A location you set by hand stays after you close and reopen the app", "Turning off phone notifications now sticks, and you can turn them back on in Settings"]
+  },
   {
     version: "2.10.2", date: "2026-12-18",
     he: ["מטוס שעובר ממש מעליך מתריע עכשיו תמיד, גם אם הסוג שלו לא נבחר, והתראה לא הולכת לאיבוד כשאתה בהגדרות"],

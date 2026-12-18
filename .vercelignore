@@ -1,0 +1,5 @@
+# Vercel מגיש רק את ה-API ואת /sw.js לניקוי. sw.js האמיתי לא עולה לשם, כדי שהכתיבה מחדש ב-vercel.json תפעל.
+/sw.js
+.claude
+tests
+worker

@@ -26,7 +26,7 @@ function cleanSettings(raw) {
   s.overAdded = true;
   if ([1, 2, 3, 5, 8].includes(+raw.lead)) s.lead = +raw.lead;
   if ([2, 5, 10, 20].includes(+raw.near)) s.near = +raw.near;
-  for (const k of ["sound", "voice", "labels", "only", "colorByType", "quiet", "meManual"]) if (typeof raw[k] === "boolean") s[k] = raw[k];
+  for (const k of ["sound", "voice", "labels", "only", "colorByType", "quiet", "meManual", "pushOff"]) if (typeof raw[k] === "boolean") s[k] = raw[k];
   if (["terrain", "street", "sat", "topo", "dark"].includes(raw.layer)) s.layer = raw.layer;
   if (Array.isArray(raw.me) && raw.me.length === 2 && raw.me.every(Number.isFinite) && Math.abs(raw.me[0]) <= 90 && Math.abs(raw.me[1]) <= 180) s.me = [+raw.me[0], +raw.me[1]];
   if (raw.lang === "he" || raw.lang === "en") s.lang = raw.lang;
@@ -924,12 +924,12 @@ function pushStatus() {
   $("ios-tip").hidden = !isIOS || standalone;
   if (!("Notification" in window) || !("serviceWorker" in navigator)) { el.textContent = isIOS && !standalone ? t("pushIos") : t("pushNone"); btn.hidden = true; return; }
   const p = Notification.permission;
-  btn.hidden = p !== "default";
-  $("test-btn").hidden = p !== "granted" || !pushApi() || !("PushManager" in window);
+  btn.hidden = !(p === "default" || (p === "granted" && S.pushOff)); // אחרי כיבוי ידני אפשר להפעיל שוב
+  $("test-btn").hidden = p !== "granted" || S.pushOff || !pushApi() || !("PushManager" in window);
   $("push-off").hidden = !pushLive;
   if (!pushLive && "PushManager" in window) navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription())
     .then(sub => { if (sub) $("push-off").hidden = false; }).catch(() => {});
-  el.textContent = pushFull ? t("pushFull") : p === "granted" ? (pushLive ? t("pushClosed") : S.me ? t("pushOn") : t("pushNeedLoc")) : p === "denied" ? t("pushDenied") : t("pushAsk");
+  el.textContent = pushFull ? t("pushFull") : p === "granted" && S.pushOff ? t("pushAsk") : p === "granted" ? (pushLive ? t("pushClosed") : S.me ? t("pushOn") : t("pushNeedLoc")) : p === "denied" ? t("pushDenied") : t("pushAsk");
 }
 
 // פוש מהשרת: נרשמים פעם אחת, ומעדכנים את השרת במיקום ובהגדרות, כדי שיתריע גם כשהאפליקציה סגורה
@@ -955,7 +955,7 @@ function pushSync(force) {
   }, 1500);
 }
 async function pushSend(force) {
-  if (DEMO || !pushApi() || !S.me || !("PushManager" in window) || !canNotify()) return;
+  if (DEMO || S.pushOff || !pushApi() || !S.me || !("PushManager" in window) || !canNotify()) return; // כיבוי ידני נשמר עד שמפעילים שוב
   const sent = S.pushSent || {}, moved = !sent.at || movedKm(S.me, [sent.lat, sent.lon]) > .5;
   if (!force && !moved && Date.now() - sent.at < 6 * 3600000 && pushLive) return;
   const reg = await navigator.serviceWorker.ready;
@@ -982,7 +982,7 @@ async function pushSend(force) {
   S.pushSent = { at: Date.now(), lat: S.me[0], lon: S.me[1] }; save();
   pushLive = true; pushStatus();
 }
-$("push-btn").addEventListener("click", async () => { try { await Notification.requestPermission(); } catch {} pushStatus(); restartWatch(); if (!S.me) locate(false); pushSync(true); });
+$("push-btn").addEventListener("click", async () => { if (S.pushOff) { S.pushOff = false; save(); } try { await Notification.requestPermission(); } catch {} pushStatus(); restartWatch(); if (!S.me) locate(false); pushSync(true); });
 $("test-btn").addEventListener("click", async () => {
   const b = $("test-btn"), el = $("push-status");
   if (DEMO) return;
@@ -1005,7 +1005,7 @@ $("push-off").addEventListener("click", async () => {
       await sub.unsubscribe();
     }
   } catch { $("push-status").textContent = t("deleteFail"); return; }
-  pushLive = false; delete S.pushSent; save(); pushStatus();
+  pushLive = false; delete S.pushSent; S.pushOff = true; save(); pushStatus();
 });
 let deleteArmed = 0;
 $("delete-data").addEventListener("click", async e => {
@@ -1424,7 +1424,8 @@ $("count").textContent = t("loading");
 route();
 showWhatsNew();
 if (DEMO) { $("demo-bar").hidden = false; $("demo-exit").addEventListener("click", () => { location.search = ""; }); }
-if (S.me) locate(false);
+if (S.me && !S.meManual) locate(false); // מיקום ידני לא נדרס ב-GPS בפתיחה
+else if (S.me) { /* מיקום ידני: נשאר כמו שנבחר */ }
 else if (showWelcome()) { /* משתמש חדש: כרטיס פתיחה במקום בקשת מיקום קרה */ }
 else if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => p.state === "granted" ? locate(true) : showLocExplain()).catch(showLocExplain);
 else showLocExplain();
