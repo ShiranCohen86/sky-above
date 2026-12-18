@@ -1,7 +1,12 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.8.2";
+window.APP_VERSION = "2.8.3";
 window.CHANGELOG = [
+  {
+    version: "2.8.3", date: "2026-12-18",
+    he: ["המטוסים על המפה בדיוק כמו ב-Flightradar, בלי עיגול סביבם — מטוס מתקרב או נבחר מסומן בצבע"],
+    en: ["Planes on the map look just like Flightradar, with no circle around them — approaching or selected planes are marked by color"]
+  },
   {
     version: "2.8.2", date: "2026-12-18",
     he: ["השרת חסין יותר: רשומה פגומה לא עוצרת התראות לכולם, ומחיקת נתונים מתבצעת רק אחרי אישור מהשרת"],
