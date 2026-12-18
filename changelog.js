@@ -1,7 +1,38 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.1.0";
+window.APP_VERSION = "2.6.0";
 window.CHANGELOG = [
+  {
+    version: "2.6.0", date: "2026-12-18",
+    he: ["סימוני מטוסים ומסוקים גדולים וברורים יותר, ואייקון הגדרות ברור"],
+    en: ["Bigger, clearer plane and helicopter markers, and a clear settings icon"]
+  },
+  {
+    version: "2.5.0", date: "2026-12-18",
+    he: ["דף פרטיות ברור בהגדרות, וכפתור למחיקת הנתונים שלך"],
+    en: ["A clear privacy page in Settings, and a delete-my-data button"]
+  },
+  {
+    version: "2.4.0", date: "2026-12-18",
+    he: ["לחיצה על מספר המטוסים פותחת רשימת הכי קרוב אליי"],
+    en: ["Tap the plane count for a closest-to-me list"]
+  },
+  {
+    version: "2.3.0", date: "2026-12-18",
+    he: ["פתיחה ראשונה ברורה: בוחרים סוגי מטוסים ומפעילים התראות בלחיצה אחת"],
+    en: ["A clear first run: pick plane types and turn on alerts in one tap"]
+  },
+  {
+    version: "2.2.0", date: "2026-12-18",
+    he: [
+      "לחיצה על מטוס פותחת גיליון עשיר: מסלול עם התקדמות, נתונים חיים וכפתור מעקב",
+      "העקבות בולטים בצבע לפי גובה, עם היסטוריית מסלול אמיתית מההמראה כשיש"
+    ],
+    en: [
+      "Tapping a plane opens a rich sheet: route progress, live data and a follow button",
+      "Bold altitude-colored trails, with real trail history since takeoff when available"
+    ]
+  },
   {
     version: "2.1.0", date: "2026-12-18",
     he: [

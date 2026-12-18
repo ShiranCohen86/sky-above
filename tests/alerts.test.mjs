@@ -72,3 +72,22 @@ test("unknown high-performance type (A6) classifies as fighter", () => {
   const p = plane(inbound({ t: "ZZZZ", category: "A6", flight: "" }), ME);
   assert.ok(p.cats.includes("fighter"));
 });
+
+test("missing track or speed invents no course: no soon alert, overhead only when close now", () => {
+  // דרומית למשתמש: אם כיוון חסר היה הופך לצפון, היה נוצר CPA "מתקרב" מומצא
+  const south = { lat: ME[0] - 0.2, lon: ME[1] };
+  for (const over of [{ track: undefined }, { gs: undefined }, { track: undefined, gs: undefined }]) {
+    const a = inbound({ ...south, ...over });
+    const p = plane(a, ME);
+    assert.equal(p.motionKnown, false);
+    assert.equal(p.cpaT, -1);
+    assert.equal(pick(sub(["narrow"]), [a], () => 0).length, 0);
+  }
+  // אבל מטוס באמת קרוב עכשיו עדיין מתריע overhead, גם בלי נתוני תנועה
+  const close = inbound({ lat: ME[0] + 0.01, track: undefined, gs: undefined });
+  assert.equal(pick(sub(["narrow"]), [close], () => 0).length, 1);
+  // track:0 אמיתי (צפון) עם מהירות הוא תנועה ידועה ומתריע כרגיל
+  const north = inbound({ ...south, track: 0 });
+  assert.equal(plane(north, ME).motionKnown, true);
+  assert.equal(pick(sub(["narrow"]), [north], () => 0).length, 1);
+});

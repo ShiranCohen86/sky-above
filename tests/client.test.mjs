@@ -67,15 +67,15 @@ test("loadExtra retries missing route/photo after a few minutes, not immediately
   const loadExtra = extractFn("loadExtra", sandbox);
   loadExtra("abc123");
   await new Promise(r => setImmediate(r));
-  assert.equal(fetched.length, 2); // תמונה + מסלול
+  assert.equal(fetched.length, 3); // תמונה + היסטוריית מסלול + מסלול
   loadExtra("abc123"); // מיד שוב: לא מנסים שוב
   await new Promise(r => setImmediate(r));
-  assert.equal(fetched.length, 2);
+  assert.equal(fetched.length, 3);
   const x = EXTRA.get("abc123");
-  x.photoAt -= 6 * 60000; x.routeAt -= 6 * 60000;
+  x.photoAt -= 6 * 60000; x.routeAt -= 6 * 60000; x.trackAt -= 6 * 60000;
   loadExtra("abc123"); // אחרי כמה דקות: מנסים שוב את מה שחסר
   await new Promise(r => setImmediate(r));
-  assert.equal(fetched.length, 4);
+  assert.equal(fetched.length, 6);
 });
 
 test("infoFor does not default unknown types to narrow; ingest rejects position jumps", () => {
@@ -85,7 +85,7 @@ test("infoFor does not default unknown types to narrow; ingest rejects position 
   assert.equal(infoFor({ t: "ZZZZ", category: "A3" }).c, "narrow");
 
   const planes = new Map();
-  const ingest = extractFn("ingest", { planes, infoFor, title: s => s || "", tracked: null, map: { removeLayer() {} } });
+  const ingest = extractFn("ingest", { planes, infoFor, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} } });
   const base = { hex: "abc123", flight: "", t: "NG5", lat: 32.3, lon: 34.85, track: 180, gs: 107, seen_pos: 0 };
   ingest([base]);
   assert.equal(planes.get("abc123").altM, null); // גובה חסר אינו 0
@@ -144,4 +144,20 @@ test("planeGroup maps types to distinct map groups; labelDetail shows altitude t
   assert.equal(labelDetail({ altM: 10668, vs: 5, gsKnown: true, kmh: 796.4 }), "FL350▲ · 796");
   assert.equal(labelDetail({ altM: 450, vs: -5, gsKnown: true, kmh: 180 }), "450m▼ · 180");
   assert.equal(labelDetail({ altM: null, vs: 0, gsKnown: false, kmh: 0 }), "");
+});
+
+test("client: missing track/speed means no invented motion or CPA", () => {
+  const planes = new Map();
+  const infoFor = extractFn("infoFor", { ACINFO: { B738: { c: "narrow" } }, TYPES: {}, title: s => s || "" });
+  const ingest = extractFn("ingest", { planes, infoFor, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} } });
+  ingest([{ hex: "abc123", flight: "ELY1", t: "B738", lat: 31.9, lon: 34.78, seen_pos: 0 }]);
+  const p = planes.get("abc123");
+  assert.equal(p.trackKnown, false);
+  assert.equal(p.gsKnown, false);
+  const pos = extractFn("pos", {});
+  assert.deepEqual([...pos(p)], [31.9, 34.78]); // לא זז צפונה
+  const enrich = extractFn("enrich", { pos, me: [32.0853, 34.7818], CATS: [], S: { alerts: [] }, KX: () => 94, KY: 110.57 });
+  enrich(p);
+  assert.equal(p.motionKnown, false);
+  assert.equal(p.cpaT, -1);
 });

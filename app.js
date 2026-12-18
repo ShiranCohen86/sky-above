@@ -4,7 +4,8 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 // ---------- הגדרות ----------
-const DEF = { alerts: ["fighter", "four", "giant"], lead: 3, near: 5, sound: true, voice: false, layer: "terrain", labels: true, only: false, me: null, lang: /^he|^iw/i.test(navigator.language || "") ? "he" : "en" };
+// ברירת מחדל שמייצרת חוויית התראה ראשונה, לא רק מטוסים נדירים
+const DEF = { alerts: ["fighter", "giant", "wide", "heli"], lead: 3, near: 5, sound: true, voice: false, layer: "terrain", labels: true, only: false, me: null, lang: /^he|^iw/i.test(navigator.language || "") ? "he" : "en" };
 // הגדרות ישנות או פגומות באחסון לא יפילו את האפליקציה: כל שדה לא תקין חוזר לברירת המחדל
 function cleanSettings(raw) {
   const s = { ...DEF };
@@ -36,9 +37,9 @@ const TXT = {
     whichPlanes: "על אילו מטוסים להתריע", map: "מפה", labels: "להציג שמות טיסות על המפה", only: "להציג רק את הסוגים שבחרתי",
     location: "מיקום", useGps: "להשתמש במיקום שלי", install: "להתקין על הטלפון",
     iosTip: "באייפון: כדי לקבל התראות, פתחו את האתר בספארי, לחצו על כפתור השיתוף ואז על \"הוספה למסך הבית\", ופתחו את האפליקציה משם.",
-    pushOn: "ההתראות לטלפון פועלות כשהאפליקציה פתוחה או ברקע.", pushClosed: "ההתראות לטלפון פועלות גם כשהאפליקציה סגורה, לפי המיקום האחרון הידוע שלך, שמתעדכן כשהאפליקציה פתוחה.", locExplain: "כדי להראות מטוסים מעליך ולהתריע לפני שהם מגיעים, האפליקציה צריכה את המיקום שלך. הוא נשאר במכשיר, ורק אזור מעוגל נשלח לשרת ההתראות.", locBtn: "להשתמש במיקום שלי", pushNeedLoc: "כדי לקבל התראות גם כשהאפליקציה סגורה, צריך לאשר מיקום.", pushDenied: "ההתראות חסומות. אפשר להפעיל אותן בהגדרות הדפדפן לאתר הזה.",
+    pushOn: "ההתראות לטלפון פועלות כשהאפליקציה פתוחה או ברקע.", pushClosed: "ההתראות לטלפון פועלות גם כשהאפליקציה סגורה, לפי המיקום האחרון הידוע שלך, שמתעדכן כשהאפליקציה פתוחה.", locExplain: "כדי להראות מטוסים מעליך ולהתריע לפני שהם מגיעים, האפליקציה צריכה את המיקום שלך. המיקום המדויק נשאר במכשיר; לשרת ההתראות נשלח מיקום מעוגל לכ-100 מטר, שנשמר עד 45 יום מהעדכון האחרון ונמחק בכיבוי ההתראות.", locBtn: "להשתמש במיקום שלי", pushNeedLoc: "כדי לקבל התראות גם כשהאפליקציה סגורה, צריך לאשר מיקום.", pushDenied: "ההתראות חסומות. אפשר להפעיל אותן בהגדרות הדפדפן לאתר הזה.",
     testBtn: "לשלוח התראת בדיקה", testSent: "התראת הבדיקה תגיע בעוד 10 שניות. אפשר לסגור את האפליקציה עכשיו ולחכות לה.", testFail: "לא הצלחתי לשלוח התראת בדיקה. נסה שוב בעוד רגע.",
-    fbTitle: "תגובות ורעיונות לשיפור", fbHint: "מה היית רוצה שישתנה או יתווסף? מה שכתבת מגיע רק למנהל האפליקציה.", fbPh: "למשל: להציג גם מסוקים", fbBtn: "לשלוח",
+    fbTitle: "תגובות ורעיונות לשיפור", fbHint: "מה היית רוצה שישתנה או יתווסף? מה שכתבת מגיע רק למנהל האפליקציה ונשמר עד 180 יום. אל תכתוב פרטים אישיים.", fbPh: "למשל: להציג גם מסוקים", fbBtn: "לשלוח",
     fbSent: "תודה! התגובה נשלחה.", fbFail: "לא הצלחתי לשלוח את התגובה. נסה שוב בעוד רגע.", fbMany: "שלחת הרבה תגובות. אפשר לשלוח עוד בעוד שעה.", fbShort: "כתוב קודם מה היית רוצה לשפר.",
     pushAsk: "ההתראה הקטנה במפה פועלת תמיד. כדי לקבל התראה גם כשאתה במסך אחר, הפעל התראות לטלפון.",
     pushIos: "באייפון צריך קודם להוסיף את האפליקציה למסך הבית.", pushNone: "הדפדפן הזה לא תומך בהתראות.",
@@ -49,7 +50,7 @@ const TXT = {
     dirs: ["צפון", "צפון-מזרח", "מזרח", "דרום-מזרח", "דרום", "דרום-מערב", "מערב", "צפון-מערב"],
     lt1: "פחות מדקה", m1: "דקה", mN: "{n} דקות", in: "בעוד {t}", now: "עכשיו",
     alertLine: "{name} יעבור מעליך <b>{when}</b>", pushBody: "{call} עכשיו במרחק {km} ק\"מ ממך, יעבור עד {near} ק\"מ ממך",
-    mil: "צבאי", priv: "פרטי", aircraft: "מטוס", nearOpt: "עד {n} ק\"מ", legend: "מקרא", lgHot: "מתקרב אליך", lgSel: "נבחר",
+    mil: "צבאי", priv: "פרטי", aircraft: "מטוס", nearOpt: "עד {n} ק\"מ", legend: "מקרא", lgHot: "מתקרב אליך", lgSel: "נבחר", follow: "לעקוב אחרי המטוס", following: "עוקב אחרי המטוס", vspeed: "קצב טיפוס", reg: "רישום", remaining: "נשארו {km} ק\"מ", etaDest: "נחיתה בעוד {t} בערך", trailHist: "עקבות מההמראה · OpenSky", trailSession: "עקבות מאז פתיחת האפליקציה", ft: "רגל", mpm: "מ'/דקה", lowAlt: "נמוך", highAlt: "גבוה", welcomeTitle: "השמיים מעלינו", welcomeSub: "רואים את המטוסים מעליך על מפה חיה, ומקבלים התראה לפני שמטוס מעניין עובר מעליך. על אילו מטוסים להתריע?", welcomeGo: "להפעיל התראות", welcomeSkip: "רק להסתכל במפה", catsWarn: "לא נבחר אף סוג מטוס — לא יגיעו התראות.", noLoc: "המיקום שלך לא נקבע, אז מוצג אזור תל אביב לדוגמה.", nearest: "הכי קרוב אליי", listEmpty: "אין מטוסים באזור כרגע.", privacy: "פרטיות", privacyLink: "מה נשמר עליך ואיפה", deleteData: "למחוק את הנתונים שלי",
     layers: { terrain: "שטח ומדינות", street: "רגילה", sat: "לוויין", topo: "טופוגרפית", dark: "לילה" }
   },
   en: {
@@ -59,9 +60,9 @@ const TXT = {
     whichPlanes: "Which planes to alert about", map: "Map", labels: "Show flight names on the map", only: "Show only the types I picked",
     location: "Location", useGps: "Use my location", install: "Install on my phone",
     iosTip: "On iPhone: to get notifications, open the site in Safari, tap Share, then \"Add to Home Screen\", and open the app from there.",
-    pushOn: "Phone notifications work while the app is open or in the background.", pushClosed: "Phone notifications work even when the app is closed, based on your last known location, which updates while the app is open.", locExplain: "To show the planes above you and alert you before they arrive, the app needs your location. It stays on your device; only a rounded area is sent to the alert server.", locBtn: "Use my location", pushNeedLoc: "To get notifications when the app is closed, allow your location.", pushDenied: "Notifications are blocked. You can allow them in the browser settings for this site.",
+    pushOn: "Phone notifications work while the app is open or in the background.", pushClosed: "Phone notifications work even when the app is closed, based on your last known location, which updates while the app is open.", locExplain: "To show the planes above you and alert you before they arrive, the app needs your location. The exact location stays on your device; the alert server gets a location rounded to about 100 m, kept up to 45 days after the last update and deleted when you turn notifications off.", locBtn: "Use my location", pushNeedLoc: "To get notifications when the app is closed, allow your location.", pushDenied: "Notifications are blocked. You can allow them in the browser settings for this site.",
     testBtn: "Send a test notification", testSent: "The test notification arrives in 10 seconds. You can close the app now and wait for it.", testFail: "I couldn't send a test notification. Try again in a moment.",
-    fbTitle: "Feedback and ideas", fbHint: "What would you like changed or added? Only the app's admin sees what you write.", fbPh: "For example: show helicopters too", fbBtn: "Send",
+    fbTitle: "Feedback and ideas", fbHint: "What would you like changed or added? Only the app's admin sees what you write, kept up to 180 days. Don't write personal details.", fbPh: "For example: show helicopters too", fbBtn: "Send",
     fbSent: "Thanks! Your feedback was sent.", fbFail: "I couldn't send your feedback. Try again in a moment.", fbMany: "You've sent a lot of feedback. You can send more in an hour.", fbShort: "Write what you'd like improved first.",
     pushAsk: "The small alert on the map always works. To get alerts on other screens too, turn on phone notifications.",
     pushIos: "On iPhone, add the app to your Home Screen first.", pushNone: "This browser doesn't support notifications.",
@@ -72,7 +73,7 @@ const TXT = {
     dirs: ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
     lt1: "under a minute", m1: "1 minute", mN: "{n} minutes", in: "in {t}", now: "now",
     alertLine: "{name} passes over you <b>{when}</b>", pushBody: "{call} is {km} km away now, will pass within {near} km of you",
-    mil: "Military", priv: "Private", aircraft: "Aircraft", nearOpt: "within {n} km", legend: "Legend", lgHot: "Approaching you", lgSel: "Selected",
+    mil: "Military", priv: "Private", aircraft: "Aircraft", nearOpt: "within {n} km", legend: "Legend", lgHot: "Approaching you", lgSel: "Selected", follow: "Follow this plane", following: "Following", vspeed: "Climb rate", reg: "Registration", remaining: "{km} km to go", etaDest: "Landing in about {t}", trailHist: "Trail since takeoff · OpenSky", trailSession: "Trail since you opened the app", ft: "ft", mpm: "m/min", lowAlt: "Low", highAlt: "High", welcomeTitle: "Sky Above", welcomeSub: "See the planes above you on a live map, and get an alert before an interesting plane passes over you. Which planes should alert you?", welcomeGo: "Turn on alerts", welcomeSkip: "Just look at the map", catsWarn: "No plane types selected — no alerts will arrive.", noLoc: "Your location is not set, so the Tel Aviv area is shown as an example.", nearest: "Closest to me", listEmpty: "No planes in the area right now.", privacy: "Privacy", privacyLink: "What is stored about you and where", deleteData: "Delete my data",
     layers: { terrain: "Terrain", street: "Streets", sat: "Satellite", topo: "Topographic", dark: "Night" }
   }
 };
@@ -82,6 +83,7 @@ const fmt = n => Math.round(n).toLocaleString(S.lang === "he" ? "he-IL" : "en-US
 const catName = c => S.lang === "en" ? c.en : c.name;
 const typeName = p => S.lang === "en" ? (p.info.en || p.desc || p.t || t("aircraft")) : (p.info.n || p.t || t("aircraft"));
 const mins = s => s < 60 ? t("lt1") : s < 120 ? t("m1") : t("mN", { n: Math.round(s / 60) });
+const dur = s => s < 5400 ? mins(s) : `${Math.floor(s / 3600)}:${String(Math.round(s % 3600 / 60)).padStart(2, "0")} ${S.lang === "he" ? "שעות" : "h"}`;
 
 function applyLang() {
   const he = S.lang === "he";
@@ -136,6 +138,8 @@ const ring = L.circle(me, { radius: S.near * 1000, color: "#ff5d73", weight: 1.5
 function drawWhere() { $("where").textContent = S.me ? t("whereSet", { c: `${me[0].toFixed(3)}, ${me[1].toFixed(3)}` }) : t("whereNone"); }
 function moveMe(ll, fly) {
   me = ll; meMarker.setLatLng(ll); ring.setLatLng(ll);
+  if (S.me) { if (!map.hasLayer(meMarker)) meMarker.addTo(map); if (!map.hasLayer(ring)) ring.addTo(map); }
+  else { if (map.hasLayer(meMarker)) map.removeLayer(meMarker); if (map.hasLayer(ring)) map.removeLayer(ring); }
   if (fly) map.setView(ll, Math.max(map.getZoom(), 9));
   drawWhere();
 }
@@ -264,12 +268,20 @@ function ingest(list) {
     p.suspect = false;
     Object.assign(p, {
       call, reg: a.r || "", t: a.t || "", desc: title(a.desc), pre: call.slice(0, 3), mil: !!(a.dbFlags & 1), info: infoFor(a),
-      lat0: a.lat, lon0: a.lon, t0, track: a.track ?? a.true_heading ?? 0,
+      lat0: a.lat, lon0: a.lon, t0, track: a.track ?? a.true_heading ?? 0, trackKnown: typeof (a.track ?? a.true_heading) === "number",
       kmh: (a.gs || 0) * 1.852, gsKnown: typeof a.gs === "number", altM: typeof a.alt_baro === "number" ? a.alt_baro * .3048 : typeof a.alt_geom === "number" ? a.alt_geom * .3048 : null,
       vs: (a.baro_rate ?? a.geom_rate ?? 0) * .3048 / 60, owner: a.ownOp || "", seen: now
     });
     // עקבות: הנקודות שהמטוס עבר מאז שהאפליקציה פתוחה
-    const tr = p.trail || (p.trail = []), last = tr[tr.length - 1];
+    const tr = p.trail || (p.trail = []);
+    if (DEMO && !tr.length) { // עקבות לדוגמה מאחורי המטוס, עם עליית גובה
+      const r0 = p.track * Math.PI / 180;
+      for (let i = 14; i >= 1; i--) {
+        const d = i * 2.2, bend = Math.sin(i / 3) * .8;
+        tr.push([a.lat - Math.cos(r0) * d / 110.57 + bend / 110.57, a.lon - Math.sin(r0) * d / 94, Math.max(300, (p.altM || 6000) * (1 - i / 18))]);
+      }
+    }
+    const last = tr[tr.length - 1];
     if (!last || Math.hypot((a.lat - last[0]) * 111, (a.lon - last[1]) * 94) > .3) { tr.push([a.lat, a.lon, p.altM]); if (tr.length > 400) tr.shift(); if (tracked === a.hex) trailDirty = true; }
   }
   for (const [hex, p] of planes) if (now - p.seen > 60000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); }
@@ -293,6 +305,7 @@ async function load() {
 // ---------- חישובים ----------
 const KX = () => 111.32 * Math.cos(me[0] * Math.PI / 180), KY = 110.57;
 function pos(p) {
+  if (!p.trackKnown || !p.gsKnown) return [p.lat0, p.lon0]; // בלי כיוון+מהירות לא ממציאים תנועה
   const dt = (Date.now() - p.t0) / 1000, d = p.kmh / 3600 * Math.min(dt, 40), a = p.track * Math.PI / 180;
   return [p.lat0 + Math.cos(a) * d / KY, p.lon0 + Math.sin(a) * d / (111.32 * Math.cos(p.lat0 * Math.PI / 180))];
 }
@@ -301,9 +314,10 @@ function enrich(p) {
   const x = (p.lon - me[1]) * KX(), y = (p.lat - me[0]) * KY;
   p.km = Math.hypot(x, y);
   // הנקודה הכי קרובה אליך במסלול הישר של המטוס
-  const v = p.kmh / 3600, a = p.track * Math.PI / 180, vx = v * Math.sin(a), vy = v * Math.cos(a), vv = vx * vx + vy * vy;
+  p.motionKnown = !!(p.trackKnown && p.gsKnown);
+  const v = p.motionKnown ? p.kmh / 3600 : 0, a = p.track * Math.PI / 180, vx = v * Math.sin(a), vy = v * Math.cos(a), vv = vx * vx + vy * vy;
   const tt = vv > 0 ? -(x * vx + y * vy) / vv : 0;
-  p.cpaT = tt; p.cpaKm = tt > 0 ? Math.hypot(x + vx * tt, y + vy * tt) : p.km;
+  p.cpaT = p.motionKnown ? tt : -1; p.cpaKm = tt > 0 ? Math.hypot(x + vx * tt, y + vy * tt) : p.km;
   p.bearing = (Math.atan2(x, y) * 180 / Math.PI + 360) % 360; // לאיזה כיוון בשמיים להסתכל
   p.cats = CATS.filter(c => c.t(p)).map(c => c.id);
   p.hot = p.cats.some(c => S.alerts.includes(c));
@@ -340,11 +354,12 @@ function planeGroup(p) {
   return "unknown";
 }
 const SHAPES = {
-  jet: '<path d="M0-7c.6 0 1 .7 1 1.6v3.6l5.6 3.4v1.5L1 1.4v3l1.6 1.3v1.1L0 6l-2.6.8V5.7L-1 4.4v-3L-6.6 3.1V1.6L-1-1.8V-5.4C-1-6.3-.6-7 0-7z"/>',
-  wide: '<path d="M0-7.5c.8 0 1.3.8 1.3 1.8v3l6.7 4.2v1.6l-6.7-2v2.8l1.9 1.5v1.2L0 6.2l-3.2.4V5.4l1.9-1.5V1.1l-6.7 2V1.5l6.7-4.2v-3c0-1 .5-1.8 1.3-1.8z"/>',
-  fighter: '<path d="M0-7.5 1.2-2 6.5 3.5v1.4L1.2 3.4v2.4l1.5 1.4v1L0 7.4l-2.7.8v-1l1.5-1.4V3.4l-5.3 1.5V3.5L-1.2-2z"/>',
-  prop: '<path d="M0-6.5c.5 0 .8.6.8 1.3v2.2l6.2.8v1.4l-6.2-.5v3.4l2 .9v1.2L0 5.6l-2.8.6V5l2-.9V.7l-6.2.5V-.2l6.2-.8V-5.2c0-.7.3-1.3.8-1.3z"/>',
-  heli: '<path d="M0-4.5c1.3 0 2.2 1.4 2.2 3.2 0 1.5-.7 2.8-1.7 3.4l.4 3.4h1.6v1.2H-2.5V5.5h1.6l.4-3.4C-1.5 1.5-2.2.2-2.2-1.3c0-1.8.9-3.2 2.2-3.2z"/><path class="rotor" d="M-7-6.5 7 3.5M7-6.5-7 3.5"/>'
+  // צלליות מלאות וגדולות: ילד צריך להבין במבט אחד מה זה
+  jet: '<path d="M0-8.5c1.2 0 1.9 1.4 1.9 3.4v3.1l6.6 4.8v1.9L1.9 2.7v3l1.7 1.9v1.4L0 8l-3.6 1V7.6l1.7-1.9v-3l-6.6 2V2.8L-1.9-2v-3.1c0-2 .7-3.4 1.9-3.4z"/>',
+  wide: '<path d="M0-9c1.5 0 2.4 1.5 2.4 3.6v2.6l7.1 5.2v2L2.4 2.3v3.1l2 2.1V9L0 8-4.4 9V7.5l2-2.1V2.3l-7.1 2.1v-2L-2.4-2.8v-2.6C-2.4-7.5-1.5-9 0-9z"/>',
+  fighter: '<path d="M0-9.2 2.1-1.2 8.4 5.6v1.6L2.6 5.4 2 8.6 0 7.4l-2 1.2-.6-3.2L-8.4 7.2V5.6L-2.1-1.2z"/>',
+  prop: '<path d="M0-7.5c.9 0 1.4 1 1.4 2.4v2.9l7.4 1v1.9l-7.4-.7v4l2.2 1.2v1.5L0 6-3.6 6.7V5.2l2.2-1.2V0l-7.4.7V-1.2l7.4-1V-5.1c0-1.4.5-2.4 1.4-2.4z"/>',
+  heli: '<path class="rotor" d="M-7.6-8.2 7.6 4.6M7.6-8.2-7.6 4.6"/><path d="M0-6c2.1 0 3.4 1.9 3.4 4.2 0 2.1-1.1 3.8-2.6 4.5l.6 3.9L3.2 8.4v1.4H-3.2V8.4l1.8-1.8.6-3.9C-2.3 2-3.4.3-3.4-1.8 0-4.1-2.1-6 0-6z"/><circle class="hub" cx="0" cy="-1.8" r="1.5"/>'
 };
 const shapeFor = g => g === "heli" ? SHAPES.heli : g === "mil" ? SHAPES.fighter : g === "wide" || g === "cargo" ? SHAPES.wide : g === "small" ? SHAPES.prop : SHAPES.jet;
 const SIZE = { wide: 1.15, cargo: 1.1, mil: 1, narrow: 1, biz: .9, small: .85, heli: 1, unknown: .95 };
@@ -375,10 +390,10 @@ function tick() {
   for (const [hex, p] of planes) if (Date.now() - p.seen > 90000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); }
   for (const p of planes.values()) {
     enrich(p);
-    if (p.km <= 50) n++;
+    if (p.km <= 90) n++; // אותו רדיוס כמו רשימת הקרובים, שהמספרים יתאימו
     const g = planeGroup(p);
     if (!p.marker) {
-      p.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="ac"><span class="ring"></span><span class="vec"></span><svg viewBox="-10 -10 20 20" aria-hidden="true">${shapeFor(g)}</svg><span class="cs"><b></b><i></i></span></div>`, iconSize: [0, 0] }), keyboard: true, title: label(p) }).addTo(map);
+      p.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="ac"><span class="ring"></span><span class="vec"></span><svg viewBox="-10 -10 20 20" aria-hidden="true">${shapeFor(g)}</svg><span class="cs"><b></b><i></i></span></div>`, iconSize: [0, 0] }), keyboard: false, title: label(p) }).addTo(map);
       p.marker.on("click", () => pick(p.hex));
       p.group = g;
     } else {
@@ -397,7 +412,7 @@ function tick() {
       ac.style.setProperty("--c", GROUPS[g].color); // חם מסומן בטבעת אדומה, צבע הקבוצה נשאר
       const svg = ac.querySelector("svg"), tr = `rotate(${p.track}deg) scale(${SIZE[g] || 1})`;
       if (svg.style.transform !== tr) svg.style.transform = tr;
-      const vec = ac.querySelector(".vec"), vtr = `rotate(${p.track}deg)`;
+      const vec = ac.querySelector(".vec"), vtr = `rotate(${p.track}deg)`; vec.style.display = p.trackKnown ? "" : "none";
       if (vec.style.transform !== vtr) vec.style.transform = vtr;
       const cs = ac.querySelector(".cs"), detail = labelDetail(p);
       if (cs.firstChild.textContent !== name) cs.firstChild.textContent = name;
@@ -415,6 +430,7 @@ function tick() {
   layoutLabels();
   checkAlerts();
   if (picked) drawSheet();
+  if (following && picked && planes.has(picked)) { const fp = planes.get(picked); map.panTo([fp.lat, fp.lon], { animate: false }); }
   if (tracked) drawTrack();
 }
 // תוויות חכמות: לפי זום, ובלי חפיפה — עדיפות לנבחר, לחם ולקרוב
@@ -437,6 +453,13 @@ function layoutLabels() {
   for (const it of items) {
     const hit = placed.some(b => it.box[0] < b[2] && it.box[2] > b[0] && it.box[1] < b[3] && it.box[3] > b[1]);
     it.ac.classList.toggle("nolab", hit && !it.must);
+    const lab = it.ac.querySelector(".cs");
+    if (lab && !it.ac.classList.contains("nolab")) {
+      lab.style.transform = "";
+      const r = lab.getBoundingClientRect(), w = map.getSize().x;
+      const shift = r.left < 4 ? 4 - r.left : r.right > w - 4 ? w - 4 - r.right : 0;
+      lab.style.transform = shift ? `translateX(${Math.round(shift)}px)` : "";
+    }
     if (!hit || it.must) placed.push(it.box);
   }
 }
@@ -453,24 +476,56 @@ function moveMarkers() {
 }
 map.on("zoomend moveend", layoutLabels);
 
+let following = false;
 function pick(hex) {
-  picked = tracked = hex; $("sheet").hidden = false;
-  $("sheet").innerHTML = `<button class="x" aria-label="${t("close")}">✕</button><div class="top"></div><div class="extra"></div><div class="live"></div>`;
+  picked = tracked = hex; following = false; $("sheet").hidden = false;
+  $("sheet").innerHTML = `<button class="x" aria-label="${t("close")}">✕</button><div class="top"></div><div class="extra"></div><div class="live"></div><button class="follow" aria-pressed="false"></button>`;
   drawSheet(); drawExtra(); loadExtra(hex); trailDirty = true; tick();
+  const p = planes.get(hex); // המטוס נשאר גלוי מעל הגיליון, לא מאחוריו
+  if (p) { const pt = map.latLngToContainerPoint([p.lat, p.lon]); map.panBy([0, pt.y - innerHeight * .3], { animate: true }); }
+}
+// מרחק ק"מ בין שתי נקודות [lat, lon]
+function distKm(a, b) { return Math.hypot((a[0] - b[0]) * 111, (a[1] - b[1]) * 94); }
+// התקדמות במסלול: אחוז מהדרך, מרחק שנשאר וזמן משוער לנחיתה
+function routeProgress(from, to, here, kmh) {
+  const done = distKm(from, here), left = distKm(here, to), total = done + left;
+  return { pct: total > 0 ? Math.min(100, Math.max(0, Math.round(done / total * 100))) : 0,
+           leftKm: left, etaSec: kmh > 50 ? left / kmh * 3600 : null };
 }
 function drawSheet() {
   const p = planes.get(picked), sh = $("sheet"), top = sh.querySelector(".top"), live = sh.querySelector(".live");
   if (!top) return;
   sh.querySelector(".x").setAttribute("aria-label", t("close"));
+  const fb = sh.querySelector(".follow");
+  if (fb) { fb.textContent = t(following ? "following" : "follow"); fb.setAttribute("aria-pressed", following); fb.hidden = !p; }
   if (!p) { top.dataset.k = ""; top.innerHTML = `<h2>${t("left")}</h2>`; live.innerHTML = ""; return; }
-  const tags = CATS.filter(c => p.cats.includes(c.id) && c.id !== "over").map(c => `<span class="tag${S.alerts.includes(c.id) ? " hot" : ""}">${c.icon} ${esc(catName(c))}</span>`).join("");
+  const g = planeGroup(p), tags = CATS.filter(c => p.cats.includes(c.id) && c.id !== "over").map(c => `<span class="tag${S.alerts.includes(c.id) ? " hot" : ""}">${c.icon} ${esc(catName(c))}</span>`).join("");
   const eta = p.cpaT > 0 && p.cpaT < 1800 ? `<p class="eta">${t("eta", { t: mins(p.cpaT), d: p.cpaKm.toFixed(1) })}</p>` : p.km < 3 ? `<p class="eta">${t("overNow")}</p>` : "";
   const kf = (S.lang === "en" ? KIDFACT_EN : KIDFACT)[p.info.c], fact = kf ? `<p class="fact">💡 ${kf}</p>` : "";
-  const trend = p.vs < -2 ? " ⬇️" : p.vs > 2 ? " ⬆️" : "", name = label(p), cd = code(p);
-  const head = `<h2>${esc(name)}</h2><p class="model">${esc(typeName(p))}${cd !== name ? " · " + esc(cd) : ""}</p>`;
+  const name = label(p), cd = code(p);
+  const head = `<h2><span class="gdot" style="--c:${GROUPS[g].color}"></span>${esc(name)}</h2><p class="model">${esc(typeName(p))}${cd !== name ? " · " + esc(cd) : ""}${p.reg && p.reg !== cd ? " · " + esc(p.reg) : ""}</p>`;
   if (top.dataset.k !== head) { top.dataset.k = head; top.innerHTML = head; }
-  const liveHtml = `<div class="tags">${tags}</div>${eta}
-  <div class="grid2"><div><span>${t("alt")}</span>${p.altM == null ? "—" : fmt(p.altM) + " " + t("m")}${trend}</div><div><span>${t("speed")}</span>${fmt(p.kmh)} ${t("kmh")}</div><div><span>${t("dist")}</span>${p.km.toFixed(1)} ${t("km")}</div><div><span>${t("heading")}</span>${dir(p.track)}</div></div>${fact}`;
+  const r = EXTRA.get(p.hex)?.route;
+  let routeHtml = "";
+  if (r?.from?.lat != null && r?.to?.lat != null) {
+    const pr = routeProgress([r.from.lat, r.from.lon], [r.to.lat, r.to.lon], [p.lat, p.lon], p.kmh);
+    const place = a => `<b>${esc(a.iata || a.icao || "")}</b><span>${esc([a.city || a.name, a.country].filter(Boolean).join(", "))}</span>`;
+    routeHtml = `<div class="route2"><div class="apt2">${place(r.from)}</div><div class="prog"><div class="bar"><div class="fill" style="width:${pr.pct}%"></div><span class="plane-at" style="inset-inline-start:${pr.pct}%">✈</span></div><div class="prog-txt">${pr.pct}% · ${esc(t("remaining", { km: fmt(pr.leftKm) }))}${pr.etaSec ? " · " + esc(t("etaDest", { t: dur(pr.etaSec) })) : ""}</div></div><div class="apt2 end">${place(r.to)}</div></div>`;
+  }
+  const trend = p.vs < -2 ? " ▼" : p.vs > 2 ? " ▲" : "";
+  const altTxt = p.altM == null ? "—" : `${fmt(p.altM)} ${t("m")}${trend}<small>${fmt(p.altM / .3048)} ${t("ft")}</small>`;
+  const vsTxt = `${p.vs > 0 ? "+" : ""}${fmt(p.vs * 60)} ${t("mpm")}`;
+  const hist = !!EXTRA.get(p.hex)?.track;
+  const liveHtml = `<div class="tags">${tags}</div>${routeHtml}${eta}
+  <div class="grid3">
+    <div><span>${t("alt")}</span>${altTxt}</div>
+    <div><span>${t("speed")}</span>${p.gsKnown ? fmt(p.kmh) + " " + t("kmh") : "—"}</div>
+    <div><span>${t("vspeed")}</span>${vsTxt}</div>
+    <div><span>${t("heading")}</span>${p.trackKnown ? Math.round(p.track) + "° " + dir(p.track) : "—"}</div>
+    <div><span>${t("dist")}</span>${p.km.toFixed(1)} ${t("km")}</div>
+    <div><span>${t("reg")}</span>${esc(p.reg || "—")}</div>
+  </div>
+  <div class="trailkey"><span>${t("lowAlt")}</span><div class="grad"></div><span>${t("highAlt")}</span><em>${esc(t(hist ? "trailHist" : "trailSession"))}</em></div>${fact}`;
   if (live.dataset.k !== liveHtml) { live.dataset.k = liveHtml; live.innerHTML = liveHtml; }
 }
 
@@ -478,7 +533,7 @@ function drawSheet() {
 // קו העקבות צבוע לפי הגובה: נמוך כתום, באמצע ירוק, גבוה כחול וסגול.
 // קו מקווקו מחבר את שדה היציאה אל תחילת העקבות, ואת המטוס אל שדה הנחיתה.
 let trailDirty = false, trackLayer = null, liveSeg = null;
-const altColor = m => `hsl(${Math.round(20 + Math.min(Math.max(m, 0), 12500) / 12500 * 250)},95%,55%)`;
+const altColor = m => m == null ? "#64748b" : `hsl(${Math.round(20 + Math.min(Math.max(m, 0), 12500) / 12500 * 250)},95%,55%)`; // גובה חסר אינו גובה נמוך
 function arc(a, b, n = 48) {
   const R = Math.PI / 180, [p1, l1, p2, l2] = [a[0] * R, a[1] * R, b[0] * R, b[1] * R];
   const d = 2 * Math.asin(Math.sqrt(Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin((l2 - l1) / 2) ** 2));
@@ -493,42 +548,61 @@ function arc(a, b, n = 48) {
   for (let i = 1; i < out.length; i++) while (out[i - 1][1] - out[i][1] > 180) out[i][1] += 360;
   return out;
 }
+// ממזג היסטוריית OpenSky עם נקודות שנאספו מאז פתיחת האפליקציה, בלי כפילות בסוף
+function mergeTrail(hist, session) {
+  if (!hist?.length) return session || [];
+  if (!session?.length) return hist;
+  const end = hist[hist.length - 1];
+  const extra = session.filter(pt => Math.hypot((pt[0] - end[0]) * 111, (pt[1] - end[1]) * 94) > 1);
+  return [...hist, ...extra];
+}
 function clearTrack() { if (trackLayer) map.removeLayer(trackLayer); if (liveSeg) map.removeLayer(liveSeg); trackLayer = liveSeg = null; }
 function drawTrack() {
   const p = planes.get(tracked);
   if (!p) { clearTrack(); tracked = null; return; }
-  const here = [p.lat, p.lon], tr = p.trail || [];
+  const here = [p.lat, p.lon];
+  const tr = mergeTrail(EXTRA.get(p.hex)?.track?.points, p.trail || []);
   if (trailDirty || !trackLayer) {
     trailDirty = false;
     if (trackLayer) map.removeLayer(trackLayer);
     trackLayer = L.layerGroup().addTo(map);
     const r = EXTRA.get(p.hex)?.route, ok = a => a && a.lat != null && a.lon != null;
+    const arcLine = (pts, color, cls) => {
+      L.polyline(pts, { color: "#ffffff", weight: 5, opacity: .75, interactive: false }).addTo(trackLayer);
+      return L.polyline(pts, { color, weight: 2.5, opacity: .95, dashArray: "5 6", interactive: false, className: cls }).addTo(trackLayer);
+    };
     if (ok(r?.from)) {
-      L.polyline(arc([r.from.lat, r.from.lon], tr[0] || here), { color: "#c9d4f0", weight: 2, opacity: .7, dashArray: "4 6", interactive: false }).addTo(trackLayer);
-      L.marker([r.from.lat, r.from.lon], { icon: L.divIcon({ className: "", html: `<div class="apt">${esc(r.from.iata || r.from.icao)}</div>`, iconSize: [0, 0] }), interactive: false }).addTo(trackLayer);
+      arcLine(arc([r.from.lat, r.from.lon], tr[0] || here), "#7c3aed", "fromline");
+      L.marker([r.from.lat, r.from.lon], { icon: L.divIcon({ className: "", html: `<div class="apt from">${esc(r.from.iata || r.from.icao)}</div>`, iconSize: [0, 0] }), interactive: false }).addTo(trackLayer);
     }
     if (ok(r?.to)) {
-      L.polyline(arc(here, [r.to.lat, r.to.lon]), { color: "#ffffff", weight: 2, opacity: .8, dashArray: "4 6", interactive: false, className: "toline" }).addTo(trackLayer);
-      L.marker([r.to.lat, r.to.lon], { icon: L.divIcon({ className: "", html: `<div class="apt">${esc(r.to.iata || r.to.icao)}</div>`, iconSize: [0, 0] }), interactive: false }).addTo(trackLayer);
+      arcLine(arc(here, [r.to.lat, r.to.lon]), "#16233f", "toline");
+      L.marker([r.to.lat, r.to.lon], { icon: L.divIcon({ className: "", html: `<div class="apt to">${esc(r.to.iata || r.to.icao)}</div>`, iconSize: [0, 0] }), interactive: false }).addTo(trackLayer);
     }
-    // מקטעים רצופים באותו צבע מתאחדים לקו אחד, במקום מאות קווים נפרדים
+    // מקטעים רצופים באותו צבע מתאחדים; קודם קו מתאר לבן לכל העקבות, אז הצבע לפי גובה
+    const segs = [];
     let seg = [], segColor = null;
-    const flushSeg = () => { if (seg.length > 1) L.polyline(seg, { color: segColor, weight: 4, opacity: .95, interactive: false }).addTo(trackLayer); seg = []; };
+    const flushSeg = () => { if (seg.length > 1) segs.push([seg, segColor]); seg = []; };
     for (let i = 1; i < tr.length; i++) {
       const color = altColor(tr[i][2]);
       if (color !== segColor) { flushSeg(); segColor = color; seg = [tr[i - 1].slice(0, 2)]; }
       seg.push(tr[i].slice(0, 2));
     }
     flushSeg();
+    for (const [pts] of segs) L.polyline(pts, { color: "#ffffff", weight: 8, opacity: .9, interactive: false, lineJoin: "round", lineCap: "round" }).addTo(trackLayer);
+    for (const [pts, color] of segs) L.polyline(pts, { color, weight: 4.5, opacity: .98, interactive: false, lineJoin: "round", lineCap: "round" }).addTo(trackLayer);
+    if (tr.length) { // נקודת התחלת העקבות ונקודות כיוון לאורך הדרך
+      L.circleMarker(tr[0].slice(0, 2), { radius: 5, color: "#fff", weight: 2, fillColor: altColor(tr[0][2]), fillOpacity: 1, interactive: false }).addTo(trackLayer);
+      for (let i = 12; i < tr.length - 1; i += 12)
+        L.circleMarker(tr[i].slice(0, 2), { radius: 3, color: "#fff", weight: 1.5, fillColor: altColor(tr[i][2]), fillOpacity: 1, interactive: false }).addTo(trackLayer);
+    }
   }
-  // הקטע האחרון, מהנקודה האחרונה שהתקבלה עד המטוס עכשיו
   const lastPt = tr[tr.length - 1];
   if (lastPt) {
     const pts = [lastPt.slice(0, 2), here];
     if (liveSeg) liveSeg.setLatLngs(pts).setStyle({ color: altColor(p.altM) });
-    else liveSeg = L.polyline(pts, { color: altColor(p.altM), weight: 4, opacity: .95, interactive: false }).addTo(map);
+    else liveSeg = L.polyline(pts, { color: altColor(p.altM), weight: 4.5, opacity: .98, interactive: false }).addTo(map);
   }
-  // הקו לשדה הנחיתה זז עם המטוס
   const to = trackLayer && trackLayer.getLayers().find(l => l.options && l.options.className === "toline");
   const r = EXTRA.get(p.hex)?.route;
   if (to && r?.to?.lat != null) to.setLatLngs(arc(here, [r.to.lat, r.to.lon]));
@@ -540,9 +614,14 @@ function drawTrack() {
 const EXTRA = new Map();
 function loadExtra(hex) {
   const p = planes.get(hex);
-  if (!p || DEMO) return;
+  if (!p) return;
   let x = EXTRA.get(hex);
-  if (!x) { x = { route: null, photo: null, photoAt: 0, routeAt: 0 }; EXTRA.set(hex, x); }
+  if (!x) { x = { route: null, photo: null, track: null, photoAt: 0, routeAt: 0, trackAt: 0 }; EXTRA.set(hex, x); }
+  if (DEMO) { // במצב דוגמה מציגים מסלול לדוגמה, כדי לראות איך הגיליון נראה באמת
+    if (!x.route) x.route = { airline: "", from: { iata: "TLV", city: S.lang === "en" ? "Tel Aviv" : "תל אביב", country: "", lat: 32.0055, lon: 34.8854 },
+      to: { iata: "LHR", city: S.lang === "en" ? "London" : "לונדון", country: "", lat: 51.47, lon: -0.4543 } };
+    return;
+  }
   const redraw = () => { if (picked === hex) { drawExtra(); drawSheet(); trailDirty = true; drawTrack(); } };
   const now = Date.now(), retryMs = 5 * 60000;
   // כשל או תשובה ריקה אינם סופיים: בבחירה הבאה, אחרי כמה דקות, מנסים שוב את מה שחסר
@@ -554,6 +633,11 @@ function loadExtra(hex) {
         if (src && /^https:\/\//.test(src) && /^https:\/\/www\.planespotters\.net\//.test(ph.link || "")) { x.photo = { src, link: ph.link, by: ph.photographer || "" }; redraw(); }
       }).catch(() => {});
   }
+  if (!x.track && now - x.trackAt > retryMs && typeof API_URL === "string" && API_URL && /^[0-9a-f]{6}$/.test(hex)) {
+    x.trackAt = now;
+    fetch(`${API_URL.replace(/\/$/, "")}/track?hex=${hex}`).then(r => r.ok ? r.json() : null)
+      .then(j => { if (j?.track?.points?.length > 1) { x.track = j.track; redraw(); } }).catch(() => {});
+  }
   const call = (p.call || "").toUpperCase();
   if (!x.route && now - x.routeAt > retryMs && typeof API_URL === "string" && API_URL && /^[A-Z0-9]{3,8}$/.test(call)) {
     x.routeAt = now;
@@ -564,14 +648,17 @@ function loadExtra(hex) {
 function drawExtra() {
   const box = $("sheet").querySelector(".extra");
   if (!box) return;
-  const x = EXTRA.get(picked) || {}, r = x.route, ph = x.photo;
-  const where = a => esc([a.city || a.name, a.country].filter(Boolean).join(", ")) + (a.iata || a.icao ? ` <b>${esc(a.iata || a.icao)}</b>` : "");
-  const html = (r ? `<div class="route"><div><span>${t("from")}</span>${where(r.from)}</div><div><span>${t("to")}</span>${where(r.to)}</div></div>` : "")
-    + (ph ? `<figure class="photo"><a href="${esc(ph.link)}" target="_blank"><img src="${esc(ph.src)}" alt="${esc(label(planes.get(picked) || { hex: picked }))}"></a><figcaption>${esc(t("photoBy", { n: ph.by }))}</figcaption></figure>` : "");
+  const ph = EXTRA.get(picked)?.photo;
+  const html = ph ? `<figure class="photo"><a href="${esc(ph.link)}" target="_blank" rel="noopener"><img src="${esc(ph.src)}" alt="${esc(label(planes.get(picked) || { hex: picked }))}"></a><figcaption>${esc(t("photoBy", { n: ph.by }))}</figcaption></figure>` : "";
   if (box.dataset.k !== html) { box.dataset.k = html; box.innerHTML = html; }
 }
-function unpick() { picked = null; $("sheet").hidden = true; trailDirty = true; tick(); }
-$("sheet").addEventListener("click", e => { if (e.target.closest(".x")) unpick(); });
+
+function unpick() { picked = null; following = false; $("sheet").hidden = true; trailDirty = true; tick(); }
+$("sheet").addEventListener("click", e => {
+  if (e.target.closest(".x")) unpick();
+  if (e.target.closest(".follow")) { following = !following; const p = planes.get(picked); if (following && p) map.panTo([p.lat, p.lon]); drawSheet(); }
+});
+map.on("dragstart", () => { if (following) { following = false; drawSheet(); } });
 map.on("click", () => {
   if (picked) unpick();
   $("layers").hidden = true; $("layers-btn").setAttribute("aria-expanded", false); $("infobox").hidden = true;
@@ -597,14 +684,20 @@ function speak(p, when) {
 const canNotify = () => "Notification" in window && Notification.permission === "granted";
 // מטוס איטי או מסוק מרחף שנשאר קרוב לא מתריע שוב ושוב: שעתיים שקט במקום 20 דקות
 function alertCooldown(kmh, known) { return (known && kmh < 200 ? 120 : 20) * 60000; }
+// החלטת התראה אחת, זהה לשרת (lib/alerts.mjs pick): soon רק עם תנועה ידועה, overhead רק כשקרוב עכשיו
+function alertDecision(p, leadSec, nearKm) {
+  const soon = p.motionKnown && p.cpaT > 0 && p.cpaT <= leadSec && p.cpaKm <= nearKm;
+  const overhead = p.km <= nearKm && p.cpaT <= 0;
+  return soon ? "soon" : overhead ? "overhead" : null;
+}
 function checkAlerts() {
   const lead = S.lead * 60, now = Date.now();
   for (const p of planes.values()) {
     if (p.alerted && p.km > S.near + 10) p.alerted = 0; // עזב את האזור: כשיחזור, מותר להתריע שוב
     // לא מתריעים על מיקום ישן מדי או חשוד (קפיצה לא סבירה)
     if (!p.hot || p.suspect || now - p.t0 > 60000 || now - p.alerted < alertCooldown(p.kmh, p.gsKnown)) continue;
-    const soon = p.cpaT > 0 && p.cpaT <= lead && p.cpaKm <= S.near, overhead = p.km <= S.near && p.cpaT <= 0;
-    if (!soon && !overhead) continue;
+    const decision = alertDecision(p, lead, S.near), soon = decision === "soon";
+    if (!decision) continue;
     p.alerted = now;
     const cat = CATS.find(c => p.cats.includes(c.id) && S.alerts.includes(c.id) && c.id !== "over") || CATS.find(c => c.id === "over");
     showAlert(p, cat, soon ? t("in", { t: mins(p.cpaT) }) : t("now"));
@@ -664,11 +757,14 @@ async function pushSend(force) {
   if (!force && !moved && Date.now() - sent.at < 6 * 3600000 && pushLive) return;
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
-  if (!sub) {
-    const r = await fetch(pushApi() + "/push/key", { cache: "no-store" });
-    const { key } = await r.json();
-    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
+  const r0 = await fetch(pushApi() + "/push/key", { cache: "no-store" });
+  const { key } = await r0.json();
+  // רוטציית VAPID בשרת: מנוי עם מפתח ישן מבוטל ונרשם מחדש לבד
+  if (sub && sub.options?.applicationServerKey) {
+    const cur = [...new Uint8Array(sub.options.applicationServerKey)], want = [...keyBytes(key)];
+    if (cur.length !== want.length || cur.some((b, i) => b !== want[i])) { await sub.unsubscribe(); sub = null; }
   }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
   const r = await fetch(pushApi() + "/push/sub", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ sub: sub.toJSON(), lat: +S.me[0].toFixed(3), lon: +S.me[1].toFixed(3), alerts: S.alerts, lead: S.lead, near: S.near, lang: S.lang }) });
   if (!r.ok) throw new Error(r.status);
@@ -699,6 +795,17 @@ $("push-off").addEventListener("click", async () => {
   } catch {}
   pushLive = false; delete S.pushSent; save(); pushStatus();
 });
+$("delete-data").addEventListener("click", async () => {
+  try {
+    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if (sub) {
+      await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+      await sub.unsubscribe();
+    }
+  } catch {}
+  try { localStorage.removeItem("sky-settings"); localStorage.removeItem("sky-welcomed"); localStorage.removeItem("sky-seen-version"); } catch {}
+  location.href = "./";
+});
 $("fb-btn").addEventListener("click", async () => {
   const b = $("fb-btn"), el = $("fb-status"), box = $("fb-text"), text = box.value.trim();
   if (text.length < 3) { el.textContent = t("fbShort"); box.focus(); return; }
@@ -718,12 +825,13 @@ $("install-btn").addEventListener("click", async () => { if (!installEvt) return
 
 // ---------- דף הגדרות ----------
 function drawCats() {
+  $("cats-warn").hidden = S.alerts.length > 0;
   $("cats").innerHTML = CATS.map(c => `<label class="cat"><span aria-hidden="true">${c.icon}</span><span class="nm">${esc(catName(c))}</span><input type="checkbox" class="sw" data-cat="${c.id}"${S.alerts.includes(c.id) ? " checked" : ""}></label>`).join("");
 }
 $("cats").addEventListener("change", e => {
   const c = e.target.dataset.cat; if (!c) return;
   S.alerts = e.target.checked ? [...new Set([...S.alerts, c])] : S.alerts.filter(x => x !== c);
-  save(); pushSync(true);
+  save(); pushSync(true); drawCats();
 });
 for (const id of ["lead", "near"]) $(id).addEventListener("change", e => { S[id] = +e.target.value; save(); pushSync(true); if (id === "near") ring.setRadius(S.near * 1000); });
 for (const id of ["sound", "voice", "labels", "only"]) { $(id).checked = S[id]; $(id).addEventListener("change", e => { S[id] = e.target.checked; save(); document.body.classList.toggle("nolabels", !S.labels); }); }
@@ -792,6 +900,64 @@ if ("serviceWorker" in navigator) {
   })).catch(() => {});
 }
 
+// ---------- חוזה פוקוס ו-Escape ----------
+let lastFocus = null;
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (!$("nearlist").hidden) { $("nearlist").hidden = true; $("count").focus(); }
+  else if (!$("sheet").hidden) { closeSheet(); if (lastFocus) lastFocus.focus(); }
+  else if (!$("legend").hidden) { $("legend").hidden = true; $("legend-btn").setAttribute("aria-expanded", "false"); $("legend-btn").focus(); }
+  else if (!$("whatsnew").hidden) { $("whatsnew-x").click(); }
+  else if (!$("layers-menu").hidden) { $("layers-menu").hidden = true; $("layers").focus(); }
+});
+
+// ---------- רשימת הכי קרוב אליי ----------
+function nearestPlanes() {
+  return [...planes.values()].filter(p => p.km <= 90).sort((a, b) => a.km - b.km);
+}
+function drawNearList() {
+  const list = nearestPlanes();
+  $("nearlist-body").innerHTML = list.length ? `<ul class="near-ul">${list.map(p => {
+    const g = planeGroup(p);
+    const when = p.motionKnown && p.cpaT > 0 && p.cpaT < 1800 ? " · " + esc(t("in", { t: mins(p.cpaT) })) : "";
+    return `<li><button class="near-row" data-hex="${esc(p.hex)}"><span class="gdot" style="--c:${GROUPS[g].color}"></span><span class="near-main"><b>${esc(label(p))}</b><small>${esc(typeName(p))}</small></span><span class="near-meta">${p.km.toFixed(1)} ${t("km")} · ${esc(dir(p.bearing))}${when}</span></button></li>`;
+  }).join("")}</ul>` : `<p class="hint">${esc(t("listEmpty"))}</p>`;
+}
+$("count").addEventListener("click", () => { lastFocus = document.activeElement; drawNearList(); $("nearlist").hidden = false; $("nearlist-x").focus(); });
+$("nearlist-x").addEventListener("click", () => { $("nearlist").hidden = true; $("count").focus(); });
+$("nearlist-body").addEventListener("click", e => {
+  const b = e.target.closest("[data-hex]"); if (!b) return;
+  $("nearlist").hidden = true; lastFocus = $("count");
+  const p = planes.get(b.dataset.hex);
+  if (p) { map.panTo([p.lat, p.lon]); pick(p.hex); }
+});
+
+// ---------- פתיחה ראשונה ----------
+function showWelcome() {
+  if (DEMO || store.get("sky-welcomed", false)) return false;
+  const picks = ["fighter", "giant", "wide", "heli", "narrow", "cargo"];
+  $("welcome-cats").innerHTML = picks.map(id => {
+    const c = CATS.find(x => x.id === id);
+    return `<button class="chip" data-cat="${id}" aria-pressed="${S.alerts.includes(id)}">${c.icon} ${esc(catName(c))}</button>`;
+  }).join("");
+  $("welcome").hidden = false;
+  return true;
+}
+$("welcome-cats").addEventListener("click", e => {
+  const b = e.target.closest("[data-cat]"); if (!b) return;
+  const id = b.dataset.cat, on = b.getAttribute("aria-pressed") !== "true";
+  b.setAttribute("aria-pressed", on);
+  S.alerts = on ? [...new Set([...S.alerts, id])] : S.alerts.filter(x => x !== id);
+  save();
+});
+function closeWelcome() { store.set("sky-welcomed", true); $("welcome").hidden = true; }
+$("welcome-skip").addEventListener("click", () => { closeWelcome(); if (!S.me) note(t("noLoc"), true); });
+$("welcome-go").addEventListener("click", async () => {
+  closeWelcome();
+  try { if ("Notification" in window) await Notification.requestPermission(); } catch {}
+  pushStatus(); locate(true); pushSync(true);
+});
+
 // ---------- הפעלה ----------
 document.body.classList.toggle("nolabels", !S.labels);
 applyLang();
@@ -802,6 +968,7 @@ route();
 showWhatsNew();
 if (DEMO) { $("demo-bar").hidden = false; $("demo-exit").addEventListener("click", () => { location.search = ""; }); }
 if (S.me) locate(false);
+else if (showWelcome()) { /* משתמש חדש: כרטיס פתיחה במקום בקשת מיקום קרה */ }
 else if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => p.state === "granted" ? locate(true) : showLocExplain()).catch(showLocExplain);
 else showLocExplain();
 pushSync();
