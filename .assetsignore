@@ -27,3 +27,4 @@ vercel.json
 legacy
 .vercelignore
 package-lock.json
+user-sim-report

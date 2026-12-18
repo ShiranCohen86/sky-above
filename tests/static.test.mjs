@@ -128,7 +128,7 @@ test("every agent is bound by the quality standard, with evidence rules", async 
   const design = await read(".claude/DESIGN.md");
   assert.match(design, /QUALITY\.md/);
   const files = (await readdir(new URL(".claude/agents/", root))).filter(f => f.endsWith(".md"));
-  assert.equal(files.length, 12);
+  assert.equal(files.length, 13);
   for (const f of files) {
     const text = await read(`.claude/agents/${f}`);
     assert.match(text, /QUALITY\.md/, `${f} does not reference the quality standard`);

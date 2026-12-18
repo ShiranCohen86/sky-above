@@ -1,0 +1,384 @@
+// סימולציית משתמשים: מריצה את האפליקציה כמו משתמשים אמיתיים על הרבה מכשירים ומערכות.
+// משתמש פחות טכנולוגי (עברית, מקיש על מה שבולט) ומשתמש טכנולוגי (אנגלית, מנסה הכל),
+// על אנדרואיד, iPhone/iPad, טאבלט, מחשב (Chrome/Firefox/Safari) וטלוויזיה (שלט = מקלדת).
+// הנתונים מדומים: אין פנייה לשרתים החיים ואין רישום לפוש אמיתי.
+//
+// הרצה: npm i --no-save playwright && npx playwright install chromium webkit firefox
+//        node scripts/user-sim.mjs [--devices=android-s20fe,iphone-14] [--personas=novice,tech] [--out=user-sim-report]
+// התוצאה: report.md + report.json + צילומי מסך לכל מכשיר ומשתמש בתיקיית --out.
+// זה כלי בדיקה בלבד, לא חלק מהאפליקציה. יוצא עם 0 גם כשיש ממצאים; רק תקלה בכלי עצמו מחזירה 2.
+import { createServer } from "node:http";
+import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+
+let pw;
+for (const name of [process.env.PLAYWRIGHT_MODULE, "playwright", "playwright-core"].filter(Boolean)) {
+  try { pw = await import(name); pw = pw.default || pw; break; } catch {}
+}
+if (!pw?.chromium) { console.error("playwright not installed; run: npm i --no-save playwright && npx playwright install chromium webkit firefox"); process.exit(2); }
+const { devices } = pw;
+
+const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) || "").split("=")[1] || d;
+const OUT = arg("out", "user-sim-report");
+
+// ---------- מכשירים ----------
+const TIZEN_UA = "Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) 94.0.4606.31/7.0 TV Safari/537.36";
+const DEVICES = {
+  "android-s20fe": { he: "Galaxy S20 FE (אנדרואיד, Chrome)", os: "Android", kind: "phone", browser: "chromium",
+    ctx: { viewport: { width: 412, height: 914 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true,
+      userAgent: "Mozilla/5.0 (Linux; Android 13; SM-G780G) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" } },
+  "android-small": { he: "טלפון אנדרואיד קטן (Galaxy S8)", os: "Android", kind: "phone", browser: "chromium", ctx: devices["Galaxy S8"] },
+  "android-tablet": { he: "טאבלט אנדרואיד (Galaxy Tab S4)", os: "Android", kind: "tablet", browser: "chromium", ctx: devices["Galaxy Tab S4"] },
+  "iphone-14": { he: "iPhone 14 (iOS, Safari)", os: "iOS", kind: "phone", browser: "webkit", ctx: devices["iPhone 14"] },
+  "iphone-se": { he: "iPhone SE (מסך קטן)", os: "iOS", kind: "phone", browser: "webkit", ctx: devices["iPhone SE"] },
+  "ipad-mini": { he: "iPad Mini (iPadOS)", os: "iPadOS", kind: "tablet", browser: "webkit", ctx: devices["iPad Mini"] },
+  "desktop-chrome": { he: "מחשב, Chrome", os: "Windows/Linux", kind: "desktop", browser: "chromium", ctx: devices["Desktop Chrome"] },
+  "desktop-firefox": { he: "מחשב, Firefox", os: "Windows/Linux", kind: "desktop", browser: "firefox", ctx: devices["Desktop Firefox"] },
+  "desktop-safari": { he: "Mac, Safari", os: "macOS", kind: "desktop", browser: "webkit", ctx: devices["Desktop Safari"] },
+  "tv-1080": { he: "טלוויזיה חכמה (Tizen, שלט)", os: "Tizen TV", kind: "tv", browser: "chromium",
+    ctx: { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false, userAgent: TIZEN_UA } },
+};
+const PERSONAS = {
+  novice: { he: "משתמש פחות טכנולוגי", locale: "he-IL" },
+  tech: { he: "משתמש טכנולוגי", locale: "en-US" },
+};
+const pickList = (v, all) => (v ? v.split(",").map(s => s.trim()).filter(Boolean) : Object.keys(all)).filter(k => all[k]);
+const devList = pickList(arg("devices"), DEVICES), perList = pickList(arg("personas"), PERSONAS);
+
+// ---------- שרת סטטי ונתונים מדומים ----------
+const root = process.cwd();
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".webmanifest": "application/manifest+json", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json" };
+const srv = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^(\.\.[/\\])+/, "");
+  try {
+    const file = join(root, path === "/" ? "index.html" : path);
+    if (!file.startsWith(root)) throw 0;
+    res.writeHead(200, { "Content-Type": MIME[extname(file)] || "application/octet-stream" });
+    res.end(await readFile(file));
+  } catch { res.writeHead(404); res.end(); }
+});
+await new Promise(r => srv.listen(0, "127.0.0.1", r));
+const BASE = `http://127.0.0.1:${srv.address().port}`;
+
+const HOME = { latitude: 32.0853, longitude: 34.7818 }; // תל אביב
+const FLEET = [ // [callsign, registration, type, mil, alt ft, kt, km from home, bearing deg]
+  ["ELY001", "4X-EKA", "B738", 0, 6500, 250, 4, 40], ["UAE7FC", "A6-EQA", "B77W", 0, 33000, 470, 18, 200],
+  ["IAF101", "", "F16", 1, 9000, 480, 9, 120], ["", "4X-CBZ", "C172", 0, 1500, 95, 6, 300],
+  ["RCH455", "", "C17", 1, 22000, 420, 30, 80], ["ISR202", "4X-ABF", "A320", 0, 12000, 300, 22, 10],
+  ["", "", "H60", 1, 1200, 110, 3, 250], ["CPA651", "B-KQA", "A388", 0, 37000, 490, 45, 160],
+];
+function fixture(lat, lon) {
+  const ky = 110.57, kx = 111.32 * Math.cos(lat * Math.PI / 180);
+  return FLEET.map(([cs, r, t, mil, alt, gs, km, brg], i) => {
+    const a = brg * Math.PI / 180;
+    return { hex: (0xa00000 + i * 4097).toString(16), flight: cs ? cs + " " : "", r, t, dbFlags: mil, alt_baro: alt, gs,
+      lat: lat + Math.cos(a) * km / ky, lon: lon + Math.sin(a) * km / kx, track: (brg + 180 + i * 7) % 360, seen: 1, seen_pos: 1 };
+  });
+}
+async function mockNetwork(page) {
+  await page.route(/sky-above-phi\.vercel\.app\/api\/planes/, async r => {
+    const u = new URL(r.request().url());
+    const lat = +u.searchParams.get("lat") || HOME.latitude, lon = +u.searchParams.get("lon") || HOME.longitude;
+    await r.fulfill({ contentType: "application/json", body: JSON.stringify({ ac: fixture(lat, lon), now: Date.now(), sources: ["adsb.fi", "airplanes.live", "adsb.lol"], failed: [] }) });
+  });
+  await page.route(/sky-above-phi\.vercel\.app\/api\//, r => r.fulfill({ status: 404, body: "" })); // מסלול/תמונה: כאילו אין מידע
+  await page.route(/sky-above\.shiranc86\.workers\.dev/, r => r.fulfill({ status: 200, contentType: "application/json", body: "{}" })); // בלי פוש/משוב אמיתי
+  await page.route(/api\.adsb\.|airplanes\.live|adsb\.lol|opensky-network|planespotters|adsbdb|hexdb/, r => r.fulfill({ status: 503, body: "" }));
+}
+
+// ---------- בדיקות פריסה אחרי כל צעד ----------
+async function layoutIssues(page, dev, lang) {
+  return page.evaluate(({ touch, lang }) => {
+    const out = [], vw = innerWidth, vh = innerHeight;
+    const vis = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && r.bottom > 0 && r.right > 0 && r.top < vh && r.left < vw && !el.closest("[hidden]"); };
+    const name = el => el.id ? "#" + el.id : (el.getAttribute("aria-label") || el.textContent || el.className || el.tagName).toString().trim().slice(0, 30);
+    if (document.documentElement.scrollWidth > vw + 1) out.push({ kind: "overflow", msg: `הדף רחב מהמסך (${document.documentElement.scrollWidth}px מול ${vw}px) — יש גלילה הצידה` });
+    if (touch) {
+      const small = [...document.querySelectorAll("button, a[href], select, input, [role=button]")]
+        .filter(el => vis(el) && !el.closest(".leaflet-control-attribution, .leaflet-marker-icon"))
+        .filter(el => { const r = (el.matches("input[type=checkbox], input[type=radio]") ? el.closest("label") || el : el).getBoundingClientRect(); return r.width < 44 || r.height < 44; })
+        .map(el => { const r = el.getBoundingClientRect(); return `${name(el)} ${Math.round(r.width)}×${Math.round(r.height)}`; });
+      if (small.length) out.push({ kind: "small-target", msg: `כפתורים קטנים מ-44px למגע: ${small.slice(0, 6).join(", ")}${small.length > 6 ? ` ועוד ${small.length - 6}` : ""}` });
+    }
+    const tiny = [...document.querySelectorAll("body *")].filter(el => el.childElementCount === 0 && el.textContent.trim() && vis(el) && !el.closest(".leaflet-control-attribution, .leaflet-marker-icon") && parseFloat(getComputedStyle(el).fontSize) < 12)
+      .map(el => `${name(el)} (${getComputedStyle(el).fontSize})`);
+    if (tiny.length) out.push({ kind: "tiny-text", msg: `טקסט קטן מ-12px: ${[...new Set(tiny)].slice(0, 5).join(", ")}` });
+    if (lang === "en") {
+      const heb = [...document.querySelectorAll("body *")].filter(el => el.childElementCount === 0 && /[\u0590-\u05FF]/.test(el.textContent) && vis(el) && !el.closest("#lang, .leaflet-tile-pane"))
+        .map(el => el.textContent.trim().slice(0, 25));
+      if (heb.length) out.push({ kind: "lang-leak", msg: `עברית במצב אנגלית: ${[...new Set(heb)].slice(0, 4).join(" | ")}` });
+    }
+    return out;
+  }, { touch: !!dev.ctx.hasTouch, lang });
+}
+
+// ---------- איך המשתמש מפעיל דברים בכל מכשיר ----------
+function actor(page, dev) {
+  const tv = dev.kind === "tv", touch = !!dev.ctx.hasTouch;
+  async function reach(sel, max = 60) { // שלט/מקלדת: Tab עד שהפוקוס על האלמנט
+    for (let i = 0; i < max; i++) {
+      if (await page.evaluate(s => !!document.activeElement?.matches?.(s), sel)) return i;
+      await page.keyboard.press("Tab");
+    }
+    return -1;
+  }
+  return {
+    tv, touch, reach,
+    async press(sel) {
+      const loc = page.locator(sel).first();
+      await loc.waitFor({ state: "visible", timeout: 8000 });
+      if (tv) { const n = await reach(sel); if (n < 0) throw new Error(`אי אפשר להגיע עם השלט אל ${sel}`); await page.keyboard.press("Enter"); return n; }
+      if (touch) await loc.tap(); else await loc.click();
+      return 0;
+    },
+    async choose(sel, value) {
+      if (tv && (await reach(sel)) < 0) throw new Error(`אי אפשר להגיע עם השלט אל ${sel}`);
+      await page.locator(sel).selectOption(value);
+    },
+  };
+}
+const visible = (page, sel) => page.locator(sel).first().isVisible().catch(() => false);
+const waitVisible = (page, sel, ms = 6000) => page.locator(sel).first().waitFor({ state: "visible", timeout: ms });
+const waitHidden = (page, sel, ms = 6000) => page.locator(sel).first().waitFor({ state: "hidden", timeout: ms });
+class Warn extends Error {}
+const warn = m => { throw new Warn(m); };
+
+async function pickPlaneOnMap(page, a) {
+  // מקישים על המטוס הקרוב למרכז המסך, כמו משתמש
+  const box = await page.evaluate(() => {
+    const els = [...document.querySelectorAll(".leaflet-marker-icon .ac")].map(e => e.getBoundingClientRect()).filter(r => r.width && r.top > 60 && r.bottom < innerHeight - 90 && r.left > 0 && r.right < innerWidth);
+    els.sort((p, q) => Math.hypot(p.x - innerWidth / 2, p.y - innerHeight / 2) - Math.hypot(q.x - innerWidth / 2, q.y - innerHeight / 2));
+    return els[0] ? { x: els[0].x + els[0].width / 2, y: els[0].y + els[0].height / 2 } : null;
+  });
+  if (!box) throw new Error("לא רואים אף מטוס על המפה במסך");
+  if (a.touch) await page.touchscreen.tap(box.x, box.y); else await page.mouse.click(box.x, box.y);
+  await waitVisible(page, "#sheet");
+}
+async function closeSheet(page, a) {
+  await a.press("#sheet .x");
+  await waitHidden(page, "#sheet");
+}
+async function swipe(page, sel, dy) { // גרירה באצבע מהכותרת של החלון
+  return page.evaluate(({ sel, dy }) => {
+    const el = document.querySelector(sel), r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 20;
+    const t = (yy) => new Touch({ identifier: 1, target: el, clientX: x, clientY: yy });
+    const fire = (type, yy) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [t(yy)], targetTouches: type === "touchend" ? [] : [t(yy)], changedTouches: [t(yy)] }));
+    fire("touchstart", y);
+    for (let i = 1; i <= 6; i++) fire("touchmove", y + dy * i / 6);
+    fire("touchend", y + dy);
+    return el.classList.contains("min");
+  }, { sel, dy });
+}
+
+// ---------- התרחישים ----------
+const SCENARIOS = {
+  novice: [
+    ["first-open", "פותח את האפליקציה בפעם הראשונה", async (page) => {
+      await page.goto(BASE + "/", { waitUntil: "domcontentloaded" });
+      await waitVisible(page, "#welcome", 10000);
+      const fits = await page.evaluate(() => { const r = document.getElementById("welcome-go").getBoundingClientRect(); return r.bottom <= innerHeight && r.top >= 0; });
+      if (!fits) warn("הכפתור הראשי של מסך הפתיחה לא נראה בלי גלילה");
+    }],
+    ["find-hebrew", "מחפש עברית במסך הפתיחה", async (page) => {
+      const lang = await page.evaluate(() => document.documentElement.lang);
+      const hebrewOption = await page.locator("#welcome :text('עברית')").count();
+      if (lang !== "he" && !hebrewOption) warn("משתמש שמדבר עברית מקבל מסך פתיחה באנגלית, ואין בו דרך לעבור לעברית");
+    }],
+    ["turn-on-alerts", "בוחר מטוסי קרב ולוחץ על הכפתור הגדול", async (page, a) => {
+      const chip = page.locator('#welcome-cats [data-cat="fighter"]');
+      if ((await chip.getAttribute("aria-pressed")) !== "true") await a.press('#welcome-cats [data-cat="fighter"]');
+      await a.press("#welcome-go");
+      if (await visible(page, "#welcome")) await a.press("#welcome-go"); // שלב שני: התראות
+      await waitHidden(page, "#welcome", 8000);
+    }],
+    ["see-planes", "רואה מטוסים על המפה", async (page) => {
+      await page.waitForFunction(() => /\d/.test(document.getElementById("count")?.textContent || ""), null, { timeout: 15000 });
+      const n = await page.locator(".leaflet-marker-icon .ac").count();
+      if (!n) throw new Error("אין מטוסים על המפה");
+    }],
+    ["tap-plane", "מקיש על מטוס כדי לראות מה זה", async (page, a) => {
+      if (a.tv) { // לסמנים במפה אין פוקוס מהשלט, אז משתמש טלוויזיה ינסה דרך הרשימה
+        await a.press("#nav-closest"); await waitVisible(page, "#nearlist .near-row");
+        await a.press("#nearlist .near-row"); await waitVisible(page, "#sheet");
+        warn("בטלוויזיה אי אפשר להגיע עם השלט למטוסים שעל המפה, רק דרך 'הכי קרוב אליי'");
+      }
+      await pickPlaneOnMap(page, a);
+      const txt = (await page.locator("#sheet").innerText()).trim();
+      if (txt.length < 10) throw new Error("חלון הפרטים נפתח ריק");
+    }],
+    ["close-plane", "סוגר את חלון המטוס", async (page, a) => { await closeSheet(page, a); }],
+    ["closest-list", "פותח 'הכי קרוב אליי' ובוחר מטוס מהרשימה", async (page, a) => {
+      await a.press("#nav-closest");
+      await waitVisible(page, "#nearlist .near-row");
+      await a.press("#nearlist .near-row");
+      await waitVisible(page, "#sheet");
+      if (await visible(page, "#nearlist")) throw new Error("הרשימה נשארה פתוחה מתחת לחלון המטוס");
+      await closeSheet(page, a);
+    }],
+    ["switch-hebrew", "נכנס להגדרות ומחליף לעברית", async (page, a) => {
+      await a.press("#nav-settings");
+      await waitVisible(page, "#settings");
+      const screens = await page.evaluate(() => { const r = document.getElementById("lang").getBoundingClientRect(); const s = document.querySelector("#settings .setbody") || document.scrollingElement; return Math.round((r.top + (s.scrollTop || 0)) / innerHeight * 10) / 10; });
+      await a.choose("#lang", "he");
+      await page.waitForFunction(() => document.documentElement.dir === "rtl", null, { timeout: 5000 });
+      if (screens > 2) warn(`בחירת השפה נמצאת בערך ${screens} מסכים למטה בהגדרות, קשה למצוא אותה`);
+    }],
+    ["back-to-map", "חוזר למפה", async (page, a) => {
+      await a.press("#settings .back");
+      await waitHidden(page, "#settings");
+      await waitVisible(page, "#map");
+    }],
+  ],
+  tech: [
+    ["open-skip", "פותח ומדלג ישר למפה", async (page, a) => {
+      await page.goto(BASE + "/", { waitUntil: "domcontentloaded" });
+      await waitVisible(page, "#welcome", 10000);
+      await a.press("#welcome-skip");
+      await waitHidden(page, "#welcome");
+      await page.waitForFunction(() => /\d/.test(document.getElementById("count")?.textContent || ""), null, { timeout: 15000 });
+    }],
+    ["legend", "פותח וסוגר את המקרא", async (page, a) => {
+      await a.press("#legend-btn"); await waitVisible(page, "#legend");
+      await a.press("#legend-btn"); await waitHidden(page, "#legend");
+    }],
+    ["map-type", "מחליף סוג מפה", async (page, a) => {
+      await a.press("#layers-btn"); await waitVisible(page, "#layers");
+      await a.press('#layers [role=menuitemradio][aria-checked="false"]');
+      await waitHidden(page, "#layers").catch(() => warn("תפריט סוג המפה נשאר פתוח אחרי בחירה"));
+    }],
+    ["swipe-sheet", "בוחר מטוס וגורר את החלון למטה ובחזרה", async (page, a) => {
+      if (a.tv) { await a.press("#nav-closest"); await waitVisible(page, "#nearlist .near-row"); await a.press("#nearlist .near-row"); await waitVisible(page, "#sheet"); }
+      else await pickPlaneOnMap(page, a);
+      if (!a.touch) { await page.keyboard.press("Escape"); await waitHidden(page, "#sheet"); return; }
+      if (!(await swipe(page, "#sheet", 140))) throw new Error("גרירה למטה לא מזערה את החלון");
+      const b = await page.locator("#sheet").boundingBox();
+      await page.touchscreen.tap(b.x + b.width / 2, b.y + 24);
+      if (await page.evaluate(() => document.getElementById("sheet").classList.contains("min"))) throw new Error("נגיעה בפס לא החזירה את החלון");
+      await closeSheet(page, a);
+    }],
+    ["one-panel", "פותח מטוס ואז את הרשימה: רק חלון אחד פתוח", async (page, a) => {
+      await a.press("#nav-closest"); await waitVisible(page, "#nearlist .near-row");
+      await a.press("#nearlist .near-row"); await waitVisible(page, "#sheet");
+      await a.press("#nav-alerts"); await waitVisible(page, "#alerts-sheet");
+      if (await visible(page, "#sheet")) throw new Error("חלון המטוס נשאר פתוח מתחת לרשימת ההתראות");
+      await a.press("#alerts-x"); await waitHidden(page, "#alerts-sheet");
+    }],
+    ["settings-persist", "משנה הגדרות, טוען מחדש ובודק שנשמרו", async (page, a) => {
+      await a.press("#nav-settings"); await waitVisible(page, "#settings");
+      const opts = await page.locator("#lead option").evaluateAll(o => o.map(x => x.value));
+      const want = opts[opts.length - 1];
+      await a.choose("#lead", want);
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.waitForTimeout(1500);
+      if (!(await visible(page, "#settings"))) { await a.press("#nav-settings"); await waitVisible(page, "#settings"); }
+      const got = await page.locator("#lead").inputValue();
+      if (got !== want) throw new Error(`ההגדרה לא נשמרה אחרי רענון (${got} במקום ${want})`);
+    }],
+    ["lang-roundtrip", "מחליף לעברית ובחזרה לאנגלית", async (page, a) => {
+      await a.choose("#lang", "he");
+      await page.waitForFunction(() => document.documentElement.dir === "rtl", null, { timeout: 5000 });
+      await a.choose("#lang", "en");
+      await page.waitForFunction(() => document.documentElement.dir === "ltr", null, { timeout: 5000 });
+      await a.press("#settings .back"); await waitHidden(page, "#settings");
+    }],
+    ["feedback", "פותח את חלון המשוב וסוגר בלי לשלוח", async (page, a) => {
+      await a.press("#feedback-fab"); await waitVisible(page, "#feedback-modal");
+      if (a.touch) await a.press("#fb-close"); else await page.keyboard.press("Escape");
+      await waitHidden(page, "#feedback-modal");
+    }],
+    ["keyboard", "מקלדת/שלט: מגיע לרשימה, פותח וסוגר, והפוקוס חוזר", async (page, a) => {
+      if (a.touch && !a.tv) return "לא רלוונטי למכשיר מגע";
+      const n = await a.reach("#count");
+      if (n < 0) throw new Error("אי אפשר להגיע למונה המטוסים עם Tab");
+      const ring = await page.evaluate(() => { const s = getComputedStyle(document.activeElement); return s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0 || s.boxShadow !== "none"; });
+      await page.keyboard.press("Enter"); await waitVisible(page, "#nearlist");
+      await page.keyboard.press("Escape"); await waitHidden(page, "#nearlist");
+      const back = await page.evaluate(() => document.activeElement?.id);
+      if (back !== "count") throw new Error(`אחרי סגירה הפוקוס עבר ל-${back || "שום מקום"} ולא חזר למונה`);
+      if (!ring) warn("אין סימון פוקוס נראה על המונה, במקלדת או בשלט לא רואים איפה עומדים");
+      return `${n} לחיצות Tab עד המונה`;
+    }],
+  ],
+};
+
+// ---------- הרצה ----------
+async function runOne(devKey, perKey, browsers) {
+  const dev = DEVICES[devKey], per = PERSONAS[perKey], dir = join(OUT, `${devKey}--${perKey}`);
+  await mkdir(dir, { recursive: true });
+  const browser = browsers[dev.browser];
+  const ctxOpts = { ...dev.ctx, locale: per.locale, timezoneId: "Asia/Jerusalem", geolocation: HOME, serviceWorkers: "block" };
+  if (dev.browser === "firefox") delete ctxOpts.isMobile;
+  const ctx = await browser.newContext(ctxOpts);
+  for (const perm of ["geolocation", "notifications"]) await ctx.grantPermissions([perm], { origin: BASE }).catch(() => {});
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", e => errors.push(String(e.message || e)));
+  page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR|404/.test(m.text())) errors.push(m.text()); });
+  await mockNetwork(page);
+  const a = actor(page, dev), steps = [];
+  let i = 0, broken = false;
+  for (const [id, he, fn] of SCENARIOS[perKey]) {
+    i++;
+    const t0 = Date.now(), shot = `${String(i).padStart(2, "0")}-${id}.png`;
+    let status = "ok", note = "";
+    if (broken) { status = "skip"; note = "דולג כי צעד קודם נכשל"; }
+    else {
+      try { const r = await fn(page, a); if (typeof r === "string") note = r; }
+      catch (e) { if (e instanceof Warn) { status = "warn"; note = e.message; } else { status = "fail"; note = String(e.message || e).split("\n")[0]; if (["first-open", "open-skip", "see-planes"].includes(id)) broken = true; } }
+      await page.waitForTimeout(400);
+    }
+    let issues = [];
+    if (status !== "skip") {
+      await page.screenshot({ path: join(dir, shot) }).catch(() => {});
+      const lang = await page.evaluate(() => document.documentElement.lang).catch(() => "");
+      issues = await layoutIssues(page, dev, lang).catch(() => []);
+    }
+    steps.push({ id, he, status, note, ms: Date.now() - t0, shot: status === "skip" ? null : `${devKey}--${perKey}/${shot}`, issues });
+  }
+  await ctx.close();
+  return { device: devKey, deviceHe: dev.he, os: dev.os, kind: dev.kind, browser: dev.browser, persona: perKey, personaHe: per.he, steps, errors: [...new Set(errors)].slice(0, 10) };
+}
+
+const runs = [];
+const browsers = {};
+try {
+  for (const b of new Set(devList.map(d => DEVICES[d].browser))) browsers[b] = await pw[b].launch(b === "chromium" ? { args: ["--no-sandbox"] } : {});
+  const jobs = devList.flatMap(d => perList.map(p => [d, p]));
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(4, jobs.length) }, async () => {
+    while (next < jobs.length) {
+      const [d, p] = jobs[next++];
+      try { runs.push(await runOne(d, p, browsers)); console.log(`done ${d} ${p}`); }
+      catch (e) { runs.push({ device: d, deviceHe: DEVICES[d].he, os: DEVICES[d].os, persona: p, personaHe: PERSONAS[p].he, crashed: String(e.message || e), steps: [], errors: [] }); console.log(`crash ${d} ${p}: ${e.message}`); }
+    }
+  }));
+} finally {
+  for (const b of Object.values(browsers)) await b.close().catch(() => {});
+  srv.close();
+}
+
+// ---------- דוח ----------
+runs.sort((x, y) => devList.indexOf(x.device) - devList.indexOf(y.device) || perList.indexOf(x.persona) - perList.indexOf(y.persona));
+const cnt = (r, s) => r.steps.filter(x => x.status === s).length;
+const icon = { ok: "✅", warn: "⚠️", fail: "❌", skip: "⏭️" };
+let md = `# סימולציית משתמשים · Sky Above\n\n${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC · ${runs.length} הרצות · נתוני טיסה מדומים (אין פנייה לשרתים החיים)\n\n`;
+md += `| מכשיר | מערכת | משתמש | ✅ | ⚠️ | ❌ | בעיות תצוגה |\n|---|---|---|---|---|---|---|\n`;
+for (const r of runs) md += `| ${r.deviceHe} | ${r.os} | ${r.personaHe} | ${r.crashed ? "-" : cnt(r, "ok")} | ${r.crashed ? "-" : cnt(r, "warn")} | ${r.crashed ? "קרס" : cnt(r, "fail")} | ${r.crashed ? "-" : new Set(r.steps.flatMap(s => s.issues.map(i => i.kind))).size} |\n`;
+const bad = runs.filter(r => r.crashed || r.errors.length || r.steps.some(s => s.status === "fail" || s.status === "warn" || s.issues.length));
+if (bad.length) md += `\n## פירוט\n`;
+for (const r of bad) {
+  md += `\n### ${r.deviceHe} · ${r.personaHe}\n`;
+  if (r.crashed) { md += `- ❌ ההרצה קרסה: ${r.crashed}\n`; continue; }
+  for (const s of r.steps) {
+    if (s.status === "fail" || s.status === "warn") md += `- ${icon[s.status]} **${s.he}:** ${s.note}${s.shot ? ` (\`${s.shot}\`)` : ""}\n`;
+  }
+  const seen = new Set();
+  for (const s of r.steps) for (const i of s.issues) { const k = i.kind + i.msg; if (seen.has(k)) continue; seen.add(k); md += `- 📐 ${i.msg} — בצעד "${s.he}"${s.shot ? ` (\`${s.shot}\`)` : ""}\n`; }
+  for (const e of r.errors) md += `- 🐞 שגיאת JavaScript: \`${e.slice(0, 160)}\`\n`;
+}
+md += `\n## מה זה לא בודק\nזו אמולציה: מנוע WebKit במקום Safari אמיתי באייפון, Chromium עם גודל ו-UA של המכשיר במקום המכשיר עצמו, וטלוויזיה כמקלדת (Tab/Enter/Escape) במקום שלט אמיתי. אין פוש אמיתי, אין התקנה למסך הבית ואין ביצועים של טלפון חלש.\n`;
+await mkdir(OUT, { recursive: true });
+await writeFile(join(OUT, "report.json"), JSON.stringify({ at: new Date().toISOString(), runs }, null, 2));
+await writeFile(join(OUT, "report.md"), md);
+console.log(md);
+if (runs.length && runs.every(r => r.crashed)) process.exit(2);

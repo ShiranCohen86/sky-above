@@ -1,0 +1,61 @@
+name: User simulation
+
+# משתמשים מדומים על הרבה מכשירים: אנדרואיד, iPhone/iPad, טאבלט, מחשב וטלוויזיה.
+# רץ ידנית (Actions → User simulation → Run workflow) ועל PR שנוגע במסכים.
+# לא חוסם מיזוג: הדוח מופיע בסיכום ההרצה, והצילומים בקובץ user-sim-report.
+on:
+  workflow_dispatch:
+    inputs:
+      devices:
+        description: "מכשירים, מופרדים בפסיק (ריק = כולם): android-s20fe,android-small,android-tablet,iphone-14,iphone-se,ipad-mini,desktop-chrome,desktop-firefox,desktop-safari,tv-1080"
+        required: false
+        default: ""
+      personas:
+        description: "משתמשים (ריק = שניהם): novice,tech"
+        required: false
+        default: ""
+  pull_request:
+    paths:
+      - "index.html"
+      - "app.js"
+      - "style.css"
+      - "lang.js"
+      - "cats.js"
+      - "data.js"
+      - "scripts/user-sim.mjs"
+      - ".github/workflows/user-sim.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: user-sim-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and browsers
+        run: |
+          npm install --no-save --no-package-lock playwright@1.66.1
+          npx playwright install --with-deps chromium webkit firefox
+      - name: Run simulated users
+        env:
+          DEVICES: ${{ github.event.inputs.devices }}
+          PERSONAS: ${{ github.event.inputs.personas }}
+        run: node scripts/user-sim.mjs --out=user-sim-report ${DEVICES:+--devices=$DEVICES} ${PERSONAS:+--personas=$PERSONAS}
+      - name: Report
+        if: always()
+        run: cat user-sim-report/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: user-sim-report
+          path: user-sim-report
+          retention-days: 14
