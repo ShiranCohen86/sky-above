@@ -10,7 +10,7 @@ const p256dh = b64u(Uint8Array.from({ length: 65 }, (_, i) => (i === 0 ? 4 : i))
 const auth = b64u(new Uint8Array(16).fill(7));
 const body = n => ({
   sub: { endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, keys: { p256dh, auth } },
-  lat: 32, lon: 34.8, alerts: ["over"], lead: 3, near: 5, lang: "he"
+  lat: 32, lon: 34.8, alerts: ["over"], lead: 3, near: 5, lang: "he", quiet: false
 });
 
 function memStorage(seed = {}) {
@@ -45,7 +45,7 @@ test("new subscriptions are rate limited per address, updates are not", async ()
   assert.equal((await upsert(s, body(101), NOW + 3600001, "ip1")).ok, true);
 });
 
-const sub = { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh, auth }, lat: 32, lon: 34.8, alerts: ["over"], lead: 3, near: 5, lang: "he", updated: NOW };
+const sub = { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh, auth }, lat: 32, lon: 34.8, alerts: ["over"], lead: 3, near: 5, lang: "he", quiet: false, updated: NOW };
 const plane = [{ hex: "abc123", flight: "ELY1", t: "B738", lat: 32, lon: 34.8, alt_baro: 10000, gs: 0, track: 0 }];
 
 test("run skips an alert another overlapping run already claimed", async () => {
