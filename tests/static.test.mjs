@@ -348,3 +348,14 @@ test("urgent fixes 2.10.3: alerts outside main, manual location kept, push-off r
   assert.doesNotMatch(css, /\.alert-txt\{[^}]*white-space:nowrap/);
   assert.match(css, /\.info\{bottom:72px/);
 });
+
+test("2.10.7: welcome language switch, language first, bigger targets, welcome still hides", async () => {
+  const html = await readFile(new URL("index.html", root), "utf8"), css = await readFile(new URL("style.css", root), "utf8"), app = await readFile(new URL("app.js", root), "utf8");
+  assert.match(html, /id="welcome-lang"/);
+  assert.ok(html.indexOf("Language · שפה", html.indexOf('id="settings"')) < html.indexOf('data-i18n="alerts"', html.indexOf('id="settings"')));
+  // display:flex על החלון גובר על hidden, אז צריך כלל מפורש, אחרת "רק להסתכל על המפה" לא סוגר אותו
+  assert.match(css, /\.welcome\{[^}]*display:flex/);
+  assert.match(css, /\.welcome\[hidden\]\{display:none\}/);
+  assert.match(css, /\.alert-x\{[^}]*width:44px;min-height:44px/);
+  assert.match(app, /keyboard: true, title: label\(p\)/);
+});
