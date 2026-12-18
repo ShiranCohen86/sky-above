@@ -676,14 +676,20 @@ function speak(p, when) {
 const canNotify = () => "Notification" in window && Notification.permission === "granted";
 // מטוס איטי או מסוק מרחף שנשאר קרוב לא מתריע שוב ושוב: שעתיים שקט במקום 20 דקות
 function alertCooldown(kmh, known) { return (known && kmh < 200 ? 120 : 20) * 60000; }
+// החלטת התראה אחת, זהה לשרת (lib/alerts.mjs pick): soon רק עם תנועה ידועה, overhead רק כשקרוב עכשיו
+function alertDecision(p, leadSec, nearKm) {
+  const soon = p.motionKnown && p.cpaT > 0 && p.cpaT <= leadSec && p.cpaKm <= nearKm;
+  const overhead = p.km <= nearKm && p.cpaT <= 0;
+  return soon ? "soon" : overhead ? "overhead" : null;
+}
 function checkAlerts() {
   const lead = S.lead * 60, now = Date.now();
   for (const p of planes.values()) {
     if (p.alerted && p.km > S.near + 10) p.alerted = 0; // עזב את האזור: כשיחזור, מותר להתריע שוב
     // לא מתריעים על מיקום ישן מדי או חשוד (קפיצה לא סבירה)
     if (!p.hot || p.suspect || now - p.t0 > 60000 || now - p.alerted < alertCooldown(p.kmh, p.gsKnown)) continue;
-    const soon = p.motionKnown && p.cpaT > 0 && p.cpaT <= lead && p.cpaKm <= S.near, overhead = p.km <= S.near && p.cpaT <= 0; // overhead רק כשהמטוס באמת קרוב עכשיו
-    if (!soon && !overhead) continue;
+    const decision = alertDecision(p, lead, S.near), soon = decision === "soon";
+    if (!decision) continue;
     p.alerted = now;
     const cat = CATS.find(c => p.cats.includes(c.id) && S.alerts.includes(c.id) && c.id !== "over") || CATS.find(c => c.id === "over");
     showAlert(p, cat, soon ? t("in", { t: mins(p.cpaT) }) : t("now"));
