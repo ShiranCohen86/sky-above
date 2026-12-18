@@ -62,7 +62,7 @@ test("only alerts are live regions, and touch targets are at least 44px", async 
 });
 
 test("Leaflet CDN files carry SRI and the admin key stays in sessionStorage", async () => {
-  const html = await read("index.html"), admin = await read("admin.html"), headers = await read("_headers");
+  const html = await read("index.html"), admin = await read("admin.js"), headers = await read("_headers");
   assert.match(html, /leaflet\.css" integrity="sha256-p4NxAoJBhIIN\+hmNHrzRCf9tD\/miZyoHS5obTRR9BMY="/);
   assert.match(html, /leaflet\.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2\/Z9VM\+kNiyxNV1lvTlZBo="/);
   assert.match(admin, /sessionStorage\.setItem\("sky-admin"/);
@@ -151,4 +151,20 @@ test("audit 17-21/36-38: status, credit, zoom, settings order, early lang, QTR n
   for (const m of app.matchAll(/\$\("([a-z0-9-]+)"\)/g)) {
     assert.ok(ids.has(m[1]), `$("${m[1]}") has no element in index.html`);
   }
+});
+
+test("audit 22/23/39: CSP, secret ignores, manifest id/lang, external admin script", async () => {
+  const headers = await read("_headers"), gitignore = await read(".gitignore"),
+    assets = await read(".assetsignore"), manifest = JSON.parse(await read("manifest.webmanifest")),
+    adminHtml = await read("admin.html");
+  assert.match(headers, /Content-Security-Policy: default-src 'self'; script-src 'self' https:\/\/unpkg\.com/);
+  assert.doesNotMatch(headers, /script-src[^;]*unsafe-inline/);
+  for (const pat of [".env", "*.pem", "*.key"]) {
+    assert.ok(gitignore.includes(pat), `gitignore missing ${pat}`);
+    assert.ok(assets.includes(pat), `assetsignore missing ${pat}`);
+  }
+  assert.equal(manifest.id, "./");
+  assert.equal(manifest.lang, "he");
+  assert.match(adminHtml, /<script src="admin\.js"><\/script>/);
+  assert.doesNotMatch(adminHtml, /<script>\n/);
 });

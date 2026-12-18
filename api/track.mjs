@@ -19,6 +19,6 @@ export async function GET(request) {
     // מסלול חי מתעדכן לאט; מטמון קצר חוסך קרדיטים של OpenSky
     return json({ track: t }, 200, { "Cache-Control": "public, max-age=60", "CDN-Cache-Control": "max-age=60" });
   } catch (e) {
-    return json({ track: null, error: String(e.message || e) }, 200);
+    return json({ track: null }, 200);
   }
 }

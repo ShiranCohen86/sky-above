@@ -1,2 +1,12 @@
 .wrangler/
 node_modules/
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+credentials*
+*secret*
+.DS_Store
+demo-check-390.png

@@ -1,7 +1,12 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.7.0";
+window.APP_VERSION = "2.7.1";
 window.CHANGELOG = [
+  {
+    version: "2.7.1", date: "2026-12-18",
+    he: ["אבטחה חזקה יותר להתראות ולדף המנהל, והודעה ברורה אם מכסת ההתראות מלאה"],
+    en: ["Stronger security for notifications and the admin page, and a clear message if the notification quota is full"]
+  },
   {
     version: "2.7.0", date: "2026-12-18",
     he: ["שורת סטטוס: מתי הנתונים עודכנו ומאיזה מקור, וקרדיט מפה נראה תמיד",

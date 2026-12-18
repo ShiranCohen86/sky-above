@@ -5,7 +5,7 @@ import { DurableObject } from "cloudflare:workers";
 import { planes } from "../../lib/flights.mjs";
 import { vapid, upsert, remove, run, queueTest, flushTests, nextDue } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
-import { cleanText, allowed, adminAttempt, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
+import { cleanText, allowed, adminAttempt, auditLog, listAudit, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
 import { allow as rateAllow } from "../../lib/ratelimit.mjs";
 
@@ -17,9 +17,9 @@ const json = (body, status = 200, extra = {}) =>
 export class Hub extends DurableObject {
   async key() { return (await vapid(this.ctx.storage)).publicKey; }
   async subscribe(body, who) { return upsert(this.ctx.storage, body, Date.now(), who); }
-  async unsubscribe(endpoint) { return remove(this.ctx.storage, endpoint); }
-  async test(endpoint) {
-    const r = await queueTest(this.ctx.storage, endpoint);
+  async unsubscribe(endpoint, token) { return remove(this.ctx.storage, endpoint, token); }
+  async test(endpoint, token) {
+    const r = await queueTest(this.ctx.storage, endpoint, Date.now(), undefined, token);
     if (r.ok) { const cur = await this.ctx.storage.getAlarm(); if (cur == null || cur > r.at) await this.ctx.storage.setAlarm(r.at); }
     return r;
   }
@@ -27,8 +27,12 @@ export class Hub extends DurableObject {
     if (!(await allowed(this.ctx.storage, who))) return { error: "too many" };
     return { ok: true, id: await saveNote(this.ctx.storage, text, lang) };
   }
-  async notes() { return listNotes(this.ctx.storage); }
-  async dropNote(id) { return deleteNote(this.ctx.storage, id); }
+  async notes() { return { notes: await listNotes(this.ctx.storage), audit: await listAudit(this.ctx.storage) }; }
+  async dropNote(id, who) {
+    const ok = await deleteNote(this.ctx.storage, id);
+    if (ok) await auditLog(this.ctx.storage, who, true, "delete-note");
+    return ok;
+  }
   // בדיקת סיסמה ונעילת ניחושים בפעולה אחת שלא מופרעת, גם לניחושים במקביל
   async adminAuth(who, key, expected) {
     return this.ctx.blockConcurrencyWhile(async () =>
@@ -80,16 +84,17 @@ export default {
       const body = await readJson(req);
       if (!body) return json({ error: "bad request" }, 400);
       const r = await hub(env).subscribe(body, await hashIp(req.headers.get("CF-Connecting-IP")));
-      return json(r, r.error === "too many" ? 429 : r.error ? 400 : 200);
+      return json(r, r.error === "too many" ? 429 : r.error === "bad token" ? 403 : r.error === "full" ? 503 : r.error ? 400 : 200);
     }
     if (u.pathname === "/push/unsub" && req.method === "POST") {
       const body = await readJson(req);
-      return json(await hub(env).unsubscribe(body && body.endpoint));
+      const r = await hub(env).unsubscribe(body && body.endpoint, body && body.token);
+      return json(r, r.error === "bad token" ? 403 : 200);
     }
     if (u.pathname === "/push/test" && req.method === "POST") {
       const body = await readJson(req);
-      const r = await hub(env).test(body && body.endpoint);
-      return json(r, r.ok ? 200 : r.error === "not subscribed" ? 404 : r.error === "too soon" ? 429 : 502);
+      const r = await hub(env).test(body && body.endpoint, body && body.token);
+      return json(r, r.ok ? 200 : r.error === "not subscribed" ? 404 : r.error === "bad token" ? 403 : r.error === "too soon" ? 429 : 502);
     }
     // תיבת תגובות: נשמר בשרת, ורק המנהל קורא
     if (u.pathname === "/feedback" && req.method === "POST") {
@@ -108,10 +113,10 @@ export default {
       const auth = await hub(env).adminAuth(who, key, env.ADMIN_KEY);
       if (auth === "blocked") return json({ error: "too many" }, 429);
       if (auth !== "ok") return json({ error: "wrong key" }, 401);
-      if (u.pathname === "/admin/notes" && req.method === "GET") return json({ notes: await hub(env).notes() }, 200, { "Cache-Control": "no-store" });
+      if (u.pathname === "/admin/notes" && req.method === "GET") return json(await hub(env).notes(), 200, { "Cache-Control": "no-store" });
       if (u.pathname === "/admin/delete" && req.method === "POST") {
         const body = await readJson(req);
-        return json({ ok: await hub(env).dropNote(body && body.id) });
+        return json({ ok: await hub(env).dropNote(body && body.id, who) }, 200, { "Cache-Control": "no-store" });
       }
       return json({ error: "not found" }, 404);
     }
@@ -121,13 +126,14 @@ export default {
       if (!u.searchParams.get("lat") || !u.searchParams.get("lon") || !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180)
         return json({ error: "lat and lon are required" }, 400);
       const data = await planes(la.toFixed(2), lo.toFixed(2));
-      if (!data.sources.length) return json({ error: "no source", failed: data.failed, errors: data.errors }, 502);
+      if (!data.sources.length) return json({ error: "no source", failed: data.failed }, 502);
       return json(data, 200, { "Cache-Control": "public, max-age=5" });
     }
+    if (u.pathname === "/health") return json({ ok: true, service: "sky-above" }, 200, { "Cache-Control": "no-store" });
     if (u.pathname === "/" || u.pathname === "/api") return json({ ok: true, name: "sky-above-api" });
     return json({ error: "not found" }, 404);
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(hub(env).check(env.PLANES_API).then(r => console.log("check", JSON.stringify(r)), e => console.log("check failed", String(e))));
+    ctx.waitUntil(hub(env).check(env.PLANES_API).then(r => console.log(JSON.stringify({ event: "check", ...r })), e => console.log(JSON.stringify({ event: "check-failed", error: String(e) }))));
   }
 };

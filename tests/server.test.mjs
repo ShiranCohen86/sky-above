@@ -12,18 +12,18 @@ function memStorage() {
 
 test("admin lockout: 5 wrong guesses lock the address, even for the right key", async () => {
   const s = memStorage(), NOW = 1_700_000_000_000;
-  for (let i = 0; i < 5; i++) assert.equal(await adminAttempt(s, "ip1", false, NOW), "wrong");
-  assert.equal(await adminAttempt(s, "ip1", false, NOW), "blocked");
-  assert.equal(await adminAttempt(s, "ip1", true, NOW), "blocked");
-  assert.equal(await adminAttempt(s, "ip2", true, NOW), "ok"); // כתובת אחרת לא מושפעת
+  for (let i = 0; i < 5; i++) assert.equal(await adminAttempt(s, "ip1", false, 1700000000000), "wrong");
+  assert.equal(await adminAttempt(s, "ip1", false, 1700000000000), "blocked");
+  assert.equal(await adminAttempt(s, "ip1", true, 1700000000000), "blocked");
+  assert.equal(await adminAttempt(s, "ip2", true, 1700000000000), "ok"); // כתובת אחרת לא מושפעת
   assert.equal(await adminAttempt(s, "ip1", true, NOW + 3600001), "ok"); // אחרי שעה
 });
 
 test("rate limit allows up to the limit per window, then blocks", () => {
   const NOW = 1_700_000_000_000;
-  for (let i = 0; i < 3; i++) assert.equal(allow("t:ip", 3, 60000, NOW), true);
-  assert.equal(allow("t:ip", 3, 60000, NOW), false);
-  assert.equal(allow("t:other", 3, 60000, NOW), true);
+  for (let i = 0; i < 3; i++) assert.equal(allow("t:ip", 3, 60000, 1700000000000), true);
+  assert.equal(allow("t:ip", 3, 60000, 1700000000000), false);
+  assert.equal(allow("t:other", 3, 60000, 1700000000000), true);
   assert.equal(allow("t:ip", 3, 60000, NOW + 60001), true);
 });
 
@@ -49,4 +49,14 @@ test("CORS allowlist: official origin reflected, foreign origin gets no CORS and
   assert.equal(writeAllowed(req("https://sky-above.shiranc86.workers.dev")), true);
   assert.equal(writeAllowed(req("https://sky-above-git-preview.vercel.app")), false);
   assert.equal(writeAllowed(req(null)), false);
+});
+
+test("admin success resets the failure counter and writes an audit log", async () => {
+  const { listAudit } = await import("../lib/feedback.mjs");
+  const s = memStorage();
+  for (let i = 0; i < 4; i++) assert.equal(await adminAttempt(s, "ip9", false, 1700000000000), "wrong");
+  assert.equal(await adminAttempt(s, "ip9", true, 1700000000000), "ok");
+  for (let i = 0; i < 4; i++) assert.equal(await adminAttempt(s, "ip9", false, 1700000000000), "wrong"); // המונה אופס
+  const audit = await listAudit(s);
+  assert.ok(audit.length >= 9 && audit[0].who === "ip9" && audit.some(a => a.ok));
 });

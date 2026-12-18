@@ -743,11 +743,20 @@ function pushStatus() {
   $("push-off").hidden = !pushLive;
   if (!pushLive && "PushManager" in window) navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription())
     .then(sub => { if (sub) $("push-off").hidden = false; }).catch(() => {});
-  el.textContent = p === "granted" ? (pushLive ? t("pushClosed") : S.me ? t("pushOn") : t("pushNeedLoc")) : p === "denied" ? t("pushDenied") : t("pushAsk");
+  el.textContent = pushFull ? t("pushFull") : p === "granted" ? (pushLive ? t("pushClosed") : S.me ? t("pushOn") : t("pushNeedLoc")) : p === "denied" ? t("pushDenied") : t("pushAsk");
 }
 
 // פוש מהשרת: נרשמים פעם אחת, ומעדכנים את השרת במיקום ובהגדרות, כדי שיתריע גם כשהאפליקציה סגורה
-let pushLive = false, pushTimer = 0, pushForce = false;
+let pushLive = false, pushTimer = 0, pushForce = false, pushRetryMs = 60000, pushFull = false;
+// טוקן רישום מקומי: בלי הטוקן אי אפשר לשנות/למחוק את המנוי גם אם ה-endpoint דלף
+function pushToken() {
+  let tok = store.get("sky-push-token", "");
+  if (!/^[A-Za-z0-9_-]{16,128}$/.test(tok || "")) {
+    tok = [...crypto.getRandomValues(new Uint8Array(24))].map(b => "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"[b % 64]).join("");
+    store.set("sky-push-token", tok);
+  }
+  return tok;
+}
 const pushApi = () => typeof PUSH_URL === "string" && PUSH_URL ? PUSH_URL.replace(/\/$/, "") : "";
 const keyBytes = k => Uint8Array.from(atob(k.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((k.length + 3) % 4)), c => c.charCodeAt(0));
 function pushSync(force) {
@@ -755,8 +764,8 @@ function pushSync(force) {
   pushForce = pushForce || !!force; // force לא הולך לאיבוד ב-debounce
   clearTimeout(pushTimer);
   pushTimer = setTimeout(async () => {
-    try { await pushSend(pushForce); pushForce = false; }
-    catch { pushTimer = setTimeout(() => pushSync(), 60000); } // ניסיון חוזר, הסנכרון לא נבלע
+    try { await pushSend(pushForce); pushForce = false; pushRetryMs = 60000; }
+    catch { pushTimer = setTimeout(() => pushSync(), pushRetryMs); pushRetryMs = Math.min(pushRetryMs * 2, 900000); } // backoff, לא מציפים
   }, 1500);
 }
 async function pushSend(force) {
@@ -773,9 +782,17 @@ async function pushSend(force) {
     if (cur.length !== want.length || cur.some((b, i) => b !== want[i])) { await sub.unsubscribe(); sub = null; }
   }
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
-  const r = await fetch(pushApi() + "/push/sub", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ sub: sub.toJSON(), lat: +S.me[0].toFixed(3), lon: +S.me[1].toFixed(3), alerts: S.alerts, lead: S.lead, near: S.near, lang: S.lang }) });
+  const sendSub = s2 => fetch(pushApi() + "/push/sub", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sub: s2.toJSON(), token: pushToken(), lat: +S.me[0].toFixed(3), lon: +S.me[1].toFixed(3), alerts: S.alerts, lead: S.lead, near: S.near, lang: S.lang }) });
+  let r = await sendSub(sub);
+  if (r.status === 403) { // הטוקן אבד/השתנה: מנוי חדש עם endpoint חדש, בלי לאבד התראות
+    await sub.unsubscribe();
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
+    r = await sendSub(sub);
+  }
+  if (r.status === 503) { pushFull = true; pushStatus(); return; } // מכסה מלאה: הודעה ברורה, לא ניסיונות חוזרים
   if (!r.ok) throw new Error(r.status);
+  pushFull = false;
   S.pushSent = { at: Date.now(), lat: S.me[0], lon: S.me[1] }; save();
   pushLive = true; pushStatus();
 }
@@ -788,7 +805,7 @@ $("test-btn").addEventListener("click", async () => {
   try {
     await pushSend(true);
     const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
-    const r = await fetch(pushApi() + "/push/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub && (sub.endpoint || sub.toJSON().endpoint) }) });
+    const r = await fetch(pushApi() + "/push/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub && (sub.endpoint || sub.toJSON().endpoint), token: pushToken() }) });
     el.textContent = r.ok ? t("testSent") : t("testFail");
   } catch { el.textContent = t("testFail"); }
   setTimeout(() => { b.disabled = false; }, 20000);
@@ -797,7 +814,7 @@ $("push-off").addEventListener("click", async () => {
   try {
     const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
     if (sub) {
-      await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+      await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint, token: pushToken() }) });
       await sub.unsubscribe();
     }
   } catch {}
@@ -807,11 +824,11 @@ $("delete-data").addEventListener("click", async () => {
   try {
     const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
     if (sub) {
-      await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+      await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint, token: pushToken() }) });
       await sub.unsubscribe();
     }
   } catch {}
-  try { localStorage.removeItem("sky-settings"); localStorage.removeItem("sky-welcomed"); localStorage.removeItem("sky-seen-version"); } catch {}
+  try { localStorage.removeItem("sky-settings"); localStorage.removeItem("sky-welcomed"); localStorage.removeItem("sky-seen-version"); localStorage.removeItem("sky-push-token"); localStorage.removeItem("sky-recent"); } catch {}
   location.href = "./";
 });
 $("fb-btn").addEventListener("click", async () => {
@@ -1022,7 +1039,8 @@ function loadPhoto(hex, redraw) {
   fetch(`https://api.planespotters.net/pub/photos/hex/${hex}`, { referrerPolicy: "strict-origin-when-cross-origin" })
     .then(r => r.ok ? r.json() : null).then(j => {
       const ph = j?.photos?.[0], src = ph?.thumbnail_large?.src || ph?.thumbnail?.src;
-      if (src && /^https:\/\//.test(src) && /^https:\/\/www\.planespotters\.net\//.test(ph.link || "")) { x.photo = { src, link: ph.link, by: ph.photographer || "" }; if (redraw) redraw(); }
+      const hostOk = u => { try { const h = new URL(u).hostname; return h.endsWith(".plnspttrs.net") || h.endsWith(".planespotters.net"); } catch { return false; } };
+      if (src && hostOk(src) && /^https:\/\/www\.planespotters\.net\//.test(ph.link || "")) { x.photo = { src, link: ph.link, by: ph.photographer || "" }; if (redraw) redraw(); }
     }).catch(() => {});
 }
 

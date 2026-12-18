@@ -18,7 +18,7 @@ export async function GET(request) {
   if (!u.searchParams.get("lat") || !u.searchParams.get("lon") || !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180)
     return json({ error: "lat and lon are required" }, 400);
   const data = await planes(la.toFixed(2), lo.toFixed(2));
-  if (!data.sources.length) return json({ error: "no source", failed: data.failed, errors: data.errors }, 502);
+  if (!data.sources.length) return json({ error: "no source", failed: data.failed }, 502);
   // המטמון של Vercel שומר את התשובה ל-5 שניות, כדי לא להציף את המקורות
   return json(data, 200, { "Cache-Control": "public, max-age=5", "CDN-Cache-Control": "max-age=5" });
 }
