@@ -35,7 +35,7 @@ const TXT = {
   he: {
     title: "השמיים מעלינו", mapLabel: "מפת המטוסים ברדיוס 90 ק״מ", settings: "הגדרות", mapType: "סוג מפה", myLocation: "חזרה למיקום שלי", back: "חזרה למפה", close: "סגירה",
     count: "{n} מטוסים ברדיוס 90 ק״מ", loading: "טוען…",
-    alerts: "התראות", pushBtn: "להפעיל התראות לטלפון", pushOff: "לכבות התראות לטלפון", lead: "כמה זמן לפני שהמטוס מגיע", near: "כמה קרוב אליי הוא צריך לעבור", sound: "צליל בהתראה", voice: "הקראה קולית של ההתראה", look: "הסתכל לכיוון {d}", demoBar: "מצב דוגמה — המטוסים לא אמיתיים", demoExit: "יציאה", whatsNew: "מה חדש", gotIt: "הבנתי", appUpdated: "האפליקציה עודכנה", newVersion: "גרסה חדשה {v} זמינה", refresh: "רענון",
+    alerts: "התראות", closest: "הכי קרוב", about: "אודות", navLabel: "ניווט ראשי", pushBtn: "להפעיל התראות לטלפון", pushOff: "לכבות התראות לטלפון", lead: "כמה זמן לפני שהמטוס מגיע", near: "כמה קרוב אליי הוא צריך לעבור", sound: "צליל בהתראה", voice: "הקראה קולית של ההתראה", look: "הסתכל לכיוון {d}", demoBar: "מצב דוגמה — המטוסים לא אמיתיים", demoExit: "יציאה", whatsNew: "מה חדש", gotIt: "הבנתי", appUpdated: "האפליקציה עודכנה", newVersion: "גרסה חדשה {v} זמינה", refresh: "רענון",
     whichPlanes: "על אילו מטוסים להתריע", map: "מפה", labels: "להציג שמות טיסות על המפה", only: "להציג רק את הסוגים שבחרתי", colorByType: "צבע לפי סוג מטוס", colorByTypeHint: "כבוי: כל המטוסים בצהוב אחד כמו ב-Flightradar, ורק מטוס נבחר בצבע אחר. דלוק: צבע שונה לכל סוג, ללימוד.",
     location: "מיקום", useGps: "להשתמש במיקום שלי", install: "להתקין על הטלפון",
     iosTip: "באייפון: כדי לקבל התראות, פתחו את האתר בספארי, לחצו על כפתור השיתוף ואז על \"הוספה למסך הבית\", ופתחו את האפליקציה משם.",
@@ -58,7 +58,7 @@ const TXT = {
   en: {
     title: "Sky Above", mapLabel: "Map of the planes within 90 km", settings: "Settings", mapType: "Map type", myLocation: "Back to my location", back: "Back to the map", close: "Close",
     count: "{n} planes within 90 km", loading: "Loading…",
-    alerts: "Alerts", pushBtn: "Turn on phone notifications", pushOff: "Turn off phone notifications", lead: "How long before the plane arrives", near: "How close it has to pass", sound: "Alert sound", voice: "Read alerts aloud", look: "Look {d}", demoBar: "Demo mode — these planes are not real", demoExit: "Exit", whatsNew: "What's new", gotIt: "Got it", appUpdated: "The app was updated", newVersion: "New version {v} is available", refresh: "Refresh",
+    alerts: "Alerts", closest: "Closest", about: "About", navLabel: "Main navigation", pushBtn: "Turn on phone notifications", pushOff: "Turn off phone notifications", lead: "How long before the plane arrives", near: "How close it has to pass", sound: "Alert sound", voice: "Read alerts aloud", look: "Look {d}", demoBar: "Demo mode — these planes are not real", demoExit: "Exit", whatsNew: "What's new", gotIt: "Got it", appUpdated: "The app was updated", newVersion: "New version {v} is available", refresh: "Refresh",
     whichPlanes: "Which planes to alert about", map: "Map", labels: "Show flight names on the map", only: "Show only the types I picked", colorByType: "Color by plane type", colorByTypeHint: "Off: every plane is one Flightradar yellow, and only the selected plane gets a different color. On: a different color per type, for learning.",
     location: "Location", useGps: "Use my location", install: "Install on my phone",
     iosTip: "On iPhone: to get notifications, open the site in Safari, tap Share, then \"Add to Home Screen\", and open the app from there.",
@@ -1093,11 +1093,28 @@ $("layers").addEventListener("click", e => { const b = e.target.closest("button[
 $("inactive").addEventListener("click", () => { if (!S.me) showLocExplain(); else location.hash = "#settings"; });
 $("locate").addEventListener("click", () => S.me ? map.setView(me, Math.max(map.getZoom(), 9)) : locate(true));
 
+function setNav(id) {
+  for (const n of ["nav-map", "nav-closest", "nav-alerts", "nav-settings"])
+    if (n === id) $(n).setAttribute("aria-current", "page"); else $(n).removeAttribute("aria-current");
+}
 function route() {
   const set = location.hash === "#settings";
   $("settings").hidden = !set; $("main").hidden = set;
+  setNav(set ? "nav-settings" : !$("nearlist").hidden ? "nav-closest" : !$("alerts-sheet").hidden ? "nav-alerts" : "nav-map");
   if (set) { drawCats(); pushStatus(); scrollTo(0, 0); } else setTimeout(() => map.invalidateSize(), 0);
 }
+$("nav-map").addEventListener("click", () => { $("nearlist").hidden = true; $("alerts-sheet").hidden = true; });
+$("nav-closest").addEventListener("click", () => {
+  if (location.hash === "#settings") location.hash = "#home";
+  $("alerts-sheet").hidden = true; lastFocus = $("nav-closest");
+  drawNearList(); $("nearlist").hidden = false; setNav("nav-closest"); $("nearlist-x").focus();
+});
+$("nav-alerts").addEventListener("click", () => {
+  if (location.hash === "#settings") location.hash = "#home";
+  $("nearlist").hidden = true; lastFocus = $("nav-alerts");
+  drawRecent(); $("alerts-sheet").hidden = false; setNav("nav-alerts"); $("alerts-x").focus();
+});
+$("alerts-x").addEventListener("click", () => { $("alerts-sheet").hidden = true; setNav("nav-map"); $("nav-alerts").focus(); });
 addEventListener("hashchange", route);
 
 // ---------- נתוני דוגמה (?demo=1) ----------
@@ -1143,7 +1160,7 @@ $("whatsnew-ok").addEventListener("click", () => {
 // גיליון/מודל פתוח מרעננים אוטומטית פעם אחת, אחרת באנר עם כפתור שעובד באמת.
 let pendingVersion = null;
 function uiBusy() {
-  return DEMO || ["sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "settings"].some(id => !$(id).hidden);
+  return DEMO || ["sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "alerts-sheet", "settings"].some(id => !$(id).hidden);
 }
 function showUpdateBar(v) {
   if (v) $("update-text").textContent = t("newVersion", { v });
@@ -1199,7 +1216,8 @@ document.addEventListener("keydown", e => {
   if (!$("feedback-modal").hidden) { closeFeedback(); }
   else if (!$("welcome").hidden) { closeWelcome(); }
   else if (!$("whatsnew").hidden) { $("whatsnew-ok").click(); }
-  else if (!$("nearlist").hidden) { $("nearlist").hidden = true; $("count").focus(); }
+  else if (!$("alerts-sheet").hidden) { $("alerts-sheet").hidden = true; setNav("nav-map"); $("nav-alerts").focus(); }
+  else if (!$("nearlist").hidden) { $("nearlist").hidden = true; setNav("nav-map"); $("count").focus(); }
   else if (!$("legend").hidden) { $("legend").hidden = true; $("legend-btn").setAttribute("aria-expanded", "false"); $("legend-btn").focus(); }
   else if (!$("sheet").hidden) { unpick(); if (lastFocus && lastFocus.isConnected) lastFocus.focus(); }
   else if (!$("layers").hidden) { $("layers").hidden = true; $("layers-btn").setAttribute("aria-expanded", "false"); $("layers-btn").focus(); }
@@ -1222,11 +1240,11 @@ function drawNearList() {
     return `<li><button class="near-row" data-hex="${esc(p.hex)}"><span class="gdot" style="--c:${groupColor(g)}"></span><span class="near-main"><b><bdi>${esc(label(p))}</bdi></b><small><bdi>${esc(typeName(p))}</bdi> · ${p.km.toFixed(1)} ${t("km")} · ${esc(dir(p.bearing))}${when}</small></span></button></li>`;
   }).join("")}</ul>` : `<p class="hint">${esc(t("listEmpty"))}</p>`;
 }
-$("count").addEventListener("click", () => { lastFocus = document.activeElement; drawNearList(); $("nearlist").hidden = false; $("nearlist-x").focus(); });
-$("nearlist-x").addEventListener("click", () => { $("nearlist").hidden = true; $("count").focus(); });
+$("count").addEventListener("click", () => { lastFocus = document.activeElement; $("alerts-sheet").hidden = true; drawNearList(); $("nearlist").hidden = false; setNav("nav-closest"); $("nearlist-x").focus(); });
+$("nearlist-x").addEventListener("click", () => { $("nearlist").hidden = true; setNav("nav-map"); (lastFocus && lastFocus.isConnected ? lastFocus : $("count")).focus(); });
 $("nearlist-body").addEventListener("click", e => {
   const b = e.target.closest("[data-hex]"); if (!b) return;
-  $("nearlist").hidden = true; lastFocus = $("count");
+  $("nearlist").hidden = true; setNav("nav-map"); lastFocus = $("count");
   const p = planes.get(b.dataset.hex);
   if (p) { map.panTo([p.lat, p.lon]); pick(p.hex); }
 });
@@ -1328,6 +1346,7 @@ async function drawRecent() {
 }
 $("recent").addEventListener("click", e => {
   const b = e.target.closest("[data-hex]"); if (!b) return;
+  $("alerts-sheet").hidden = true; setNav("nav-map");
   location.hash = "#home";
   const r = store.get("sky-recent", []).find(x => x.hex === b.dataset.hex);
   pick(b.dataset.hex, r ? { ...r } : alertCtxByHex.get(b.dataset.hex));
