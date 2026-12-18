@@ -3,24 +3,18 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
-// רישום ה-SW ראשון, לפני המפה וכל השאר: אם משהו בהמשך נופל (למשל Leaflet מה-CDN),
-// בדיקת העדכון של הדפדפן עדיין רצה והגרסה החדשה תותקן לפתיחה הבאה.
-// updateViaCache:"none" — סקריפט ה-SW תמיד נבדק מול הרשת, לא מ-HTTP cache.
-let swReg = null;
-const swReady = "serviceWorker" in navigator
-  ? navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
-      .then(r => { swReg = r; r.update().catch(() => {}); return r; }).catch(() => null)
-  : Promise.resolve(null);
-
 // ---------- הגדרות ----------
 // ברירת מחדל שמייצרת חוויית התראה ראשונה, לא רק מטוסים נדירים
 const HAD_SETTINGS_EARLY = (() => { try { return !!localStorage.getItem("sky-settings"); } catch { return false; } })();
-const DEF = { alerts: ["fighter", "giant", "wide", "heli"], lead: 3, near: 5, sound: true, voice: false, layer: "terrain", labels: true, only: false, colorByType: false, quiet: true, me: null, meManual: false, lang: HAD_SETTINGS_EARLY && /^he|^iw/i.test(navigator.language || "") ? "he" : "en" }; // חדש: אנגלית; קיים בלי שפה שמורה: לפי המכשיר
+const DEF = { alerts: ["fighter", "giant", "wide", "heli", "over"], overAdded: true, lead: 3, near: 5, sound: true, voice: false, layer: "terrain", labels: true, only: false, colorByType: false, quiet: true, me: null, meManual: false, lang: HAD_SETTINGS_EARLY && /^he|^iw/i.test(navigator.language || "") ? "he" : "en" }; // חדש: אנגלית; קיים בלי שפה שמורה: לפי המכשיר
 // הגדרות ישנות או פגומות באחסון לא יפילו את האפליקציה: כל שדה לא תקין חוזר לברירת המחדל
 function cleanSettings(raw) {
   const s = { ...DEF };
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return s;
   if (Array.isArray(raw.alerts)) s.alerts = [...new Set(raw.alerts.filter(a => CATS.some(c => c.id === a)))];
+  // מטוס ממש מעליך מתריע כברירת מחדל גם אם הסוג שלו לא נבחר; נוסף פעם אחת למשתמשים קיימים, וכיבוי ידני נשמר
+  if (raw.overAdded !== true && CATS.some(c => c.id === "over") && !s.alerts.includes("over")) s.alerts.push("over");
+  s.overAdded = true;
   if ([1, 2, 3, 5, 8].includes(+raw.lead)) s.lead = +raw.lead;
   if ([2, 5, 10, 20].includes(+raw.near)) s.near = +raw.near;
   for (const k of ["sound", "voice", "labels", "only", "colorByType", "quiet", "meManual"]) if (typeof raw[k] === "boolean") s[k] = raw[k];
@@ -836,7 +830,7 @@ map.on("click", () => {
 });
 
 // ---------- התראות ----------
-let actx = null;
+let actx = null, swReg = null;
 addEventListener("pointerdown", () => { try { actx = actx || new AudioContext(); } catch {} }, { once: true });
 function beep() {
   if (!S.sound || !actx) return;
@@ -857,13 +851,12 @@ function alertCooldown(kmh, known) { return (known && kmh < 200 ? 120 : 20) * 60
 // החלטת התראה אחת, זהה לשרת (lib/alerts.mjs pick): soon רק עם תנועה ידועה, overhead רק כשקרוב עכשיו
 function alertDecision(p, leadSec, nearKm) {
   const soon = p.motionKnown && p.cpaT > 0 && p.cpaT <= leadSec && p.cpaKm <= nearKm;
-  const overhead = p.km <= nearKm && p.cpaT <= 0;
+  const overhead = p.km <= nearKm; // כבר בתוך רדיוס ההתראה: מתריעים עכשיו, גם אם נקודת המעבר עוד בעוד יותר מה-lead
   return soon ? "soon" : overhead ? "overhead" : null;
 }
 function checkAlerts() {
   if (!S.me && !DEMO) return;
   if (S.quiet && !DEMO) { const h = new Date().getHours(); if (h >= 23 || h < 7) return; } // שעות שקט
-  if (!$("settings").hidden) return; // בהגדרות לא צורכים התראה שלא נראתה
   if (document.hidden && !canNotify()) return; // ברקע בלי הרשאה: לא מסמנים alerted על באנר שלא ייראה // בלי מיקום לא מתריעים על תל אביב כאילו המשתמש שם
   const lead = S.lead * 60, now = Date.now();
   for (const p of planes.values()) {
@@ -902,6 +895,7 @@ function showAlert(p, cat, when) {
 $("alerts").addEventListener("click", e => {
   const b = e.target.closest(".alert"); if (!b) return;
   if (e.target.closest(".alert-x")) { b.remove(); return; }
+  if (location.hash === "#settings") location.hash = "#home"; // באנר מההגדרות פותח את המפה עם המטוס
   pick(b.dataset.hex, alertCtxByHex.get(b.dataset.hex)); b.remove();
 });
 
@@ -1063,6 +1057,7 @@ $("fb-btn").addEventListener("click", async () => {
   } catch { el.textContent = t("fbFail"); }
   b.disabled = false;
 });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r => { swReg = r; }).catch(() => {});
 navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.hex) enterFromAlert(e.data.hex, e.data.ctx); });
 let installEvt = null;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("install-box").hidden = false; });
@@ -1163,10 +1158,9 @@ $("whatsnew-ok").addEventListener("click", () => {
   $("whatsnew").hidden = true;
   store.set("sky-seen-version", APP_VERSION); // נשמר רק אחרי סגירה
 });
-// עדכון גרסה: בודקים מיד בכניסה (לא אחרי דקות), בכל חזרה למסך וכל 5 דקות.
-// לקוח ישן בלי הבדיקה הזו נשאר על גרסה ישנה כל עוד הדף חי ברקע (חזרה חמה
-// ב-PWA לא טוענת מחדש ולא מפעילה בדיקת SW של הדפדפן) — לכן הבדיקה כאן,
-// ולא מסתמכים על הדפדפן. כשאין גיליון/מודל פתוח מרעננים אוטומטית, אחרת באנר.
+// עדכון גרסה: ה-SW מגיש cache-first, אז בלי בדיקה פעילה משתמש יכול להישאר על גרסה ישנה
+// ימים (קרה שלוש פעמים ביום אחד). בודקים בפתיחה, בחזרה לרקע וכל 5 דקות; כשאין
+// גיליון/מודל פתוח מרעננים אוטומטית פעם אחת, אחרת באנר עם כפתור שעובד באמת.
 let pendingVersion = null;
 function uiBusy() {
   return DEMO || ["sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "alerts-sheet", "settings"].some(id => !$(id).hidden);
@@ -1175,48 +1169,23 @@ function showUpdateBar(v) {
   if (v) $("update-text").textContent = t("newVersion", { v });
   $("update-bar").hidden = false;
 }
-let applyingUpdate = false;
 async function applyUpdate() {
-  if (applyingUpdate) return;
-  applyingUpdate = true;
-  // קודם נותנים ל-SW החדש להתקין ולהפעיל (skipWaiting+claim), ורק אז טוענים
-  // מחדש — כך הטעינה מגיעה מהמטמון החדש. אם לא הופעל בזמן, מוחקים מטמון
-  // shell (לא היסטוריית התראות) וטוענים מהרשת דרך ה-SW הישן.
-  let activated = false;
-  try {
-    const reg = swReg || await swReady;
-    if (reg) {
-      await reg.update().catch(() => {});
-      const worker = reg.installing || reg.waiting;
-      if (worker) activated = await new Promise(res => {
-        const done = v => { clearTimeout(to); res(v); };
-        const to = setTimeout(() => done(false), 4000);
-        worker.addEventListener("statechange", () => {
-          if (worker.state === "activated") done(true);
-          else if (worker.state === "redundant") done(false);
-        });
-      });
-    }
-  } catch {}
-  if (!activated) {
-    try { const ks = await caches.keys(); await Promise.all(ks.filter(k => k !== "sky-recent").map(k => caches.delete(k))); } catch {}
-  }
+  // רענון קשיח: מוחקים מטמון shell (לא היסטוריית התראות), מעדכנים SW וטוענים מחדש
+  try { const ks = await caches.keys(); await Promise.all(ks.filter(k => k !== "sky-recent").map(k => caches.delete(k))); } catch {}
+  try { await swReg?.update(); } catch {}
   location.reload();
 }
 function reloadOnceFor(v) {
-  // מגן לולאה עם חותמת זמן: לא מרעננים שוב לאותה גרסה תוך שתי דקות, אבל
-  // ניסיון שנכשל לא חוסם עדכון לכל חיי הדף (session של PWA יכול לחיות ימים).
+  // מגן לולאה: ניסיון אוטומטי אחד לגרסה; אם עדיין ישנים, רק באנר
   try {
-    const prev = JSON.parse(sessionStorage.getItem("sky-updated-to") || "null");
-    if (prev && prev.v === v && Date.now() - prev.at < 2 * 60 * 1000) { showUpdateBar(v); return; }
-    sessionStorage.setItem("sky-updated-to", JSON.stringify({ v, at: Date.now() }));
+    if (sessionStorage.getItem("sky-updated-to") === v) { showUpdateBar(v); return; }
+    sessionStorage.setItem("sky-updated-to", v);
   } catch {}
   applyUpdate();
 }
 async function checkForUpdate() {
   if (DEMO || typeof APP_VERSION === "undefined") return;
-  // עדכון SW במקביל לבדיקת הגרסה, לא לפניה: הבדיקה לא מחכה לרישום.
-  (async () => { try { await (swReg || await swReady)?.update(); } catch {} })();
+  try { await swReg?.update(); } catch {}
   try {
     const r = await fetch("changelog.js?nocache=" + Date.now(), { cache: "no-store" });
     if (!r.ok) return;
@@ -1232,19 +1201,16 @@ $("update-dismiss").addEventListener("click", () => { $("update-bar").hidden = t
 if ("serviceWorker" in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    // SW חדש השתלט: הקוד בדף ישן מהמטמון החדש, טוענים מחדש פעם אחת.
     if (!hadController) return;
-    if (!uiBusy() && !document.hidden) reloadOnceFor(pendingVersion || "sw");
+    if (pendingVersion && !uiBusy() && !document.hidden) reloadOnceFor(pendingVersion);
+    else if (!uiBusy() && !document.hidden) checkForUpdate();
     else showUpdateBar(pendingVersion);
   });
 }
-checkForUpdate(); // מיד בכניסה
-swReady.then(() => checkForUpdate());
+setTimeout(checkForUpdate, 1500);
 setInterval(checkForUpdate, 5 * 60 * 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkForUpdate(); });
-addEventListener("pageshow", () => checkForUpdate());
-addEventListener("focus", () => checkForUpdate());
-addEventListener("online", () => checkForUpdate());
+addEventListener("pageshow", e => { if (e.persisted) checkForUpdate(); });
 
 // ---------- חוזה פוקוס ו-Escape ----------
 let lastFocus = null;
