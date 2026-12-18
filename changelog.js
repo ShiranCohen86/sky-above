@@ -8,6 +8,11 @@ window.CHANGELOG = [
     en: ["A plane passing right over you now always alerts, even if its type is not selected, and an alert is no longer lost while you are in Settings"]
   },
   {
+    version: "2.10.1", date: "2026-12-18",
+    he: ["האפליקציה בודקת גרסה חדשה מיד בכניסה ומתעדכנת לבד בפתיחה אחת, בלי להישאר על גרסה ישנה"],
+    en: ["The app checks for a new version the moment it opens and updates itself in a single open, instead of staying on an old version"]
+  },
+  {
     version: "2.10.0", date: "2026-12-18",
     he: ["סרגל ניווט חדש למטה: מפה, הכי קרוב, התראות והגדרות — וההגדרות מסודרות במקטעים קצרים וברורים"],
     en: ["A new bottom navigation bar: Map, Closest, Alerts and Settings — and Settings is organized into short, clear sections"]
