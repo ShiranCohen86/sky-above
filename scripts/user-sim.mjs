@@ -146,6 +146,7 @@ const visible = (page, sel) => page.locator(sel).first().isVisible().catch(() =>
 const waitVisible = (page, sel, ms = 6000) => page.locator(sel).first().waitFor({ state: "visible", timeout: ms });
 const waitHidden = (page, sel, ms = 6000) => page.locator(sel).first().waitFor({ state: "hidden", timeout: ms });
 class Warn extends Error {}
+class NotTested extends Error {} // מגבלה של כלי הבדיקה, לא באג באפליקציה
 const warn = m => { throw new Warn(m); };
 
 async function pickPlaneOnMap(page, a) {
@@ -164,6 +165,8 @@ async function closeSheet(page, a) {
   await waitHidden(page, "#sheet");
 }
 async function swipe(page, sel, dy) { // גרירה באצבע מהכותרת של החלון
+  const ok = await page.evaluate(() => { try { new Touch({ identifier: 1, target: document.body, clientX: 0, clientY: 0 }); return true; } catch { return false; } });
+  if (!ok) throw new NotTested("הדפדפן המדומה של אייפון לא מאפשר לדמות גרירה באצבע, לבדוק ידנית");
   return page.evaluate(({ sel, dy }) => {
     const el = document.querySelector(sel), r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 20;
     const t = (yy) => new Touch({ identifier: 1, target: el, clientX: x, clientY: yy });
@@ -255,8 +258,11 @@ const SCENARIOS = {
       else await pickPlaneOnMap(page, a);
       if (!a.touch) { await page.keyboard.press("Escape"); await waitHidden(page, "#sheet"); return; }
       if (!(await swipe(page, "#sheet", 140))) throw new Error("גרירה למטה לא מזערה את החלון");
+      await page.waitForTimeout(600); // מחכים שהאנימציה תיגמר, כמו שמשתמש מחכה
       const b = await page.locator("#sheet").boundingBox();
       await page.touchscreen.tap(b.x + b.width / 2, b.y + 24);
+      await page.waitForTimeout(400);
+      if (!(await visible(page, "#sheet"))) throw new Error("נגיעה בפס הממוזער סגרה את החלון במקום להחזיר אותו");
       if (await page.evaluate(() => document.getElementById("sheet").classList.contains("min"))) throw new Error("נגיעה בפס לא החזירה את החלון");
       await closeSheet(page, a);
     }],
@@ -328,7 +334,7 @@ async function runOne(devKey, perKey, browsers) {
     if (broken) { status = "skip"; note = "דולג כי צעד קודם נכשל"; }
     else {
       try { const r = await fn(page, a); if (typeof r === "string") note = r; }
-      catch (e) { if (e instanceof Warn) { status = "warn"; note = e.message; } else { status = "fail"; note = String(e.message || e).split("\n")[0]; if (["first-open", "open-skip", "see-planes"].includes(id)) broken = true; } }
+      catch (e) { if (e instanceof NotTested) { status = "skip"; note = "לא נבדק: " + e.message; } else if (e instanceof Warn) { status = "warn"; note = e.message; } else { status = "fail"; note = String(e.message || e).split("\n")[0]; if (["first-open", "open-skip", "see-planes"].includes(id)) broken = true; } }
       await page.waitForTimeout(400);
     }
     let issues = [];
