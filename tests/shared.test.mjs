@@ -25,7 +25,7 @@ function clientDecision(a, alerts) {
   ingest([a]);
   const p = planes.get(a.hex);
   if (!p || p.suspect) return null;
-  const pos = extractFn("pos", {});
+  const pos = extractFn("pos", { KY: 110.57, KX: () => 94 });
   const enrich = extractFn("enrich", { pos, me: ME, CATS, S: { alerts }, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), KY: 110.57 });
   enrich(p);
   if (!p.hot) return null;
