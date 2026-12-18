@@ -131,3 +131,24 @@ test("every agent is bound by the quality standard, with evidence rules", async 
     assert.match(await read(`.claude/commands/${f}`), /QUALITY\.md/, `${f} does not reference the quality standard`);
   }
 });
+
+test("audit 17-21/36-38: status, credit, zoom, settings order, early lang, QTR not cargo", async () => {
+  const html = await read("index.html"), app = await read("app.js"), cats = await read("cats.js");
+  for (const id of ["status", "credit", "zoom-in", "zoom-out", "area-note", "recent", "version"]) {
+    assert.match(html, new RegExp(`id="${id}"`), `${id} missing`);
+  }
+  assert.doesNotMatch(html, /aria-label="i"/);
+  assert.match(html, /<script src="lang\.js"><\/script>/);
+  assert.ok(html.indexOf('src="lang.js"') < html.indexOf('href="style.css"'), "lang.js must run before paint");
+  const order = ["location", "whichPlanes", "alerts", "map", "fbTitle", "privacy", "help"].map(k => html.indexOf(`data-i18n="${k}"`));
+  assert.deepEqual(order, [...order].sort((a, b) => a - b), "settings must be in use order");
+  assert.doesNotMatch(cats, /"QTR"/, "Qatar passenger flights are not cargo by prefix");
+  assert.match(cats, /KIDFACT_TYPE/);
+  assert.match(app, /KIDFACT_TYPE/);
+  // Escape contract: no references to elements/functions that do not exist
+  assert.doesNotMatch(app, /closeSheet|whatsnew-x|layers-menu/);
+  const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map(m => m[1]));
+  for (const m of app.matchAll(/\$\("([a-z0-9-]+)"\)/g)) {
+    assert.ok(ids.has(m[1]), `$("${m[1]}") has no element in index.html`);
+  }
+});

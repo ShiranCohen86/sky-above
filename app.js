@@ -49,7 +49,7 @@ const TXT = {
     from: "יוצא מ", to: "נוחת ב", photoBy: "צילום: {n}", alt: "גובה", speed: "מהירות", dist: "מרחק ממך", heading: "טס לכיוון", m: "מ'", kmh: "קמ\"ש", km: "ק\"מ",
     dirs: ["צפון", "צפון-מזרח", "מזרח", "דרום-מזרח", "דרום", "דרום-מערב", "מערב", "צפון-מערב"],
     lt1: "פחות מדקה", m1: "דקה", mN: "{n} דקות", in: "בעוד {t}", now: "עכשיו",
-    alertLine: "{name} יעבור מעליך <b>{when}</b>", pushBody: "{call} עכשיו במרחק {km} ק\"מ ממך, יעבור עד {near} ק\"מ ממך",
+    alertLine: "{name} יעבור מעליך <b>{when}</b>", alertNear: "{name} יעבור במרחק כ-{d} ק\"מ ממך <b>{when}</b>", pushBody: "{call} עכשיו במרחק {km} ק\"מ ממך, יעבור במרחק כ-{near} ק\"מ ממך", infoLabel: "מקורות הנתונים וקרדיט למפה", zoomIn: "הגדלת מפה", zoomOut: "הקטנת מפה", areaNote: "המפה מחוץ לאזור הנתונים שלך.", areaBack: "חזרה אליי", statusWait: "מחכה לנתוני טיסות…", statusDemo: "נתוני דוגמה", statusFresh: "עודכן לפני {s} שניות", statusStale: "הנתונים ישנים ({s} שניות) — בודק שוב", help: "איך זה עובד", helpText: "המטוסים מגיעים ממקורות ADS-B פתוחים (adsb.fi, airplanes.live, adsb.lol ולפעמים OpenSky) ומתעדכנים כל כמה שניות. התראה נשלחת כשהמטוס צפוי לעבור קרוב אליך במסלול הישר שלו; מטוסים בלי משדר, או שמשדרים בלי מיקום, לא יופיעו.", disclaimer: "הנתונים אינם מלאים ואינם לניווט או לבטיחות טיסה.", recent: "התראות אחרונות", recentEmpty: "עוד לא היו התראות.", version: "גרסה {v}", share: "שיתוף המטוס", shareCopied: "הקישור הועתק", catsTypes: "סוגי מטוסים", catsCond: "תנאים", catsOverlap: "מטוס אחד יכול להתאים לכמה סוגים — מספיק שסוג אחד שבחרת מתאים כדי להתריע.", pushFull: "ההתראות לטלפון מלאות כרגע (הגעת למכסת המנויים). ההתראות במפה ממשיכות לעבוד; נסה שוב בעוד כמה ימים.",
     mil: "צבאי", priv: "פרטי", aircraft: "מטוס", nearOpt: "עד {n} ק\"מ", legend: "מקרא", lgHot: "מתקרב אליך", lgSel: "נבחר", follow: "לעקוב אחרי המטוס", following: "עוקב אחרי המטוס", vspeed: "קצב טיפוס", reg: "רישום", remaining: "נשארו {km} ק\"מ", etaDest: "נחיתה בעוד {t} בערך", trailHist: "עקבות מההמראה · OpenSky", trailSession: "עקבות מאז פתיחת האפליקציה", ft: "רגל", mpm: "מ'/דקה", lowAlt: "נמוך", highAlt: "גבוה", welcomeTitle: "השמיים מעלינו", welcomeSub: "רואים את המטוסים מעליך על מפה חיה, ומקבלים התראה לפני שמטוס מעניין עובר מעליך. על אילו מטוסים להתריע?", welcomeGo: "להפעיל התראות", welcomeSkip: "רק להסתכל במפה", catsWarn: "לא נבחר אף סוג מטוס — לא יגיעו התראות.", noLoc: "המיקום שלך לא נקבע, אז מוצג אזור תל אביב לדוגמה.", nearest: "הכי קרוב אליי", listEmpty: "אין מטוסים באזור כרגע.", privacy: "פרטיות", privacyLink: "מה נשמר עליך ואיפה", deleteData: "למחוק את הנתונים שלי",
     layers: { terrain: "שטח ומדינות", street: "רגילה", sat: "לוויין", topo: "טופוגרפית", dark: "לילה" }
   },
@@ -72,7 +72,7 @@ const TXT = {
     from: "From", to: "To", photoBy: "Photo: {n}", alt: "Altitude", speed: "Speed", dist: "Distance", heading: "Heading", m: "m", kmh: "km/h", km: "km",
     dirs: ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
     lt1: "under a minute", m1: "1 minute", mN: "{n} minutes", in: "in {t}", now: "now",
-    alertLine: "{name} passes over you <b>{when}</b>", pushBody: "{call} is {km} km away now, will pass within {near} km of you",
+    alertLine: "{name} passes over you <b>{when}</b>", alertNear: "{name} passes about {d} km from you <b>{when}</b>", pushBody: "{call} is {km} km away now, will pass about {near} km from you", infoLabel: "Data sources and map credit", zoomIn: "Zoom in", zoomOut: "Zoom out", areaNote: "The map is outside your data area.", areaBack: "Back to me", statusWait: "Waiting for flight data…", statusDemo: "Demo data", statusFresh: "Updated {s}s ago", statusStale: "Data is stale ({s}s) — retrying", help: "How it works", helpText: "Planes come from open ADS-B sources (adsb.fi, airplanes.live, adsb.lol and sometimes OpenSky) and refresh every few seconds. An alert fires when a plane is predicted to pass close to you on its straight path; planes with no transponder, or broadcasting without position, will not appear.", disclaimer: "Data is incomplete and not for navigation or flight safety.", recent: "Recent alerts", recentEmpty: "No alerts yet.", version: "Version {v}", share: "Share this plane", shareCopied: "Link copied", catsTypes: "Plane types", catsCond: "Conditions", catsOverlap: "One plane can match several types — one selected match is enough to alert.", pushFull: "Phone notifications are full right now (subscriber limit reached). In-app alerts keep working; try again in a few days.",
     mil: "Military", priv: "Private", aircraft: "Aircraft", nearOpt: "within {n} km", legend: "Legend", lgHot: "Approaching you", lgSel: "Selected", follow: "Follow this plane", following: "Following", vspeed: "Climb rate", reg: "Registration", remaining: "{km} km to go", etaDest: "Landing in about {t}", trailHist: "Trail since takeoff · OpenSky", trailSession: "Trail since you opened the app", ft: "ft", mpm: "m/min", lowAlt: "Low", highAlt: "High", welcomeTitle: "Sky Above", welcomeSub: "See the planes above you on a live map, and get an alert before an interesting plane passes over you. Which planes should alert you?", welcomeGo: "Turn on alerts", welcomeSkip: "Just look at the map", catsWarn: "No plane types selected — no alerts will arrive.", noLoc: "Your location is not set, so the Tel Aviv area is shown as an example.", nearest: "Closest to me", listEmpty: "No planes in the area right now.", privacy: "Privacy", privacyLink: "What is stored about you and where", deleteData: "Delete my data",
     layers: { terrain: "Terrain", street: "Streets", sat: "Satellite", topo: "Topographic", dark: "Night" }
   }
@@ -130,7 +130,7 @@ function setLayer(id) {
   drawInfo();
 }
 // קרדיט קטן שנפתח רק בלחיצה על i
-function drawInfo() { $("infobox").innerHTML = `${esc(LAYERS[S.layer].attr)}${(srcList.length ? srcList : SOURCES).map(s => ` · <a href="${s.home}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join("")}`; }
+function drawInfo() { $("credit").textContent = LAYERS[S.layer].attr + (srcList.length ? " · " + srcList.map(s => s.name).join(" · ") : ""); $("infobox").innerHTML = `${esc(LAYERS[S.layer].attr)}${(srcList.length ? srcList : SOURCES).map(s => ` · <a href="${s.home}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join("")}`; }
 $("info-btn").addEventListener("click", e => { e.stopPropagation(); const h = !$("infobox").hidden; $("infobox").hidden = h; e.currentTarget.setAttribute("aria-expanded", !h); });
 
 const meMarker = L.marker(me, { icon: L.divIcon({ className: "", html: '<div class="me"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false, keyboard: false, zIndexOffset: -100 }).addTo(map);
@@ -186,7 +186,7 @@ const SOURCES = [
   { name: "airplanes.live", home: "https://airplanes.live", url: (la, lo) => `https://api.airplanes.live/v2/point/${la}/${lo}/${NM}` },
   { name: "adsb.lol", home: "https://adsb.lol", url: (la, lo) => `https://api.adsb.lol/v2/point/${la}/${lo}/${NM}` }
 ];
-let fails = 0;
+let fails = 0, lastDataAt = 0;
 const planes = new Map(); // hex -> מטוס
 
 // כל המקורות נבדקים במקביל, והתוצאות מתאחדות (מכל מטוס נשמר הדיווח הטרי ביותר)
@@ -295,7 +295,7 @@ async function load() {
     const list = DEMO ? demoData() : await fetchLive();
     if (seq !== loadSeq) return;
     ingest(list);
-    fails = 0; $("note").hidden = true;
+    fails = 0; lastDataAt = Date.now(); $("note").hidden = true;
   } catch {
     if (seq !== loadSeq) return;
     if (++fails >= 2) note(t("noData"), true);
@@ -427,6 +427,10 @@ function tick() {
   }
   const countText = t("count", { n });
   if ($("count").textContent !== countText) $("count").textContent = countText;
+  const st = $("status"), age = lastDataAt ? Math.round((Date.now() - lastDataAt) / 1000) : null;
+  const stText = DEMO ? t("statusDemo") : age == null ? t("statusWait") : t(age > 30 ? "statusStale" : "statusFresh", { s: age }) + (srcList.length ? " · " + srcList.map(s => s.name).join(", ") : "");
+  if (st.textContent !== stText) st.textContent = stText;
+  st.classList.toggle("stale", !DEMO && (age == null || age > 30));
   layoutLabels();
   checkAlerts();
   if (picked) drawSheet();
@@ -479,7 +483,7 @@ map.on("zoomend moveend", layoutLabels);
 let following = false;
 function pick(hex) {
   picked = tracked = hex; following = false; $("sheet").hidden = false;
-  $("sheet").innerHTML = `<button class="x" aria-label="${t("close")}">✕</button><div class="top"></div><div class="extra"></div><div class="live"></div><button class="follow" aria-pressed="false"></button>`;
+  $("sheet").innerHTML = `<button class="x" aria-label="${t("close")}">✕</button><div class="top"></div><div class="extra"></div><div class="live"></div><div class="sheet-btns"><button class="follow" aria-pressed="false"></button><button class="share"></button></div>`;
   drawSheet(); drawExtra(); loadExtra(hex); trailDirty = true; tick();
   const p = planes.get(hex); // המטוס נשאר גלוי מעל הגיליון, לא מאחוריו
   if (p) { const pt = map.latLngToContainerPoint([p.lat, p.lon]); map.panBy([0, pt.y - innerHeight * .3], { animate: true }); }
@@ -496,14 +500,15 @@ function drawSheet() {
   const p = planes.get(picked), sh = $("sheet"), top = sh.querySelector(".top"), live = sh.querySelector(".live");
   if (!top) return;
   sh.querySelector(".x").setAttribute("aria-label", t("close"));
+  const sb = sh.querySelector(".share"); if (sb) { sb.textContent = t("share"); sb.hidden = !p; }
   const fb = sh.querySelector(".follow");
   if (fb) { fb.textContent = t(following ? "following" : "follow"); fb.setAttribute("aria-pressed", following); fb.hidden = !p; }
   if (!p) { top.dataset.k = ""; top.innerHTML = `<h2>${t("left")}</h2>`; live.innerHTML = ""; return; }
   const g = planeGroup(p), tags = CATS.filter(c => p.cats.includes(c.id) && c.id !== "over").map(c => `<span class="tag${S.alerts.includes(c.id) ? " hot" : ""}">${c.icon} ${esc(catName(c))}</span>`).join("");
   const eta = p.cpaT > 0 && p.cpaT < 1800 ? `<p class="eta">${t("eta", { t: mins(p.cpaT), d: p.cpaKm.toFixed(1) })}</p>` : p.km < 3 ? `<p class="eta">${t("overNow")}</p>` : "";
-  const kf = (S.lang === "en" ? KIDFACT_EN : KIDFACT)[p.info.c], fact = kf ? `<p class="fact">💡 ${kf}</p>` : "";
+  const kf = (S.lang === "en" ? KIDFACT_TYPE_EN : KIDFACT_TYPE)[p.t] || (S.lang === "en" ? KIDFACT_EN : KIDFACT)[p.info.c], fact = kf ? `<p class="fact">💡 ${kf}</p>` : "";
   const name = label(p), cd = code(p);
-  const head = `<h2><span class="gdot" style="--c:${GROUPS[g].color}"></span>${esc(name)}</h2><p class="model">${esc(typeName(p))}${cd !== name ? " · " + esc(cd) : ""}${p.reg && p.reg !== cd ? " · " + esc(p.reg) : ""}</p>`;
+  const head = `<h2><span class="gdot" style="--c:${GROUPS[g].color}"></span><bdi>${esc(name)}</bdi></h2><p class="model"><bdi>${esc(typeName(p))}</bdi>${cd !== name ? " · <bdi>" + esc(cd) + "</bdi>" : ""}${p.reg && p.reg !== cd ? " · <bdi>" + esc(p.reg) + "</bdi>" : ""}</p>`;
   if (top.dataset.k !== head) { top.dataset.k = head; top.innerHTML = head; }
   const r = EXTRA.get(p.hex)?.route;
   let routeHtml = "";
@@ -624,15 +629,8 @@ function loadExtra(hex) {
   }
   const redraw = () => { if (picked === hex) { drawExtra(); drawSheet(); trailDirty = true; drawTrack(); } };
   const now = Date.now(), retryMs = 5 * 60000;
+  loadPhoto(hex, redraw);
   // כשל או תשובה ריקה אינם סופיים: בבחירה הבאה, אחרי כמה דקות, מנסים שוב את מה שחסר
-  if (!x.photo && now - x.photoAt > retryMs && /^[0-9a-f]{6}$/.test(hex)) {
-    x.photoAt = now;
-    fetch(`https://api.planespotters.net/pub/photos/hex/${hex}`, { referrerPolicy: "strict-origin-when-cross-origin" })
-      .then(r => r.ok ? r.json() : null).then(j => {
-        const ph = j?.photos?.[0], src = ph?.thumbnail_large?.src || ph?.thumbnail?.src;
-        if (src && /^https:\/\//.test(src) && /^https:\/\/www\.planespotters\.net\//.test(ph.link || "")) { x.photo = { src, link: ph.link, by: ph.photographer || "" }; redraw(); }
-      }).catch(() => {});
-  }
   if (!x.track && now - x.trackAt > retryMs && typeof API_URL === "string" && API_URL && /^[0-9a-f]{6}$/.test(hex)) {
     x.trackAt = now;
     fetch(`${API_URL.replace(/\/$/, "")}/track?hex=${hex}`).then(r => r.ok ? r.json() : null)
@@ -657,6 +655,7 @@ function unpick() { picked = null; following = false; $("sheet").hidden = true; 
 $("sheet").addEventListener("click", e => {
   if (e.target.closest(".x")) unpick();
   if (e.target.closest(".follow")) { following = !following; const p = planes.get(picked); if (following && p) map.panTo([p.lat, p.lon]); drawSheet(); }
+  if (e.target.closest(".share") && picked) sharePlane(picked);
 });
 map.on("dragstart", () => { if (following) { following = false; drawSheet(); } });
 map.on("click", () => {
@@ -696,6 +695,7 @@ function checkAlerts() {
     if (p.alerted && p.km > S.near + 10) p.alerted = 0; // עזב את האזור: כשיחזור, מותר להתריע שוב
     // לא מתריעים על מיקום ישן מדי או חשוד (קפיצה לא סבירה)
     if (!p.hot || p.suspect || now - p.t0 > 60000 || now - p.alerted < alertCooldown(p.kmh, p.gsKnown)) continue;
+    if (p.motionKnown && p.cpaT > 0 && p.cpaT <= lead + 120 && p.cpaKm <= S.near) loadPhoto(p.hex); // תמונה מוכנה לפני ההתראה
     const decision = alertDecision(p, lead, S.near), soon = decision === "soon";
     if (!decision) continue;
     p.alerted = now;
@@ -703,17 +703,23 @@ function checkAlerts() {
     showAlert(p, cat, soon ? t("in", { t: mins(p.cpaT) }) : t("now"));
   }
 }
+// "מעליך" רק כשהמעבר באמת קרוב; אחרת אומרים את המרחק האמיתי
+function alertWording(p, when) {
+  const d = p.cpaT > 0 ? p.cpaKm : p.km;
+  return d <= 3 ? t("alertLine", { name: esc(typeName(p)), when }) : t("alertNear", { name: esc(typeName(p)), d: Math.max(1, Math.round(d)), when });
+}
 function showAlert(p, cat, when) {
   const b = document.createElement("button");
   b.className = "alert"; b.dataset.hex = p.hex;
-  b.innerHTML = `<span>${cat.icon}</span><span>${t("alertLine", { name: esc(typeName(p)), when })}${p.km >= 2 ? " · " + esc(t("look", { d: dir(p.bearing) })) : ""}</span>`;
+  b.innerHTML = `<span aria-hidden="true">${cat.icon}</span><span>${alertWording(p, when)}${p.km >= 2 ? " · " + esc(t("look", { d: dir(p.bearing) })) : ""}</span>`;
+  if (!DEMO) saveRecent(p, cat);
   $("alerts").prepend(b);
   while ($("alerts").children.length > 2) $("alerts").lastChild.remove();
   setTimeout(() => b.remove(), 15000);
   if (!DEMO) { beep(); speak(p, when); }
   if (!DEMO && document.hidden && swReg && canNotify()) {
     const photo = EXTRA.get(p.hex)?.photo?.src, credit = EXTRA.get(p.hex)?.photo?.by; // תמונת המטוס עצמו, אם כבר נטענה לגיליון
-    swReg.showNotification(`${typeName(p)} · ${when}`, { body: t("pushBody", { call: label(p), km: Math.round(p.km), near: S.near }) + "\n" + (p.km >= 2 ? t("look", { d: dir(p.bearing) }) + " · " : "") + catName(cat) + (credit ? "\n" + t("photoBy", { n: credit }) : ""), tag: p.hex, icon: photo || "icons/icon-192.png", ...(photo ? { image: photo } : {}), badge: "icons/icon-192.png", data: { hex: p.hex } });
+    swReg.showNotification(`${typeName(p)} · ${when}`, { body: t("pushBody", { call: label(p), km: Math.round(p.km), near: Math.max(1, Math.round(p.cpaT > 0 ? p.cpaKm : p.km)) }) + "\n" + (p.km >= 2 ? t("look", { d: dir(p.bearing) }) + " · " : "") + catName(cat) + (credit ? "\n" + t("photoBy", { n: credit }) : ""), tag: p.hex, icon: photo || "icons/icon-192.png", ...(photo ? { image: photo } : {}), badge: "icons/icon-192.png", data: { hex: p.hex } });
   }
 }
 $("alerts").addEventListener("click", e => { const b = e.target.closest(".alert"); if (b) { const p = planes.get(b.dataset.hex); if (p) map.panTo([p.lat, p.lon]); pick(b.dataset.hex); b.remove(); } });
@@ -735,6 +741,8 @@ function pushStatus() {
   btn.hidden = p !== "default";
   $("test-btn").hidden = p !== "granted" || !pushApi() || !("PushManager" in window);
   $("push-off").hidden = !pushLive;
+  if (!pushLive && "PushManager" in window) navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription())
+    .then(sub => { if (sub) $("push-off").hidden = false; }).catch(() => {});
   el.textContent = p === "granted" ? (pushLive ? t("pushClosed") : S.me ? t("pushOn") : t("pushNeedLoc")) : p === "denied" ? t("pushDenied") : t("pushAsk");
 }
 
@@ -826,7 +834,13 @@ $("install-btn").addEventListener("click", async () => { if (!installEvt) return
 // ---------- דף הגדרות ----------
 function drawCats() {
   $("cats-warn").hidden = S.alerts.length > 0;
-  $("cats").innerHTML = CATS.map(c => `<label class="cat"><span aria-hidden="true">${c.icon}</span><span class="nm">${esc(catName(c))}</span><input type="checkbox" class="sw" data-cat="${c.id}"${S.alerts.includes(c.id) ? " checked" : ""}></label>`).join("");
+  const row = c => `<label class="cat"><span aria-hidden="true">${c.icon}</span><span class="nm">${esc(catName(c))}</span><input type="checkbox" class="sw" data-cat="${c.id}"${S.alerts.includes(c.id) ? " checked" : ""}></label>`;
+  const cond = ["low", "over"];
+  $("cats").innerHTML = `<p class="hint">${esc(t("catsOverlap"))}</p><h3 class="cat-h">${esc(t("catsTypes"))}</h3>`
+    + CATS.filter(c => !cond.includes(c.id)).map(row).join("")
+    + `<h3 class="cat-h">${esc(t("catsCond"))}</h3>` + CATS.filter(c => cond.includes(c.id)).map(row).join("");
+  drawRecent();
+  $("version").textContent = t("version", { v: typeof APP_VERSION !== "undefined" ? APP_VERSION : "" });
 }
 $("cats").addEventListener("change", e => {
   const c = e.target.dataset.cat; if (!c) return;
@@ -905,10 +919,12 @@ let lastFocus = null;
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if (!$("nearlist").hidden) { $("nearlist").hidden = true; $("count").focus(); }
-  else if (!$("sheet").hidden) { closeSheet(); if (lastFocus) lastFocus.focus(); }
+  else if (!$("sheet").hidden) { unpick(); if (lastFocus) lastFocus.focus(); }
   else if (!$("legend").hidden) { $("legend").hidden = true; $("legend-btn").setAttribute("aria-expanded", "false"); $("legend-btn").focus(); }
-  else if (!$("whatsnew").hidden) { $("whatsnew-x").click(); }
-  else if (!$("layers-menu").hidden) { $("layers-menu").hidden = true; $("layers").focus(); }
+  else if (!$("whatsnew").hidden) { $("whatsnew-ok").click(); }
+  else if (!$("welcome").hidden) { closeWelcome(); }
+  else if (!$("layers").hidden) { $("layers").hidden = true; $("layers-btn").setAttribute("aria-expanded", "false"); $("layers-btn").focus(); }
+  else if (!$("infobox").hidden) { $("infobox").hidden = true; $("info-btn").setAttribute("aria-expanded", "false"); $("info-btn").focus(); }
 });
 
 // ---------- רשימת הכי קרוב אליי ----------
@@ -920,7 +936,7 @@ function drawNearList() {
   $("nearlist-body").innerHTML = list.length ? `<ul class="near-ul">${list.map(p => {
     const g = planeGroup(p);
     const when = p.motionKnown && p.cpaT > 0 && p.cpaT < 1800 ? " · " + esc(t("in", { t: mins(p.cpaT) })) : "";
-    return `<li><button class="near-row" data-hex="${esc(p.hex)}"><span class="gdot" style="--c:${GROUPS[g].color}"></span><span class="near-main"><b>${esc(label(p))}</b><small>${esc(typeName(p))}</small></span><span class="near-meta">${p.km.toFixed(1)} ${t("km")} · ${esc(dir(p.bearing))}${when}</span></button></li>`;
+    return `<li><button class="near-row" data-hex="${esc(p.hex)}"><span class="gdot" style="--c:${GROUPS[g].color}"></span><span class="near-main"><b><bdi>${esc(label(p))}</bdi></b><small><bdi>${esc(typeName(p))}</bdi></small></span><span class="near-meta">${p.km.toFixed(1)} ${t("km")} · ${esc(dir(p.bearing))}${when}</span></button></li>`;
   }).join("")}</ul>` : `<p class="hint">${esc(t("listEmpty"))}</p>`;
 }
 $("count").addEventListener("click", () => { lastFocus = document.activeElement; drawNearList(); $("nearlist").hidden = false; $("nearlist-x").focus(); });
@@ -957,6 +973,58 @@ $("welcome-go").addEventListener("click", async () => {
   try { if ("Notification" in window) await Notification.requestPermission(); } catch {}
   pushStatus(); locate(true); pushSync(true);
 });
+
+
+// ---------- שיתוף, היסטוריית התראות, זום ואזור נתונים ----------
+async function sharePlane(hex) {
+  const url = location.origin + location.pathname + "?focus=" + encodeURIComponent(hex);
+  const p = planes.get(hex), title = p ? typeName(p) : t("title");
+  try { if (navigator.share) { await navigator.share({ title, url }); return; } throw 0; }
+  catch { try { await navigator.clipboard.writeText(url); note(t("shareCopied")); } catch {} }
+}
+function saveRecent(p, cat) {
+  const list = store.get("sky-recent", []);
+  list.unshift({ hex: p.hex, name: label(p), type: typeName(p), cat: cat.id, at: Date.now() });
+  store.set("sky-recent", list.slice(0, 10));
+}
+function drawRecent() {
+  const box = $("recent"); if (!box) return;
+  const list = store.get("sky-recent", []);
+  box.innerHTML = list.length ? list.map(r => {
+    const c = CATS.find(x => x.id === r.cat);
+    const when = new Date(r.at).toLocaleTimeString(S.lang === "he" ? "he-IL" : "en-US", { hour: "2-digit", minute: "2-digit" });
+    return `<button class="recent-row" data-hex="${esc(r.hex)}"><span aria-hidden="true">${c ? c.icon : ""}</span><span class="near-main"><b><bdi>${esc(r.name)}</bdi></b><small><bdi>${esc(r.type)}</bdi></small></span><span class="near-meta">${esc(when)}</span></button>`;
+  }).join("") : `<p class="hint">${esc(t("recentEmpty"))}</p>`;
+}
+$("recent").addEventListener("click", e => {
+  const b = e.target.closest("[data-hex]"); if (!b) return;
+  location.hash = "#home";
+  const p = planes.get(b.dataset.hex);
+  if (p) { map.panTo([p.lat, p.lon]); pick(p.hex); }
+});
+$("zoom-in").addEventListener("click", () => map.zoomIn());
+$("zoom-out").addEventListener("click", () => map.zoomOut());
+// המפה נגררה מחוץ לאזור הנתונים (90 ק"מ): אומרים זאת במקום להציג שמיים ריקים בלי הסבר
+function checkArea() {
+  const c = map.getCenter();
+  $("area-note").hidden = movedKm(me, [c.lat, c.lng]) <= 90;
+}
+map.on("moveend", checkArea);
+$("area-back").addEventListener("click", () => map.setView(me, Math.max(map.getZoom(), 9)));
+// תמונת מטוס מ-Planespotters, עם קרדיט וקישור; נטענת גם מראש למטוס חם שמתקרב
+function loadPhoto(hex, redraw) {
+  if (DEMO || !/^[0-9a-f]{6}$/.test(hex)) return;
+  let x = EXTRA.get(hex);
+  if (!x) { x = { route: null, photo: null, track: null, photoAt: 0, routeAt: 0, trackAt: 0 }; EXTRA.set(hex, x); }
+  const now = Date.now();
+  if (x.photo || now - x.photoAt <= 5 * 60000) return;
+  x.photoAt = now;
+  fetch(`https://api.planespotters.net/pub/photos/hex/${hex}`, { referrerPolicy: "strict-origin-when-cross-origin" })
+    .then(r => r.ok ? r.json() : null).then(j => {
+      const ph = j?.photos?.[0], src = ph?.thumbnail_large?.src || ph?.thumbnail?.src;
+      if (src && /^https:\/\//.test(src) && /^https:\/\/www\.planespotters\.net\//.test(ph.link || "")) { x.photo = { src, link: ph.link, by: ph.photographer || "" }; if (redraw) redraw(); }
+    }).catch(() => {});
+}
 
 // ---------- הפעלה ----------
 document.body.classList.toggle("nolabels", !S.labels);

@@ -28,7 +28,7 @@ button:active,.fab:active{background:var(--acc-soft)}
 .demobar{position:absolute;z-index:1002;bottom:calc(64px + var(--sb));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;font-weight:700;border-radius:999px;padding:4px 6px 4px 16px;box-shadow:var(--shadow-lg);white-space:nowrap}
 .demobar[hidden]{display:none}
 .demobar button{background:#fff;color:var(--ink);border:0;border-radius:999px;min-height:36px;font-weight:700}
-.alerts{position:absolute;z-index:1002;top:calc(66px + var(--st));inset-inline-start:12px;display:grid;gap:6px;width:min(330px,calc(100vw - 92px))}
+.alerts{position:absolute;z-index:1002;top:calc(112px + var(--st));inset-inline-start:12px;display:grid;gap:6px;width:min(330px,calc(100vw - 92px))}
 .alert{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--hot);border-radius:999px;padding:8px 16px;font-size:14px;text-align:start;min-height:44px;animation:in .25s ease-out;box-shadow:var(--shadow-lg)}
 .alert b{color:var(--hot);white-space:nowrap}
 @keyframes in{from{transform:translateY(-8px);opacity:0}}
@@ -152,3 +152,22 @@ button.pill{cursor:pointer}
 .near-main b{font-size:16px}
 .near-main small{color:var(--muted);font-size:12.5px}
 .near-meta{font-weight:700;font-size:13.5px;color:var(--muted);white-space:nowrap}
+
+/* שלב ממצאים 17-40: סטטוס נתונים, קרדיט נראה, זום, שיתוף, היסטוריה */
+.hud.top-start{flex-direction:column;align-items:flex-start}
+.status{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:12px;font-weight:600;color:var(--muted);box-shadow:var(--shadow);max-width:calc(100vw - 92px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status.stale{color:var(--hot);border-color:var(--hot)}
+.credit{position:absolute;z-index:999;bottom:calc(10px + var(--sb));direction:ltr;unicode-bidi:isolate;margin:0;font-size:10.5px;color:var(--muted);background:rgba(255,255,255,.78);border-radius:6px;padding:2px 7px;max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zoomctl{position:absolute;z-index:1000;bottom:calc(124px + var(--sb));inset-inline-end:12px;display:grid;gap:6px}
+.zoomctl button{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:22px;font-weight:700;background:var(--panel);box-shadow:var(--shadow)}
+.areanote{position:absolute;z-index:1001;top:calc(66px + var(--st));left:50%;transform:translateX(-50%);margin:0;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 8px 4px 16px;font-size:13.5px;font-weight:600;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:8px;white-space:nowrap}
+.areanote[hidden]{display:none}
+.areanote button{min-height:36px;border-radius:999px;background:var(--acc-soft);border-color:transparent;color:var(--acc);font-weight:700}
+.sheet-btns{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:14px}
+.sheet-btns .follow{margin-top:0}
+.share{min-height:48px;border-radius:14px;font-weight:700;background:var(--acc-soft);border-color:transparent;color:var(--acc);padding:0 18px}
+.cat-h{margin:14px 0 2px;font-size:13px;font-weight:800;color:var(--muted)}
+.recent-row{width:100%;display:flex;align-items:center;gap:11px;text-align:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-height:52px;margin-bottom:6px}
+
+[dir=rtl] .credit{left:10px}
+[dir=ltr] .credit{right:10px}

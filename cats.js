@@ -44,7 +44,7 @@ window.ACINFO = {
   P8:{en:"P-8 Poseidon",n:"P-8 פוסידון",e:2,c:"narrow",mil:1}, G550:{en:"Gulfstream G550 (military)",n:"גלפסטרים איתן (מודיעין)",e:2,c:"biz",mil:1}
 };
 // קידומות אות קריאה של חברות מטען
-window.CARGO = new Set(["FDX","UPS","GTI","CLX","ABW","CKS","BOX","GEC","MPH","ICL","BCS","DHK","DHX","NCA","ADB","CAO","SQC","QTR"]);
+window.CARGO = new Set(["FDX","UPS","GTI","CLX","ABW","CKS","BOX","GEC","MPH","ICL","BCS","DHK","DHX","NCA","ADB","CAO","SQC"]);
 window.ISRAELI = new Set(["ELY","ISR","AIZ","ICL","IAF"]);
 window.CATS = [
   {id:"fighter", icon:"⚡", en:"Fighter jets", name:"מטוסי קרב", t:p => p.info.c === "fighter"},
@@ -67,9 +67,9 @@ window.KIDFACT_EN = {
   fighter:"A fighter jet can fly faster than sound, over 1,200 km/h!",
   giant:"Giant planes like this are as long as 7 buses in a row.",
   wide:"A wide-body plane has two aisles, and sometimes more than 300 passengers.",
-  narrow:"A plane like this has one aisle in the middle and about 180 passengers.",
+  narrow:"A plane like this has one aisle in the middle and dozens to about 180 passengers.",
   prop:"This plane has propellers that spin very fast, like a giant fan.",
-  small:"A small plane like this carries only 2 to 4 people, and pilots often learn to fly in one.",
+  small:"A small plane like this carries only 2 to 6 people, and pilots often learn to fly in one.",
   biz:"A business jet is like a private taxi in the sky, for just a few passengers.",
   heli:"A helicopter can hover in one place and land almost anywhere."
 };
@@ -77,9 +77,19 @@ window.KIDFACT = {
   fighter:"מטוס קרב יכול לטוס מהר יותר מהקול, יותר מ-1,200 קמ\"ש!",
   giant:"מטוסי ענק כאלה ארוכים כמו 7 אוטובוסים אחד אחרי השני.",
   wide:"במטוס רחב גוף יש שני מעברים בין הכיסאות, ולפעמים יותר מ-300 נוסעים.",
-  narrow:"במטוס כזה יש מעבר אחד באמצע ובערך 180 נוסעים.",
+  narrow:"במטוס כזה יש מעבר אחד באמצע, ועשרות עד כ-180 נוסעים.",
   prop:"למטוס הזה יש מדחפים שמסתובבים מהר מאוד, כמו מאוורר ענק.",
-  small:"מטוס קטן כזה לוקח רק 2 עד 4 אנשים, ולפעמים טייסים לומדים לטוס עליו.",
+  small:"מטוס קטן כזה לוקח רק 2 עד 6 אנשים, ולפעמים טייסים לומדים לטוס עליו.",
   biz:"מטוס מנהלים הוא כמו מונית פרטית בשמיים, לכמה נוסעים בלבד.",
   heli:"מסוק יכול לעמוד באוויר במקום אחד ולנחות כמעט בכל מקום."
+};
+
+// עובדה לפי דגם ספציפי, כשעובדת הקטגוריה הייתה שגויה לדגם הזה (למשל מטוס אימון שאינו על-קולי)
+window.KIDFACT_TYPE = {
+  M346: "זה מטוס אימון: בו טייסי קרב לומדים לטוס, והוא לא עובר את מהירות הקול.",
+  C130: "ההרקולס יכול לנחות גם על מסלול עפר קצר, ולפתוח דלת מאחור כדי להצניח ציוד."
+};
+window.KIDFACT_TYPE_EN = {
+  M346: "This is a trainer jet: fighter pilots learn to fly in it, and it does not break the sound barrier.",
+  C130: "A Hercules can land on a short dirt strip and open its rear door to drop supplies by parachute."
 };
