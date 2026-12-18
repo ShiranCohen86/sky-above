@@ -1,7 +1,14 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.8.2";
+window.APP_VERSION = "2.8.3";
 window.CHANGELOG = [
+  {
+    version: "2.8.3", date: "2026-12-18",
+    he: ["האפליקציה נפתחת באנגלית כברירת מחדל, אפשר לעבור לעברית בהגדרות",
+         "שמות חברות תעופה ודגמי מטוסים תמיד באנגלית, גם בעברית"],
+    en: ["The app now opens in English by default; switch to Hebrew in Settings",
+         "Airline and aircraft model names always stay in English"]
+  },
   {
     version: "2.8.2", date: "2026-12-18",
     he: ["השרת חסין יותר: רשומה פגומה לא עוצרת התראות לכולם, ומחיקת נתונים מתבצעת רק אחרי אישור מהשרת"],
