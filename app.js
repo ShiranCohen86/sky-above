@@ -42,7 +42,7 @@ const TXT = {
     pushOn: "ההתראות לטלפון פועלות כשהאפליקציה פתוחה או ברקע.", pushClosed: "ההתראות לטלפון פועלות גם כשהאפליקציה סגורה, לפי המיקום האחרון הידוע שלך, שמתעדכן כשהאפליקציה פתוחה.", locExplain: "כדי להראות מטוסים מעליך ולהתריע לפני שהם מגיעים, האפליקציה צריכה את המיקום שלך. המיקום המדויק נשאר במכשיר; לשרת ההתראות נשלח מיקום מעוגל לכ-100 מטר, שנשמר עד 45 יום מהעדכון האחרון ונמחק בכיבוי ההתראות.", locBtn: "להשתמש במיקום שלי", pushNeedLoc: "כדי לקבל התראות גם כשהאפליקציה סגורה, צריך לאשר מיקום.", pushDenied: "ההתראות חסומות. אפשר להפעיל אותן בהגדרות הדפדפן לאתר הזה.",
     testBtn: "לשלוח התראת בדיקה", testSent: "התראת הבדיקה תגיע בעוד 10 שניות. אפשר לסגור את האפליקציה עכשיו ולחכות לה.", testFail: "לא הצלחתי לשלוח התראת בדיקה. נסה שוב בעוד רגע.",
     fbTitle: "תגובות ורעיונות לשיפור", fbHint: "מה היית רוצה שישתנה או יתווסף? מה שכתבת מגיע רק למנהל האפליקציה ונשמר עד 180 יום. אל תכתוב פרטים אישיים.", fbPh: "למשל: להציג גם מסוקים", fbBtn: "לשלוח",
-    fbSent: "תודה! התגובה נשלחה.", fbFail: "לא הצלחתי לשלוח את התגובה. נסה שוב בעוד רגע.", fbMany: "שלחת הרבה תגובות. אפשר לשלוח עוד בעוד שעה.", fbShort: "כתוב קודם מה היית רוצה לשפר.",
+    fbSent: "תודה! התגובה נשלחה.", fbFail: "לא הצלחתי לשלוח את התגובה. נסה שוב בעוד רגע.", fbMany: "שלחת הרבה תגובות. אפשר לשלוח עוד בעוד שעה.", fbShort: "כתוב קודם מה היית רוצה לשפר.", fbOpen: "שליחת תגובה או ביקורת", fbOpenBtn: "לכתוב תגובה", fbCancel: "ביטול", fbKind: "מה סוג התגובה?", fbBug: "באג", fbIdea: "רעיון", fbReview: "ביקורת",
     pushAsk: "ההתראה הקטנה במפה פועלת תמיד. כדי לקבל התראה גם כשאתה במסך אחר, הפעל התראות לטלפון.",
     pushIos: "באייפון צריך קודם להוסיף את האפליקציה למסך הבית.", pushNone: "הדפדפן הזה לא תומך בהתראות.",
     whereSet: "המיקום שלך: {c}", whereNone: "עוד לא נקבע מיקום, אז מוצג אזור תל אביב.",
@@ -65,7 +65,7 @@ const TXT = {
     pushOn: "Phone notifications work while the app is open or in the background.", pushClosed: "Phone notifications work even when the app is closed, based on your last known location, which updates while the app is open.", locExplain: "To show the planes above you and alert you before they arrive, the app needs your location. The exact location stays on your device; the alert server gets a location rounded to about 100 m, kept up to 45 days after the last update and deleted when you turn notifications off.", locBtn: "Use my location", pushNeedLoc: "To get notifications when the app is closed, allow your location.", pushDenied: "Notifications are blocked. You can allow them in the browser settings for this site.",
     testBtn: "Send a test notification", testSent: "The test notification arrives in 10 seconds. You can close the app now and wait for it.", testFail: "I couldn't send a test notification. Try again in a moment.",
     fbTitle: "Feedback and ideas", fbHint: "What would you like changed or added? Only the app's admin sees what you write, kept up to 180 days. Don't write personal details.", fbPh: "For example: show helicopters too", fbBtn: "Send",
-    fbSent: "Thanks! Your feedback was sent.", fbFail: "I couldn't send your feedback. Try again in a moment.", fbMany: "You've sent a lot of feedback. You can send more in an hour.", fbShort: "Write what you'd like improved first.",
+    fbSent: "Thanks! Your feedback was sent.", fbFail: "I couldn't send your feedback. Try again in a moment.", fbMany: "You've sent a lot of feedback. You can send more in an hour.", fbShort: "Write what you'd like improved first.", fbOpen: "Send feedback or a review", fbOpenBtn: "Write feedback", fbCancel: "Cancel", fbKind: "What kind of feedback?", fbBug: "Bug", fbIdea: "Idea", fbReview: "Review",
     pushAsk: "The small alert on the map always works. To get alerts on other screens too, turn on phone notifications.",
     pushIos: "On iPhone, add the app to your Home Screen first.", pushNone: "This browser doesn't support notifications.",
     whereSet: "Your location: {c}", whereNone: "No location set yet, so the Tel Aviv area is shown.",
@@ -1004,14 +1004,43 @@ $("delete-data").addEventListener("click", async e => {
   try { localStorage.removeItem("sky-settings"); localStorage.removeItem("sky-welcomed"); localStorage.removeItem("sky-seen-version"); localStorage.removeItem("sky-push-token"); localStorage.removeItem("sky-recent"); } catch {}
   location.href = "./";
 });
+// מודל משוב אחד, נפתח מהכפתור העגול במסך הראשי וגם מההגדרות
+let fbReturnFocus = null, fbCloseTimer = null;
+function openFeedback(trigger) {
+  clearTimeout(fbCloseTimer);
+  fbReturnFocus = trigger || document.activeElement;
+  $("fb-status").textContent = "";
+  $("feedback-modal").hidden = false;
+  $("fb-text").focus();
+}
+function closeFeedback() {
+  clearTimeout(fbCloseTimer);
+  $("feedback-modal").hidden = true;
+  if (fbReturnFocus && fbReturnFocus.isConnected) fbReturnFocus.focus();
+  fbReturnFocus = null;
+}
+$("feedback-fab").addEventListener("click", e => openFeedback(e.currentTarget));
+$("fb-open-settings").addEventListener("click", e => openFeedback(e.currentTarget));
+$("fb-close").addEventListener("click", closeFeedback);
+$("fb-cancel").addEventListener("click", closeFeedback);
+$("feedback-modal").addEventListener("click", e => { if (e.target === e.currentTarget) closeFeedback(); });
+$("feedback-modal").addEventListener("keydown", e => {
+  if (e.key !== "Tab") return; // מלכודת פוקוס בתוך המודל
+  const items = [...$("feedback-modal").querySelectorAll("button, textarea, input")].filter(el => !el.disabled);
+  const first = items[0], last = items[items.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 $("fb-btn").addEventListener("click", async () => {
-  const b = $("fb-btn"), el = $("fb-status"), box = $("fb-text"), text = box.value.trim();
-  if (text.length < 3) { el.textContent = t("fbShort"); box.focus(); return; }
+  const b = $("fb-btn"), el = $("fb-status"), box = $("fb-text"), raw = box.value.trim();
+  if (raw.length < 3) { el.textContent = t("fbShort"); box.focus(); return; }
+  const kind = document.querySelector('input[name="fb-kind"]:checked')?.value || "idea";
+  const text = `[${kind}] ${raw}`; // הסוג נוסף לטקסט, אותו endpoint קיים
   b.disabled = true; el.textContent = "";
   try {
     const r = await fetch(pushApi() + "/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, lang: S.lang }) });
     el.textContent = r.ok ? t("fbSent") : t(r.status === 429 ? "fbMany" : "fbFail");
-    if (r.ok) box.value = "";
+    if (r.ok) { box.value = ""; fbCloseTimer = setTimeout(closeFeedback, 1600); }
   } catch { el.textContent = t("fbFail"); }
   b.disabled = false;
 });
@@ -1116,7 +1145,8 @@ if ("serviceWorker" in navigator) {
 let lastFocus = null;
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
-  if (!$("welcome").hidden) { closeWelcome(); }
+  if (!$("feedback-modal").hidden) { closeFeedback(); }
+  else if (!$("welcome").hidden) { closeWelcome(); }
   else if (!$("whatsnew").hidden) { $("whatsnew-ok").click(); }
   else if (!$("nearlist").hidden) { $("nearlist").hidden = true; $("count").focus(); }
   else if (!$("legend").hidden) { $("legend").hidden = true; $("legend-btn").setAttribute("aria-expanded", "false"); $("legend-btn").focus(); }
