@@ -35,7 +35,7 @@ const TXT = {
   he: {
     title: "השמיים מעלינו", mapLabel: "מפת המטוסים ברדיוס 90 ק״מ", settings: "הגדרות", mapType: "סוג מפה", myLocation: "חזרה למיקום שלי", back: "חזרה למפה", close: "סגירה",
     count: "{n} מטוסים ברדיוס 90 ק״מ", loading: "טוען…",
-    alerts: "התראות", pushBtn: "להפעיל התראות לטלפון", pushOff: "לכבות התראות לטלפון", lead: "כמה זמן לפני שהמטוס מגיע", near: "כמה קרוב אליי הוא צריך לעבור", sound: "צליל בהתראה", voice: "הקראה קולית של ההתראה", look: "הסתכל לכיוון {d}", demoBar: "מצב דוגמה — המטוסים לא אמיתיים", demoExit: "יציאה", whatsNew: "מה חדש", gotIt: "הבנתי", appUpdated: "האפליקציה עודכנה", refresh: "רענון",
+    alerts: "התראות", pushBtn: "להפעיל התראות לטלפון", pushOff: "לכבות התראות לטלפון", lead: "כמה זמן לפני שהמטוס מגיע", near: "כמה קרוב אליי הוא צריך לעבור", sound: "צליל בהתראה", voice: "הקראה קולית של ההתראה", look: "הסתכל לכיוון {d}", demoBar: "מצב דוגמה — המטוסים לא אמיתיים", demoExit: "יציאה", whatsNew: "מה חדש", gotIt: "הבנתי", appUpdated: "האפליקציה עודכנה", newVersion: "גרסה חדשה {v} זמינה", refresh: "רענון",
     whichPlanes: "על אילו מטוסים להתריע", map: "מפה", labels: "להציג שמות טיסות על המפה", only: "להציג רק את הסוגים שבחרתי", colorByType: "צבע לפי סוג מטוס", colorByTypeHint: "כבוי: כל המטוסים בצהוב אחד כמו ב-Flightradar, ורק מטוס נבחר בצבע אחר. דלוק: צבע שונה לכל סוג, ללימוד.",
     location: "מיקום", useGps: "להשתמש במיקום שלי", install: "להתקין על הטלפון",
     iosTip: "באייפון: כדי לקבל התראות, פתחו את האתר בספארי, לחצו על כפתור השיתוף ואז על \"הוספה למסך הבית\", ופתחו את האפליקציה משם.",
@@ -58,7 +58,7 @@ const TXT = {
   en: {
     title: "Sky Above", mapLabel: "Map of the planes within 90 km", settings: "Settings", mapType: "Map type", myLocation: "Back to my location", back: "Back to the map", close: "Close",
     count: "{n} planes within 90 km", loading: "Loading…",
-    alerts: "Alerts", pushBtn: "Turn on phone notifications", pushOff: "Turn off phone notifications", lead: "How long before the plane arrives", near: "How close it has to pass", sound: "Alert sound", voice: "Read alerts aloud", look: "Look {d}", demoBar: "Demo mode — these planes are not real", demoExit: "Exit", whatsNew: "What's new", gotIt: "Got it", appUpdated: "The app was updated", refresh: "Refresh",
+    alerts: "Alerts", pushBtn: "Turn on phone notifications", pushOff: "Turn off phone notifications", lead: "How long before the plane arrives", near: "How close it has to pass", sound: "Alert sound", voice: "Read alerts aloud", look: "Look {d}", demoBar: "Demo mode — these planes are not real", demoExit: "Exit", whatsNew: "What's new", gotIt: "Got it", appUpdated: "The app was updated", newVersion: "New version {v} is available", refresh: "Refresh",
     whichPlanes: "Which planes to alert about", map: "Map", labels: "Show flight names on the map", only: "Show only the types I picked", colorByType: "Color by plane type", colorByTypeHint: "Off: every plane is one Flightradar yellow, and only the selected plane gets a different color. On: a different color per type, for learning.",
     location: "Location", useGps: "Use my location", install: "Install on my phone",
     iosTip: "On iPhone: to get notifications, open the site in Safari, tap Share, then \"Add to Home Screen\", and open the app from there.",
@@ -1138,18 +1138,59 @@ $("whatsnew-ok").addEventListener("click", () => {
   $("whatsnew").hidden = true;
   store.set("sky-seen-version", APP_VERSION); // נשמר רק אחרי סגירה
 });
-// חיווי עדין כשהאפליקציה עודכנה ברקע, בלי לרענן בכוח באמצע שימוש
-function showUpdateBar() { $("update-bar").hidden = false; }
-$("update-refresh").addEventListener("click", () => location.reload());
+// עדכון גרסה: ה-SW מגיש cache-first, אז בלי בדיקה פעילה משתמש יכול להישאר על גרסה ישנה
+// ימים (קרה שלוש פעמים ביום אחד). בודקים בפתיחה, בחזרה לרקע וכל 5 דקות; כשאין
+// גיליון/מודל פתוח מרעננים אוטומטית פעם אחת, אחרת באנר עם כפתור שעובד באמת.
+let pendingVersion = null;
+function uiBusy() {
+  return DEMO || ["sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "settings"].some(id => !$(id).hidden);
+}
+function showUpdateBar(v) {
+  if (v) $("update-text").textContent = t("newVersion", { v });
+  $("update-bar").hidden = false;
+}
+async function applyUpdate() {
+  // רענון קשיח: מוחקים מטמון shell (לא היסטוריית התראות), מעדכנים SW וטוענים מחדש
+  try { const ks = await caches.keys(); await Promise.all(ks.filter(k => k !== "sky-recent").map(k => caches.delete(k))); } catch {}
+  try { await swReg?.update(); } catch {}
+  location.reload();
+}
+function reloadOnceFor(v) {
+  // מגן לולאה: ניסיון אוטומטי אחד לגרסה; אם עדיין ישנים, רק באנר
+  try {
+    if (sessionStorage.getItem("sky-updated-to") === v) { showUpdateBar(v); return; }
+    sessionStorage.setItem("sky-updated-to", v);
+  } catch {}
+  applyUpdate();
+}
+async function checkForUpdate() {
+  if (DEMO || typeof APP_VERSION === "undefined") return;
+  try { await swReg?.update(); } catch {}
+  try {
+    const r = await fetch("changelog.js?nocache=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    const m = (await r.text()).match(/APP_VERSION\s*=\s*"([\d.]+)"/);
+    if (!m || !versionNewer(m[1], APP_VERSION)) return;
+    pendingVersion = m[1];
+    if (uiBusy() || document.hidden) showUpdateBar(pendingVersion);
+    else reloadOnceFor(pendingVersion);
+  } catch {}
+}
+$("update-refresh").addEventListener("click", applyUpdate);
 $("update-dismiss").addEventListener("click", () => { $("update-bar").hidden = true; });
 if ("serviceWorker" in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController) showUpdateBar(); });
-  navigator.serviceWorker.ready.then(reg => reg.addEventListener("updatefound", () => {
-    const w = reg.installing;
-    if (w) w.addEventListener("statechange", () => { if (w.state === "installed" && hadController) showUpdateBar(); });
-  })).catch(() => {});
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController) return;
+    if (pendingVersion && !uiBusy() && !document.hidden) reloadOnceFor(pendingVersion);
+    else if (!uiBusy() && !document.hidden) checkForUpdate();
+    else showUpdateBar(pendingVersion);
+  });
 }
+setTimeout(checkForUpdate, 1500);
+setInterval(checkForUpdate, 5 * 60 * 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkForUpdate(); });
+addEventListener("pageshow", e => { if (e.persisted) checkForUpdate(); });
 
 // ---------- חוזה פוקוס ו-Escape ----------
 let lastFocus = null;

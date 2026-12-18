@@ -8,3 +8,23 @@
   Cache-Control: no-cache
 /index.html
   Cache-Control: no-cache
+/app.js
+  Cache-Control: no-cache
+/style.css
+  Cache-Control: no-cache
+/changelog.js
+  Cache-Control: no-cache
+/lang.js
+  Cache-Control: no-cache
+/data.js
+  Cache-Control: no-cache
+/cats.js
+  Cache-Control: no-cache
+/config.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+/privacy.html
+  Cache-Control: no-cache
+/privacy.js
+  Cache-Control: no-cache
