@@ -164,7 +164,7 @@ test("audit 22/23/39: CSP, secret ignores, manifest id/lang, external admin scri
     assert.ok(assets.includes(pat), `assetsignore missing ${pat}`);
   }
   assert.equal(manifest.id, "./");
-  assert.equal(manifest.lang, "he");
+  assert.equal(manifest.lang, "en");
   assert.match(adminHtml, /<script src="admin\.js"><\/script>/);
   assert.doesNotMatch(adminHtml, /<script>\n/);
 });
@@ -203,4 +203,20 @@ test("audit 28/33/34/35: README, content-hash cache, agent ownership and tool li
       assert.doesNotMatch(tools, /\b(Edit|Write)\b/, `${f} must be read-only by tools`);
     }
   }
+});
+
+test("language: English by default, airline and model names always English", async () => {
+  const lang = await read("lang.js"), app = await read("app.js"), data = await read("data.js"),
+    alerts = await read("lib/alerts.mjs"), html = await read("index.html");
+  assert.match(lang, /had && \/\^he/, "new user must default to English, existing kept");
+  assert.match(app, /HAD_SETTINGS_EARLY && \/\^he/);
+  assert.match(html, /<html lang="en" dir="ltr">/);
+  assert.ok(html.indexOf('value="en"') < html.indexOf('value="he"'), "English first in selector");
+  assert.doesNotMatch(data, /window\.AIRLINES =/, "no Hebrew airline map");
+  assert.match(data, /ELY:"El Al"/); assert.match(data, /WZZ:"Wizz Air"/);
+  assert.doesNotMatch(data, /[\u0590-\u05FF]/, "data.js names are English only");
+  assert.match(app, /const airline = p => AIRLINES_EN\[p\.pre\]/);
+  assert.match(app, /const typeName = p => p\.info\.en/);
+  assert.match(alerts, /const al = AIRLINES_EN\[p\.pre\]/);
+  assert.match(app, /reg: "Registration"/);
 });
