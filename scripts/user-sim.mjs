@@ -378,12 +378,13 @@ const icon = { ok: "✅", warn: "⚠️", fail: "❌", skip: "⏭️" };
 let md = `# סימולציית משתמשים · Sky Above\n\n${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC · ${runs.length} הרצות · נתוני טיסה מדומים (אין פנייה לשרתים החיים)\n\n`;
 md += `| מכשיר | מערכת | משתמש | ✅ | ⚠️ | ❌ | בעיות תצוגה |\n|---|---|---|---|---|---|---|\n`;
 for (const r of runs) md += `| ${r.deviceHe} | ${r.os} | ${r.personaHe} | ${r.crashed ? "-" : cnt(r, "ok")} | ${r.crashed ? "-" : cnt(r, "warn")} | ${r.crashed ? "קרס" : cnt(r, "fail")} | ${r.crashed ? "-" : new Set(r.steps.flatMap(s => s.issues.map(i => i.kind))).size} |\n`;
-const bad = runs.filter(r => r.crashed || r.errors.length || r.steps.some(s => s.status === "fail" || s.status === "warn" || s.issues.length));
+const bad = runs.filter(r => r.crashed || r.errors.length || r.steps.some(s => s.status === "fail" || s.status === "warn" || (s.status === "skip" && s.note.startsWith("לא נבדק")) || s.issues.length));
 if (bad.length) md += `\n## פירוט\n`;
 for (const r of bad) {
   md += `\n### ${r.deviceHe} · ${r.personaHe}\n`;
   if (r.crashed) { md += `- ❌ ההרצה קרסה: ${r.crashed}\n`; continue; }
   for (const s of r.steps) {
+    if (s.status === "skip" && s.note.startsWith("לא נבדק")) md += `- ⏭️ **${s.he}:** ${s.note}\n`;
     if (s.status === "fail" || s.status === "warn") md += `- ${icon[s.status]} **${s.he}:** ${s.note}${s.shot ? ` (\`${s.shot}\`)` : ""}\n`;
   }
   const seen = new Set();
