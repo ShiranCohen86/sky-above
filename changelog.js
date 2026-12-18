@@ -1,7 +1,18 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.6.0";
+window.APP_VERSION = "2.7.0";
 window.CHANGELOG = [
+  {
+    version: "2.7.0", date: "2026-12-18",
+    he: ["שורת סטטוס: מתי הנתונים עודכנו ומאיזה מקור, וקרדיט מפה נראה תמיד",
+         "התראה אומרת את מרחק המעבר האמיתי, לא תמיד \"מעליך\"",
+         "הגדרות מסודרות לפי סדר השימוש, עם עזרה, גרסה והתראות אחרונות",
+         "כפתורי זום, שיתוף מטוס, והסבר כשהמפה מחוץ לאזור הנתונים"],
+    en: ["A status line: when data updated and from which source, plus always-visible map credit",
+         "Alerts state the real passing distance, not always \"over you\"",
+         "Settings in use order, with help, version and recent alerts",
+         "Zoom buttons, plane sharing, and a note when the map leaves the data area"]
+  },
   {
     version: "2.6.0", date: "2026-12-18",
     he: ["סימוני מטוסים ומסוקים גדולים וברורים יותר, ואייקון הגדרות ברור"],

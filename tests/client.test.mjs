@@ -64,6 +64,7 @@ test("loadExtra retries missing route/photo after a few minutes, not immediately
     drawExtra: () => {}, drawSheet: () => {}, drawTrack: () => {},
     fetch: async url => { fetched.push(url); return { ok: true, json: async () => ({ route: null, photos: [] }) }; }
   };
+  sandbox.loadPhoto = extractFn("loadPhoto", sandbox);
   const loadExtra = extractFn("loadExtra", sandbox);
   loadExtra("abc123");
   await new Promise(r => setImmediate(r));
@@ -160,4 +161,13 @@ test("client: missing track/speed means no invented motion or CPA", () => {
   enrich(p);
   assert.equal(p.motionKnown, false);
   assert.equal(p.cpaT, -1);
+});
+
+test("alertWording says over-you only when the pass is really close", () => {
+  const t = (k, v = {}) => k + ":" + (v.d ?? "");
+  const esc = s => s, typeName = () => "Plane";
+  const alertWording = extractFn("alertWording", { t, esc, typeName });
+  assert.equal(alertWording({ cpaT: 120, cpaKm: 1.2, km: 20 }, "soon"), "alertLine:");
+  assert.equal(alertWording({ cpaT: 120, cpaKm: 14.6, km: 20 }, "soon"), "alertNear:15");
+  assert.equal(alertWording({ cpaT: -5, cpaKm: 0, km: 18 }, "now"), "alertNear:18");
 });
