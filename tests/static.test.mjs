@@ -219,30 +219,27 @@ test("markers: Flightradar silhouettes, no circle around any plane", async () =>
   assert.doesNotMatch(app, /class="ring"|class="vec"/, "marker must not render a ring/vector");
   assert.doesNotMatch(css, /\.ac \.ring|\.ac\.hot \.ring|\.ac\.sel \.ring|@keyframes pulse/, "no ring CSS");
   assert.match(app, /class="eng"/, "airliner silhouette has engines under the wing");
-  assert.match(app, /picked === p\.hex \? "#f04e23" : p\.approaching && !p\.stale \? "#e11d48"/, "state marked by silhouette color");
+  assert.match(app, /picked === p\.hex \? SELECTED_COLOR : groupColor\(g\)/, "only the selected plane gets a different color");
+  assert.doesNotMatch(app, /p\.approaching[^\n]*#e11d48/, "approaching planes stay yellow");
 });
 
-test("palette: simple Flightradar default, color-by-type is an opt-in toggle", async () => {
+test("palette: single Flightradar yellow default, color-by-type is an opt-in toggle", async () => {
   const app = await read("app.js"), html = await read("index.html"), css = await read("style.css");
-  // כבוי כברירת מחדל, גם למשתמש קיים שלא בחר במפורש (אין שדה שמור = כבוי)
   assert.match(app, /colorByType: false/, "color-by-type must default off");
   assert.match(app, /"colorByType", "quiet", "meManual"/, "explicit choice must survive cleanSettings");
   assert.match(html, /id="colorByType"/, "settings toggle exists");
   assert.match(html, /data-i18n="colorByType"/);
-  // מקסימום 3 צבעי בסיס בברירת מחדל, בלי ירוק/טורקיז/סגול
-  const simple = app.match(/const SIMPLE = \{([^}]*)\}/)[1];
-  const hexes = [...simple.matchAll(/#[0-9a-f]{6}/gi)].map(m => m[0].toLowerCase());
-  assert.equal(hexes.length, 3, `SIMPLE must have exactly 3 base colors: ${hexes}`);
-  for (const banned of ["#3f9e4d", "#0f766e", "#c026d3", "#2f7fc4"]) assert.ok(!hexes.includes(banned), `${banned} must not be a default color`);
-  assert.match(app, /g === "mil" \? SIMPLE\.mil : \(g === "small" \|\| g === "biz"\) \? SIMPLE\.small : SIMPLE\.plane/);
-  assert.match(app, /S\.colorByType \? GROUPS\[g\]\.color/, "colorful palette only behind the toggle");
-  // מקרא קצר בברירת מחדל (מטוס/קטן/צבאי + מצב), מלא רק במצב צבע־לפי־סוג
-  assert.match(app, /row\(SIMPLE\.plane, t\("lgPlane"\)\) \+ row\(SIMPLE\.small, t\("lgSmall"\), SHAPES\.prop\) \+ row\(SIMPLE\.mil, t\("lgMil"\), SHAPES\.fighter\)/);
+  // צהוב אחד בלבד לכל הסוגים בברירת מחדל, כולל קטן/צבאי/מסוק/מתקרב
+  assert.match(app, /const PLANE_YELLOW = "#eda100", SELECTED_COLOR = "#f04e23"/);
+  assert.match(app, /const groupColor = g => S\.colorByType \? GROUPS\[g\]\.color : PLANE_YELLOW;/);
+  assert.doesNotMatch(app, /SIMPLE\.|#c2a15c|#5b7a99/, "no per-group default colors");
+  // מקרא ברירת מחדל: מטוס צהוב + נבחר בלבד; מלא רק במצב צבע־לפי־סוג
+  assert.match(app, /row\(PLANE_YELLOW, t\("lgPlane"\)\)/);
+  assert.match(app, /row\(SELECTED_COLOR, t\("lgSel"\)\)/);
+  assert.doesNotMatch(app, /lgHot|lgSmall|lgMil/, "default legend has no approaching/small/military rows");
   assert.match(app, /S\.colorByType \? Object\.entries\(GROUPS\)/);
-  // כפתור מקרא עם כיתוב גלוי ותווית נגישה, לא אייקון רשימה סתום
   assert.match(html, /id="legend-btn" data-i18n-aria="legend"[^>]*aria-controls="legend"/);
   assert.match(html, /<span data-i18n="legend">Legend<\/span>/);
-  // תווית בצפיפות עוברת לצד השני של המטוס במקום לחפוף
   assert.match(app, /classList\.toggle\("lab-left", left\)/);
   assert.match(css, /\.ac\.lab-left \.cs\{left:auto;right:13px/);
 });
