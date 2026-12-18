@@ -3,6 +3,15 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
+// רישום ה-SW ראשון, לפני המפה וכל השאר: אם משהו בהמשך נופל (למשל Leaflet מה-CDN),
+// בדיקת העדכון של הדפדפן עדיין רצה והגרסה החדשה תותקן לפתיחה הבאה.
+// updateViaCache:"none" — סקריפט ה-SW תמיד נבדק מול הרשת, לא מ-HTTP cache.
+let swReg = null;
+const swReady = "serviceWorker" in navigator
+  ? navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+      .then(r => { swReg = r; r.update().catch(() => {}); return r; }).catch(() => null)
+  : Promise.resolve(null);
+
 // ---------- הגדרות ----------
 // ברירת מחדל שמייצרת חוויית התראה ראשונה, לא רק מטוסים נדירים
 const HAD_SETTINGS_EARLY = (() => { try { return !!localStorage.getItem("sky-settings"); } catch { return false; } })();
@@ -827,7 +836,7 @@ map.on("click", () => {
 });
 
 // ---------- התראות ----------
-let actx = null, swReg = null;
+let actx = null;
 addEventListener("pointerdown", () => { try { actx = actx || new AudioContext(); } catch {} }, { once: true });
 function beep() {
   if (!S.sound || !actx) return;
@@ -1054,7 +1063,6 @@ $("fb-btn").addEventListener("click", async () => {
   } catch { el.textContent = t("fbFail"); }
   b.disabled = false;
 });
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r => { swReg = r; }).catch(() => {});
 navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.hex) enterFromAlert(e.data.hex, e.data.ctx); });
 let installEvt = null;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("install-box").hidden = false; });
@@ -1155,9 +1163,10 @@ $("whatsnew-ok").addEventListener("click", () => {
   $("whatsnew").hidden = true;
   store.set("sky-seen-version", APP_VERSION); // נשמר רק אחרי סגירה
 });
-// עדכון גרסה: ה-SW מגיש cache-first, אז בלי בדיקה פעילה משתמש יכול להישאר על גרסה ישנה
-// ימים (קרה שלוש פעמים ביום אחד). בודקים בפתיחה, בחזרה לרקע וכל 5 דקות; כשאין
-// גיליון/מודל פתוח מרעננים אוטומטית פעם אחת, אחרת באנר עם כפתור שעובד באמת.
+// עדכון גרסה: בודקים מיד בכניסה (לא אחרי דקות), בכל חזרה למסך וכל 5 דקות.
+// לקוח ישן בלי הבדיקה הזו נשאר על גרסה ישנה כל עוד הדף חי ברקע (חזרה חמה
+// ב-PWA לא טוענת מחדש ולא מפעילה בדיקת SW של הדפדפן) — לכן הבדיקה כאן,
+// ולא מסתמכים על הדפדפן. כשאין גיליון/מודל פתוח מרעננים אוטומטית, אחרת באנר.
 let pendingVersion = null;
 function uiBusy() {
   return DEMO || ["sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "alerts-sheet", "settings"].some(id => !$(id).hidden);
@@ -1166,23 +1175,48 @@ function showUpdateBar(v) {
   if (v) $("update-text").textContent = t("newVersion", { v });
   $("update-bar").hidden = false;
 }
+let applyingUpdate = false;
 async function applyUpdate() {
-  // רענון קשיח: מוחקים מטמון shell (לא היסטוריית התראות), מעדכנים SW וטוענים מחדש
-  try { const ks = await caches.keys(); await Promise.all(ks.filter(k => k !== "sky-recent").map(k => caches.delete(k))); } catch {}
-  try { await swReg?.update(); } catch {}
+  if (applyingUpdate) return;
+  applyingUpdate = true;
+  // קודם נותנים ל-SW החדש להתקין ולהפעיל (skipWaiting+claim), ורק אז טוענים
+  // מחדש — כך הטעינה מגיעה מהמטמון החדש. אם לא הופעל בזמן, מוחקים מטמון
+  // shell (לא היסטוריית התראות) וטוענים מהרשת דרך ה-SW הישן.
+  let activated = false;
+  try {
+    const reg = swReg || await swReady;
+    if (reg) {
+      await reg.update().catch(() => {});
+      const worker = reg.installing || reg.waiting;
+      if (worker) activated = await new Promise(res => {
+        const done = v => { clearTimeout(to); res(v); };
+        const to = setTimeout(() => done(false), 4000);
+        worker.addEventListener("statechange", () => {
+          if (worker.state === "activated") done(true);
+          else if (worker.state === "redundant") done(false);
+        });
+      });
+    }
+  } catch {}
+  if (!activated) {
+    try { const ks = await caches.keys(); await Promise.all(ks.filter(k => k !== "sky-recent").map(k => caches.delete(k))); } catch {}
+  }
   location.reload();
 }
 function reloadOnceFor(v) {
-  // מגן לולאה: ניסיון אוטומטי אחד לגרסה; אם עדיין ישנים, רק באנר
+  // מגן לולאה עם חותמת זמן: לא מרעננים שוב לאותה גרסה תוך שתי דקות, אבל
+  // ניסיון שנכשל לא חוסם עדכון לכל חיי הדף (session של PWA יכול לחיות ימים).
   try {
-    if (sessionStorage.getItem("sky-updated-to") === v) { showUpdateBar(v); return; }
-    sessionStorage.setItem("sky-updated-to", v);
+    const prev = JSON.parse(sessionStorage.getItem("sky-updated-to") || "null");
+    if (prev && prev.v === v && Date.now() - prev.at < 2 * 60 * 1000) { showUpdateBar(v); return; }
+    sessionStorage.setItem("sky-updated-to", JSON.stringify({ v, at: Date.now() }));
   } catch {}
   applyUpdate();
 }
 async function checkForUpdate() {
   if (DEMO || typeof APP_VERSION === "undefined") return;
-  try { await swReg?.update(); } catch {}
+  // עדכון SW במקביל לבדיקת הגרסה, לא לפניה: הבדיקה לא מחכה לרישום.
+  (async () => { try { await (swReg || await swReady)?.update(); } catch {} })();
   try {
     const r = await fetch("changelog.js?nocache=" + Date.now(), { cache: "no-store" });
     if (!r.ok) return;
@@ -1198,16 +1232,19 @@ $("update-dismiss").addEventListener("click", () => { $("update-bar").hidden = t
 if ("serviceWorker" in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
+    // SW חדש השתלט: הקוד בדף ישן מהמטמון החדש, טוענים מחדש פעם אחת.
     if (!hadController) return;
-    if (pendingVersion && !uiBusy() && !document.hidden) reloadOnceFor(pendingVersion);
-    else if (!uiBusy() && !document.hidden) checkForUpdate();
+    if (!uiBusy() && !document.hidden) reloadOnceFor(pendingVersion || "sw");
     else showUpdateBar(pendingVersion);
   });
 }
-setTimeout(checkForUpdate, 1500);
+checkForUpdate(); // מיד בכניסה
+swReady.then(() => checkForUpdate());
 setInterval(checkForUpdate, 5 * 60 * 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkForUpdate(); });
-addEventListener("pageshow", e => { if (e.persisted) checkForUpdate(); });
+addEventListener("pageshow", () => checkForUpdate());
+addEventListener("focus", () => checkForUpdate());
+addEventListener("online", () => checkForUpdate());
 
 // ---------- חוזה פוקוס ו-Escape ----------
 let lastFocus = null;
