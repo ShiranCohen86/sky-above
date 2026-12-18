@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>השמיים מעלינו</title>
 <meta name="description" content="Live planes overhead, with an alert before the plane types you picked pass over you.">
-<meta name="theme-color" content="#0b1530">
+<meta name="theme-color" content="#f4f7fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sky Above">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -20,11 +20,11 @@
 <body>
 <main id="main">
   <div id="map" dir="ltr" data-i18n-aria="mapLabel"></div>
-  <div class="hud top-start"><span class="pill" id="count">✈️</span></div>
+  <div class="hud top-start"><span class="pill" id="count">…</span></div>
   <div class="hud top-end">
-    <a class="fab" href="#settings" data-i18n-aria="settings">⚙️</a>
-    <button class="fab" id="layers-btn" data-i18n-aria="mapType" aria-expanded="false">🗺️</button>
-    <button class="fab" id="locate" data-i18n-aria="myLocation">📍</button>
+    <a class="fab" href="#settings" data-i18n-aria="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></a>
+    <button class="fab" id="layers-btn" data-i18n-aria="mapType" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 13l9 5 9-5"/></svg></button>
+    <button class="fab" id="locate" data-i18n-aria="myLocation"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></svg></button>
   </div>
   <div class="menu" id="layers" hidden role="menu"></div>
   <div class="alerts" id="alerts" aria-live="polite"></div>
