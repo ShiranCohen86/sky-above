@@ -49,7 +49,7 @@ const TXT = {
     dirs: ["צפון", "צפון-מזרח", "מזרח", "דרום-מזרח", "דרום", "דרום-מערב", "מערב", "צפון-מערב"],
     lt1: "פחות מדקה", m1: "דקה", mN: "{n} דקות", in: "בעוד {t}", now: "עכשיו",
     alertLine: "{name} יעבור מעליך <b>{when}</b>", pushBody: "{call} עכשיו במרחק {km} ק\"מ ממך, יעבור עד {near} ק\"מ ממך",
-    mil: "צבאי", priv: "פרטי", aircraft: "מטוס", nearOpt: "עד {n} ק\"מ", legend: "מקרא", lgHot: "מתקרב אליך", lgSel: "נבחר",
+    mil: "צבאי", priv: "פרטי", aircraft: "מטוס", nearOpt: "עד {n} ק\"מ", legend: "מקרא", lgHot: "מתקרב אליך", lgSel: "נבחר", follow: "לעקוב אחרי המטוס", following: "עוקב אחרי המטוס", vspeed: "קצב טיפוס", reg: "רישום", remaining: "נשארו {km} ק\"מ", etaDest: "נחיתה בעוד {t} בערך", trailHist: "עקבות מההמראה · OpenSky", trailSession: "עקבות מאז פתיחת האפליקציה", ft: "רגל", mpm: "מ'/דקה", lowAlt: "נמוך", highAlt: "גבוה",
     layers: { terrain: "שטח ומדינות", street: "רגילה", sat: "לוויין", topo: "טופוגרפית", dark: "לילה" }
   },
   en: {
@@ -72,7 +72,7 @@ const TXT = {
     dirs: ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
     lt1: "under a minute", m1: "1 minute", mN: "{n} minutes", in: "in {t}", now: "now",
     alertLine: "{name} passes over you <b>{when}</b>", pushBody: "{call} is {km} km away now, will pass within {near} km of you",
-    mil: "Military", priv: "Private", aircraft: "Aircraft", nearOpt: "within {n} km", legend: "Legend", lgHot: "Approaching you", lgSel: "Selected",
+    mil: "Military", priv: "Private", aircraft: "Aircraft", nearOpt: "within {n} km", legend: "Legend", lgHot: "Approaching you", lgSel: "Selected", follow: "Follow this plane", following: "Following", vspeed: "Climb rate", reg: "Registration", remaining: "{km} km to go", etaDest: "Landing in about {t}", trailHist: "Trail since takeoff · OpenSky", trailSession: "Trail since you opened the app", ft: "ft", mpm: "m/min", lowAlt: "Low", highAlt: "High",
     layers: { terrain: "Terrain", street: "Streets", sat: "Satellite", topo: "Topographic", dark: "Night" }
   }
 };
@@ -82,6 +82,7 @@ const fmt = n => Math.round(n).toLocaleString(S.lang === "he" ? "he-IL" : "en-US
 const catName = c => S.lang === "en" ? c.en : c.name;
 const typeName = p => S.lang === "en" ? (p.info.en || p.desc || p.t || t("aircraft")) : (p.info.n || p.t || t("aircraft"));
 const mins = s => s < 60 ? t("lt1") : s < 120 ? t("m1") : t("mN", { n: Math.round(s / 60) });
+const dur = s => s < 5400 ? mins(s) : `${Math.floor(s / 3600)}:${String(Math.round(s % 3600 / 60)).padStart(2, "0")} ${S.lang === "he" ? "שעות" : "h"}`;
 
 function applyLang() {
   const he = S.lang === "he";
@@ -269,7 +270,15 @@ function ingest(list) {
       vs: (a.baro_rate ?? a.geom_rate ?? 0) * .3048 / 60, owner: a.ownOp || "", seen: now
     });
     // עקבות: הנקודות שהמטוס עבר מאז שהאפליקציה פתוחה
-    const tr = p.trail || (p.trail = []), last = tr[tr.length - 1];
+    const tr = p.trail || (p.trail = []);
+    if (DEMO && !tr.length) { // עקבות לדוגמה מאחורי המטוס, עם עליית גובה
+      const r0 = p.track * Math.PI / 180;
+      for (let i = 14; i >= 1; i--) {
+        const d = i * 2.2, bend = Math.sin(i / 3) * .8;
+        tr.push([a.lat - Math.cos(r0) * d / 110.57 + bend / 110.57, a.lon - Math.sin(r0) * d / 94, Math.max(300, (p.altM || 6000) * (1 - i / 18))]);
+      }
+    }
+    const last = tr[tr.length - 1];
     if (!last || Math.hypot((a.lat - last[0]) * 111, (a.lon - last[1]) * 94) > .3) { tr.push([a.lat, a.lon, p.altM]); if (tr.length > 400) tr.shift(); if (tracked === a.hex) trailDirty = true; }
   }
   for (const [hex, p] of planes) if (now - p.seen > 60000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); }
@@ -415,6 +424,7 @@ function tick() {
   layoutLabels();
   checkAlerts();
   if (picked) drawSheet();
+  if (following && picked && planes.has(picked)) { const fp = planes.get(picked); map.panTo([fp.lat, fp.lon], { animate: false }); }
   if (tracked) drawTrack();
 }
 // תוויות חכמות: לפי זום, ובלי חפיפה — עדיפות לנבחר, לחם ולקרוב
@@ -453,24 +463,56 @@ function moveMarkers() {
 }
 map.on("zoomend moveend", layoutLabels);
 
+let following = false;
 function pick(hex) {
-  picked = tracked = hex; $("sheet").hidden = false;
-  $("sheet").innerHTML = `<button class="x" aria-label="${t("close")}">✕</button><div class="top"></div><div class="extra"></div><div class="live"></div>`;
+  picked = tracked = hex; following = false; $("sheet").hidden = false;
+  $("sheet").innerHTML = `<button class="x" aria-label="${t("close")}">✕</button><div class="top"></div><div class="extra"></div><div class="live"></div><button class="follow" aria-pressed="false"></button>`;
   drawSheet(); drawExtra(); loadExtra(hex); trailDirty = true; tick();
+  const p = planes.get(hex); // המטוס נשאר גלוי מעל הגיליון, לא מאחוריו
+  if (p) { const pt = map.latLngToContainerPoint([p.lat, p.lon]); map.panBy([0, pt.y - innerHeight * .3], { animate: true }); }
+}
+// מרחק ק"מ בין שתי נקודות [lat, lon]
+function distKm(a, b) { return Math.hypot((a[0] - b[0]) * 111, (a[1] - b[1]) * 94); }
+// התקדמות במסלול: אחוז מהדרך, מרחק שנשאר וזמן משוער לנחיתה
+function routeProgress(from, to, here, kmh) {
+  const done = distKm(from, here), left = distKm(here, to), total = done + left;
+  return { pct: total > 0 ? Math.min(100, Math.max(0, Math.round(done / total * 100))) : 0,
+           leftKm: left, etaSec: kmh > 50 ? left / kmh * 3600 : null };
 }
 function drawSheet() {
   const p = planes.get(picked), sh = $("sheet"), top = sh.querySelector(".top"), live = sh.querySelector(".live");
   if (!top) return;
   sh.querySelector(".x").setAttribute("aria-label", t("close"));
+  const fb = sh.querySelector(".follow");
+  if (fb) { fb.textContent = t(following ? "following" : "follow"); fb.setAttribute("aria-pressed", following); fb.hidden = !p; }
   if (!p) { top.dataset.k = ""; top.innerHTML = `<h2>${t("left")}</h2>`; live.innerHTML = ""; return; }
-  const tags = CATS.filter(c => p.cats.includes(c.id) && c.id !== "over").map(c => `<span class="tag${S.alerts.includes(c.id) ? " hot" : ""}">${c.icon} ${esc(catName(c))}</span>`).join("");
+  const g = planeGroup(p), tags = CATS.filter(c => p.cats.includes(c.id) && c.id !== "over").map(c => `<span class="tag${S.alerts.includes(c.id) ? " hot" : ""}">${c.icon} ${esc(catName(c))}</span>`).join("");
   const eta = p.cpaT > 0 && p.cpaT < 1800 ? `<p class="eta">${t("eta", { t: mins(p.cpaT), d: p.cpaKm.toFixed(1) })}</p>` : p.km < 3 ? `<p class="eta">${t("overNow")}</p>` : "";
   const kf = (S.lang === "en" ? KIDFACT_EN : KIDFACT)[p.info.c], fact = kf ? `<p class="fact">💡 ${kf}</p>` : "";
-  const trend = p.vs < -2 ? " ⬇️" : p.vs > 2 ? " ⬆️" : "", name = label(p), cd = code(p);
-  const head = `<h2>${esc(name)}</h2><p class="model">${esc(typeName(p))}${cd !== name ? " · " + esc(cd) : ""}</p>`;
+  const name = label(p), cd = code(p);
+  const head = `<h2><span class="gdot" style="--c:${GROUPS[g].color}"></span>${esc(name)}</h2><p class="model">${esc(typeName(p))}${cd !== name ? " · " + esc(cd) : ""}${p.reg && p.reg !== cd ? " · " + esc(p.reg) : ""}</p>`;
   if (top.dataset.k !== head) { top.dataset.k = head; top.innerHTML = head; }
-  const liveHtml = `<div class="tags">${tags}</div>${eta}
-  <div class="grid2"><div><span>${t("alt")}</span>${p.altM == null ? "—" : fmt(p.altM) + " " + t("m")}${trend}</div><div><span>${t("speed")}</span>${fmt(p.kmh)} ${t("kmh")}</div><div><span>${t("dist")}</span>${p.km.toFixed(1)} ${t("km")}</div><div><span>${t("heading")}</span>${dir(p.track)}</div></div>${fact}`;
+  const r = EXTRA.get(p.hex)?.route;
+  let routeHtml = "";
+  if (r?.from?.lat != null && r?.to?.lat != null) {
+    const pr = routeProgress([r.from.lat, r.from.lon], [r.to.lat, r.to.lon], [p.lat, p.lon], p.kmh);
+    const place = a => `<b>${esc(a.iata || a.icao || "")}</b><span>${esc([a.city || a.name, a.country].filter(Boolean).join(", "))}</span>`;
+    routeHtml = `<div class="route2"><div class="apt2">${place(r.from)}</div><div class="prog"><div class="bar"><div class="fill" style="width:${pr.pct}%"></div><span class="plane-at" style="inset-inline-start:${pr.pct}%">✈</span></div><div class="prog-txt">${pr.pct}% · ${esc(t("remaining", { km: fmt(pr.leftKm) }))}${pr.etaSec ? " · " + esc(t("etaDest", { t: dur(pr.etaSec) })) : ""}</div></div><div class="apt2 end">${place(r.to)}</div></div>`;
+  }
+  const trend = p.vs < -2 ? " ▼" : p.vs > 2 ? " ▲" : "";
+  const altTxt = p.altM == null ? "—" : `${fmt(p.altM)} ${t("m")}${trend}<small>${fmt(p.altM / .3048)} ${t("ft")}</small>`;
+  const vsTxt = `${p.vs > 0 ? "+" : ""}${fmt(p.vs * 60)} ${t("mpm")}`;
+  const hist = !!EXTRA.get(p.hex)?.track;
+  const liveHtml = `<div class="tags">${tags}</div>${routeHtml}${eta}
+  <div class="grid3">
+    <div><span>${t("alt")}</span>${altTxt}</div>
+    <div><span>${t("speed")}</span>${p.gsKnown ? fmt(p.kmh) + " " + t("kmh") : "—"}</div>
+    <div><span>${t("vspeed")}</span>${vsTxt}</div>
+    <div><span>${t("heading")}</span>${Math.round(p.track)}° ${dir(p.track)}</div>
+    <div><span>${t("dist")}</span>${p.km.toFixed(1)} ${t("km")}</div>
+    <div><span>${t("reg")}</span>${esc(p.reg || "—")}</div>
+  </div>
+  <div class="trailkey"><span>${t("lowAlt")}</span><div class="grad"></div><span>${t("highAlt")}</span><em>${esc(t(hist ? "trailHist" : "trailSession"))}</em></div>${fact}`;
   if (live.dataset.k !== liveHtml) { live.dataset.k = liveHtml; live.innerHTML = liveHtml; }
 }
 
@@ -493,42 +535,61 @@ function arc(a, b, n = 48) {
   for (let i = 1; i < out.length; i++) while (out[i - 1][1] - out[i][1] > 180) out[i][1] += 360;
   return out;
 }
+// ממזג היסטוריית OpenSky עם נקודות שנאספו מאז פתיחת האפליקציה, בלי כפילות בסוף
+function mergeTrail(hist, session) {
+  if (!hist?.length) return session || [];
+  if (!session?.length) return hist;
+  const end = hist[hist.length - 1];
+  const extra = session.filter(pt => Math.hypot((pt[0] - end[0]) * 111, (pt[1] - end[1]) * 94) > 1);
+  return [...hist, ...extra];
+}
 function clearTrack() { if (trackLayer) map.removeLayer(trackLayer); if (liveSeg) map.removeLayer(liveSeg); trackLayer = liveSeg = null; }
 function drawTrack() {
   const p = planes.get(tracked);
   if (!p) { clearTrack(); tracked = null; return; }
-  const here = [p.lat, p.lon], tr = p.trail || [];
+  const here = [p.lat, p.lon];
+  const tr = mergeTrail(EXTRA.get(p.hex)?.track?.points, p.trail || []);
   if (trailDirty || !trackLayer) {
     trailDirty = false;
     if (trackLayer) map.removeLayer(trackLayer);
     trackLayer = L.layerGroup().addTo(map);
     const r = EXTRA.get(p.hex)?.route, ok = a => a && a.lat != null && a.lon != null;
+    const arcLine = (pts, color, cls) => {
+      L.polyline(pts, { color: "#ffffff", weight: 5, opacity: .75, interactive: false }).addTo(trackLayer);
+      return L.polyline(pts, { color, weight: 2.5, opacity: .95, dashArray: "5 6", interactive: false, className: cls }).addTo(trackLayer);
+    };
     if (ok(r?.from)) {
-      L.polyline(arc([r.from.lat, r.from.lon], tr[0] || here), { color: "#c9d4f0", weight: 2, opacity: .7, dashArray: "4 6", interactive: false }).addTo(trackLayer);
-      L.marker([r.from.lat, r.from.lon], { icon: L.divIcon({ className: "", html: `<div class="apt">${esc(r.from.iata || r.from.icao)}</div>`, iconSize: [0, 0] }), interactive: false }).addTo(trackLayer);
+      arcLine(arc([r.from.lat, r.from.lon], tr[0] || here), "#7c3aed", "fromline");
+      L.marker([r.from.lat, r.from.lon], { icon: L.divIcon({ className: "", html: `<div class="apt from">${esc(r.from.iata || r.from.icao)}</div>`, iconSize: [0, 0] }), interactive: false }).addTo(trackLayer);
     }
     if (ok(r?.to)) {
-      L.polyline(arc(here, [r.to.lat, r.to.lon]), { color: "#ffffff", weight: 2, opacity: .8, dashArray: "4 6", interactive: false, className: "toline" }).addTo(trackLayer);
-      L.marker([r.to.lat, r.to.lon], { icon: L.divIcon({ className: "", html: `<div class="apt">${esc(r.to.iata || r.to.icao)}</div>`, iconSize: [0, 0] }), interactive: false }).addTo(trackLayer);
+      arcLine(arc(here, [r.to.lat, r.to.lon]), "#16233f", "toline");
+      L.marker([r.to.lat, r.to.lon], { icon: L.divIcon({ className: "", html: `<div class="apt to">${esc(r.to.iata || r.to.icao)}</div>`, iconSize: [0, 0] }), interactive: false }).addTo(trackLayer);
     }
-    // מקטעים רצופים באותו צבע מתאחדים לקו אחד, במקום מאות קווים נפרדים
+    // מקטעים רצופים באותו צבע מתאחדים; קודם קו מתאר לבן לכל העקבות, אז הצבע לפי גובה
+    const segs = [];
     let seg = [], segColor = null;
-    const flushSeg = () => { if (seg.length > 1) L.polyline(seg, { color: segColor, weight: 4, opacity: .95, interactive: false }).addTo(trackLayer); seg = []; };
+    const flushSeg = () => { if (seg.length > 1) segs.push([seg, segColor]); seg = []; };
     for (let i = 1; i < tr.length; i++) {
       const color = altColor(tr[i][2]);
       if (color !== segColor) { flushSeg(); segColor = color; seg = [tr[i - 1].slice(0, 2)]; }
       seg.push(tr[i].slice(0, 2));
     }
     flushSeg();
+    for (const [pts] of segs) L.polyline(pts, { color: "#ffffff", weight: 8, opacity: .9, interactive: false, lineJoin: "round", lineCap: "round" }).addTo(trackLayer);
+    for (const [pts, color] of segs) L.polyline(pts, { color, weight: 4.5, opacity: .98, interactive: false, lineJoin: "round", lineCap: "round" }).addTo(trackLayer);
+    if (tr.length) { // נקודת התחלת העקבות ונקודות כיוון לאורך הדרך
+      L.circleMarker(tr[0].slice(0, 2), { radius: 5, color: "#fff", weight: 2, fillColor: altColor(tr[0][2]), fillOpacity: 1, interactive: false }).addTo(trackLayer);
+      for (let i = 12; i < tr.length - 1; i += 12)
+        L.circleMarker(tr[i].slice(0, 2), { radius: 3, color: "#fff", weight: 1.5, fillColor: altColor(tr[i][2]), fillOpacity: 1, interactive: false }).addTo(trackLayer);
+    }
   }
-  // הקטע האחרון, מהנקודה האחרונה שהתקבלה עד המטוס עכשיו
   const lastPt = tr[tr.length - 1];
   if (lastPt) {
     const pts = [lastPt.slice(0, 2), here];
     if (liveSeg) liveSeg.setLatLngs(pts).setStyle({ color: altColor(p.altM) });
-    else liveSeg = L.polyline(pts, { color: altColor(p.altM), weight: 4, opacity: .95, interactive: false }).addTo(map);
+    else liveSeg = L.polyline(pts, { color: altColor(p.altM), weight: 4.5, opacity: .98, interactive: false }).addTo(map);
   }
-  // הקו לשדה הנחיתה זז עם המטוס
   const to = trackLayer && trackLayer.getLayers().find(l => l.options && l.options.className === "toline");
   const r = EXTRA.get(p.hex)?.route;
   if (to && r?.to?.lat != null) to.setLatLngs(arc(here, [r.to.lat, r.to.lon]));
@@ -540,9 +601,14 @@ function drawTrack() {
 const EXTRA = new Map();
 function loadExtra(hex) {
   const p = planes.get(hex);
-  if (!p || DEMO) return;
+  if (!p) return;
   let x = EXTRA.get(hex);
-  if (!x) { x = { route: null, photo: null, photoAt: 0, routeAt: 0 }; EXTRA.set(hex, x); }
+  if (!x) { x = { route: null, photo: null, track: null, photoAt: 0, routeAt: 0, trackAt: 0 }; EXTRA.set(hex, x); }
+  if (DEMO) { // במצב דוגמה מציגים מסלול לדוגמה, כדי לראות איך הגיליון נראה באמת
+    if (!x.route) x.route = { airline: "", from: { iata: "TLV", city: S.lang === "en" ? "Tel Aviv" : "תל אביב", country: "", lat: 32.0055, lon: 34.8854 },
+      to: { iata: "LHR", city: S.lang === "en" ? "London" : "לונדון", country: "", lat: 51.47, lon: -0.4543 } };
+    return;
+  }
   const redraw = () => { if (picked === hex) { drawExtra(); drawSheet(); trailDirty = true; drawTrack(); } };
   const now = Date.now(), retryMs = 5 * 60000;
   // כשל או תשובה ריקה אינם סופיים: בבחירה הבאה, אחרי כמה דקות, מנסים שוב את מה שחסר
@@ -554,6 +620,11 @@ function loadExtra(hex) {
         if (src && /^https:\/\//.test(src) && /^https:\/\/www\.planespotters\.net\//.test(ph.link || "")) { x.photo = { src, link: ph.link, by: ph.photographer || "" }; redraw(); }
       }).catch(() => {});
   }
+  if (!x.track && now - x.trackAt > retryMs && typeof API_URL === "string" && API_URL && /^[0-9a-f]{6}$/.test(hex)) {
+    x.trackAt = now;
+    fetch(`${API_URL.replace(/\/$/, "")}/track?hex=${hex}`).then(r => r.ok ? r.json() : null)
+      .then(j => { if (j?.track?.points?.length > 1) { x.track = j.track; redraw(); } }).catch(() => {});
+  }
   const call = (p.call || "").toUpperCase();
   if (!x.route && now - x.routeAt > retryMs && typeof API_URL === "string" && API_URL && /^[A-Z0-9]{3,8}$/.test(call)) {
     x.routeAt = now;
@@ -564,14 +635,17 @@ function loadExtra(hex) {
 function drawExtra() {
   const box = $("sheet").querySelector(".extra");
   if (!box) return;
-  const x = EXTRA.get(picked) || {}, r = x.route, ph = x.photo;
-  const where = a => esc([a.city || a.name, a.country].filter(Boolean).join(", ")) + (a.iata || a.icao ? ` <b>${esc(a.iata || a.icao)}</b>` : "");
-  const html = (r ? `<div class="route"><div><span>${t("from")}</span>${where(r.from)}</div><div><span>${t("to")}</span>${where(r.to)}</div></div>` : "")
-    + (ph ? `<figure class="photo"><a href="${esc(ph.link)}" target="_blank"><img src="${esc(ph.src)}" alt="${esc(label(planes.get(picked) || { hex: picked }))}"></a><figcaption>${esc(t("photoBy", { n: ph.by }))}</figcaption></figure>` : "");
+  const ph = EXTRA.get(picked)?.photo;
+  const html = ph ? `<figure class="photo"><a href="${esc(ph.link)}" target="_blank" rel="noopener"><img src="${esc(ph.src)}" alt="${esc(label(planes.get(picked) || { hex: picked }))}"></a><figcaption>${esc(t("photoBy", { n: ph.by }))}</figcaption></figure>` : "";
   if (box.dataset.k !== html) { box.dataset.k = html; box.innerHTML = html; }
 }
-function unpick() { picked = null; $("sheet").hidden = true; trailDirty = true; tick(); }
-$("sheet").addEventListener("click", e => { if (e.target.closest(".x")) unpick(); });
+
+function unpick() { picked = null; following = false; $("sheet").hidden = true; trailDirty = true; tick(); }
+$("sheet").addEventListener("click", e => {
+  if (e.target.closest(".x")) unpick();
+  if (e.target.closest(".follow")) { following = !following; const p = planes.get(picked); if (following && p) map.panTo([p.lat, p.lon]); drawSheet(); }
+});
+map.on("dragstart", () => { if (following) { following = false; drawSheet(); } });
 map.on("click", () => {
   if (picked) unpick();
   $("layers").hidden = true; $("layers-btn").setAttribute("aria-expanded", false); $("infobox").hidden = true;
