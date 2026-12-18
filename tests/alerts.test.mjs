@@ -62,3 +62,8 @@ test("hovering helicopter does not re-alert for two hours", () => {
   // מטוס מהיר שומר על cooldown של 20 דקות
   assert.equal(pick(sub(["narrow"]), [inbound()], () => now - 21 * 60000, now).length, 1);
 });
+
+test("alert body says where to look", () => {
+  const out = pick(sub(["narrow"]), [inbound()], () => 0); // המטוס צפונית למשתמש
+  assert.match(out[0].payload.body, /הסתכל לכיוון צפון/);
+});

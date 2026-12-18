@@ -104,3 +104,10 @@ test("live location: watchPosition, explanation before first permission request"
   assert.match(app, /showLocExplain/);
   assert.doesNotMatch(app, /if \(!S\.me\) locate\(true\)/);
 });
+
+test("demo banner, marker hit area, voice setting off by default", async () => {
+  const app = await read("app.js"), html = await read("index.html"), css = await read("style.css");
+  assert.match(html, /id="demo-bar"/);
+  assert.match(app, /voice: false/);
+  assert.match(css, /\.ac::before\{[^}]*width:44px;height:44px/);
+});

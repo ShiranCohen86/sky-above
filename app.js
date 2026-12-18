@@ -4,7 +4,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 // ---------- הגדרות ----------
-const DEF = { alerts: ["fighter", "four", "giant"], lead: 3, near: 5, sound: true, layer: "terrain", labels: true, only: false, me: null, lang: /^he|^iw/i.test(navigator.language || "") ? "he" : "en" };
+const DEF = { alerts: ["fighter", "four", "giant"], lead: 3, near: 5, sound: true, voice: false, layer: "terrain", labels: true, only: false, me: null, lang: /^he|^iw/i.test(navigator.language || "") ? "he" : "en" };
 // הגדרות ישנות או פגומות באחסון לא יפילו את האפליקציה: כל שדה לא תקין חוזר לברירת המחדל
 function cleanSettings(raw) {
   const s = { ...DEF };
@@ -12,7 +12,7 @@ function cleanSettings(raw) {
   if (Array.isArray(raw.alerts)) s.alerts = [...new Set(raw.alerts.filter(a => CATS.some(c => c.id === a)))];
   if ([1, 2, 3, 5, 8].includes(+raw.lead)) s.lead = +raw.lead;
   if ([2, 5, 10, 20].includes(+raw.near)) s.near = +raw.near;
-  for (const k of ["sound", "labels", "only"]) if (typeof raw[k] === "boolean") s[k] = raw[k];
+  for (const k of ["sound", "voice", "labels", "only"]) if (typeof raw[k] === "boolean") s[k] = raw[k];
   if (["terrain", "street", "sat", "topo", "dark"].includes(raw.layer)) s.layer = raw.layer;
   if (Array.isArray(raw.me) && raw.me.length === 2 && raw.me.every(Number.isFinite) && Math.abs(raw.me[0]) <= 90 && Math.abs(raw.me[1]) <= 180) s.me = [+raw.me[0], +raw.me[1]];
   if (raw.lang === "he" || raw.lang === "en") s.lang = raw.lang;
@@ -31,7 +31,7 @@ const TXT = {
   he: {
     title: "השמיים מעלינו", mapLabel: "מפת המטוסים סביבך", settings: "הגדרות", mapType: "סוג מפה", myLocation: "חזרה למיקום שלי", back: "חזרה למפה", close: "סגירה",
     count: "✈️ {n} מטוסים סביבך", loading: "✈️ טוען…",
-    alerts: "התראות", pushBtn: "🔔 להפעיל התראות לטלפון", lead: "כמה זמן לפני שהמטוס מגיע", near: "כמה קרוב אליי הוא צריך לעבור", sound: "צליל בהתראה",
+    alerts: "התראות", pushBtn: "🔔 להפעיל התראות לטלפון", lead: "כמה זמן לפני שהמטוס מגיע", near: "כמה קרוב אליי הוא צריך לעבור", sound: "צליל בהתראה", voice: "הקראה קולית של ההתראה", look: "הסתכל לכיוון {d}", demoBar: "מצב דוגמה — המטוסים לא אמיתיים", demoExit: "יציאה",
     whichPlanes: "על אילו מטוסים להתריע", map: "מפה", labels: "להציג שמות טיסות על המפה", only: "להציג רק את הסוגים שבחרתי",
     location: "מיקום", useGps: "📍 להשתמש במיקום שלי", install: "📲 להתקין על הטלפון",
     iosTip: "באייפון: כדי לקבל התראות, פתחו את האתר בספארי, לחצו על כפתור השיתוף ואז על \"הוספה למסך הבית\", ופתחו את האפליקציה משם.",
@@ -54,7 +54,7 @@ const TXT = {
   en: {
     title: "Sky Above", mapLabel: "Map of the planes around you", settings: "Settings", mapType: "Map type", myLocation: "Back to my location", back: "Back to the map", close: "Close",
     count: "✈️ {n} planes around you", loading: "✈️ Loading…",
-    alerts: "Alerts", pushBtn: "🔔 Turn on phone notifications", lead: "How long before the plane arrives", near: "How close it has to pass", sound: "Alert sound",
+    alerts: "Alerts", pushBtn: "🔔 Turn on phone notifications", lead: "How long before the plane arrives", near: "How close it has to pass", sound: "Alert sound", voice: "Read alerts aloud", look: "Look {d}", demoBar: "Demo mode — these planes are not real", demoExit: "Exit",
     whichPlanes: "Which planes to alert about", map: "Map", labels: "Show flight names on the map", only: "Show only the types I picked",
     location: "Location", useGps: "📍 Use my location", install: "📲 Install on my phone",
     iosTip: "On iPhone: to get notifications, open the site in Safari, tap Share, then \"Add to Home Screen\", and open the app from there.",
@@ -187,7 +187,7 @@ async function fetchSource(s, la, lo) {
   } finally { clearTimeout(timer); }
 }
 async function fetchServer(la, lo) {
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 9000);
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 6000);
   try {
     const r = await fetch(`${API_URL.replace(/\/$/, "")}/planes?lat=${la}&lon=${lo}`, { cache: "no-store", signal: ctl.signal });
     if (!r.ok) throw new Error(r.status);
@@ -286,6 +286,7 @@ function enrich(p) {
   const v = p.kmh / 3600, a = p.track * Math.PI / 180, vx = v * Math.sin(a), vy = v * Math.cos(a), vv = vx * vx + vy * vy;
   const tt = vv > 0 ? -(x * vx + y * vy) / vv : 0;
   p.cpaT = tt; p.cpaKm = tt > 0 ? Math.hypot(x + vx * tt, y + vy * tt) : p.km;
+  p.bearing = (Math.atan2(x, y) * 180 / Math.PI + 360) % 360; // לאיזה כיוון בשמיים להסתכל
   p.cats = CATS.filter(c => c.t(p)).map(c => c.id);
   p.hot = p.cats.some(c => S.alerts.includes(c));
   return p;
@@ -464,6 +465,15 @@ function beep() {
   if (!S.sound || !actx) return;
   try { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .35); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + .35); } catch {}
 }
+// הקראה קולית אופציונלית כשהאפליקציה פתוחה, כבויה כברירת מחדל
+function speak(p, when) {
+  if (!S.voice || !("speechSynthesis" in window)) return;
+  try {
+    const u = new SpeechSynthesisUtterance(`${typeName(p)}, ${when}. ${t("look", { d: dir(p.bearing) })}`);
+    u.lang = S.lang === "he" ? "he-IL" : "en-US";
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch {}
+}
 const canNotify = () => "Notification" in window && Notification.permission === "granted";
 // מטוס איטי או מסוק מרחף שנשאר קרוב לא מתריע שוב ושוב: שעתיים שקט במקום 20 דקות
 function alertCooldown(kmh) { return (kmh < 200 ? 120 : 20) * 60000; }
@@ -483,14 +493,14 @@ function checkAlerts() {
 function showAlert(p, cat, when) {
   const b = document.createElement("button");
   b.className = "alert"; b.dataset.hex = p.hex;
-  b.innerHTML = `<span>${cat.icon}</span><span>${t("alertLine", { name: esc(typeName(p)), when })}</span>`;
+  b.innerHTML = `<span>${cat.icon}</span><span>${t("alertLine", { name: esc(typeName(p)), when })} · ${esc(t("look", { d: dir(p.bearing) }))}</span>`;
   $("alerts").prepend(b);
   while ($("alerts").children.length > 2) $("alerts").lastChild.remove();
-  setTimeout(() => b.remove(), 9000);
-  beep();
-  if (document.hidden && swReg && canNotify()) {
+  setTimeout(() => b.remove(), 15000);
+  if (!DEMO) { beep(); speak(p, when); }
+  if (!DEMO && document.hidden && swReg && canNotify()) {
     const photo = EXTRA.get(p.hex)?.photo?.src; // תמונת המטוס עצמו, אם כבר נטענה לגיליון
-    swReg.showNotification(`${typeName(p)} · ${when}`, { body: t("pushBody", { call: label(p), km: Math.round(p.km), near: S.near }) + "\n" + catName(cat), tag: p.hex, icon: photo || "icons/icon-192.png", ...(photo ? { image: photo } : {}), badge: "icons/icon-192.png", data: { hex: p.hex } });
+    swReg.showNotification(`${typeName(p)} · ${when}`, { body: t("pushBody", { call: label(p), km: Math.round(p.km), near: S.near }) + "\n" + t("look", { d: dir(p.bearing) }) + " · " + catName(cat), tag: p.hex, icon: photo || "icons/icon-192.png", ...(photo ? { image: photo } : {}), badge: "icons/icon-192.png", data: { hex: p.hex } });
   }
 }
 $("alerts").addEventListener("click", e => { const b = e.target.closest(".alert"); if (b) { const p = planes.get(b.dataset.hex); if (p) map.panTo([p.lat, p.lon]); pick(b.dataset.hex); b.remove(); } });
@@ -519,11 +529,12 @@ let pushLive = false, pushTimer = 0;
 const pushApi = () => typeof PUSH_URL === "string" && PUSH_URL ? PUSH_URL.replace(/\/$/, "") : "";
 const keyBytes = k => Uint8Array.from(atob(k.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((k.length + 3) % 4)), c => c.charCodeAt(0));
 function pushSync(force) {
+  if (DEMO) return;
   clearTimeout(pushTimer);
   pushTimer = setTimeout(() => pushSend(force).catch(() => {}), 1500);
 }
 async function pushSend(force) {
-  if (!pushApi() || !S.me || !("PushManager" in window) || !canNotify()) return;
+  if (DEMO || !pushApi() || !S.me || !("PushManager" in window) || !canNotify()) return;
   const sent = S.pushSent || {}, moved = !sent.at || Math.hypot((S.me[0] - sent.lat) * 111, (S.me[1] - sent.lon) * 94) > .5;
   if (!force && !moved && Date.now() - sent.at < 6 * 3600000 && pushLive) return;
   const reg = await navigator.serviceWorker.ready;
@@ -579,7 +590,7 @@ $("cats").addEventListener("change", e => {
   save(); pushSync(true);
 });
 for (const id of ["lead", "near"]) $(id).addEventListener("change", e => { S[id] = +e.target.value; save(); pushSync(true); if (id === "near") ring.setRadius(S.near * 1000); });
-for (const id of ["sound", "labels", "only"]) { $(id).checked = S[id]; $(id).addEventListener("change", e => { S[id] = e.target.checked; save(); document.body.classList.toggle("nolabels", !S.labels); }); }
+for (const id of ["sound", "voice", "labels", "only"]) { $(id).checked = S[id]; $(id).addEventListener("change", e => { S[id] = e.target.checked; save(); document.body.classList.toggle("nolabels", !S.labels); }); }
 $("lang").addEventListener("change", e => { S.lang = e.target.value; save(); pushSync(true); applyLang(); drawCats(); pushStatus(); drawWhere(); drawExtra(); tick(); });
 $("layer").addEventListener("change", e => setLayer(e.target.value));
 $("use-gps").addEventListener("click", () => locate(true));
@@ -610,6 +621,7 @@ setLayer(S.layer);
 moveMe(me);
 $("count").textContent = t("loading");
 route();
+if (DEMO) { $("demo-bar").hidden = false; $("demo-exit").addEventListener("click", () => { location.search = ""; }); }
 if (S.me) locate(false);
 else if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => p.state === "granted" ? locate(true) : showLocExplain()).catch(showLocExplain);
 else showLocExplain();
