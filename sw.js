@@ -1,13 +1,16 @@
 // שירות רקע: שומר את קבצי האפליקציה לפתיחה מהירה, ומטפל בהתראות
-const CACHE = "sky-866c2f3df8";
+const CACHE = "sky-45f87c2cf3";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
 // כדי שתגובות פרטיות או שגיאות לא יישמרו במכשיר.
 const SHELL_PATHS = new Set(SHELL.map(p => p === "./" ? "" : p));
 // ליבה אטומית, אייקונים בנפרד: כשל אייקון אחד לא מפיל את כל ההתקנה
 const CORE = SHELL.filter(p => !p.startsWith("icons/")), ICONS = SHELL.filter(p => p.startsWith("icons/"));
-self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(async c => { await c.addAll(CORE); await Promise.allSettled(ICONS.map(p => c.add(p))); }).then(() => self.skipWaiting())); });
-self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(async c => {
+  await c.addAll(CORE.map(p => new Request(p, { cache: "reload" }))); // לא shell מעורב מגרסאות
+  await Promise.allSettled(ICONS.map(p => c.add(new Request(p, { cache: "reload" }))));
+}).then(() => self.skipWaiting())); });
+self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== "sky-recent").map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
@@ -24,7 +27,7 @@ self.addEventListener("fetch", e => {
     return r;
   });
   e.waitUntil(fresh.catch(() => {}));
-  e.respondWith(caches.match(key).then(cached => cached || fresh));
+  e.respondWith(caches.open(CACHE).then(c => c.match(key)).then(cached => cached || fresh)); // רק המטמון הנוכחי
 });
 // פוש מהשרת: {title, body, hex, icon?, image?} — icon/image הם תמונת המטוס עצמו כשיש
 self.addEventListener("push", e => {

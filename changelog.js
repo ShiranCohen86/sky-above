@@ -1,7 +1,12 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.8.1";
+window.APP_VERSION = "2.8.2";
 window.CHANGELOG = [
+  {
+    version: "2.8.2", date: "2026-12-18",
+    he: ["השרת חסין יותר: רשומה פגומה לא עוצרת התראות לכולם, ומחיקת נתונים מתבצעת רק אחרי אישור מהשרת"],
+    en: ["A hardier server: one corrupt record no longer stops alerts for everyone, and data deletion happens only after server confirmation"]
+  },
   {
     version: "2.8.1", date: "2026-12-18",
     he: ["נתונים נקיים יותר: רשומה פגומה לא מפילה את המפה, קפיצת מיקום בודדת לא מקפיצה מטוס, ומיקום ישן לא מוצג כחי",
