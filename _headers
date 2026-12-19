@@ -30,3 +30,5 @@
   Cache-Control: no-cache
 /pointer.js
   Cache-Control: no-cache
+/board.js
+  Cache-Control: no-cache

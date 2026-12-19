@@ -29,7 +29,7 @@ async function main() {
     for (const re of SECRET) if (re.test(text)) fail(`possible secret in ${f}`);
   }
   // 4) קבצי root: רק רשימה מותרת; קובץ חדש חייב החלטה מפורשת
-  const ALLOWED_ROOT = new Set([".assetsignore", ".gitignore", ".vercelignore", "_headers", "admin.html", "admin.js", "app.js",
+  const ALLOWED_ROOT = new Set([".assetsignore", ".gitignore", ".vercelignore", "_headers", "admin.html", "admin.js", "app.js", "board.js",
     "cats.js", "changelog.js", "config.js", "data.js", "index.html", "lang.js", "manifest.webmanifest",
     "package.json", "package-lock.json", "pointer.js", "privacy.html", "privacy.js", "README.md", "style.css", "sw.js", "vercel.json", "wrangler.jsonc"]);
   for (const e of await readdir(root, { withFileTypes: true })) {

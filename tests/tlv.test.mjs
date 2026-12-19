@@ -1,0 +1,56 @@
+// לוח נתב"ג: נתונים פתוחים של רשות שדות התעופה, חלון זמן, ושורות נקיות בלבד
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+import { tlvBoard, slimFlight, ilTime } from "../lib/tlv.mjs";
+
+const NOW = Date.UTC(2026, 11, 19, 10, 0); // 12:00 בישראל
+const rec = (over = {}) => ({ CHOPER: "LY", CHFLTN: "316", CHOPERD: "EL AL ISRAEL AIRLINES", CHSTOL: "2026-12-19T12:30:00", CHPTOL: "2026-12-19T12:45:00", CHAORD: "A", CHLOC1: "LHR", CHLOC1D: "HEATHROW", CHLOC1T: "LONDON", CHLOC1TH: "לונדון", CHLOCCT: "UNITED KINGDOM", CHTERM: 3, CHRMINE: "DELAYED", CHRMINH: "עיכוב", ...over });
+
+test("ilTime is Israel local time in the board's format", () => {
+  assert.equal(ilTime(NOW), "2026-12-19T12:00");
+  assert.equal(ilTime(Date.UTC(2026, 6, 1, 10, 0)), "2026-07-01T13:00"); // שעון קיץ
+});
+
+test("a record becomes a short board row, broken records are dropped", () => {
+  assert.deepEqual(slimFlight(rec()), { flight: "LY316", airline: "EL AL ISRAEL AIRLINES", sched: "2026-12-19T12:30", est: "2026-12-19T12:45",
+    city: { en: "LONDON", he: "לונדון" }, country: "UNITED KINGDOM", status: { en: "DELAYED", he: "עיכוב" }, terminal: "3" });
+  assert.equal(slimFlight(rec({ CHSTOL: "" })), null);
+  assert.equal(slimFlight(rec({ CHOPER: "<b>", CHFLTN: "" })), null);
+  assert.equal(slimFlight(null), null);
+});
+
+test("board asks the open data API for one direction and keeps a window around now", async () => {
+  let asked = "", ua = "";
+  const fetcher = async (url, opts) => { asked = url; ua = opts.headers["User-Agent"];
+    return { ok: true, json: async () => ({ result: { records: [
+      rec({ CHFLTN: "1", CHSTOL: "2026-12-19T08:00:00", CHPTOL: "2026-12-19T08:00:00" }), // לפני החלון
+      rec({ CHFLTN: "2", CHSTOL: "2026-12-19T13:00:00", CHPTOL: "2026-12-19T13:00:00" }),
+      rec({ CHFLTN: "3", CHSTOL: "2026-12-19T10:00:00", CHPTOL: "2026-12-19T11:00:00" }), // איחור לתוך החלון
+      rec({ CHFLTN: "4", CHSTOL: "2026-12-19T23:00:00", CHPTOL: "2026-12-19T23:00:00" })  // אחרי החלון
+    ] } }) }; };
+  const b = await tlvBoard("A", NOW, fetcher);
+  const q = new URL(asked).searchParams;
+  assert.equal(q.get("resource_id"), "e83f763b-b7d7-479e-b172-ae981ddc6de5");
+  assert.deepEqual(JSON.parse(q.get("filters")), { CHAORD: "A" });
+  assert.equal(ua, "datagov-external-client");
+  assert.deepEqual(b.flights.map(f => f.flight), ["LY3", "LY2"]);
+  await assert.rejects(tlvBoard("X", NOW, fetcher));
+  await assert.rejects(tlvBoard("A", NOW, async () => ({ ok: false, status: 503 })));
+});
+
+test("the board loads only on tap, from the Closest list", async () => {
+  const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const board = await readFile(new URL("../board.js", import.meta.url), "utf8");
+  const { SHELL_FILES } = await import("../scripts/check.mjs");
+  assert.ok(!SHELL_FILES.includes("board.js"));
+  assert.match(html, /id="tlv-open" data-i18n="tlvOpen"/);
+  assert.match(app, /loadJs\("board\.js"\)\.then\(\(\) => window\.openTlvBoard/);
+  assert.match(board, /\/tlv\?dir=\$\{dir\}/);
+  assert.match(board, /e\.key === "Escape"/);
+  const win = {};
+  vm.runInNewContext(board, { window: win, document: {} });
+  assert.equal(typeof win.openTlvBoard, "function");
+});
