@@ -262,7 +262,11 @@ const SCENARIOS = {
       await page.touchscreen.tap(b.x + b.width / 2, b.y + 24);
       await page.waitForTimeout(400);
       if (!(await visible(page, "#sheet"))) throw new Error("נגיעה בפס הממוזער סגרה את החלון במקום להחזיר אותו");
-      if (await page.evaluate(() => document.getElementById("sheet").classList.contains("min"))) throw new Error("נגיעה בפס לא החזירה את החלון");
+      if (await page.evaluate(() => document.getElementById("sheet").classList.contains("min"))) {
+        // מה יושב מעל הפס בנקודת הנגיעה, כדי שיהיה אפשר לתקן בלי לנחש
+        const hit = await page.evaluate(({ x, y }) => { const e = document.elementFromPoint(x, y); return e ? (e.id ? "#" + e.id : e.tagName.toLowerCase()) + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/).join(".") : "") + (e.closest("#sheet") ? " (בתוך החלון)" : " (מחוץ לחלון)") : "כלום"; }, { x: b.x + b.width / 2, y: b.y + 24 });
+        throw new Error("נגיעה בפס לא החזירה את החלון; בנקודת הנגיעה: " + hit);
+      }
       await closeSheet(page, a);
     }],
     ["one-panel", "פותח מטוס ואז את הרשימה: רק חלון אחד פתוח", async (page, a) => {
