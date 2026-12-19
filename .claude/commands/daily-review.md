@@ -18,9 +18,10 @@ If the log does not exist, create it in this format. If it exists but line 1 is 
    - Slot 1: security-auditor, qa-tester, ui-ux-reviewer (including accessibility/i18n).
    - Slot 2: reliability-ops (including performance), alert-data-specialist.
    - Slot 3: company-audit in improvements mode and company-audit in features mode (focused modes only, not the expensive full audit).
-3. Merge their findings, drop anything already in the log (same id or same issue), and rank: security and must-fix bugs first, then by value for effort.
-4. Append every new finding as a table row with status `open`, and replace line 1 with `last-reviewed: <current origin/main hash>` — replace that line only, never rewrite the table. Do not commit anything to the repo.
-5. Output, in Hebrew, short enough to read on a phone:
+3. Live source health check, every run regardless of slot: call each data source configured in `lib/flights.mjs` separately (same URL shape as the code, around Ben Gurion lat 32.01 lon 34.89, one request each, respect rate limits) and the production planes API once. Record per source: HTTP status, response time, aircraft count, and production `sources`/`failed`. A 401/403 is a dead source until proven otherwise; a source absent from production `sources` or failing on consecutive runs is a finding (status `open`, severity at least medium) recommending removal or keying — airplanes.live returned 403 from August 2026 and no review caught it because tests mock responses. If live calls are impossible, state that in the output; never report sources as healthy from tests alone.
+4. Merge their findings, drop anything already in the log (same id or same issue), and rank: security and must-fix bugs first, then by value for effort.
+5. Append every new finding as a table row with status `open`, and replace line 1 with `last-reviewed: <current origin/main hash>` — replace that line only, never rewrite the table. Do not commit anything to the repo.
+6. Output, in Hebrew, short enough to read on a phone:
    - One first line: how many new findings and the most urgent one, or "אין ממצאים חדשים" if there are none.
    - Up to 5 findings, numbered, one line each: the id, what is wrong or what to add, and why it matters to a user. Mark security items 🔴.
    - A last line saying the rest are in the log, if more than 5 were found.
