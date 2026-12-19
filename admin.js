@@ -28,6 +28,7 @@ async function load() {
   $("msg").textContent = (notes.length ? `${notes.length} תגובות, החדשות למעלה` : "עוד אין תגובות.") + (fails ? ` · ${fails} ניסיונות כניסה כושלים אחרונים` : "")
     + (ai ? "" : " · הבדיקה האוטומטית כבויה: עוד לא הוגדר ANTHROPIC_API_KEY ב-Cloudflare");
   pushState();
+  loadUsage();
   const list = $("list"); list.textContent = "";
   for (const n of notes) {
     const box = document.createElement("article"); box.className = "note";
@@ -138,3 +139,22 @@ $("restore").addEventListener("change", async e => {
 });
 $("out").addEventListener("click", () => { key = ""; sessionStorage.removeItem("sky-admin"); $("list").textContent = ""; $("msg").textContent = ""; $("bar").hidden = true; $("fb-push").hidden = true; $("login").hidden = false; });
 if (key) load();
+
+// מעקב שימוש (57): הדוחות היומיים הממוספרים, והיום עד עכשיו
+async function loadUsage() {
+  const box = $("usage-body"), sec = $("usage");
+  let j = null;
+  try { const r = await call("/admin/usage"); j = r.ok ? await r.json() : null; } catch {}
+  if (!j) { sec.hidden = true; return; }
+  sec.hidden = false; box.textContent = "";
+  const block = (title, rep) => {
+    const h = document.createElement("h3"); h.textContent = `${title} · ${rep.sessions || 0} כניסות`; box.appendChild(h);
+    if (!rep.items || !rep.items.length) { const p = document.createElement("p"); p.textContent = "אין הצעות."; box.appendChild(p); return; }
+    const ol = document.createElement("ol");
+    for (const it of rep.items) { const li = document.createElement("li"); li.textContent = it.he; ol.appendChild(li); }
+    box.appendChild(ol);
+    if (rep.leastOpened && rep.leastOpened.length) { const p = document.createElement("p"); p.textContent = "הכי פחות נפתחו: " + rep.leastOpened.join(", "); box.appendChild(p); }
+  };
+  block("היום עד עכשיו", j.today || {});
+  for (const r of j.reports || []) block(r.day, r);
+}
