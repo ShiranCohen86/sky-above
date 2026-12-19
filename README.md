@@ -8,7 +8,7 @@ Production: https://sky-above.shiranc86.workers.dev
 
 ## Run locally
 
-No build step, no dependencies. Serve the repo root with any static server:
+No build step. The app itself has no dependencies; the Cloudflare worker uses `@anthropic-ai/sdk` for the optional feedback check. Serve the repo root with any static server:
 
 ```sh
 python3 -m http.server 8000
@@ -21,7 +21,7 @@ Cloudflare Worker. Demo mode works fully offline except map tiles.
 ## Test and check
 
 ```sh
-npm test        # node --test, no dependencies
+npm test        # node --test (run `npm ci` first for the worker SDK)
 npm run check   # static checks: element ids, shell cache hash, secret patterns, asset allowlist
 node scripts/bump-cache.mjs   # after changing any shell file: sets sw.js CACHE from content hash
 ```
@@ -90,3 +90,11 @@ to 180 days. Full text in `privacy.html`; delete-my-data is in Settings.
 
 No license has been chosen yet — all rights reserved by the owner until one is.
 Third-party data and tiles remain under their own terms above.
+
+## Server secrets (Cloudflare)
+
+- `ADMIN_KEY`: password for the admin page.
+- `ANTHROPIC_API_KEY` (optional): lets Claude sort new feedback and tell the admin which notes need a fix. Without it the admin still gets every note.
+- `CALL_BUDGET`, `VERCEL_DAILY` (optional): raise the per-call and daily limits on a paid plan.
+
+The admin page has a "backup" button that downloads the push keys and subscriptions; keep that file somewhere private.
