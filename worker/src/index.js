@@ -122,7 +122,7 @@ export class Hub extends DurableObject {
     return run(this.ctx.storage, async (la, lo) => {
       // ישירות מהמקורות, עם מטמון תא של 25 שניות שמשותף גם ל-API של הלקוח:
       // נתונים טריים מספיק להתראה, בלי לשרוף מכסת מקור על כל דקה וכל לקוח
-      const data = await planesCached(la, lo, { key: env.ADSB_LOL_API_KEY || "" });
+      const data = await planesCached(la, lo, { key: env.ADSB_LOL_API_KEY || "", fallback: env.PLANES_API || "" });
       if (!data.sources.length) throw new Error("no source: " + data.failed.join(","));
       // תשובה ממטמון התא (עד 25 שניות): הגיל נוסף למיקום, כדי שהחיזוי יתחיל מהזמן הנכון
       const age = Math.max(0, Math.min(60, Number(data.age) || 0)), ac = data.ac || [];

@@ -6,6 +6,9 @@
   "main": "worker/src/index.js",
   "compatibility_date": "2025-09-01",
   "assets": { "directory": "./" },
+  // גיבוי יציאה בלבד: המקורות חוסמים את יציאת Cloudflare ברוב הבקשות, אז כששני המקורות
+  // נכשלים ה-Worker מושך דרך הכתובת הישנה. הלקוח לא פונה לשם. למחיקה כשהמקורות יאפשרו.
+  "vars": { "PLANES_API": "https://sky-above-phi.vercel.app/api/planes" },
   "triggers": { "crons": ["* * * * *"] },
   "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
