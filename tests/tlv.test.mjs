@@ -48,7 +48,7 @@ test("the board loads only on tap, from the Closest list", async () => {
   assert.ok(!SHELL_FILES.includes("board.js"));
   assert.match(html, /id="tlv-open" data-i18n="tlvOpen"/);
   assert.match(app, /loadJs\("board\.js"\)\.then\(\(\) => window\.openTlvBoard/);
-  assert.match(board, /\/tlv\?dir=\$\{dir\}/);
+  assert.match(board, /\/tlv\?dir=\$\{want\}/);
   assert.match(board, /e\.key === "Escape"/);
   const win = {};
   vm.runInNewContext(board, { window: win, document: {} });
@@ -61,8 +61,32 @@ test("codeshares show once, with the partner numbers; only real final statuses a
   const m = mergeCodeshares([a, b, c]);
   assert.deepEqual(m.map(f => [f.flight, f.also]), [["DL248", ["VS3905"]], ["LY4007", []]]);
   const board = await readFile(new URL("../board.js", import.meta.url), "utf8");
-  const color = vm.runInNewContext(board.match(/const statusColor = [^;]+;/)[0] + "\nstatusColor;");
-  assert.equal(color("NOT FINAL"), "inherit");
-  assert.equal(color("FINAL"), "#047857");
-  assert.equal(color("DELAYED"), "#b45309");
+  // סטטוסים במילים פשוטות: "NOT FINAL" הוא שעה משוערת, לא "סופי" ירוק
+  const STATUS = vm.runInNewContext("(" + board.match(/const STATUS = (\{[\s\S]*?\n  \});/)[1] + ")");
+  assert.equal(STATUS["NOT FINAL"].he, "שעה משוערת");
+  assert.equal(STATUS["NOT FINAL"].tone, "muted");
+  assert.equal(STATUS["LANDED"].tone, "ok");
+  assert.equal(STATUS["DELAYED"].tone, "warn");
+});
+
+test("board rows: big updated time, minutes late or early, title-case airline, plain status", async () => {
+  const board = await readFile(new URL("../board.js", import.meta.url), "utf8");
+  const win = {};
+  const sandbox = { window: win, document: {}, Intl, Date };
+  vm.runInNewContext(board.replace("window.openTlvBoard =", "window.rowHtml = rowHtml; window.openTlvBoard ="), sandbox);
+  const tx = { from: "מוצא", to: "יעד", term: "טרמינל {t}", late: "באיחור של {m}", early: "מוקדם ב-{m}", onTime: "בזמן", was: "במקום {t}", min: "{n} דק'", hr: "{h} שע' {n} דק'", also: "גם {f}" };
+  const f = { flight: "DL248", airline: "DELTA AIRLINES", sched: "2026-12-19T08:50", est: "2026-12-19T08:01", city: { en: "NEW YORK", he: "ניו יורק" }, status: { en: "FINAL", he: "סופי" }, terminal: "3", also: ["VS3905", "LY4007"] };
+  const nowMin = Date.UTC(2026, 11, 19, 7, 54) / 60000;
+  const html = win.rowHtml(f, "A", "he", tx, nowMin);
+  assert.match(html, /tb-time">08:01</);
+  assert.match(html, /מוקדם ב-49 דק&#39;/);
+  assert.match(html, /במקום 08:50/);
+  assert.match(html, /Delta Airlines/);
+  assert.match(html, /ניו יורק/);
+  assert.match(html, /שעה סופית/);
+  assert.match(html, /גם VS3905, LY4007/);
+  const late = win.rowHtml({ ...f, est: "2026-12-19T10:20", status: { en: "DELAYED" }, also: [] }, "D", "en", { ...tx, from: "From", to: "To" }, nowMin);
+  assert.match(late, /באיחור של 1 שע&#39; 30 דק&#39;/);
+  assert.match(late, /t-warn/);
+  assert.match(late, /New York/);
 });

@@ -1,11 +1,11 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.13.1";
+window.APP_VERSION = "2.13.2";
 window.CHANGELOG = [
   {
-    version: "2.13.1", date: "2026-12-19",
-    he: ["לוח נחיתות והמראות בנתב\"ג, ברשימת \"הכי קרוב\". טיסה עם כמה מספרים מופיעה פעם אחת"],
-    en: ["Ben Gurion arrivals and departures board, in the Closest list. A flight with several numbers shows once"]
+    version: "2.13.2", date: "2026-12-19",
+    he: ["לוח נחיתות והמראות בנתב\"ג, ברשימת \"הכי קרוב\": כמה דקות איחור, סטטוס במילים פשוטות וחיפוש טיסה"],
+    en: ["Ben Gurion arrivals and departures board, in the Closest list: minutes late, plain statuses and flight search"]
   },
   {
     version: "2.12.0", date: "2026-12-19",
