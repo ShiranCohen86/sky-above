@@ -1,11 +1,11 @@
-// השמיים מעלינו ב-Cloudflare: קבצי האפליקציה מוגשים כמו שהם, והשרת מטפל בהתראות פוש.
+// השמיים מעלינו ב-Cloudflare: קבצי האפליקציה, ה-API של נתוני הטיסות (/api/*) והתראות פוש - הכול כאן.
+// סודות ב-Worker בלבד (Settings -> Variables and Secrets): ADMIN_KEY, ובאופן אופציונלי ADSB_LOL_API_KEY.
 // כל דקה השרת בודק מה מתקרב לכל מנוי ושולח פוש, גם כשהאפליקציה סגורה.
 {
   "name": "sky-above",
   "main": "worker/src/index.js",
   "compatibility_date": "2025-09-01",
   "assets": { "directory": "./" },
-  "vars": { "PLANES_API": "https://sky-above-phi.vercel.app/api/planes" },
   "triggers": { "crons": ["* * * * *"] },
   "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],

@@ -81,10 +81,10 @@ function fixture(lat, lon) {
 const CORS = { "Access-Control-Allow-Origin": "*" }; // האפליקציה פונה לשרת מדומיין אחר, אז התשובה המדומה צריכה CORS
 async function mockNetwork(page) {
   // Playwright בודק קודם את הנתיב שנרשם אחרון, אז הכלליים קודם ו-planes בסוף
-  await page.route(/sky-above-phi\.vercel\.app\/api\//, r => r.fulfill({ status: 404, headers: CORS, body: "" })); // מסלול/תמונה: כאילו אין מידע
+  await page.route(/\/api\/(route|track|tlv)/, r => r.fulfill({ status: 404, headers: CORS, body: "" })); // מסלול/תמונה: כאילו אין מידע
   await page.route(/sky-above\.shiranc86\.workers\.dev/, r => r.fulfill({ status: 200, contentType: "application/json", headers: CORS, body: "{}" })); // בלי פוש/משוב אמיתי
   await page.route(/adsb\.fi|adsb\.lol|opensky-network|planespotters|adsbdb|hexdb/, r => r.fulfill({ status: 503, headers: CORS, body: "" }));
-  await page.route(/sky-above-phi\.vercel\.app\/api\/planes/, async r => {
+  await page.route(/\/api\/planes/, async r => {
     const u = new URL(r.request().url());
     const lat = +u.searchParams.get("lat") || HOME.latitude, lon = +u.searchParams.get("lon") || HOME.longitude;
     await r.fulfill({ contentType: "application/json", headers: CORS, body: JSON.stringify({ ac: fixture(lat, lon), now: Date.now(), sources: ["adsb.fi", "adsb.lol"], failed: [] }) });
