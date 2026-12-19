@@ -448,7 +448,7 @@ test("urgent fixes 2.10.3: alerts outside main, manual location kept, push-off r
   assert.match(app, /S\.pushOff = true; save\(\)/);
   assert.match(app, /p === "granted" && S\.pushOff/);
   // באנר מציג עד שלוש שורות, וכפתור ה-i לא מוסתר מתחת לכפתור התגובות
-  assert.match(css, /\.alert-txt\{[^}]*-webkit-line-clamp:3/);
+  assert.match(css, /\.alert-txt\{[^}]*-webkit-line-clamp:4/);
   assert.doesNotMatch(css, /\.alert-txt\{[^}]*white-space:nowrap/);
   assert.match(css, /\.info\{bottom:72px/);
 });
@@ -464,10 +464,11 @@ test("2.10.7: welcome language switch, language first, bigger targets, welcome s
   assert.match(app, /keyboard: true, title: label\(p\)/);
 });
 
-test("2.22.3: note/alerts stack at the top and the HUD drops below instead of being covered", async () => {
+test("2.22.4: note/alerts overlay at the top and the HUD never moves (no layout shift)", async () => {
   const css = await readFile(new URL("style.css", root), "utf8"), app = await readFile(new URL("app.js", root), "utf8");
   assert.doesNotMatch(css, /note-open/);
-  assert.match(css, /\.hud\{[^}]*top:calc\(12px \+ var\(--st\) \+ var\(--topoff,0px\)\)/);
+  assert.doesNotMatch(css, /topoff/, "alerts overlay, they do not push the HUD/buttons");
+  assert.match(css, /\.hud\{[^}]*top:calc\(12px \+ var\(--st\)\)\}/);
   assert.match(app, /topRo\.observe\(\$\("note"\)\); topRo\.observe\(\$\("alerts"\)\); topRo\.observe\(\$\("update-bar"\)\)/);
 });
 
