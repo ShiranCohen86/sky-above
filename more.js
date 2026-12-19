@@ -1,7 +1,10 @@
 // השמיים מעלינו - חלקים שלא צריך בפתיחה הראשונה: משוב, מה חדש, נתוני דוגמה, שיתוף, היסטוריית התראות ואלבום.
 // נטען מ-app.js דרך more() רק כשפותחים אחד מהם, כדי שהקובץ הראשי יישאר קטן. משתמש בפונקציות של app.js.
 // מודל משוב אחד, נפתח מהכפתור העגול במסך הראשי וגם מההגדרות
-let fbReturnFocus = null, fbCloseTimer = null;
+// var ולא let/const, ומאזינים רק פעם אחת: אם loadJs ניסה שוב אחרי timeout
+// והסקריפט הישן רץ באיחור, ביצוע שני לא מכפיל מאזינים ולא נופל על הכרזה כפולה.
+var moreOnce = !window.__skyMore; window.__skyMore = true;
+var fbReturnFocus = null, fbCloseTimer = null;
 function openFeedback(trigger) {
   clearTimeout(fbCloseTimer);
   fbReturnFocus = trigger || document.activeElement;
@@ -16,17 +19,17 @@ function closeFeedback() {
   fbReturnFocus = null;
 }
 // פתיחת המודל בבעלות app.js (הוא טוען את הקובץ הזה עצל); מאזין כפול כאן פתח אותו פעמיים
-$("fb-close").addEventListener("click", closeFeedback);
-$("fb-cancel").addEventListener("click", closeFeedback);
-$("feedback-modal").addEventListener("click", e => { if (e.target === e.currentTarget) closeFeedback(); });
-$("feedback-modal").addEventListener("keydown", e => {
+if (moreOnce) $("fb-close").addEventListener("click", closeFeedback);
+if (moreOnce) $("fb-cancel").addEventListener("click", closeFeedback);
+if (moreOnce) $("feedback-modal").addEventListener("click", e => { if (e.target === e.currentTarget) closeFeedback(); });
+if (moreOnce) $("feedback-modal").addEventListener("keydown", e => {
   if (e.key !== "Tab") return; // מלכודת פוקוס בתוך המודל
   const items = [...$("feedback-modal").querySelectorAll("button, textarea, input")].filter(el => !el.disabled);
   const first = items[0], last = items[items.length - 1];
   if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
-$("fb-btn").addEventListener("click", async () => {
+if (moreOnce) $("fb-btn").addEventListener("click", async () => {
   const b = $("fb-btn"), el = $("fb-status"), box = $("fb-text"), raw = box.value.trim();
   if (raw.length < 3) { el.textContent = t("fbShort"); box.focus(); return; }
   const kind = document.querySelector('input[name="fb-kind"]:checked')?.value || "idea";
@@ -42,8 +45,8 @@ $("fb-btn").addEventListener("click", async () => {
   finally { b.disabled = false; }
 });
 
-const TEMPL = [["ELY", "B789"], ["ISR", "A320"], ["WZZ", "A21N"], ["UAE", "A388"], ["IAF", "F16"], ["IAF", "F35"], ["ICL", "B744"], ["DLH", "A346"], ["", "C172"], ["", "EC35"], ["RYR", "B738"], ["RCH", "C17"]];
-let demo = null;
+var TEMPL = [["ELY", "B789"], ["ISR", "A320"], ["WZZ", "A21N"], ["UAE", "A388"], ["IAF", "F16"], ["IAF", "F35"], ["ICL", "B744"], ["DLH", "A346"], ["", "C172"], ["", "EC35"], ["RYR", "B738"], ["RCH", "C17"]];
+var demo = null;
 function demoData() {
   if (!demo) demo = TEMPL.map(([pre, ty], i) => { const a = i * 0.52, d = 15 + i * 6, c = ACINFO[ty].c; return { hex: ("d0000" + i.toString(16)).slice(-6), flight: pre ? pre + (100 + i * 37) : "", r: pre ? "" : "4X-C" + "ABDEFGHK"[i % 8] + "Z", t: ty, dbFlags: ["IAF", "RCH"].includes(pre) ? 1 : 0, lat: me[0] + Math.cos(a) * d / KY(), lon: me[1] + Math.sin(a) * d / KX(), track: (a * 180 / Math.PI + 180 + (i % 3 - 1) * 8) % 360, gs: c === "fighter" ? 600 : c === "small" ? 100 : c === "heli" ? 120 : 430, alt_baro: c === "small" || c === "heli" ? 1500 : 20000 + i * 1500, ...(pre === "DLH" ? { squawk: "7700" } : {}) }; }); // מטוס אחד במצוקה, כדי לראות איך זה נראה
   for (const a of demo) { const d = a.gs * 1.852 / 3600 * 8, r = a.track * Math.PI / 180; a.lat += Math.cos(r) * d / KY(); a.lon += Math.sin(r) * d / KX(); if (Math.hypot((a.lat - me[0]) * KY(), (a.lon - me[1]) * KX()) > 95) a.track = (a.track + 180) % 360; }
@@ -61,7 +64,7 @@ function showWhatsNew() {
   $("whatsnew").hidden = false;
   $("whatsnew-ok").focus();
 }
-$("whatsnew-ok").addEventListener("click", () => {
+if (moreOnce) $("whatsnew-ok").addEventListener("click", () => {
   $("whatsnew").hidden = true;
   store.set("sky-seen-version", APP_VERSION); // נשמר רק אחרי סגירה
 });
@@ -114,7 +117,7 @@ function drawAlbum() {
 // ---------- עקבות ומסלול על המפה ----------
 // קו העקבות צבוע לפי הגובה: נמוך כתום, באמצע ירוק, גבוה כחול וסגול.
 // קו מקווקו מחבר את שדה היציאה אל תחילת העקבות, ואת המטוס אל שדה הנחיתה.
-const altColor = m => m == null ? "#64748b" : `hsl(${Math.round(20 + Math.min(Math.max(m, 0), 12500) / 12500 * 250)},95%,55%)`; // גובה חסר אינו גובה נמוך
+var altColor = m => m == null ? "#64748b" : `hsl(${Math.round(20 + Math.min(Math.max(m, 0), 12500) / 12500 * 250)},95%,55%)`; // גובה חסר אינו גובה נמוך
 function arc(a, b, n = 48) {
   const R = Math.PI / 180, [p1, l1, p2, l2] = [a[0] * R, a[1] * R, b[0] * R, b[1] * R];
   const d = 2 * Math.asin(Math.sqrt(Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin((l2 - l1) / 2) ** 2));

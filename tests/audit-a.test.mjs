@@ -73,11 +73,11 @@ test("finding 4: count, status and closest list show loading/error instead of a 
   assert.match(html, /id="count">Loading…<\/button>/, "no stuck ellipsis before JS runs");
 });
 
-test("finding 15: lazy load times out, retry reuses the same script element", async () => {
-  let created = 0;
+test("finding 15: lazy load times out, stuck script is removed so a retry can reload safely", async () => {
+  let created = 0, removed = 0;
   const sandbox = {
     document: {
-      createElement: () => { created++; return {}; },
+      createElement: () => { created++; return { dataset: {}, remove() { removed++; } }; },
       head: { appendChild() {} }
     },
     setTimeout: (fn, ms) => { assert.equal(ms, 10000); fn(); return 1; }
@@ -86,8 +86,12 @@ test("finding 15: lazy load times out, retry reuses the same script element", as
     "const lazyJs = {};\n" + app.slice(app.indexOf("function loadJs(f)"), app.indexOf("\n}\n", app.indexOf("function loadJs(f)")) + 3) + "\nloadJs;",
     sandbox);
   await assert.rejects(loadJs("more.js"), /timeout/);
+  assert.equal(removed, 1, "stuck script element removed on timeout");
   await assert.rejects(loadJs("more.js"), /timeout/);
-  assert.equal(created, 1, "a retry must not append a second script and double-register listeners");
+  assert.equal(created, 2, "retry appends a fresh script instead of waiting on the hung one forever");
+  // ביצוע מאוחר של הסקריפט הישן לא מכפיל מאזינים ולא נופל על הכרזה כפולה
+  assert.match(more, /var moreOnce = !window\.__skyMore/);
+  assert.doesNotMatch(more, /^let |^const /m);
 });
 
 test("finding 15: every user-facing lazy call has a catch, feedback submit times out", () => {
@@ -96,4 +100,27 @@ test("finding 15: every user-facing lazy call has a catch, feedback submit times
   assert.match(more, /finally \{ b\.disabled = false; \}/);
   assert.doesNotMatch(more, /\$\("feedback-fab"\)\.addEventListener/, "no double-open listener in more.js");
   assert.doesNotMatch(more, /\$\("fb-open-settings"\)\.addEventListener/);
+});
+
+test("review fix: a data-failure note does not overwrite a visible explain note", () => {
+  const el = { innerHTML: "", hidden: true, querySelector: () => null };
+  const sandbox = {
+    $: () => el, esc: s => s, t: k => k, DEMO: false,
+    clearTimeout: () => {}, setTimeout: () => 1
+  };
+  const decl = app.slice(app.indexOf("function note(text"), app.indexOf("\n}\n", app.indexOf("function note(text")) + 3);
+  const { note, kind } = vm.runInNewContext(
+    "let noteKind = \"\", noteTimer = 0;\n" + decl + "\n({ note, kind: () => noteKind });", sandbox);
+  note("locExplain", false, "explain");
+  assert.equal(el.hidden, false);
+  note("noData", true, "data");
+  assert.equal(el.innerHTML, "locExplain", "explain note stays");
+  assert.equal(kind(), "explain");
+  el.hidden = true; // המשתמש סגר את ההסבר: כשל הבא כן מוצג, עם נסה שוב
+  note("noData", true, "data");
+  assert.match(el.innerHTML, /retry-btn/);
+});
+
+test("review fix: applyUpdate does not hang on a stuck reg.update()", () => {
+  assert.match(app, /Promise\.race\(\[reg\.update\(\)\.catch\(\(\) => \{\}\), new Promise\(r => setTimeout\(r, 4000\)\)\]\)/);
 });

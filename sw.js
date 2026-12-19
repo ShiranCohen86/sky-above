@@ -3,7 +3,7 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-86c69af3e5";
+const CACHE = "sky-83a1f5853b";
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
@@ -50,19 +50,23 @@ self.addEventListener("install", e => { e.waitUntil((async () => {
   for (const [p, r] of core) if (!r.ok) throw new Error(p + " " + r.status);
   for (const [p, r] of core) await c.put(p, await clean(r));
   const st = await caches.open(STATIC);
-  await migrateStatic(st).catch(() => {});
-  // Leaflet ל-STATIC כבר בהתקנה אם חסר: בטעינה הראשונה הוא עובר דרך הדף ולא
-  // דרך ה-SW, ובלי זה פתיחה שנייה בלי רשת עדיין מאבדת מפה. כשל כאן לא מפיל התקנה.
-  await Promise.allSettled(["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"].map(async u => {
-    if (await st.match(u)) return;
-    const r = await fetch(u);
-    if (r.ok) await st.put(u, r);
-  }));
-  // אייקונים ל-STATIC עם revalidation: לא שינוי = 304 קטן, שינוי = הורדה. לא 124KB בכל עדכון
-  await Promise.allSettled(ICONS.map(async p => {
-    const r = await fetch(new Request(p, { cache: "no-cache" }));
-    if (r.ok) await st.put(p, await clean(r));
-  }));
+  await migrateStatic(st).catch(() => {}); // מקומי ומהיר, וחייב להסתיים לפני ש-activate מוחק מטמון ישן
+  // Leaflet/אייקונים ל-STATIC ברקע עם timeout, בלי לחסום skipWaiting: רשת
+  // איטית לא מעכבת הפעלת גרסה חדשה. Leaflet חסר נטען כאן כי בטעינה הראשונה
+  // הוא עובר דרך הדף ולא דרך ה-SW; אייקונים עם revalidation (304, לא 124KB).
+  // אם הרקע נקטע, ה-fetch handler ישלים אותם בבקשה הבאה.
+  const fetchT = (u, opts) => fetch(u, { ...opts, signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
+  Promise.allSettled([
+    ...["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"].map(async u => {
+      if (await st.match(u)) return;
+      const r = await fetchT(u);
+      if (r.ok) await st.put(u, r);
+    }),
+    ...ICONS.map(async p => {
+      const r = await fetchT(p, { cache: "no-cache" });
+      if (r.ok) await st.put(p, await clean(r));
+    })
+  ]).catch(() => {});
 })().then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== STATIC && k !== RECENT).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 async function keep(key, r) { if (r.ok) { const c = await caches.open(STATIC); await c.put(key, r.clone()); } return r; }

@@ -12,9 +12,8 @@ const swReady = "serviceWorker" in navigator
   : Promise.resolve(null);
 
 // ---------- עדכון גרסה: מוקדם, לפני כל חיווט UI (ממצא 2) ----------
-// בדיקת גרסה/controllerchange/רענון מיד אחרי רישום ה-SW, כדי ששגיאה מוקדמת
-// (Leaflet, מטמון מעורב) לא תהרוג את ההתאוששות. עצמאי: לא נוגע ב-S/TXT/DEMO
-// שטרם הוגדרו. בודק בכניסה, בחזרה למסך וכל 5 דקות; מרענן לבד כשאין גיליון פתוח.
+// בדיקת גרסה/controllerchange/רענון מיד אחרי רישום ה-SW: שגיאה מוקדמת לא
+// הורגת התאוששות. עצמאי (בלי S/TXT/DEMO שטרם הוגדרו); בודק בכניסה/חזרה/5 דקות.
 const bootHe = () => document.documentElement.lang === "he";
 const bootDemo = () => new URLSearchParams(location.search).has("demo");
 function versionNewer(a, b) {
@@ -40,13 +39,12 @@ let applyingUpdate = false;
 async function applyUpdate() {
   if (applyingUpdate) return;
   applyingUpdate = true;
-  // מחכים ל-SW החדש (skipWaiting+claim) ורק אז טוענים מהמטמון החדש; אם לא
-  // הופעל בזמן, מוחקים מטמון shell (לא התראות/Leaflet/lazy) וטוענים מהרשת.
+  // מחכים ל-SW החדש ורק אז טוענים מהמטמון החדש; אם לא הופעל, מוחקים shell וטוענים מהרשת.
   let activated = false;
   try {
     const reg = swReg || await swReady;
     if (reg) {
-      await reg.update().catch(() => {});
+      await Promise.race([reg.update().catch(() => {}), new Promise(r => setTimeout(r, 4000))]); // update תקוע לא חוסם רענון
       const worker = reg.installing || reg.waiting;
       if (worker) activated = await new Promise(res => {
         const done = v => { clearTimeout(to); res(v); };
@@ -252,8 +250,7 @@ const LAYERS = {
   // CARTO התחילו לדרוש מפתח API והאריחים חזרו עם כיתוב; Esri כהה עובד בלי מפתח
   dark: { url: ESRI + "Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", attr: "Tiles © Esri — Esri, HERE, Garmin", max: 16, labels: ESRI + "Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}" }
 };
-// Leaflet לא נטען: ממשק מתורגם, סטטוס כן וכפתור ניסיון חוזר (ממצאים 2/4).
-// בדיקת העדכון כבר רצה בראש הקובץ, אז גרסה שבורה עדיין מתעדכנת לבד.
+// Leaflet לא נטען: ממשק מתורגם, סטטוס כן, "נסה שוב" (ממצאים 2/4); עדכון כבר רץ למעלה.
 if (typeof L === "undefined") {
   for (const el of document.querySelectorAll("[data-i18n],[data-i18n-aria]"))
     if (el.dataset.i18n) el.textContent = t(el.dataset.i18n); else el.setAttribute("aria-label", t(el.dataset.i18nAria));
@@ -993,9 +990,18 @@ const lazyJs = {};
 const more = () => loadJs("more.js"); // אלבום, היסטוריה, שיתוף, משוב, מה חדש ונתוני דוגמה: נטען רק כשצריך
 const lazyFail = () => note(t("lazyFail"), false, "explain");
 function loadJs(f) {
-  // timeout ללחיצה (ממצא 15); הטעינה נשארת במטמון כדי לא להכפיל סקריפט/מאזינים בניסיון חוזר.
-  if (!lazyJs[f]) lazyJs[f] = new Promise((ok, bad) => { const sc = document.createElement("script"); sc.src = f; sc.onload = ok; sc.onerror = () => { delete lazyJs[f]; bad(new Error(f)); }; document.head.appendChild(sc); });
-  return Promise.race([lazyJs[f], new Promise((_, bad) => setTimeout(() => bad(new Error(f + " timeout")), 10000))]);
+  // timeout ללחיצה (ממצא 15); סקריפט תקוע מוסר לניסיון חוזר, more.js מוגן מכפילות.
+  if (!lazyJs[f]) lazyJs[f] = new Promise((ok, bad) => {
+    const sc = document.createElement("script"); sc.src = f; lazyJs[f + "#el"] = sc;
+    sc.onload = () => { sc.dataset.loaded = "1"; ok(); };
+    sc.onerror = () => { delete lazyJs[f]; bad(new Error(f)); };
+    document.head.appendChild(sc);
+  });
+  return Promise.race([lazyJs[f], new Promise((_, bad) => setTimeout(() => {
+    const sc = lazyJs[f + "#el"];
+    if (sc && !sc.dataset.loaded) { sc.remove(); delete lazyJs[f]; delete lazyJs[f + "#el"]; }
+    bad(new Error(f + " timeout"));
+  }, 10000))]);
 }
 function openPointer(hex) {
   const lastFocusPtr = document.activeElement;
@@ -1134,6 +1140,7 @@ $("alerts").addEventListener("click", e => {
 let noteKind = "", noteTimer = 0;
 // הודעה קצרה בתחתית. הודעה בלי כפתור נסגרת לבד אחרי 5 שניות, וכל הודעה נסגרת בהקשה עליה
 function note(text, retry, kind = "data") {
+  if (kind === "data" && noteKind === "explain" && !$("note").hidden) return; // כשל נתונים לא דורס הסבר גלוי
   noteKind = kind;
   const html = esc(text) + (retry && !DEMO ? `<br><button id="retry-btn">${esc(t("retry"))}</button> <button id="demo-btn">${esc(t("demoBtn"))}</button>` : "");
   if (!$("note").hidden && $("note").innerHTML === html) return; // לא מכריזים שוב ולא גונבים פוקוס

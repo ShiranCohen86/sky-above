@@ -12,7 +12,7 @@ const LEAFLET_JS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
 
 // טוען את sw.js עם caches/fetch מדומים לפי שם cache, ומחזיר handlers + תוכן המטמונים
 function loadSw({ fetchImpl, seed = {} } = {}) {
-  const handlers = {}, stores = new Map();
+  const handlers = {}, stores = new Map(); let skipped = false;
   const store = name => { if (!stores.has(name)) stores.set(name, new Map(Object.entries(seed[name] || {}))); return stores.get(name); };
   for (const name of Object.keys(seed)) store(name);
   const cacheOf = name => ({
@@ -23,7 +23,7 @@ function loadSw({ fetchImpl, seed = {} } = {}) {
   const self = {
     addEventListener: (name, fn) => { handlers[name] = fn; },
     registration: { scope: "https://example.com/sky-above/", showNotification: async () => {} },
-    skipWaiting: async () => {},
+    skipWaiting: async () => { skipped = true; },
     clients: { claim: async () => {}, matchAll: async () => [], openWindow: async () => {} }
   };
   const caches = {
@@ -32,7 +32,7 @@ function loadSw({ fetchImpl, seed = {} } = {}) {
     delete: async name => stores.delete(name)
   };
   class FakeRequest { constructor(url, opts = {}) { this.url = url; this.cache = opts.cache; } }
-  vm.runInNewContext(code, { self, caches, location: { origin: "https://example.com" }, fetch: fetchImpl, URL, console, Request: FakeRequest, Response });
+  vm.runInNewContext(code, { self, caches, location: { origin: "https://example.com" }, fetch: fetchImpl, URL, console, Request: FakeRequest, Response, AbortSignal });
   const request = (path, opts = {}) => {
     const e = { request: { url: path.startsWith("http") ? path : "https://example.com/sky-above/" + path, method: "GET", mode: "cors", ...opts }, response: null,
       respondWith(p) { this.response = p; }, waitUntil() {} };
@@ -40,7 +40,7 @@ function loadSw({ fetchImpl, seed = {} } = {}) {
     return e;
   };
   const fire = async name => { const e = { p: null, waitUntil(p) { this.p = p; } }; handlers[name](e); await e.p; };
-  return { request, fire, stores };
+  return { request, fire, stores, skipped: () => skipped };
 }
 const okRes = (body = "") => ({ ok: true, status: 200, body, clone() { return okRes(body); } });
 
@@ -118,7 +118,7 @@ test("activate deletes old version caches but keeps static and recent", async ()
 test("install precaches the core atomically and migrates Leaflet/lazy/icons to the static cache", async () => {
   const fetched = [];
   const { fire, stores } = loadSw({
-    fetchImpl: async req => { fetched.push([req.url, req.cache]); return okRes("net:" + req.url); },
+    fetchImpl: async (req, opts) => { const u = typeof req === "string" ? req : req.url; fetched.push([u, opts?.cache || req.cache]); return okRes("net:" + u); },
     seed: { "sky-oldversion": {
       "https://example.com/sky-above/more.js": okRes("more-old"),
       "https://example.com/sky-above/icons/icon-192.png": okRes("icon-old"),
@@ -141,9 +141,26 @@ test("install precaches the core atomically and migrates Leaflet/lazy/icons to t
 
 test("install precaches Leaflet into the static cache when it is missing (first load bypasses the SW)", async () => {
   const fetched = [];
-  const { fire, stores } = loadSw({ fetchImpl: async req => { fetched.push(req.url || req); return okRes("net"); } });
+  const { fire, stores } = loadSw({ fetchImpl: async req => { fetched.push(typeof req === "string" ? req : req.url); return okRes("net"); } });
   await fire("install");
+  await new Promise(r => setTimeout(r, 20)); // Leaflet/אייקונים ברקע, לא חוסמים התקנה
   const stat = stores.get("sky-static");
   assert.ok(stat.has(LEAFLET_JS) && stat.has("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"));
   assert.ok(fetched.includes(LEAFLET_JS));
+});
+
+test("install does not wait for Leaflet/icons before skipWaiting (background with timeout)", async () => {
+  const releases = [];
+  const { fire, stores, skipped } = loadSw({
+    fetchImpl: req => {
+      const u = typeof req === "string" ? req : req.url;
+      if (u.includes("unpkg.com")) return new Promise(r => { releases.push(() => r(okRes("leaflet"))); });
+      return Promise.resolve(okRes("net"));
+    }
+  });
+  await fire("install"); // מסתיים אף ש-Leaflet עוד תלוי ברשת
+  assert.equal(skipped(), true, "skipWaiting not blocked by Leaflet/icons");
+  for (const release of releases) release();
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(stores.get("sky-static").get(LEAFLET_JS).body, "leaflet", "background precache still lands");
 });
