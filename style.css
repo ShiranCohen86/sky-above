@@ -1,4 +1,4 @@
-/* השמיים מעלינו — בהיר, נקי, מינימליסטי. כל הצבעים והמרווחים מוגדרים כאן כטוקנים. */
+/* השמיים מעלינו — בהיר ונקי; צבעים/מרווחים כטוקנים כאן. */
 :root{color-scheme:light;
   --bg:#f4f7fb;--panel:rgba(255,255,255,.94);--solid:#ffffff;--ink:#16233f;--muted:#5b6b8c;
   --line:#e3eaf4;--acc:#1d4ed8;--acc-soft:#e8effd;--hot:#e11d48;--hot-soft:#fdeef2;--sky:#2563eb;
@@ -236,7 +236,7 @@ body:has(.sheet:not([hidden])) .feedback-fab{display:none}
 .info{bottom:72px;inset-inline-start:16px} /* מעל כפתור התגובות, לא מתחתיו */
 .infobox{bottom:34px}
 .note{bottom:28px}
-/* כשההודעה פתוחה, הכפתורים שבתחתית עולים מעליה במקום שהיא תכסה אותם (הגובה נמדד ב-app.js) */
+/* הודעה פתוחה: כפתורי תחתית עולים מעליה (גובה נמדד ב-app.js) */
 body.note-open .zoomctl,body.note-open .feedback-fab{bottom:calc(40px + var(--noteh))}
 body.note-open .info{bottom:calc(100px + var(--noteh))}
 .demobar{bottom:16px}

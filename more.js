@@ -13,6 +13,7 @@ var fbReturnFocus = null, fbCloseTimer = null;
 function openFeedback(trigger) {
   clearTimeout(fbCloseTimer);
   fbReturnFocus = trigger || document.activeElement;
+  fbReturnFocus?.setAttribute?.("aria-expanded", true);
   $("fb-status").textContent = "";
   $("feedback-modal").hidden = false;
   $("fb-text").focus();
@@ -20,10 +21,12 @@ function openFeedback(trigger) {
 function closeFeedback() {
   clearTimeout(fbCloseTimer);
   $("feedback-modal").hidden = true;
+  fbReturnFocus?.setAttribute?.("aria-expanded", false);
   if (fbReturnFocus && fbReturnFocus.isConnected) fbReturnFocus.focus();
   fbReturnFocus = null;
 }
 // פתיחת המודל בבעלות app.js (הוא טוען את הקובץ הזה עצל); מאזין כפול כאן פתח אותו פעמיים
+if (moreOnce) for (const id of ["feedback-fab", "fb-open-settings"]) $(id)?.setAttribute("aria-expanded", false);
 if (moreOnce) $("fb-close").addEventListener("click", closeFeedback);
 if (moreOnce) $("fb-cancel").addEventListener("click", closeFeedback);
 if (moreOnce) $("feedback-modal").addEventListener("click", e => { if (e.target === e.currentTarget) closeFeedback(); });
