@@ -133,25 +133,26 @@ function soundSandbox() {
   };
   const speechSynthesis = {
     getVoices: () => [], speak: u => rec.spoken.push(u.text),
-    cancel: () => rec.cancels++
+    cancel: () => rec.cancels++, resume: () => {}
   };
   const sandbox = {
     S: { sound: true, voice: true, lang: "en" }, actx, speechSynthesis,
     window: { speechSynthesis }, document: { hidden: false },
     SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
-    addEventListener: () => {}, spokenAlert: () => "plane overhead"
+    addEventListener: () => {}, spokenAlert: () => "plane overhead",
+    setTimeout: fn => (rec.timers ??= []).push(fn), clearTimeout: () => {}
   };
   const seg = (from, to) => app.slice(app.indexOf(from), app.indexOf(to, app.indexOf(from)));
   const code = seg("const beepNodes", "// הקראה קולית") +
     seg("function sayText(", "// soon") +
     seg("function speak(", "const canNotify") +
     "\n({ beep, stopAlertSound, speak });";
-  return { rec, ...vm.runInNewContext(code, sandbox) };
+  return { rec, fireTimers: () => { for (const fn of rec.timers?.splice(0) || []) fn(); }, ...vm.runInNewContext(code, sandbox) };
 }
 
 test("handling an alert stops beep and speech immediately, future alerts still sound", () => {
-  const { rec, beep, stopAlertSound, speak } = soundSandbox();
-  beep(); speak({}, "now", false);
+  const { rec, beep, stopAlertSound, speak, fireTimers } = soundSandbox();
+  beep(); speak({}, "now", false); fireTimers(); // speak נדחה טיק אחרי cancel (2.26.1)
   assert.equal(rec.osc.length, 1);
   assert.deepEqual(rec.spoken, ["plane overhead"]);
   stopAlertSound();
@@ -161,7 +162,7 @@ test("handling an alert stops beep and speech immediately, future alerts still s
     "gain ramped to 0 within 10ms");
   assert.ok(rec.osc[0].stops.some(t => t <= 10.02), "oscillator stopped immediately");
   // התראה עתידית לא בוטלה: מצלצלת ומדברת שוב, וגם היא נעצרת בטיפול
-  beep(); speak({}, "now", false);
+  beep(); speak({}, "now", false); fireTimers();
   assert.equal(rec.osc.length, 2);
   assert.equal(rec.spoken.length, 2);
   stopAlertSound();
@@ -218,7 +219,7 @@ function watchSandbox(over = {}) {
   };
   const speechSynthesis = {
     getVoices: () => [], speak: u => rec.spoken.push(u.text),
-    cancel: () => rec.cancels++
+    cancel: () => rec.cancels++, resume: () => {}
   };
   const S = { sound: true, voice: true, lang: "he", flights: [], watchHex: [], ...over };
   const sandbox = {
@@ -227,6 +228,7 @@ function watchSandbox(over = {}) {
     window: { speechSynthesis }, document: { hidden: false },
     SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
     addEventListener: () => {}, spokenAlert: () => "מטוס מעליך",
+    setTimeout: fn => (rec.timers ??= []).push(fn), clearTimeout: () => {},
     flightNorm: c => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, ""),
     isWatched: p => S.flights.includes(String(p.call).toUpperCase()),
     hexWatched: h => S.watchHex.some(w => w.h === h),
@@ -245,7 +247,7 @@ function watchSandbox(over = {}) {
     seg("function sayText(", "// soon") +
     seg("function speak(", "const canNotify") +
     "\n({ beep, speak, toggleWatch, togglePlaneWatch });";
-  return { rec, S, ...vm.runInNewContext(code, sandbox) };
+  return { rec, S, fireTimers: () => { for (const fn of rec.timers?.splice(0) || []) fn(); }, ...vm.runInNewContext(code, sandbox) };
 }
 
 test("2.22.4: watchAdded/pwatchAdded are soft green 'win' toasts, never blue explain", () => {
@@ -261,10 +263,10 @@ test("2.22.4: watchAdded/pwatchAdded are soft green 'win' toasts, never blue exp
 });
 
 test("2.22.4 reproduction: active sound -> tap Alert on WMT621 -> stops, green toast, next alert still rings", () => {
-  const { rec, S, beep, speak, toggleWatch, togglePlaneWatch } = watchSandbox();
+  const { rec, S, beep, speak, toggleWatch, togglePlaneWatch, fireTimers } = watchSandbox();
   const wmt = { call: "WMT621", hex: "4d2345" };
   // צליל + דיבור פעילים מהתראה קודמת
-  beep(); speak({}, "now", false);
+  beep(); speak({}, "now", false); fireTimers();
   assert.equal(rec.osc.length, 1);
   assert.equal(rec.spoken.length, 1);
   // לחיצת "התראה" בכרטיס: הוספה, טוסט win עם שם הטיסה, צליל נעצר מיד
@@ -275,7 +277,7 @@ test("2.22.4 reproduction: active sound -> tap Alert on WMT621 -> stops, green t
   assert.ok(rec.gains[0].gain.ramps.some(([v, t]) => v === 0 && t <= 10.01), "beep ramped to 0 immediately");
   assert.ok(rec.osc[0].stops.some(t => t <= 10.02), "oscillator stopped immediately");
   // צליל עתידי לא נחסם: ההתראה הבאה מצלצלת ומדברת שוב
-  beep(); speak({}, "now", false);
+  beep(); speak({}, "now", false); fireTimers();
   assert.equal(rec.osc.length, 2, "next alert beeps again");
   assert.equal(rec.spoken.length, 2, "next alert speaks again");
   // הסרה (לחיצה שנייה) גם עוצרת מיד

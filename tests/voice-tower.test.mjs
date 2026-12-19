@@ -7,10 +7,11 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
-const [app, html, cl] = await Promise.all(["app.js", "index.html", "changelog.js"].map(read));
+const [app, html, cl, more] = await Promise.all(["app.js", "index.html", "changelog.js", "more.js"].map(read));
 
 function sandbox({ lang = "he", style = "tower", voices = [], sound = true } = {}) {
-  const rec = { osc: [], gains: [], spoken: [], cancels: 0, timers: new Map() };
+  const rec = { osc: [], gains: [], spoken: [], dropped: [], cancels: 0, resumes: 0, timers: new Map() };
+  let justCancelled = false; // Chrome/Android: speak באותו tick אחרי cancel נבלע בשקט
   let timerId = 0;
   const actx = {
     currentTime: 10, destination: {}, resume() {},
@@ -29,8 +30,9 @@ function sandbox({ lang = "he", style = "tower", voices = [], sound = true } = {
   };
   const speechSynthesis = {
     getVoices: () => voices,
-    speak: u => rec.spoken.push(u),
-    cancel: () => rec.cancels++
+    speak: u => (justCancelled ? rec.dropped : rec.spoken).push(u),
+    cancel: () => { rec.cancels++; justCancelled = true; },
+    resume: () => rec.resumes++
   };
   const sb = {
     S: { sound, voice: true, lang, voiceStyle: style }, actx, speechSynthesis,
@@ -50,7 +52,7 @@ function sandbox({ lang = "he", style = "tower", voices = [], sound = true } = {
     seg("function speak(", "const canNotify") +
     "\n({ beep, stopAlertSound, speak, sayText, pickVoice, spokenAlert });";
   const api = vm.runInNewContext(code, sb);
-  const fireTimers = () => { const fns = [...rec.timers.values()]; rec.timers.clear(); for (const t of fns) t.fn(); };
+  const fireTimers = () => { const fns = [...rec.timers.values()]; rec.timers.clear(); justCancelled = false; for (const t of fns) t.fn(); }; // טיק חדש: cancel כבר לא בולע
   return { rec, fireTimers, ...api };
 }
 const V = (name, lang) => ({ name, lang });
@@ -60,14 +62,14 @@ test("tower HE: known male voice wins, pitch/rate ATC, click before and after", 
     V("Carmit", "he-IL"), V("Google עברית", "he-IL"), V("Microsoft Asaf - Hebrew (Israel)", "he-IL"), V("Microsoft David", "en-US")] });
   sayText("הכרזת מגדל פיקוח: מטוס מתקרב");
   assert.equal(rec.osc.length, 1, "radio click before speech");
-  assert.equal(rec.osc[0].frequency.value, 1400);
+  assert.equal(rec.osc[0].frequency.value, 1900);
   assert.equal(rec.spoken.length, 0, "speech waits for the click");
-  assert.equal([...rec.timers.values()][0].ms, 130);
+  assert.equal([...rec.timers.values()][0].ms, 180);
   fireTimers();
   assert.equal(rec.spoken.length, 1);
   const u = rec.spoken[0];
   assert.equal(u.voice.name, "Microsoft Asaf - Hebrew (Israel)");
-  assert.equal(u.lang, "he-IL"); assert.equal(u.pitch, .8); assert.equal(u.rate, 1.05);
+  assert.equal(u.lang, "he-IL"); assert.equal(u.pitch, .6); assert.equal(u.rate, 1.12);
   u.onend();
   assert.equal(rec.osc.length, 2, "radio click after speech");
   u.onerror(); // לא קליק כפול
@@ -91,17 +93,19 @@ test("tower fallback: unknown-gender before known-female; only-female and no-voi
   s = sandbox({ voices: [V("Carmit", "he-IL")] });
   s.sayText("x"); s.fireTimers();
   assert.equal(s.rec.spoken[0].voice.name, "Carmit");
-  assert.equal(s.rec.spoken[0].pitch, .8, "low pitch is the fallback when no male voice is exposed");
+  assert.equal(s.rec.spoken[0].pitch, .6, "low pitch is the fallback when no male voice is exposed");
   s = sandbox({ voices: [V("Microsoft David", "en-US")] }); // אין קול עברי בכלל
   s.sayText("x"); s.fireTimers();
   assert.equal(s.rec.spoken[0].voice, undefined, "device default voice, never a wrong-language voice");
-  assert.equal(s.rec.spoken[0].pitch, .8);
+  assert.equal(s.rec.spoken[0].pitch, .6);
 });
 
-test("normal style unchanged: first voice in language, pitch/rate 1, no clicks, immediate", () => {
-  const { rec, sayText } = sandbox({ style: "normal", voices: [V("Carmit", "he-IL"), V("Microsoft Asaf", "he-IL")] });
+test("normal style: first voice in language, pitch/rate 1, no clicks, speak deferred past cancel", () => {
+  const { rec, fireTimers, sayText } = sandbox({ style: "normal", voices: [V("Carmit", "he-IL"), V("Microsoft Asaf", "he-IL")] });
   sayText("ככה תישמע ההכרזה");
-  assert.equal(rec.osc.length, 0); assert.equal(rec.timers.size, 0);
+  assert.equal(rec.osc.length, 0); assert.equal(rec.spoken.length, 0, "not same-tick: cancel would swallow it");
+  assert.equal([...rec.timers.values()][0].ms, 80);
+  fireTimers();
   assert.equal(rec.spoken[0].voice.name, "Carmit");
   assert.equal(rec.spoken[0].pitch, 1); assert.equal(rec.spoken[0].rate, 1);
 });
@@ -177,9 +181,27 @@ test("setting: default tower, saved choice survives cleanSettings, UI + sample i
     assert.equal((app.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);
   assert.equal((app.match(/\bvoiceStyle: "/g) || []).length, 3, "voiceStyle label in he+en, plus DEF default");
   assert.match(app, /לא שידור אמיתי/); assert.match(app, /not a real transmission/);
-  assert.match(cl, /APP_VERSION = "2\.26\.0"/);
-  assert.match(cl, /version: "2\.25\.0"[^]*מגדל פיקוח/);
-  assert.match(cl, /version: "2\.25\.0"[^]*Tower/);
+  assert.match(cl, /APP_VERSION = "2\.26\.1"/);
+  assert.match(cl, /version: "2\.26\.1"[^]*רגיל כבר לא שותק[^]*Normal no longer silent/);
+  // רשומת 2.25.0 ב-OLD_NEWS העצל (תקציב shell)
+  assert.match(more, /"version": "2\.25\.0"[^]*מגדל פיקוח/);
+  assert.match(more, /"version": "2\.25\.0"[^]*Tower/);
   // בלי הקלטות מוגנות: אין קובצי שמע/כתובות חיצוניות בקוד הקול
   assert.doesNotMatch(app, /\.mp3|\.wav|new Audio\(/);
+});
+
+test("regression 2.26.1: sample after stopAlertSound speaks in BOTH styles (cancel must not swallow it)", () => {
+  for (const style of ["normal", "tower"]) {
+    const { rec, fireTimers, sayText, stopAlertSound } = sandbox({ style, voices: [V("Google עברית", "he-IL")] });
+    stopAlertSound(); // כמו כפתור דוגמה / שינוי סגנון: cancel ואז מיד sayText
+    sayText("דוגמה", true);
+    fireTimers();
+    assert.equal(rec.dropped.length, 0, `${style}: utterance swallowed by same-tick cancel`);
+    assert.equal(rec.spoken.length, 1, `${style}: sample actually spoken`);
+    assert.ok(rec.resumes >= 1, `${style}: resume() before speak (stuck-paused guard)`);
+  }
+  // טיפול בזמן ההמתנה הקצרה עדיין עוצר הכול, גם ברגיל
+  const s = sandbox({ style: "normal", voices: [V("Google עברית", "he-IL")] });
+  s.sayText("דוגמה", true); s.stopAlertSound(); s.fireTimers();
+  assert.equal(s.rec.spoken.length, 0, "handling during the short delay still silences normal");
 });
