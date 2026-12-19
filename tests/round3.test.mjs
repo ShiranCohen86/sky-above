@@ -42,9 +42,9 @@ test("how high to look: angle above the horizon from altitude and distance", () 
 test("app and server use one shared alert rule, not two copies", async () => {
   const alerts = await readFile(new URL("../lib/alerts.mjs", import.meta.url), "utf8");
   assert.match(app, /return alertCooldownMin\(kmh, motionKnown\) \* 60000/);
-  assert.match(app, /return alertDecide\(p, leadSec, nearKm\)/);
+  assert.match(app, /return alertDecide\(p, leadSec, nearKm, overKm\)/);
   assert.match(alerts, /alertCooldownMin\(p\.kmh, p\.motionKnown\)/);
-  assert.match(alerts, /alertDecide\(p, lead, near\)/);
+  assert.match(alerts, /alertDecide\(p, lead, near, overKm\)/);
   assert.doesNotMatch(alerts, /p\.kmh < 200 \? 120 : 20/);
   assert.equal(alertCooldownMin(50, true), 120);
   assert.equal(alertCooldownMin(700, true), 20);
@@ -52,6 +52,9 @@ test("app and server use one shared alert rule, not two copies", async () => {
   assert.equal(alertDecide({ motionKnown: true, cpaT: 60, cpaKm: 1, km: 10 }, 180, 5), "soon");
   assert.equal(alertDecide({ motionKnown: false, cpaT: 60, cpaKm: 1, km: 3 }, 180, 5), "overhead");
   assert.equal(alertDecide({ motionKnown: true, cpaT: 600, cpaKm: 1, km: 10 }, 180, 5), null);
+  // רדיוס מורחב (SOS/מעקב): מתרחק ב-25 ק"מ לא מתריע, מתקרב כן
+  assert.equal(alertDecide({ motionKnown: true, cpaT: -60, cpaKm: 25, km: 25 }, 180, 30, 5), null);
+  assert.equal(alertDecide({ motionKnown: true, cpaT: 600, cpaKm: 1, km: 25 }, 180, 30, 5), "overhead");
 });
 
 test("alert on a chosen plane: by its code, on any flight, server and app agree", async () => {

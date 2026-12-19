@@ -2,7 +2,7 @@
 // את נתוני הטיסות השרת מקבל מ-Vercel (PLANES_API), כי המקורות חוסמים את השרתים של Cloudflare.
 
 import { DurableObject } from "cloudflare:workers";
-import { vapid, upsert, remove, run, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, CALL_BUDGET, groupCap, VERCEL_DAILY } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, CALL_BUDGET, groupCap, VERCEL_DAILY, agedPlanes } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
 import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
@@ -113,7 +113,9 @@ export class Hub extends DurableObject {
       // בלי מטמון בין ריצות: נתונים בני יותר מדקה היו מזיזים את המטוסים ומשבשים את זמני ההתראה
       const r = await fetch(`${api}?lat=${la}&lon=${lo}`, { signal: AbortSignal.timeout(15000) });
       if (!r.ok) throw new Error("planes " + r.status);
-      return (await r.json()).ac || [];
+      const j = await r.json();
+      // גיל מטמון ה-CDN נוסף לגיל הדיווחים, כדי לא להתריע על מיקום ישן כטרי
+      return agedPlanes(j.ac || [], r.headers.get("Age"), j.now);
     }, undefined, Date.now(), async call => {
       const r = await fetch(`${api.replace(/\/planes$/, "/route")}?call=${encodeURIComponent(call)}`, { signal: AbortSignal.timeout(4000) });
       return r.ok ? (await r.json()).route : null;

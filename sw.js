@@ -3,7 +3,7 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-3f595a1ac5";
+const CACHE = "sky-54c4050ef4";
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
@@ -111,6 +111,9 @@ self.addEventListener("push", e => {
   })());
   // סמל ההתראה הוא צורת כלי הטיס (icons/n-*.png), וסמל שורת המצב צללית לבנה שלו (icons/b-*.png).
   // אנדרואיד מצייר את סמל שורת המצב בצבע אחד, ולכן אייקון מלא נראה שם כריבוע לבן.
+  // אפליקציה פתוחה לומדת שהפוש נמסר, כדי שבאנר לא יכפיל את אותה התראה
+  if (d.hex) e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true })
+    .then(cs => cs.forEach(c => c.postMessage({ type: "push-alert", hex: d.hex, ctx: d.ctx }))).catch(() => {}));
   const icon = /^icons\/n-[a-z]+\.png$/.test(d.icon || "") ? d.icon : /^https:\/\//.test(d.icon || "") ? d.icon : "icons/icon-192.png";
   const badge = /^icons\/b-[a-z]+\.png$/.test(d.badge || "") ? d.badge : "icons/b-jet.png";
   e.waitUntil(self.registration.showNotification(d.title || "מטוס מתקרב", { body: d.body || "", tag: d.tag || d.hex || "test", renotify: true, vibrate: [300, 150, 300], timestamp: Date.now(), dir: "auto", icon, ...(d.image ? { image: d.image } : {}), badge, data: { hex: d.hex, ctx: d.ctx, url: d.url === "admin.html" ? "admin.html" : "" } }));
