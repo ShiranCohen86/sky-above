@@ -177,7 +177,7 @@ test("setting: default tower, saved choice survives cleanSettings, UI + sample i
     assert.equal((app.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);
   assert.equal((app.match(/\bvoiceStyle: "/g) || []).length, 3, "voiceStyle label in he+en, plus DEF default");
   assert.match(app, /לא שידור אמיתי/); assert.match(app, /not a real transmission/);
-  assert.match(cl, /APP_VERSION = "2\.25\.0"/);
+  assert.match(cl, /APP_VERSION = "2\.26\.0"/);
   assert.match(cl, /version: "2\.25\.0"[^]*מגדל פיקוח/);
   assert.match(cl, /version: "2\.25\.0"[^]*Tower/);
   // בלי הקלטות מוגנות: אין קובצי שמע/כתובות חיצוניות בקוד הקול

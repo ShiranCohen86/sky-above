@@ -58,10 +58,11 @@ test("album opened from kids center returns there; nearlist return unchanged", (
   assert.match(app, /albumReturn="nearlist"/);
 });
 
-test("version 2.25.0 and shell stays within budget (center code is lazy)", async () => {
-  assert.match(cl, /APP_VERSION = "2.25.0"/);
-  assert.match(cl, /version: "2\.24\.0"[^]*מרכז ילדים/);
-  assert.match(cl, /version: "2\.24\.0"[^]*Kids center/);
+test("version 2.26.0 and shell stays within budget (center code is lazy)", async () => {
+  assert.match(cl, /APP_VERSION = "2.26.0"/);
+  const more = await read("more.js"); // רשומת 2.24.0 עברה ל-OLD_NEWS העצל (תקציב shell), "מה חדש" עדיין מציג אותה
+  assert.match(more, /"version": "2\.24\.0"[^]*מרכז ילדים/);
+  assert.match(more, /"version": "2\.24\.0"[^]*Kids center/);
   const { SHELL_FILES } = await import("../scripts/check.mjs");
   assert.ok(!SHELL_FILES.includes("ideas.js"), "kids center is lazy, not first load");
   let total = 0;
