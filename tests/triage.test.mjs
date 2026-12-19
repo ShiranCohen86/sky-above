@@ -145,7 +145,7 @@ test("worker, service worker and admin page are wired for feedback triage", asyn
   // נתיבי ההתראות למנהל נמצאים בתוך בדיקת הסיסמה
   assert.ok(w.indexOf('"/admin/push/on"') > w.indexOf("adminAuth(who, key, env.ADMIN_KEY)"));
   const sw = await readFile(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(sw, /tag: d\.tag \|\| d\.hex \|\| "test"/);
+  assert.match(sw, /d\.tag \|\| d\.hex \|\| "test"/);
   assert.match(sw, /url: d\.url === "admin\.html" \? "admin\.html" : ""/);
   assert.match(sw, /openWindow\("\.\/admin\.html"\)/);
   const admin = await readFile(new URL("../admin.js", import.meta.url), "utf8");

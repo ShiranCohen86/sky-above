@@ -58,6 +58,22 @@ function demoData() {
   return demo;
 }
 
+// רשומות שיצאו מ-changelog.js (תקציב הטעינה הראשונה) נשמרות כאן, כדי ש"מה חדש" יציג את כל מה שהשתנה מאז הגרסה שראית.
+// בכל שחרור שמוציא רשומה מ-changelog.js: להעביר אותה לכאן
+window.OLD_NEWS = [{"version": "2.16.5", "date": "2026-12-19", "he": ["התראות שמתקנות את עצמן"], "en": ["Self-healing alerts"]},
+  {"version": "2.16.4", "date": "2026-12-19", "he": ["חיזוי המסלול מתעקם עם פניית המטוס"], "en": ["Predicted path now bends with the plane's turn"]},
+  {"version": "2.16.3", "date": "2026-12-19", "he": ["חידון מגוון"], "en": ["Varied quiz"]},
+  {"version": "2.16.2", "date": "2026-12-19", "he": ["התראות ב-3 דקות, דקה, ומעליך"], "en": ["Alerts at 3 min, 1 min, overhead"]},
+  {"version": "2.16.1", "date": "2026-12-19", "he": ["הגדרות מתקפלות"], "en": ["Settings in collapsible sections"]},
+  {"version": "2.16.0", "date": "2026-12-19", "he": ["🔊 \"מה רועש עכשיו?\", 📷 מצב מצלמה ו-🛫 מי ימריא מעליי", "🛬 אוספים מהשדה: פוש לפני הנחיתה וכשנחתה", "🏆 שיאי השבוע, 🏅 אתגר יומי לילדים ו-🚒 טיסות מיוחדות"], "en": ["🔊 \"What's that noise?\", 📷 camera mode and 🛫 who takes off over me", "🛬 Airport pickup: a push before landing and when it lands", "🏆 Weekly records, 🏅 a daily kids' challenge and 🚒 special flights"]},
+  {"version": "2.15.2", "date": "2026-12-19", "he": ["התראה אמיתית מגיעה גם כהתראת מכשיר כשהאפליקציה פתוחה, לא רק כבאנר"], "en": ["A real alert now also arrives as a device notification while the app is open, not only as a banner"]},
+  {"version": "2.15.1", "date": "2026-12-19", "he": ["התאוששות עצמית מתקלות טעינה/עדכון, ומצב טעינה/חיבור כן עם \"נסה שוב\""], "en": ["Self-recovery from loading/update hiccups, honest loading/offline state with \"Try again\""]},
+  {"version": "2.15.0", "date": "2026-12-19", "he": ["🧒 מצב ילדים, 🎯 חידון \"נחש את המטוס\" ו-🛂 דרכון דגלים", "🛬 התראות \"נוחת בקרוב\", \"ממריא\" ו-🦄 \"אורח נדיר\"", "👀 \"אראה אותו?\", מסלול פעיל בנתב\"ג, מקומות שמורים ו-🌙 סיכום ערב"], "en": ["🧒 Kid mode, 🎯 \"Guess the plane\" quiz and a 🛂 flag passport", "🛬 \"Landing soon\", \"Taking off\" and 🦄 \"Rare visitor\" alerts", "👀 \"Will I see it?\", Ben Gurion's active runway, saved places and a 🌙 evening summary"]},
+  {"version": "2.14.3", "date": "2026-12-19", "he": ["תוקן: האפליקציה נתקעה על \"טוען\" אחרי העדכון הקודם"], "en": ["Fixed: the app got stuck on \"Loading\" after the previous update"]},
+  {"version": "2.14.2", "date": "2026-12-19", "he": ["כפתור היציאה ממצב הדגמה גדול יותר, וההגדרות לא מאבדות פוקוס"], "en": ["The demo exit button is bigger, and settings no longer lose focus"]},
+  {"version": "2.14.1", "date": "2026-12-19", "he": ["הוסר מקור נתונים שנסגר, אז הודעת \"חלק מהמקורות לא עונים\" לא תופיע קבוע"], "en": ["Removed a data source that shut down, so the \"some sources are not answering\" note no longer shows permanently"]},
+  {"version": "2.14.0", "date": "2026-12-19", "he": ["🆘 מטוס במצב חירום מתריע פעם אחת, אחרי שני דיווחים", "📒 האלבום בעברית וגם מרשימת \"הכי קרוב\"", "האפליקציה מהירה וחסכונית יותר בסוללה, ועובדת גם בלי רשת"], "en": ["🆘 An emergency plane alerts once, after two reports", "📒 The album is also in the Closest list", "The app is faster, easier on the battery and works offline"]}];
+if (typeof CHANGELOG !== "undefined") for (const e of window.OLD_NEWS) if (!CHANGELOG.some(x => x.version === e.version)) CHANGELOG.push(e);
 function showWhatsNew() {
   if (DEMO || typeof APP_VERSION === "undefined") return;
   const seen = store.get("sky-seen-version", null);

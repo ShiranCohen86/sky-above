@@ -1085,8 +1085,8 @@ function checkAlerts() {
     const cat = (p.followed && FLIGHT_CAT) || CATS.find(c => p.cats.includes(c.id) && S.alerts.includes(c.id) && c.id !== "over") || CATS.find(c => c.id === "over");
     if (cat.id === "sos") { const once = store.get("sky-sos1", {}); if (now - (once[p.hex] || 0) < SOS_ONCE_MS) continue; once[p.hex] = now; for (const h in once) if (now - once[h] > SOS_ONCE_MS) delete once[h]; store.set("sky-sos1", once); } // פעם ביממה לכל מטוס
     p.alerted = now;
-    p.alertStages = [...new Set([...(p.alertStages || []), stage, ...(stage.startsWith("t") ? [180, 120].filter(t => t > +stage.slice(1)).map(t => "t" + t) : [])])];
-    showAlert(p, cat, soon ? t("in", { t: mins(p.cpaT) }) : t("now"), soon);
+    p.alertStages = [...new Set([...(p.alertStages || []), stage])];
+    showAlert(p, cat, soon ? t("in", { t: mins(p.cpaT) }) : t("now"), soon, stage);
   }
 }
 // "מעליך" רק כשהמעבר באמת קרוב
@@ -1117,7 +1117,7 @@ function pushNote(p, cat, when, photo, credit, soon) {
   const k = alertShape(p); // אותו סמל כמו בפוש מהשרת
   return [dirLine(head), { body, tag: p.hex, renotify: true, vibrate: [300, 150, 300], icon: `icons/n-${k}.png`, ...(photo ? { image: photo } : {}), badge: `icons/b-${k}.png`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
 }
-function showAlert(p, cat, when, soon) {
+function showAlert(p, cat, when, soon, stage) {
   const b = document.createElement("div");
   b.className = "alert"; b.dataset.hex = p.hex;
   b.innerHTML = `<button class="alert-main"><span aria-hidden="true">${cat.icon}</span><span class="alert-txt">${p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b> ` : ""}${alertWording(p, when, soon)}${p.km >= 2 ? " · " + esc(lookLine(p)) : ""}</span></button><button class="alert-x" aria-label="${esc(t("dismiss"))}">✕</button>`;
@@ -1129,7 +1129,10 @@ function showAlert(p, cat, when, soon) {
   if (!DEMO) { beep(); speak(p, when, soon); }
   if (!DEMO && !S.pushOff && swReg && canNotify()) { // גם כשהאפליקציה גלויה, אבל כיבוי ידני של התראות לטלפון מכובד: התראת מכשיר, לא רק באנר. אותו tag כמו פוש השרת, אז לא נערמות שתיים במגירה
     const photo = EXTRA.get(p.hex)?.photo?.src, credit = EXTRA.get(p.hex)?.photo?.by; // תמונת המטוס עצמו, אם כבר נטענה לגיליון
-    swReg.showNotification(...pushNote(p, cat, when, photo, credit, soon));
+    const [h, o] = pushNote(p, cat, when, photo, credit, soon); o.data.st = stage === "over" || stage === "t60" ? stage : "a";
+    // אותו שלב כבר הגיע בפוש מהשרת: מחליפים בשקט, בלי רטט שני
+    const go = () => swReg.showNotification(h, o);
+    swReg.getNotifications({ tag: p.hex }).then(ns => { if (ns.some(n => n.data?.st === o.data.st && Date.now() - n.timestamp < 3e5)) { o.renotify = false; o.silent = true; delete o.vibrate; } return go(); }).catch(go);
   }
 }
 $("alerts").addEventListener("click", e => {

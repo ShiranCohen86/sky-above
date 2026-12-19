@@ -12,8 +12,9 @@ const extractFn = (name, sandbox) => {
   return vm.runInNewContext(`${app.slice(start, app.indexOf("\n}\n", start) + 3)}\n${name};`, sandbox);
 };
 
-test("visible app: real alert also fires a device notification, not only a banner", () => {
+test("visible app: real alert also fires a device notification, not only a banner", async () => {
   const notes = [];
+  let existing = [];
   const alertsEl = { children: [], prepend() {}, lastChild: { remove() {} } };
   const sandbox = {
     document: {
@@ -27,14 +28,24 @@ test("visible app: real alert also fires a device notification, not only a banne
     saveRecent: () => {}, beep: () => {}, speak: () => {},
     DEMO: false, S: { pushOff: false }, canNotify: () => true,
     EXTRA: new Map(),
-    pushNote: (p) => ["title", { body: "b", tag: p.hex, renotify: true, vibrate: [300, 150, 300] }],
-    swReg: { showNotification: (title, opts) => notes.push([title, opts]) },
+    pushNote: (p) => ["title", { body: "b", tag: p.hex, renotify: true, vibrate: [300, 150, 300], data: {} }],
+    swReg: { showNotification: (title, opts) => notes.push([title, opts]), getNotifications: async () => existing },
     setTimeout: () => 0
   };
   const showAlert = extractFn("showAlert", sandbox);
-  showAlert({ hex: "abc123", km: 1 }, { id: "over", icon: "✈" }, "now", false);
+  showAlert({ hex: "abc123", km: 1 }, { id: "over", icon: "✈" }, "now", false, "over");
+  await new Promise(r => setImmediate(r));
   assert.equal(notes.length, 1, "device notification must fire while the app is visible");
   assert.equal(notes[0][1].tag, "abc123");
+  assert.equal(notes[0][1].renotify, true);
+  // אותו שלב כבר הגיע בפוש מהשרת: מחליפים בשקט, בלי רטט שני
+  existing = [{ data: { st: "over" }, timestamp: Date.now() - 20000 }];
+  showAlert({ hex: "abc123", km: 1 }, { id: "over", icon: "✈" }, "now", false, "over");
+  await new Promise(r => setImmediate(r));
+  assert.equal(notes.length, 2);
+  assert.equal(notes[1][1].renotify, false);
+  assert.equal(notes[1][1].silent, true);
+  assert.equal(notes[1][1].vibrate, undefined);
 });
 
 test("local device notification renotifies and vibrates like server push", () => {

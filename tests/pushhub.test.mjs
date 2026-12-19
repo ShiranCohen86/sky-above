@@ -261,10 +261,13 @@ test("2.10.8: the second push is dropped when the subscriber paused, went quiet,
     assert.equal(await s.get("q:test1:abc123"), undefined);
   }
   const { localTime } = await import("../lib/pushhub.mjs");
-  const s = memStorage({ "sub:test1": sub, "q:test1:abc123": q, [`cap:test1:${localTime(sub, NOW).day}`]: DAILY_CAP });
+  // התקרה כבר נספרה בשלב הראשון של אותו מטוס: השלב השני לא נחסם ולא נספר שוב
+  const ck = `cap:test1:${localTime(sub, NOW).day}`;
+  const s = memStorage({ "sub:test1": sub, "q:test1:abc123": q, [ck]: DAILY_CAP });
   let sends = 0;
   await flushTests(s, async () => { sends++; return 201; }, NOW);
-  assert.equal(sends, 0);
+  assert.equal(sends, 1);
+  assert.equal(await s.get(ck), DAILY_CAP);
 });
 
 test("2.10.9: an alert's push lifetime matches how long it stays relevant", async () => {

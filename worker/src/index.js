@@ -93,6 +93,12 @@ export class Hub extends DurableObject {
     if (res && res.failStreak === FAIL_ALERT_RUNS) {
       await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "src-down", title: "⚠️ השרת לא מצליח להביא מטוסים", body: "כבר 10 דקות כל המשיכות ממקורות הטיסות נכשלות, ולכן לא נשלחות התראות. כדאי לבדוק את Vercel ואת המקורות." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
     }
+    // הסריקה הואטה בגלל מכסת Vercel היומית: הודעה אחת ביום למנהל, כדי שזה לא יקרה בשקט
+    const day = new Date().toISOString().slice(0, 10);
+    if (res && res.capHit && (await this.ctx.storage.get("capAlertDay")) !== day) {
+      await this.ctx.storage.put("capAlertDay", day);
+      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "vercel-cap", title: "⚠️ מכסת Vercel היומית מגבילה את הסריקה", body: "היום יש יותר משיכות ממה שהמכסה מאפשרת, אז חלק מהאזורים נבדקים לאט יותר וההתראות עלולות להתאחר." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
+    }
     let n = await nextDue(this.ctx.storage);
     if (res && res.more) { const due = Date.now() + 1000; await this.ctx.storage.put("scanMore", { at: Date.now(), n: 0, due }); n = n == null ? due : Math.min(n, due); }
     const cur = await this.ctx.storage.getAlarm();
@@ -113,7 +119,9 @@ export class Hub extends DurableObject {
       // בלי מטמון בין ריצות: נתונים בני יותר מדקה היו מזיזים את המטוסים ומשבשים את זמני ההתראה
       const r = await fetch(`${api}?lat=${la}&lon=${lo}`, { signal: AbortSignal.timeout(15000) });
       if (!r.ok) throw new Error("planes " + r.status);
-      return (await r.json()).ac || [];
+      // תשובה מהמטמון של Vercel (עד 30 שניות): הגיל נוסף למיקום, כדי שהחיזוי יתחיל מהזמן הנכון
+      const age = Math.max(0, Math.min(60, Number(r.headers.get("age")) || 0)), ac = (await r.json()).ac || [];
+      return age ? ac.map(a => a && typeof a === "object" ? { ...a, seen_pos: (Number(a.seen_pos) || 0) + age } : a) : ac;
     }, undefined, Date.now(), async call => {
       const r = await fetch(`${api.replace(/\/planes$/, "/route")}?call=${encodeURIComponent(call)}`, { signal: AbortSignal.timeout(4000) });
       return r.ok ? (await r.json()).route : null;

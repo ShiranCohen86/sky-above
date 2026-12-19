@@ -1,5 +1,6 @@
 {
     "$schema": "https://openapi.vercel.sh/vercel.json",
+    "ignoreCommand": "git diff --quiet HEAD^ HEAD -- api lib cats.js data.js package.json package-lock.json vercel.json legacy",
     "git": {
         "deploymentEnabled": {
             "*": false,
@@ -16,8 +17,14 @@
         {
             "source": "/sw.js",
             "headers": [
-                { "key": "Cache-Control", "value": "no-store" },
-                { "key": "Service-Worker-Allowed", "value": "/" }
+                {
+                    "key": "Cache-Control",
+                    "value": "no-store"
+                },
+                {
+                    "key": "Service-Worker-Allowed",
+                    "value": "/"
+                }
             ]
         }
     ],

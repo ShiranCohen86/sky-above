@@ -3,7 +3,7 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-f6ffb6a591";
+const CACHE = "sky-8c8a5e5180";
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
@@ -57,6 +57,8 @@ self.addEventListener("install", e => { e.waitUntil((async () => {
   // אם הרקע נקטע, ה-fetch handler ישלים אותם בבקשה הבאה.
   const fetchT = (u, opts) => fetch(u, { ...opts, signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
   Promise.allSettled([
+    // קבצי lazy של הגרסה הזו נשמרים גם במטמון הגרסה, כדי ש-app.js מהמטמון לא ירוץ עם lazy חדש מהרשת
+    ...[...LAZY].map(async p => { const r = await fetchT(p, { cache: "reload" }); if (r.ok) await c.put(p, await clean(r)); }),
     ...["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"].map(async u => {
       if (await st.match(u)) return;
       const r = await fetchT(u);
@@ -80,9 +82,9 @@ self.addEventListener("fetch", e => {
   if (u.origin !== location.origin) return;
   const rel = relOf(u.href);
   if (LAZY.has(rel) || ICONS.includes(rel)) {
-    // lazy: קודם רשת (גרסה חדשה מיד), נפילה ל-STATIC בלי רשת. אייקון: קודם מטמון.
+    // lazy: קודם העותק של הגרסה הזו (אותה גרסה כמו app.js), אחר כך רשת, ובלי רשת STATIC. אייקון: קודם מטמון.
     e.respondWith(LAZY.has(rel)
-      ? fetch(e.request).then(r => r.ok ? keep(rel, r) : r).catch(() => caches.open(STATIC).then(c => c.match(rel)).then(hit => hit || Response.error()))
+      ? caches.open(CACHE).then(c => c.match(rel)).then(own => own || fetch(e.request).then(r => r.ok ? keep(rel, r) : r).catch(() => caches.open(STATIC).then(c => c.match(rel)).then(hit => hit || Response.error())))
       : caches.open(STATIC).then(c => c.match(rel)).then(hit => hit || fetch(e.request).then(r => keep(rel, r))));
     return;
   }
@@ -113,7 +115,11 @@ self.addEventListener("push", e => {
   // אנדרואיד מצייר את סמל שורת המצב בצבע אחד, ולכן אייקון מלא נראה שם כריבוע לבן.
   const icon = /^icons\/n-[a-z]+\.png$/.test(d.icon || "") ? d.icon : /^https:\/\//.test(d.icon || "") ? d.icon : "icons/icon-192.png";
   const badge = /^icons\/b-[a-z]+\.png$/.test(d.badge || "") ? d.badge : "icons/b-jet.png";
-  e.waitUntil(self.registration.showNotification(d.title || "מטוס מתקרב", { body: d.body || "", tag: d.tag || d.hex || "test", renotify: true, vibrate: [300, 150, 300], timestamp: Date.now(), dir: "auto", icon, ...(d.image ? { image: d.image } : {}), badge, data: { hex: d.hex, ctx: d.ctx, url: d.url === "admin.html" ? "admin.html" : "" } }));
+  const tag = d.tag || d.hex || "test", st = typeof d.st === "string" ? d.st : "";
+  const o = { body: d.body || "", tag, renotify: true, vibrate: [300, 150, 300], timestamp: Date.now(), dir: "auto", icon, ...(d.image ? { image: d.image } : {}), badge, data: { hex: d.hex, st, ctx: d.ctx, url: d.url === "admin.html" ? "admin.html" : "" } };
+  // האפליקציה הפתוחה כבר הציגה את אותו שלב: מחליפים בשקט, בלי רטט שני
+  e.waitUntil(self.registration.getNotifications({ tag }).then(ns => { if (st && ns.some(n => n.data?.st === st && Date.now() - n.timestamp < 3e5)) { o.renotify = false; o.silent = true; delete o.vibrate; } }).catch(() => {})
+    .then(() => self.registration.showNotification(d.title || "מטוס מתקרב", o)));
 });
 // הדפדפן החליף את מינוי הפוש (פג תוקף/סובב): נרשמים מחדש לבד עם ההגדרות של הסנכרון האחרון,
 // כדי שההתראות ימשיכו להגיע גם אם לא פותחים את האפליקציה. בלי העתק שמור (כיבוי/מחיקה) לא עושים כלום.
