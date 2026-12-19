@@ -6,7 +6,7 @@
     he: { ahead: "הוא בכיוון הזה", right: "תסתובב ימינה", left: "תסתובב שמאלה", up: "הרם את הטלפון לכ-{d}° מעל האופק", upOk: "בדיוק בגובה הנכון" },
     en: { ahead: "It's this way", right: "Turn right", left: "Turn left", up: "Raise the phone to about {d}° above the horizon", upOk: "Right at the right height" }
   };
-  let el = null, stop = null;
+  let el = null, stop = null, onKey = null, onCloseCb = null;
   const norm = d => ((d % 360) + 540) % 360 - 180; // -180..180
   window.openSkyPointer = async function (opts) {
     closeSkyPointer();
@@ -22,7 +22,11 @@
       + '<div class="sp-turn" aria-live="polite"></div><div class="sp-up"></div>'
       + '<button class="sp-x" style="min-height:48px;min-width:140px;border-radius:24px;border:0;font-size:17px;font-weight:700"></button>';
     el.querySelector(".sp-x").textContent = tx.close;
-    el.querySelector(".sp-x").addEventListener("click", () => { closeSkyPointer(); opts.onClose && opts.onClose(); });
+    onCloseCb = opts.onClose || null;
+    const finish = () => { const cb = onCloseCb; onCloseCb = null; closeSkyPointer(); cb && cb(); }; // סגירה אחת, פוקוס חוזר לכפתור "בשמיים?"
+    el.querySelector(".sp-x").addEventListener("click", finish);
+    onKey = e => { if (e.key === "Escape") { e.stopImmediatePropagation(); e.preventDefault(); finish(); } }; // Escape סוגר רק את המצפן, לא את כרטיס המטוס מאחור
+    document.addEventListener("keydown", onKey, true);
     document.body.appendChild(el);
     el.querySelector(".sp-x").focus();
     const turn = el.querySelector(".sp-turn"), up = el.querySelector(".sp-up"), arrow = el.querySelector(".sp-arrow");
@@ -58,6 +62,7 @@
     setTimeout(() => { if (el && !got) turn.textContent = tx.noSensor; }, 2500);
   };
   window.closeSkyPointer = function () {
+    if (onKey) { document.removeEventListener("keydown", onKey, true); onKey = null; }
     if (stop) { stop(); stop = null; }
     if (el) { el.remove(); el = null; }
   };

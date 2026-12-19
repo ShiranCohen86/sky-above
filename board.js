@@ -124,17 +124,20 @@
     el.querySelector(".tb-refresh").addEventListener("click", () => { if (data[dir] && data[dir].error) data[dir] = null; load(true); });
     el.querySelector(".tb-q").addEventListener("input", e => { q = e.target.value; draw(); });
     el.querySelectorAll(".tb-tab").forEach(b => b.addEventListener("click", () => { dir = b.dataset.d; tabs(); if (data[dir] && !data[dir].error) draw(true); load(true); }));
-    onKey = e => { if (e.key === "Escape") close(); };
-    document.addEventListener("keydown", onKey);
+    onKey = e => { if (e.key === "Escape") { e.stopImmediatePropagation(); e.preventDefault(); close(); } }; // Escape סוגר רק את הלוח, לא את "הכי קרוב" מאחור
+    document.addEventListener("keydown", onKey, true);
     tabs(); load(true);
     timer = setInterval(() => { if (!document.hidden) load(false); }, 120000);
     el.querySelector(".tb-x").focus();
   };
   window.closeTlvBoard = function () {
     clearInterval(timer); timer = 0;
-    if (onKey) { document.removeEventListener("keydown", onKey); onKey = null; }
+    if (onKey) { document.removeEventListener("keydown", onKey, true); onKey = null; }
+    const wasOpen = !!el;
     if (el) { el.remove(); el = null; }
-    if (lastFocus && lastFocus.isConnected && lastFocus.focus) lastFocus.focus();
+    if (!wasOpen) { lastFocus = null; return; } // סגירה בתחילת פתיחה לא גונבת פוקוס
+    if (lastFocus && lastFocus.isConnected && lastFocus.focus && !lastFocus.closest("[hidden]")) lastFocus.focus(); // חזרה לרשימה שמאחור, עם פוקוס
+    else document.getElementById("nav-closest")?.focus();
     lastFocus = null;
   };
 })();
