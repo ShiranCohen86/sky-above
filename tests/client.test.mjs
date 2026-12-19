@@ -90,7 +90,7 @@ test("infoFor does not default unknown types to narrow; ingest rejects position 
   assert.equal(infoFor({ t: "ZZZZ", category: "A3" }).c, "narrow");
 
   const planes = new Map();
-  const ingest = extractFn("ingest", { planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "", sosSeen: () => "", jumpSuspect: (d, dt, k) => dt < 300 && d > Math.max(k || 0, 600) / 3600 * Math.max(0, dt) + 3, alertedStore: () => ({}), STALE_SEC: 60 });
+  const ingest = extractFn("ingest", { planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "", sosSeen: () => "", jumpSuspect: (d, dt, k) => dt < 300 && d > Math.max(k || 0, 600) / 3600 * Math.max(0, dt) + 3, jumpConfirm: (d, dt, k) => dt >= 0 && dt <= 180 && d <= Math.max(k || 0, 600) / 3600 * dt + 5, alertedStore: () => ({}), STALE_SEC: 60 });
   const base = { hex: "abc123", flight: "", t: "NG5", lat: 32.3, lon: 34.85, track: 180, gs: 107, seen_pos: 0 };
   ingest([base]);
   assert.equal(planes.get("abc123").altM, null); // גובה חסר אינו 0
@@ -156,7 +156,7 @@ test("planeGroup maps types to distinct map groups; labelDetail shows altitude t
 test("client: missing track/speed means no invented motion or CPA", () => {
   const planes = new Map();
   const infoFor = extractFn("infoFor", { ACINFO: { B738: { c: "narrow" } }, TYPES: {}, EMITTER_CAT: {}, title: s => s || "" });
-  const ingest = extractFn("ingest", { planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "", sosSeen: () => "", jumpSuspect: (d, dt, k) => dt < 300 && d > Math.max(k || 0, 600) / 3600 * Math.max(0, dt) + 3, alertedStore: () => ({}), STALE_SEC: 60 });
+  const ingest = extractFn("ingest", { planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "", sosSeen: () => "", jumpSuspect: (d, dt, k) => dt < 300 && d > Math.max(k || 0, 600) / 3600 * Math.max(0, dt) + 3, jumpConfirm: (d, dt, k) => dt >= 0 && dt <= 180 && d <= Math.max(k || 0, 600) / 3600 * dt + 5, alertedStore: () => ({}), STALE_SEC: 60 });
   ingest([{ hex: "abc123", flight: "ELY1", t: "B738", lat: 31.9, lon: 34.78, seen_pos: 0 }]);
   const p = planes.get("abc123");
   assert.equal(p.trackKnown, false);

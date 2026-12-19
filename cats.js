@@ -85,6 +85,9 @@ window.SOS_KM = 30;
 window.phaseOf = p => p && p.altM > 0 && p.altM < 3000 && p.vs != null ? p.vs < -2.5 ? "land" : p.vs > 2.5 ? "up" : "" : "";
 // SOS: שני דיווחים בהפרש 20 שניות, פעם ביממה למטוס
 window.SOS_CONFIRM_MS = 20000;
+window.SOS_SEEN_MS = 2 * 3600000; // אישור SOS תקף שעתיים, לא יממה ולא שעה
+// אישור קפיצה: דיווח שני עקבי בזמן ובמהירות (מטוס מהיר עובר 13 ק"מ בדקת cron)
+window.jumpConfirm = (distKm, dtSec, kmh) => dtSec >= 0 && dtSec <= 180 && distKm <= Math.max(kmh || 0, 600) / 3600 * dtSec + 5;
 // "מעליך" עד 3 ק"מ
 window.OVER_KM = 3;
 window.alertShape = p => { const c = p?.info?.c;

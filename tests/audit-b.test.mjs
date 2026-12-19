@@ -285,3 +285,93 @@ test("19: two-source disagreement is disputed and does not alert; ADS-B beats ML
   assert.equal(extractFn("cleanRecord", {})({ hex: "~ABC123", lat: 32, lon: 34.8 }).hex, "~abc123");
   assert.deepEqual(globalThis.cleanHexes(["~ABC123", "abc123", "bad"]), ["~abc123", "abc123"]);
 });
+
+// ---------- תיקוני סקירה עצמאית של PR98 ----------
+test("review: fast plane jump confirms by time+speed on server and client", () => {
+  // שרת, cron דקה: 450kt = 833 קמ"ש, 13 ק"מ בין דיווחים — אישור ≤5 ק"מ היה בלתי אפשרי
+  const state = {};
+  const base = inbound({ lat: ME[0] + 0.5, gs: 450, seen_pos: 0 });
+  const jump = inbound({ lat: ME[0], gs: 450, seen_pos: 0 });
+  const next = inbound({ lat: ME[0] - 0.117, gs: 450, seen_pos: 0 }); // 13 ק"מ דרומה אחרי דקה
+  assert.equal(jumpGuardStep(state, [base], NOW).length, 1);
+  assert.equal(jumpGuardStep(state, [jump], NOW + 60000).length, 0, "55 km teleport is suspect");
+  assert.equal(jumpGuardStep(state, [next], NOW + 120000).length, 1, "13 km in 60 s at 833 km/h confirms");
+  // דיווח שני רחוק גם מה-pending לפי זמן+מהירות לא מאשר
+  const st2 = {};
+  jumpGuardStep(st2, [base], NOW);
+  jumpGuardStep(st2, [jump], NOW + 60000);
+  assert.equal(jumpGuardStep(st2, [inbound({ lat: ME[0] - 0.36, gs: 450, seen_pos: 0 })], NOW + 120000).length, 0, "40 km from pending in 60 s does not confirm");
+  // לקוח: אותו כלל משותף
+  const planes = new Map(); let fakeNow = NOW;
+  const ingest = extractFn("ingest", { planes, infoFor: () => ({ c: "narrow" }),
+    cleanRecord: extractFn("cleanRecord", {}), dlon: (a, b) => ((a - b + 540) % 360) - 180,
+    title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} },
+    kyAt: () => 111, kxAt: () => 94, EXTRA: new Map(), picked: null, extraSweep: () => {},
+    sosOf: () => "", sosSeen: () => "", jumpSuspect: globalThis.jumpSuspect, jumpConfirm: globalThis.jumpConfirm,
+    alertedStore: () => ({}), STALE_SEC: 60, Date: { now: () => fakeNow } });
+  ingest([base]); fakeNow += 60000; ingest([jump]);
+  assert.equal(planes.get("abc123").suspect, true);
+  fakeNow += 60000; ingest([next]);
+  assert.equal(planes.get("abc123").suspect, false, "client confirms fast plane by time+speed");
+  assert.ok(Math.abs(planes.get("abc123").lat0 - next.lat) < 1e-9);
+});
+
+test("review: SOS confirm window is two hours, server and client", async () => {
+  const { confirmSos } = await import("../lib/pushhub.mjs");
+  const s = memStorage(); const sos = [inbound({ squawk: "7700" })];
+  assert.equal((await confirmSos(s, sos, NOW))[0].squawk, undefined, "first sighting stripped");
+  assert.equal((await confirmSos(s, sos, NOW + 90 * 60000))[0].squawk, "7700", "90 min later still confirmed");
+  assert.equal((await confirmSos(s, sos, NOW + 3 * 3600000))[0].squawk, undefined, "after 2 h window it must re-confirm");
+  assert.match(app, /now - sosFirst\.get\(a\.hex\) > SOS_SEEN_MS/);
+});
+
+test("review: disputed SOS alerts with uncertainty, disputed regular does not", () => {
+  const sos = inbound({ squawk: "7700", disputed: 1 });
+  const out = pick(sub(["sos"]), [sos], () => 0, NOW);
+  assert.equal(out.length, 1, "SOS alerts despite source disagreement");
+  assert.match(out[0].payload.body, /המיקום לא ודאי/);
+  const en = pick(sub(["sos"], { lang: "en" }), [sos], () => 0, NOW);
+  assert.match(en[0].payload.body, /Position uncertain/);
+  assert.equal(pick(sub(["narrow"]), [inbound({ disputed: 1 })], () => 0, NOW).length, 0);
+  // לקוח: hot/checkAlerts מאפשרים disputed רק ל-SOS, עם נוסח אי-ודאות
+  assert.match(app, /!p\.disputed \|\| \(p\.sos/);
+  assert.match(app, /if \(p\.disputed && !info\.sos\) continue/);
+  assert.match(app, /disputedPos: "המיקום לא ודאי/);
+  assert.match(app, /disputedPos: "Position uncertain/);
+});
+
+test("review: mode_s ranks as MLAT, opensky beats MLAT but loses to direct ADS-B", () => {
+  const at = (lat, extra) => ({ hex: "abc123", lat, lon: ME[1], seen_pos: 0, ...extra });
+  // mode_s מול adsb_icao חלוקים: ADS-B מנצח, בלי disputed
+  let m = mergeReports([at(ME[0] + 0.3, { type: "mode_s" }), at(ME[0], { type: "adsb_icao", seen_pos: 5 })]);
+  assert.equal(m.lat, ME[0]); assert.equal(m.disputed, undefined);
+  // opensky מול mlat חלוקים: opensky (ADS-B מצטבר) מנצח
+  m = mergeReports([at(ME[0] + 0.3, { type: "mlat" }), at(ME[0], { src: "opensky", seen_pos: 5 })]);
+  assert.equal(m.lat, ME[0]); assert.equal(m.disputed, undefined);
+  // opensky מול adsb_icao חלוקים: הישיר מנצח
+  m = mergeReports([at(ME[0] + 0.3, { src: "opensky" }), at(ME[0], { type: "adsb_icao", seen_pos: 5 })]);
+  assert.equal(m.lat, ME[0]); assert.equal(m.disputed, undefined);
+  // זהות לקוח/שרת גם במקרים האלה
+  const clientMerge = extractFn("mergeReports", {});
+  for (const c of [[at(ME[0] + 0.3, { type: "mode_s" }), at(ME[0], { type: "adsb_icao" })],
+                   [at(ME[0] + 0.3, { type: "mlat" }), at(ME[0], { src: "opensky" })]])
+    assert.equal(JSON.stringify(clientMerge(c)), JSON.stringify(mergeReports(c)));
+});
+
+test("review: recent alerts seed the persisted cooldown on open", async () => {
+  const now = Date.now(); const data = { "sky-recent": [{ hex: "abc123", cat: "narrow", at: now - 600000 }],
+    "sky-alerted": {} };
+  let synced = 0;
+  const seed = extractFn("seedRecent", { DEMO: false, planes: new Map(),
+    store: { get: (k, d) => data[k] ?? d, set: (k, v) => { data[k] = v; } },
+    alertedStore: () => data["sky-alerted"], pushSync: () => { synced++; },
+    caches: { open: async () => ({ match: async () => ({ json: async () => [{ hex: "def456", cat: "sos", at: now - 300000 },
+      { hex: "bad", at: now }, { hex: "111111", at: now - 3 * 3600000 }] }) }) } });
+  seed();
+  await new Promise(r => setTimeout(r, 10));
+  assert.equal(data["sky-alerted"].abc123.at, now - 600000, "banner recent seeded");
+  assert.equal(data["sky-alerted"].def456.sos, 1, "push recent seeded with SOS mark");
+  assert.equal(data["sky-alerted"]["111111"], undefined, "older than 2 h not seeded");
+  assert.equal(synced, 1, "server learns what was already shown");
+  assert.match(app, /pushSync\(\); seedRecent\(\);/);
+});
