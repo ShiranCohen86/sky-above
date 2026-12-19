@@ -76,7 +76,7 @@ test("compass: loaded only on tap, turns toward the plane and asks for iOS permi
   const ptr = await readFile(new URL("../pointer.js", import.meta.url), "utf8");
   const { SHELL_FILES } = await import("../scripts/check.mjs");
   assert.ok(!SHELL_FILES.includes("pointer.js"), "not part of the first load");
-  assert.match(app, /sc\.src = "pointer\.js"/);
+  assert.match(app, /loadJs\("pointer\.js"\)/);
   assert.match(ptr, /DeviceOrientationEvent\.requestPermission/);
   assert.match(ptr, /webkitCompassHeading/);
   assert.match(ptr, /deviceorientationabsolute/);
