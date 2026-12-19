@@ -324,12 +324,12 @@
   function buildSettings() {
     const where = $("where"), loc = where?.closest(".group");
     if (!loc || $("ideas-set")) return;
-    loc.insertAdjacentHTML("beforeend", `<h3 class="cat-h">${esc(tx("places"))}</h3><div id="places" class="flights-list"></div>`
-      + `<form id="place-form" class="flight-form"><input id="place-name" maxlength="20" autocomplete="off" placeholder="${esc(tx("placeName"))}" aria-label="${esc(tx("placeName"))}" aria-describedby="place-status"><button type="submit">${esc(tx("placeSave"))}</button></form>`
-      + `<p class="hint" id="place-status" role="status"></p><button class="wide" id="place-pick">${esc(tx("placePick"))}</button>`);
-    loc.insertAdjacentHTML("afterend", `<details class="group" id="ideas-set"><summary><h2>${esc(tx("group"))}</h2></summary>`
-      + `<label class="line"><span>${esc(tx("kid"))}</span><input type="checkbox" class="sw" id="kid-sw"${IS().kid ? " checked" : ""}></label><p class="hint">${esc(tx("kidHint"))}</p>`
-      + `<label class="line"><span>${esc(tx("digest"))}</span><input type="checkbox" class="sw" id="digest-sw"${IS().digest ? " checked" : ""}></label><p class="hint">${esc(tx("digestHint"))}</p></details>`);
+    loc.insertAdjacentHTML("beforeend", `<h3 class="cat-h" data-i1t="places">${esc(tx("places"))}</h3><div id="places" class="flights-list"></div>`
+      + `<form id="place-form" class="flight-form"><input id="place-name" maxlength="20" autocomplete="off" placeholder="${esc(tx("placeName"))}" aria-label="${esc(tx("placeName"))}" data-i1p="placeName" aria-describedby="place-status"><button type="submit" data-i1t="placeSave">${esc(tx("placeSave"))}</button></form>`
+      + `<p class="hint" id="place-status" role="status"></p><button class="wide" id="place-pick" data-i1t="placePick">${esc(tx("placePick"))}</button>`);
+    loc.insertAdjacentHTML("afterend", `<details class="group" id="ideas-set"><summary><h2 data-i1t="group">${esc(tx("group"))}</h2></summary>`
+      + `<label class="line"><span data-i1t="kid">${esc(tx("kid"))}</span><input type="checkbox" class="sw" id="kid-sw"${IS().kid ? " checked" : ""}></label><p class="hint" data-i1t="kidHint">${esc(tx("kidHint"))}</p>`
+      + `<label class="line"><span data-i1t="digest">${esc(tx("digest"))}</span><input type="checkbox" class="sw" id="digest-sw"${IS().digest ? " checked" : ""}></label><p class="hint" data-i1t="digestHint">${esc(tx("digestHint"))}</p></details>`);
     drawPlaces();
     $("kid-sw").addEventListener("change", e => { setIS("kid", e.target.checked); if (e.target.checked) { location.hash = "#home"; openKid(); } });
     $("digest-sw").addEventListener("change", e => { setIS("digest", e.target.checked); pushSync(true); });
@@ -371,5 +371,11 @@
   scanRare();
   setInterval(() => { if (document.hidden) return; scanRare(); recordPassport(); drawKid(); }, 2500);
   if (IS().kid && !DEMO && location.hash !== "#settings") openKid();
+  // החלפת שפה: התוויות שנבנו כאן מתורגמות מיד, בלי לפתוח את האפליקציה מחדש
+  if (typeof addEventListener === "function") addEventListener("skylang", () => {
+    for (const el of document.querySelectorAll("[data-i1t]")) el.textContent = tx(el.dataset.i1t);
+    for (const el of document.querySelectorAll("[data-i1p]")) { el.placeholder = tx(el.dataset.i1p); el.setAttribute("aria-label", tx(el.dataset.i1p)); }
+    drawPlaces();
+  });
   window.skyIdeas = { quiz, openKid, closeKid, passportHtml, recordPassport, buildQuiz, quizPick, QUIZ_KINDS };
 })();

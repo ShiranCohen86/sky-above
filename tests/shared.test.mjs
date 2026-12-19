@@ -24,7 +24,7 @@ const { CATS, ACINFO, TYPES, sosOf, matchFlight, SOS_KM, FLIGHT_CAT } = globalTh
 function clientDecision(a, alerts, flights = []) {
   const planes = new Map();
   const infoFor = extractFn("infoFor", { ACINFO, TYPES, title: s => s || "" });
-  const ingest = extractFn("ingest", { planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf, sosSeen: a => sosOf(a), kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
+  const ingest = extractFn("ingest", { alertedAt: new Map(), planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf, sosSeen: a => sosOf(a), kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
   ingest([a]);
   const p = planes.get(a.hex);
   if (!p || p.suspect) return null;

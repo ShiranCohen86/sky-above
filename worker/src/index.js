@@ -10,6 +10,7 @@ import { route } from "../../lib/route.mjs";
 import { tlvBoard } from "../../lib/tlv.mjs";
 import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
+import { allow, clientIp, ipKey } from "../../lib/ratelimit.mjs";
 import { enqueue, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
 import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
@@ -151,11 +152,13 @@ export default {
     // כתיבות רק מהאפליקציה הרשמית: preview או אתר זר לא כותבים ל-production
     if (req.method === "POST" && !writeAllowed(req)) return json(req, { error: "origin not allowed" }, 403);
     const u = new URL(req.url);
+    // מגבלת קצב לפני השרת המשותף (Durable Object): הצפה מכתובת אחת נעצרת כאן ולא עולה בקריאות ובכתיבות שלו
+    if (/^\/(push|admin|feedback)\b/.test(u.pathname) && !allow("hub:" + ipKey(clientIp(req)), 40)) return json(req, { error: "too many" }, 429);
     if (u.pathname === "/push/key" && req.method === "GET") return json(req, { key: await hub(env).key() });
     if (u.pathname === "/push/sub" && req.method === "POST") {
       const body = await readJson(req);
       if (!body) return json(req, { error: "bad request" }, 400);
-      const r = await hub(env).subscribe(body, await hashIp(req.headers.get("CF-Connecting-IP")));
+      const r = await hub(env).subscribe(body, await hashIp(req.headers.get("CF-Connecting-IP"), env.IP_HASH_SECRET));
       return json(req, r, r.error === "too many" ? 429 : r.error === "bad token" ? 403 : r.error === "full" ? 503 : r.error === "push rejected" ? 409 : r.error ? 400 : 200);
     }
     if (u.pathname === "/push/unsub" && req.method === "POST") {
@@ -179,7 +182,7 @@ export default {
       const body = await readJson(req);
       const text = cleanText(body && body.text);
       if (!text) return json(req, { error: "empty" }, 400);
-      const r = await hub(env).feedback(await hashIp(req.headers.get("CF-Connecting-IP")), text, body.lang);
+      const r = await hub(env).feedback(await hashIp(req.headers.get("CF-Connecting-IP"), env.IP_HASH_SECRET), text, body.lang);
       return json(req, r, r.ok ? 200 : 429);
     }
     // דף המנהל: הסיסמה ADMIN_KEY מוגדרת ב-Cloudflare בלבד, אף פעם לא בקוד
@@ -187,7 +190,7 @@ export default {
       if (!env.ADMIN_KEY) return json(req, { error: "not configured" }, 503);
       // אחרי 5 ניסיונות שגויים בשעה הכתובת נעולה, גם לסיסמה הנכונה, כדי שאי אפשר יהיה לנחש בלי סוף
       const key = (req.headers.get("Authorization") || "").replace(/^Bearer /, "");
-      const who = await hashIp(req.headers.get("CF-Connecting-IP"));
+      const who = await hashIp(req.headers.get("CF-Connecting-IP"), env.IP_HASH_SECRET);
       const auth = await hub(env).adminAuth(who, key, env.ADMIN_KEY);
       if (auth === "blocked") return json(req, { error: "too many" }, 429);
       if (auth !== "ok") return json(req, { error: "wrong key" }, 401);
