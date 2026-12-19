@@ -3,7 +3,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: geolocation=(self), camera=(), microphone=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://server.arcgisonline.com https://tile.openstreetmap.org https://*.tile.opentopomap.org https://*.plnspttrs.net https://*.planespotters.net; connect-src 'self' https://sky-above-phi.vercel.app https://sky-above.shiranc86.workers.dev https://opendata.adsb.fi https://api.airplanes.live https://api.adsb.lol https://api.planespotters.net; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://server.arcgisonline.com https://tile.openstreetmap.org https://*.tile.opentopomap.org https://*.plnspttrs.net https://*.planespotters.net; connect-src 'self' https://sky-above-phi.vercel.app https://sky-above.shiranc86.workers.dev https://opendata.adsb.fi https://api.adsb.lol https://api.planespotters.net; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'
 /sw.js
   Cache-Control: no-cache
 /index.html

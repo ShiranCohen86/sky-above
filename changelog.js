@@ -1,7 +1,12 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.13.5";
+window.APP_VERSION = "2.13.6";
 window.CHANGELOG = [
+  {
+    version: "2.13.6", date: "2026-12-19",
+    he: ["הוסר מקור נתונים שנסגר, אז הודעת \"חלק מהמקורות לא עונים\" לא תופיע קבוע"],
+    en: ["Removed a data source that shut down, so the \"some sources are not answering\" note no longer shows permanently"]
+  },
   {
     version: "2.13.5", date: "2026-12-19",
     he: ["בלוח נתב\"ג: שעת העדכון בשעון ישראל גם מחו\"ל, והרענון האוטומטי לא מקפיץ את הרשימה"],
