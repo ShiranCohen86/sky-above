@@ -947,7 +947,7 @@ function unpick() { picked = null; alertCtx = null; pendingFocus = null; followi
 $("sheet").addEventListener("click", e => {
   if (e.target.closest(".x")) { unpick(); const f = lastFocus; lastFocus = null; (f && f.isConnected && f !== document.body ? f : $("count")).focus(); return; }
   if (e.target.closest(".smore")) { smOpen = !smOpen; drawSheet(); return; }
-  if (e.target.closest(".follow")) { following = !following; const p = planes.get(picked); if (following && p) centerAbove([p.lat, p.lon]); drawSheet(); }
+  if (e.target.closest(".follow")) { following = !following; const p = planes.get(picked); if (following && p) centerAbove([p.lat, p.lon]); else if (!following) centerAbove(me); drawSheet(); } // לחיצה שנייה: מפסיקים לעקוב וחוזרים למיקום שלי
   if (e.target.closest(".share") && picked) { const h = picked; more().then(() => sharePlane(h)).catch(lazyFail); }
   if (e.target.closest(".watch") && picked) { const p = planes.get(picked); if (p) toggleWatch(p); }
   if (e.target.closest(".skyptr-btn") && picked) openPointer(picked);
