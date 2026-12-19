@@ -3,17 +3,74 @@
 // openTlvBoard({ api, lang, onClose })
 (function () {
   const TX = {
-    he: { title: "לוח נתב\"ג", arr: "נחיתות", dep: "המראות", from: "מ", to: "ל", close: "סגור", refresh: "רענון", loading: "טוען…", none: "אין טיסות בשעות הקרובות", fail: "הלוח לא זמין כרגע. נסה שוב בעוד כמה דקות.", term: "טרמינל {t}", src: "נתונים: רשות שדות התעופה, מתעדכן כל 15 דקות", at: "עודכן ב-{t}" },
-    en: { title: "Ben Gurion board", arr: "Arrivals", dep: "Departures", from: "from", to: "to", close: "Close", refresh: "Refresh", loading: "Loading…", none: "No flights in the next few hours", fail: "The board isn't available right now. Try again in a few minutes.", term: "Terminal {t}", src: "Data: Israel Airports Authority, updated every 15 minutes", at: "Updated {t}" }
+    he: { title: "לוח נתב\"ג", arr: "נחיתות", dep: "המראות", from: "מוצא", to: "יעד", close: "סגור", refresh: "רענון", loading: "טוען את הלוח…", none: "אין טיסות בשעות הקרובות", noMatch: "לא נמצאה טיסה כזו", fail: "הלוח לא זמין כרגע. נסה שוב בעוד כמה דקות.", term: "טרמינל {t}", src: "רשות שדות התעופה · עודכן ב-{t}", search: "חיפוש עיר, חברה או מספר טיסה", now: "עכשיו", late: "באיחור של {m}", early: "מוקדם ב-{m}", onTime: "בזמן", was: "במקום {t}", min: "{n} דק'", hr: "{h} שע' {n} דק'", also: "גם {f}" },
+    en: { title: "Ben Gurion board", arr: "Arrivals", dep: "Departures", from: "From", to: "To", close: "Close", refresh: "Refresh", loading: "Loading the board…", none: "No flights in the next few hours", noMatch: "No matching flight", fail: "The board isn't available right now. Try again in a few minutes.", term: "Terminal {t}", src: "Israel Airports Authority · updated {t}", search: "Search city, airline or flight", now: "Now", late: "{m} late", early: "{m} early", onTime: "On time", was: "was {t}", min: "{n} min", hr: "{h} h {n} min", also: "also {f}" }
   };
+  // סטטוסים של רשות שדות התעופה במילים פשוטות, עם צבע
+  const STATUS = {
+    "LANDED": { he: "נחתה", en: "Landed", tone: "ok" },
+    "DEPARTED": { he: "המריאה", en: "Departed", tone: "ok" },
+    "ON TIME": { he: "בזמן", en: "On time", tone: "ok" },
+    "EARLY": { he: "מקדימה", en: "Early", tone: "ok" },
+    "FINAL": { he: "שעה סופית", en: "Final time", tone: "info" },
+    "NOT FINAL": { he: "שעה משוערת", en: "Estimated", tone: "muted" },
+    "DELAYED": { he: "מתעכבת", en: "Delayed", tone: "warn" },
+    "CANCELED": { he: "בוטלה", en: "Cancelled", tone: "bad" },
+    "CANCELLED": { he: "בוטלה", en: "Cancelled", tone: "bad" },
+    "DIVERTED": { he: "הוסטה לשדה אחר", en: "Diverted", tone: "bad" }
+  };
+  const CSS = `.tlvboard{position:fixed;inset:0;z-index:1006;background:var(--bg,#f4f7fb);color:var(--ink,#16233f);display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 12px 0}
+.tlvboard .tb-head{display:flex;align-items:center;gap:8px}
+.tlvboard .tb-head h2{flex:1;margin:0;font-size:22px;line-height:1.2}
+.tlvboard .tb-sub{display:block;font-size:12px;font-weight:400;color:var(--muted,#5b6b8c)}
+.tlvboard .tb-icon{min-width:44px;padding:0;border-radius:50%;font-size:20px}
+.tlvboard .tb-tabs{display:flex;background:var(--line,#e3eaf4);border-radius:999px;padding:4px;margin:12px 0 8px}
+.tlvboard .tb-tab{flex:1;border:0;border-radius:999px;background:transparent;font-weight:600;color:var(--muted,#5b6b8c)}
+.tlvboard .tb-tab[aria-selected=true]{background:var(--solid,#fff);color:var(--ink,#16233f);box-shadow:0 1px 4px rgba(22,35,63,.15)}
+.tlvboard .tb-q{width:100%;min-height:44px;border:1px solid var(--line,#e3eaf4);border-radius:12px;padding:0 14px;font:inherit;background:var(--solid,#fff);color:inherit;margin-bottom:8px}
+.tlvboard .tb-list{flex:1;overflow-y:auto;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.tlvboard .tb-row{display:grid;grid-template-columns:76px 1fr auto;gap:2px 12px;align-items:start;background:var(--solid,#fff);border-radius:14px;padding:12px;margin-bottom:8px;box-shadow:0 1px 3px rgba(22,35,63,.06)}
+.tlvboard .tb-row.past{opacity:.55}
+.tlvboard .tb-time{font-size:22px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.tlvboard .tb-delta{font-size:12px;font-weight:600;margin-top:4px}
+.tlvboard .tb-city{font-size:18px;font-weight:700;line-height:1.25}
+.tlvboard .tb-dirlbl{display:block;font-size:12px;font-weight:400;color:var(--muted,#5b6b8c)}
+.tlvboard .tb-meta{font-size:13px;color:var(--muted,#5b6b8c);margin-top:2px}
+.tlvboard .tb-pill{font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.tlvboard .t-ok{background:#e7f6ee;color:#05603a}.tlvboard .t-info{background:#e8effd;color:#1d4ed8}.tlvboard .t-muted{background:#eef1f6;color:#475467}
+.tlvboard .t-warn{background:#fff4e0;color:#8a4b00}.tlvboard .t-bad{background:#fdeceb;color:#a4161a}
+.tlvboard .c-warn{color:#8a4b00}.tlvboard .c-ok{color:#05603a}.tlvboard .c-muted{color:var(--muted,#5b6b8c)}
+.tlvboard .tb-now{display:flex;align-items:center;gap:8px;margin:6px 0 10px;color:var(--hot,#e11d48);font-size:13px;font-weight:700}
+.tlvboard .tb-now::before,.tlvboard .tb-now::after{content:"";flex:1;height:2px;background:currentColor;opacity:.5}
+.tlvboard .tb-msg{text-align:center;color:var(--muted,#5b6b8c);padding:32px 12px}`;
   let el = null, timer = 0, lastFocus = null, onKey = null;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const statusColor = s => /CANCEL/i.test(s) ? "#b91c1c" : /DELAY/i.test(s) ? "#b45309" : /^(LANDED|DEPARTED|FINAL)$/i.test(String(s || "").trim()) ? "#047857" : "inherit";
+  // "WIZZ AIR MALTA" -> "Wizz Air Malta"
+  const titleCase = s => String(s || "").toLowerCase().replace(/(^|[\s\-/(])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  const mins = t => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(t || ""); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) / 60000 : NaN; };
+  const ilNow = ms => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; };
+  const statusOf = (f, lang) => { const k = String(f.status && f.status.en || "").trim().toUpperCase(), s = STATUS[k]; return s ? { text: s[lang], tone: s.tone } : { text: (f.status && (f.status[lang] || f.status.en)) || "", tone: "muted" }; };
+  const dur = (n, tx) => n >= 60 ? tx.hr.replace("{h}", Math.floor(n / 60)).replace("{n}", n % 60) : tx.min.replace("{n}", n);
+  // שורה בלוח: שעה מעודכנת גדולה, כמה דקות איחור או הקדמה, העיר, החברה והמספר, וסטטוס במילים
+  function rowHtml(f, dir, lang, tx, nowMin) {
+    const st = statusOf(f, lang), est = f.est || f.sched, delta = Math.round(mins(est) - mins(f.sched));
+    const was = `<div class="tb-delta c-muted">${esc(tx.was.replace("{t}", f.sched.slice(11, 16)))}</div>`;
+    const deltaHtml = !Number.isFinite(delta) ? "" : delta >= 5 ? `<div class="tb-delta c-warn">${esc(tx.late.replace("{m}", dur(delta, tx)))}</div>${was}`
+      : delta <= -5 ? `<div class="tb-delta c-ok">${esc(tx.early.replace("{m}", dur(-delta, tx)))}</div>${was}` : `<div class="tb-delta c-muted">${esc(tx.onTime)}</div>`;
+    const city = lang === "he" ? (f.city && f.city.he) || titleCase(f.city && f.city.en) : titleCase(f.city && f.city.en);
+    const also = Array.isArray(f.also) && f.also.length ? ` · ${esc(tx.also.replace("{f}", f.also.join(", ")))}` : "";
+    const past = mins(est) < nowMin - 10 && st.tone === "ok";
+    return `<div class="tb-row${past ? " past" : ""}"><div><div class="tb-time">${esc(est.slice(11, 16))}</div>${deltaHtml}</div>`
+      + `<div><div class="tb-city"><span class="tb-dirlbl">${esc(dir === "A" ? tx.from : tx.to)}</span>${esc(city)}</div>`
+      + `<div class="tb-meta">${esc(titleCase(f.airline))} · <bdi>${esc(f.flight)}</bdi>${also}</div>${f.terminal ? `<div class="tb-meta">${esc(tx.term.replace("{t}", f.terminal))}</div>` : ""}</div>`
+      + `<span class="tb-pill t-${st.tone}">${esc(st.text)}</span></div>`;
+  }
 
   window.openTlvBoard = function (opts) {
     closeTlvBoard();
     const lang = opts.lang === "en" ? "en" : "he", tx = TX[lang];
-    let dir = "A";
+    let dir = "A", q = "";
+    const data = { A: null, D: null };
     lastFocus = document.activeElement;
     el = document.createElement("section");
     el.className = "tlvboard";
@@ -21,36 +78,48 @@
     el.setAttribute("aria-modal", "true");
     el.setAttribute("aria-label", tx.title);
     el.dir = lang === "en" ? "ltr" : "rtl";
-    el.style.cssText = "position:fixed;inset:0;z-index:1006;background:var(--solid,#fff);color:inherit;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))";
-    el.innerHTML = `<div style="display:flex;align-items:center;gap:8px"><h2 style="flex:1;margin:0;font-size:20px">${esc(tx.title)}</h2>`
-      + `<button class="tb-refresh" style="min-height:44px">${esc(tx.refresh)}</button><button class="tb-x" aria-label="${esc(tx.close)}" style="min-height:44px;min-width:44px">✕</button></div>`
-      + `<div role="tablist" style="display:flex;gap:8px;margin:12px 0"><button role="tab" class="tb-tab" data-d="A" style="flex:1;min-height:44px">🛬 ${esc(tx.arr)}</button><button role="tab" class="tb-tab" data-d="D" style="flex:1;min-height:44px">🛫 ${esc(tx.dep)}</button></div>`
-      + `<div class="tb-list" role="tabpanel" aria-live="polite" style="flex:1;overflow-y:auto"></div><p class="tb-src" style="margin:8px 0 0;font-size:12px;opacity:.75"></p>`;
+    el.innerHTML = `<style>${CSS}</style><div class="tb-head"><h2>${esc(tx.title)}<span class="tb-sub"></span></h2>`
+      + `<button class="tb-icon tb-refresh" aria-label="${esc(tx.refresh)}">↻</button><button class="tb-icon tb-x" aria-label="${esc(tx.close)}">✕</button></div>`
+      + `<div class="tb-tabs" role="tablist"><button role="tab" class="tb-tab" data-d="A">🛬 ${esc(tx.arr)}</button><button role="tab" class="tb-tab" data-d="D">🛫 ${esc(tx.dep)}</button></div>`
+      + `<input class="tb-q" type="search" enterkeyhint="search" placeholder="${esc(tx.search)}" aria-label="${esc(tx.search)}">`
+      + `<div class="tb-list" role="tabpanel"></div>`;
     document.body.appendChild(el);
-    const list = el.querySelector(".tb-list"), src = el.querySelector(".tb-src");
+    const list = el.querySelector(".tb-list"), sub = el.querySelector(".tb-sub");
     const close = () => { closeTlvBoard(); opts.onClose && opts.onClose(); };
-    const tabs = () => el.querySelectorAll(".tb-tab").forEach(b => { const on = b.dataset.d === dir; b.setAttribute("aria-selected", on); b.style.fontWeight = on ? "700" : "400"; b.style.outline = on ? "2px solid currentColor" : "none"; });
+    const tabs = () => el.querySelectorAll(".tb-tab").forEach(b => b.setAttribute("aria-selected", b.dataset.d === dir));
+    function draw() {
+      const j = data[dir];
+      if (!j) return;
+      if (j.error) { list.innerHTML = `<p class="tb-msg">${esc(tx.fail)}</p>`; return; }
+      const words = q.trim().toLowerCase();
+      const rows = (Array.isArray(j.flights) ? j.flights : []).filter(f => !words || [f.flight, f.airline, f.city && f.city.en, f.city && f.city.he, ...(f.also || [])].join(" ").toLowerCase().includes(words));
+      const nowMin = mins(ilNow(j.now || Date.now()));
+      let html = "", nowShown = false;
+      for (const f of rows) {
+        if (!nowShown && mins(f.est || f.sched) >= nowMin) { if (html) html += `<div class="tb-now">${esc(tx.now)}</div>`; nowShown = true; }
+        html += rowHtml(f, dir, lang, tx, nowMin);
+      }
+      list.innerHTML = html || `<p class="tb-msg">${esc(words ? tx.noMatch : tx.none)}</p>`;
+      sub.textContent = tx.src.replace("{t}", new Date(j.now || Date.now()).toLocaleTimeString(lang === "he" ? "he-IL" : "en-US", { hour: "2-digit", minute: "2-digit" }));
+      const nowEl = list.querySelector(".tb-now"); // גוללים לטיסות של עכשיו, לא לאלה שכבר נחתו
+      if (nowEl && !words) list.scrollTop = Math.max(0, nowEl.offsetTop - list.offsetTop - 8);
+    }
     async function load() {
-      list.textContent = tx.loading;
+      if (!data[dir]) list.innerHTML = `<p class="tb-msg">${esc(tx.loading)}</p>`;
+      const want = dir;
       try {
-        const r = await fetch(`${opts.api}/tlv?dir=${dir}`, { cache: "no-store", signal: AbortSignal.timeout(10000) });
+        const r = await fetch(`${opts.api}/tlv?dir=${want}`, { cache: "no-store", signal: AbortSignal.timeout(10000) });
         if (!r.ok) throw new Error(r.status);
         const j = await r.json();
         if (!el) return;
-        const rows = Array.isArray(j.flights) ? j.flights : [];
-        list.innerHTML = rows.length ? rows.map(f => {
-          const late = f.est && f.est !== f.sched, time = (f.est || f.sched).slice(11, 16);
-          const st = (f.status && (f.status[lang] || f.status.en)) || "", city = (f.city && (f.city[lang] || f.city.en)) || "";
-          return `<div style="display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;padding:10px 2px;border-bottom:1px solid var(--line,#ddd)">`
-            + `<b style="font-size:18px">${esc(time)}</b><span><bdi>${esc(f.flight)}</bdi> · ${esc(f.airline)}${Array.isArray(f.also) && f.also.length ? ` <small style="opacity:.75">(+<bdi>${esc(f.also.join(", "))}</bdi>)</small>` : ""}</span><span style="color:${statusColor(f.status && f.status.en)};font-weight:700">${esc(st)}</span>`
-            + `<span style="font-size:12px;opacity:.75">${late ? `<s>${esc(f.sched.slice(11, 16))}</s>` : ""}</span><span>${esc(dir === "A" ? tx.from : tx.to)} ${esc(city)}</span><span style="font-size:12px;opacity:.75">${f.terminal ? esc(tx.term.replace("{t}", f.terminal)) : ""}</span></div>`;
-        }).join("") : esc(tx.none);
-        src.textContent = tx.src + " · " + tx.at.replace("{t}", new Date(j.now || Date.now()).toLocaleTimeString(lang === "he" ? "he-IL" : "en-US", { hour: "2-digit", minute: "2-digit" }));
-      } catch { if (el) list.textContent = tx.fail; }
+        data[want] = j;
+      } catch { if (el && !data[want]) data[want] = { error: true }; }
+      if (el && want === dir) draw();
     }
     el.querySelector(".tb-x").addEventListener("click", close);
-    el.querySelector(".tb-refresh").addEventListener("click", load);
-    el.querySelectorAll(".tb-tab").forEach(b => b.addEventListener("click", () => { dir = b.dataset.d; tabs(); load(); }));
+    el.querySelector(".tb-refresh").addEventListener("click", () => { if (data[dir] && data[dir].error) data[dir] = null; load(); });
+    el.querySelector(".tb-q").addEventListener("input", e => { q = e.target.value; draw(); });
+    el.querySelectorAll(".tb-tab").forEach(b => b.addEventListener("click", () => { dir = b.dataset.d; tabs(); if (data[dir] && !data[dir].error) draw(); load(); }));
     onKey = e => { if (e.key === "Escape") close(); };
     document.addEventListener("keydown", onKey);
     tabs(); load();
