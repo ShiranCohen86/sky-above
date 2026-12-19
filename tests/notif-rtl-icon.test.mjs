@@ -39,8 +39,18 @@ test("server body order: distance/direction, model/altitude, then reason; route 
 });
 
 test("route line: cities stay English, arrow points origin to destination in both directions", () => {
-  assert.deepEqual(routeLines("he", { from: { city: "Tel Aviv" }, to: { city: "London" } }), ["\u200FTel Aviv ← London"]);
   assert.deepEqual(routeLines("en", { from: { city: "Tel Aviv" }, to: { city: "London" } }), ["Tel Aviv → London"]);
+  const [he] = routeLines("he", { from: { city: "Tel Aviv" }, to: { city: "London" } });
+  // כל עיר באי LTR משלה (FSI/PDI): בלי זה שתי הערים והחץ מתמזגים לרצף LTR אחד
+  // והחץ נראה הפוך (London ← Tel Aviv נקרא מלונדון לתל אביב)
+  assert.equal(he, "\u200F\u2068Tel Aviv\u2069 ← \u2068London\u2069");
+  // סדר ויזואלי: בפסקה RTL האיים מסודרים מימין לשמאל לפי הסדר הלוגי,
+  // אז משמאל לימין רואים יעד, חץ שמאלה, מוצא — המוצא מימין והחץ מצביע ליעד
+  const islands = [...he.matchAll(/\u2068([^\u2069]+)\u2069/g)].map(m => m[1]);
+  assert.deepEqual(islands, ["Tel Aviv", "London"], "logical order is origin, destination");
+  const visualLeftToRight = [...islands].reverse();
+  assert.deepEqual(visualLeftToRight, ["London", "Tel Aviv"], "origin rightmost, destination leftmost");
+  assert.ok(he.includes(" ← "), "arrow points left, from origin (right) to destination (left)");
 });
 
 test("silhouette mapping: every main aircraft kind, generic jet fallback", () => {
@@ -133,7 +143,7 @@ function localNote(lang) {
   const sandbox = {
     S: { lang }, OVER_KM: 3,
     label: () => "El Al",
-    t: (k, v = {}) => ({ pnOverIn: `El Al יעבור מעליך ${v.when}`, pnDist: `עכשיו במרחק ${v.km} ק"מ`, pnAlt: `גובה ${v.m} מ' · ${v.kmh} קמ"ש`, pnRoute: `${v.a} ← ${v.b}`, photoBy: `צילום: ${v.n}` })[k] || k,
+    t: (k, v = {}) => ({ pnOverIn: `El Al יעבור מעליך ${v.when}`, pnDist: `עכשיו במרחק ${v.km} ק"מ`, pnAlt: `גובה ${v.m} מ' · ${v.kmh} קמ"ש`, pnRoute: `\u2068${v.a}\u2069 ← \u2068${v.b}\u2069`, photoBy: `צילום: ${v.n}` })[k] || k,
     EXTRA: new Map([["abc123", { route: { from: { city: "Tel Aviv" }, to: { city: "London" } } }]]),
     lookLine: () => "הסתכל לכיוון צפון",
     typeName: () => "Boeing 787-9",
@@ -156,11 +166,33 @@ test("local notification: Hebrew rtl + silhouette icon + photo as image, route a
   assert.ok(lines.every(l => l.startsWith("\u200F")), o.body);
   assert.match(lines[0], /במרחק 22 ק"מ/);
   assert.match(lines[1], /Boeing 787-9 · גובה 3,200 מ' · 640 קמ"ש/);
-  assert.equal(lines[2], "\u200FTel Aviv ← London");
+  assert.equal(lines[2], "\u200F\u2068Tel Aviv\u2069 ← \u2068London\u2069");
   assert.match(lines[3], /בחרת:/);
 });
 
 test("local notification: English ltr", () => {
   const [, o] = localNote("en");
   assert.equal(o.dir, "ltr"); assert.equal(o.lang, "en");
+});
+
+test("staged t60/over payloads carry the photo credit with the image", async () => {
+  const { run } = await import("../lib/pushhub.mjs");
+  const { b64u } = await import("../lib/webpush.mjs");
+  const NOW = 1_700_000_000_000;
+  const keys = { p256dh: b64u(Uint8Array.from({ length: 65 }, (_, i) => (i === 0 ? 4 : i))), auth: b64u(new Uint8Array(16).fill(7)) };
+  const m = new Map([["sub:test1", { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys, lat: ME[0], lon: ME[1], alerts: ["narrow"], lead: 3, near: 5, lang: "he", quiet: false, updated: NOW }]]);
+  const storage = { map: m, get: async k => m.get(k), put: async (k, v) => { m.set(k, v); }, delete: async k => m.delete(k), list: async ({ prefix }) => new Map([...m].filter(([k]) => k.startsWith(prefix))) };
+  const sent = [];
+  const photo = { icon: "https://t.plnspttrs.net/1.jpg", image: "https://t.plnspttrs.net/2.jpg", by: "Someone" };
+  const r = await run(storage, async () => [inbound()], async (s, payload) => { sent.push(payload); return 201; }, NOW,
+    async () => ({ airline: "El Al", from: { city: "Tel Aviv" }, to: { city: "London" } }), async () => photo);
+  assert.equal(r.pushed, 1);
+  assert.match(sent[0].body, /צילום: Someone/);
+  const queued = [...m.entries()].filter(([k]) => k.startsWith("q:")).map(([, v]) => v.p);
+  assert.ok(queued.length >= 1, "staged alerts queued");
+  for (const p of queued) {
+    assert.equal(p.image, photo.image, "staged payload shows the photo");
+    assert.match(p.body, /צילום: Someone/, "and its credit");
+    assert.equal(p.dir, "rtl"); assert.equal(p.lang, "he");
+  }
 });
