@@ -1219,7 +1219,7 @@ async function pushSend(force) {
   const sendSub = s2 => fetch(pushApi() + "/push/sub", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ sub: s2.toJSON(), ...syncBody() }) });
   let r = await sendSub(sub);
-  if (r.status === 403) { // הטוקן אבד/השתנה: מנוי חדש עם endpoint חדש, בלי לאבד התראות
+  if (r.status === 403 || r.status === 409) { // טוקן אבד / מנוי נדחה: מנוי חדש
     await sub.unsubscribe();
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
     r = await sendSub(sub);

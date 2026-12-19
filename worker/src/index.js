@@ -144,7 +144,7 @@ export default {
       const body = await readJson(req);
       if (!body) return json(req, { error: "bad request" }, 400);
       const r = await hub(env).subscribe(body, await hashIp(req.headers.get("CF-Connecting-IP")));
-      return json(req, r, r.error === "too many" ? 429 : r.error === "bad token" ? 403 : r.error === "full" ? 503 : r.error ? 400 : 200);
+      return json(req, r, r.error === "too many" ? 429 : r.error === "bad token" ? 403 : r.error === "full" ? 503 : r.error === "push rejected" ? 409 : r.error ? 400 : 200);
     }
     if (u.pathname === "/push/unsub" && req.method === "POST") {
       const body = await readJson(req);
