@@ -131,7 +131,7 @@
       pp[cc] = { n: (pp[cc]?.n || 0) + 1, first: pp[cc]?.first || Date.now() };
     }
     store.set("sky-passport", pp);
-    if (fresh.length && !DEMO) note(tx("passportNew", { f: fresh.map(cc => flag(cc) + " " + country(cc)).join(", ") }), false, "explain");
+    if (fresh.length && !DEMO) note(tx("passportNew", { f: fresh.map(cc => flag(cc) + " " + country(cc)).join(", ") }), false, "win");
   }
   function passportHtml() {
     const pp = passport(), codes = Object.keys(pp).filter(c => /^[A-Z]{2}$/.test(c)).sort((a, b) => pp[b].first - pp[a].first);

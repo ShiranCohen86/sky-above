@@ -200,7 +200,7 @@
       try {
         const row = findRow(await board("A"), p.f);
         if (row) pkRow = row;
-        if (row && /LANDED/i.test(row.status?.en || "") && IS().pickupSeen !== p.f + p.at) { setIS("pickupSeen", p.f + p.at); note(tx("pkLanded", { f: row.flight }), false, "explain"); }
+        if (row && /LANDED/i.test(row.status?.en || "") && IS().pickupSeen !== p.f + p.at) { setIS("pickupSeen", p.f + p.at); note(tx("pkLanded", { f: row.flight }), false, "win"); }
       } catch {}
     }
     drawPkBar();
@@ -319,7 +319,7 @@
     const c = today(), p = list.find(x => x.km <= 25 && c.t(x));
     if (!p) { if (store.get("sky-ch", null)?.day !== s.day) store.set("sky-ch", s); return; }
     store.set("sky-ch", { day: s.day, done: true, by: nameOf(p), n: s.n + 1 });
-    note(tx("chWin", { x: chName(c), n: nameOf(p) }), false, "explain");
+    note(tx("chWin", { x: chName(c), n: nameOf(p) }), false, "win");
   }
   window.challengeHtml = () => {
     const s = chState(), c = today();
@@ -394,7 +394,7 @@
   async function shareApp() {
     const data = { title: S.lang === "en" ? "Sky Above" : "השמיים מעלינו", text: tx("shareText"), url: APP_LINK };
     try { if (navigator.share) { await navigator.share(data); return; } } catch (e) { if (e?.name === "AbortError") return; }
-    try { await navigator.clipboard.writeText(APP_LINK); note(tx("shareCopied"), false, "explain"); } catch { note(APP_LINK, false, "explain"); }
+    try { await navigator.clipboard.writeText(APP_LINK); note(tx("shareCopied"), false, "win"); } catch { note(APP_LINK, false, "explain"); }
   }
   // "חדש!": נקודה על "הכי קרוב" והסבר אחד, עד שפותחים את הלשונית
   const NEWK = "sky-new2160";

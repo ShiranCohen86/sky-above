@@ -93,6 +93,7 @@ function showWhatsNew() {
   $("whatsnew-ok").focus();
 }
 if (moreOnce) $("whatsnew-ok").addEventListener("click", () => {
+  stopAlertSound(); // אישור = טיפול: צליל נפסק מיד
   $("whatsnew").hidden = true;
   store.set("sky-seen-version", APP_VERSION); // נשמר רק אחרי סגירה
   $("count").focus(); // פוקוס חוזר למפה, לא ל-body
@@ -110,7 +111,7 @@ async function sharePlane(hex) {
   try { if (navigator.share) { await navigator.share({ title, text, url }); return; } throw 0; }
   catch (e) {
     if (e?.name === "AbortError") return; // המשתמש סגר את חלון השיתוף
-    try { await navigator.clipboard.writeText(text ? text + "\n" + url : url); note(t("shareCopied"), false, "explain"); } catch {}
+    try { await navigator.clipboard.writeText(text ? text + "\n" + url : url); note(t("shareCopied"), false, "win"); } catch {}
   }
 }
 

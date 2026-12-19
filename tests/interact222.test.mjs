@@ -85,7 +85,7 @@ test("8: alert banners do not cover open sheet/settings, SOS always shows", () =
 
 test("9: promo note never overwrites a visible location explanation", () => {
   assert.match(ideas2, /note\(tx\("newHint"\), false, "promo"\)/);
-  const noteEl = { hidden: true, innerHTML: "" };
+  const noteEl = { hidden: true, innerHTML: "", dataset: {} };
   const sandbox = {
     noteKind: "", noteTimer: 0, DEMO: false, esc: s => s, t: k => k,
     $: () => noteEl, setTimeout: () => 1, clearTimeout: () => {}
@@ -119,8 +119,8 @@ test("11: camera no-sensor hint does not overwrite calibration guidance", () => 
 
 test("12: settings select is not clipped in English; version and changelog", () => {
   assert.match(css, /\.line select\{flex:none;max-width:60%\}/);
-  assert.match(cl, /APP_VERSION = "2\.22\.2"/);
-  assert.match(cl, /version: "2\.22\.2"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
+  assert.match(cl, /APP_VERSION = "2\.22\.3"/);
+  assert.match(cl, /version: "2\.22\.3"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
   assert.doesNotMatch(cl, /2\.18\.3/); // הרשומה הישנה עברה ל-OLD_NEWS
   assert.match(more, /OLD_NEWS = \[\{"version": "2\.18\.3"/);
 });
