@@ -6,7 +6,7 @@ const HE = {
   <p><b>נתוני טיסות:</b> כדי להביא מטוסים סביבך, אזור מעוגל (כ-5 ק"מ) נשלח לשרת שלנו ולמקורות נתוני הטיסות (adsb.fi, adsb.lol, OpenSky). המיקום המדויק לא נשלח אליהם.</p>
   <p><b>כתובת IP:</b> כדי למנוע שימוש לרעה, השרת שלנו שומר גרסה מוצפנת חד-כיוונית (hash) של כתובת ה-IP שלך עד שעה, בלי הכתובת עצמה. ספקי האירוח שלנו (Cloudflare ו-Vercel) רואים את כתובת ה-IP ביומני הבקשות הרגילים שלהם.</p>
   <p><b>תגובות:</b> מה שכתבת בתיבת התגובות נשמר עד 180 יום ורק מנהל האפליקציה קורא אותו. כדי למיין תגובות, הטקסט נשלח גם לבדיקה אוטומטית אצל Anthropic (Claude). אל תכתוב פרטים אישיים.</p>
-  <p><b>צדדים שלישיים:</b> אריחי מפה (Esri, OpenStreetMap, OpenTopoMap), פונט (Google Fonts), ספריית מפה (Leaflet מ-unpkg) ותמונות מטוסים (Planespotters) נטענים מהשרתים שלהם ורואים את כתובת ה-IP שלך, כמו בכל אתר. שרתי המפה רואים גם איזה אזור מוצג על המסך.</p>
+  <p><b>צדדים שלישיים:</b> אריחי מפה (Esri, OpenStreetMap, OpenTopoMap), פונט (Google Fonts), ספריית מפה (Leaflet מ-unpkg) ותמונות מטוסים (Planespotters) נטענים מהשרתים שלהם ורואים את כתובת ה-IP שלך, כמו בכל אתר. שרתי המפה רואים גם איזה אזור מוצג על המסך. כדי לומר אם מטוס מאחורי עננים, נשלח ל-Open-Meteo מיקום מעוגל לכ-10 ק"מ.</p>
   <p><b>מה אין:</b> אין חשבון, אין מעקב פרסומי, אין מכירת מידע. נתוני הטיסות אינם לניווט.</p>`
 };
 const EN = {
@@ -16,7 +16,7 @@ const EN = {
   <p><b>Flight data:</b> to fetch planes around you, a rounded area (about 5 km) is sent to our server and to flight-data sources (adsb.fi, adsb.lol, OpenSky). Your exact location is not sent to them.</p>
   <p><b>IP address:</b> to prevent abuse, our server keeps a one-way scrambled version (hash) of your IP address for up to an hour, not the address itself. Our hosts (Cloudflare and Vercel) see your IP address in their standard request logs.</p>
   <p><b>Feedback:</b> what you write in the feedback box is kept up to 180 days and read only by the app admin. To sort feedback, the text is also sent for an automatic check by Anthropic (Claude). Don't write personal details.</p>
-  <p><b>Third parties:</b> map tiles (Esri, OpenStreetMap, OpenTopoMap), the font (Google Fonts), the map library (Leaflet from unpkg) and plane photos (Planespotters) load from their servers and see your IP address, as on any website. The map servers also see which area is on screen.</p>
+  <p><b>Third parties:</b> map tiles (Esri, OpenStreetMap, OpenTopoMap), the font (Google Fonts), the map library (Leaflet from unpkg) and plane photos (Planespotters) load from their servers and see your IP address, as on any website. The map servers also see which area is on screen. To tell if a plane is behind clouds, a location rounded to about 10 km is sent to Open-Meteo.</p>
   <p><b>What there isn't:</b> no account, no ad tracking, no selling data. Flight data is not for navigation.</p>`
 };
 let lang = "en"; // חדש: אנגלית; קיים בלי שפה שמורה: לפי המכשיר
