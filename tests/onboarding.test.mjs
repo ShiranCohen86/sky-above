@@ -16,13 +16,53 @@ function extractFn(name, sandbox = {}) {
 
 test("gate: new user starts, existing user never sees it, mid-setup resumes", () => {
   const gate = extractFn("welcomeGate");
-  assert.equal(gate(false, false, false, null), 0); // חדש לגמרי
-  assert.equal(gate(false, true, true, null), -1); // סיים בעבר
-  assert.equal(gate(false, false, true, null), -1); // קיים מלפני ה-onboarding
-  assert.equal(gate(false, false, true, 2), 2); // חדש שרענן באמצע: ממשיך מהצעד שלו
-  assert.equal(gate(false, false, false, 1), 1);
-  assert.equal(gate(true, false, false, null), -1); // demo
-  assert.equal(gate(false, false, false, 9), 0); // צעד פגום לא מפיל
+  assert.equal(gate(false, false, false, null, {}), 0); // חדש לגמרי
+  assert.equal(gate(false, true, true, null, {}), -1); // סיים בעבר
+  assert.equal(gate(false, false, true, null, {}), -1); // קיים מלפני ה-onboarding
+  assert.equal(gate(false, false, false, 1, {}), 1); // סגר באמצע לפני שענה על מיקום
+  assert.equal(gate(true, false, false, null, {}), -1); // demo
+  assert.equal(gate(false, false, false, 9, {}), 0); // צעד פגום לא מפיל
+});
+
+test("persistence: answered once is never asked again, half-answered resumes at the missing question", () => {
+  const gate = extractFn("welcomeGate");
+  // ענה על שתיהן, בכל שילוב: לא נשאל שוב בפתיחה הבאה, גם אם סירב/דילג
+  for (const loc of ["granted", "denied", "city", "skipped"])
+    for (const push of ["granted", "denied", "skipped", "unsupported"])
+      assert.equal(gate(false, false, true, null, { loc, push }), -1, `${loc}/${push}`);
+  // חצי ענה: ממשיך רק מהחסר
+  assert.equal(gate(false, false, true, 1, { loc: "denied" }), 2);
+  assert.equal(gate(false, false, true, null, { loc: "city" }), 2);
+  assert.equal(gate(false, false, false, 2, { push: "denied" }), 1); // התראות נענו, מיקום עדיין חסר
+  // קיים עם תשובות מהמכשיר (מיקום שמור / permission מוכרע) לא נשאל
+  assert.equal(gate(false, false, true, null, { loc: "granted", push: "granted" }), -1);
+});
+
+test("recordPerm persists per permission and a better answer replaces a refusal", () => {
+  const mem = {};
+  const store = { get: (k, d) => mem[k] ?? d, set: (k, v) => { mem[k] = v; } };
+  const sandbox = { store };
+  vm.runInNewContext(app.slice(app.indexOf("const permAnswers"), app.indexOf("function welcomeGate")), sandbox);
+  const record = vm.runInNewContext("recordPerm", sandbox);
+  const answers = vm.runInNewContext("permAnswers", sandbox);
+  record("loc", "denied");
+  assert.deepEqual({ ...answers() }, { loc: "denied" });
+  record("loc", "skipped"); // סירוב לא נדרס בדילוג מאוחר
+  assert.equal(answers().loc, "denied");
+  record("loc", "city"); // בחר עיר אחרי סירוב: התשובה מתעדכנת
+  assert.equal(answers().loc, "city");
+  record("push", "denied");
+  assert.deepEqual({ ...answers() }, { loc: "city", push: "denied" });
+  // כל נתיב תשובה בזרימה רושם: אישור/סירוב/עיר/דילוג/לא נתמך
+  for (const v of ['recordPerm("loc", "granted")', 'recordPerm("loc", "denied")', 'recordPerm("loc", "city")',
+                   'recordPerm("push", "unsupported")', 'recordPerm(welcomeStep === 1 ? "loc" : "push", "skipped")'])
+    assert.ok(app.includes(v), v);
+  // סגירה באמצע (Esc) לא מסמנת כהושלם ולא מוחקת תשובות
+  const dismiss = app.slice(app.indexOf("function dismissWelcome"), app.indexOf("function closeWelcome"));
+  assert.doesNotMatch(dismiss, /sky-welcomed|removeItem/);
+  // פתיחה חוזרת לא שואלת מיקום על המפה כשכבר ענה, ושינוי רק מהגדרות
+  assert.match(app, /else if \(permAnswers\(\)\.loc\)/);
+  assert.match(app, /\$\("inactive"\)\.addEventListener\("click", \(\) => \{ location\.hash = "#settings"; \}\)/);
 });
 
 test("flow: go and skip advance, denial stays on the step, close exits", () => {
@@ -44,7 +84,7 @@ test("explanations come before permission requests, requests only from the butto
   assert.match(draw, /"welcomePushSub"/); // הסבר התראות בצעד 3 עצמו
   assert.doesNotMatch(draw, /requestPermission|getCurrentPosition|locate\(/);
   const go = app.slice(app.indexOf('$("welcome-go").addEventListener'));
-  assert.match(go, /locate\(true, ok =>/); // מיקום רק בלחיצה, עם טיפול בסירוב
+  assert.match(go, /locate\(true, \(ok, code\) =>/); // מיקום רק בלחיצה, עם טיפול בסירוב
   assert.match(go, /welcomeMsg = t\("gpsFail"\)/);
   assert.match(go, /Notification\.requestPermission\(\)/);
   assert.match(go, /welcomeMsg = t\("pushDenied"\)/); // סירוב התראות מוסבר, לא נסגר בשקט
@@ -62,7 +102,7 @@ test("step 1 shows the first plane honestly, step 3 picks categories and lead ti
   assert.match(html, /id="welcome-city"/); // אין GPS: אפשר לבחור עיר
   assert.match(html, /id="welcome-lead"/);
   // דילוג בצעד הראשון יוצא ישר למפה, המפה לא חסומה
-  assert.match(app, /if \(welcomeStep === 0\) \{ closeWelcome\(\); return; \}/);
+  assert.match(app, /recordPerm\("loc", "skipped"\); recordPerm\("push", "skipped"\); closeWelcome\(\);/);
   assert.match(html, /id="welcome" hidden role="dialog" aria-modal="false"/);
 });
 

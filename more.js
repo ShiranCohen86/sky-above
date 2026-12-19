@@ -250,17 +250,25 @@ function welcomeNext(step, action) {
   return -1;
 }
 function setWelcomeStep(step) {
+  const a = permAnswers();
+  if (step === 1 && a.loc) step = 2; // שאלה שנענתה לא חוזרת
+  if (step === 2 && a.push) { closeWelcome(); return; }
   welcomeStep = step; welcomeMsg = ""; welcomeStepAt = Date.now();
   if (step >= 0) store.set("sky-welcome-step", step);
   drawWelcome();
   $("welcome-go").focus();
+}
+function dismissWelcome() {
+  // סגר באמצע לפני שענה: לא מסמנים כהושלם, בפתיחה הבאה ממשיכים מהצעד שלא נענה
+  welcomeStep = -1; $("welcome").hidden = true; document.body.classList.remove("welcome-open");
+  $("count").focus();
 }
 function closeWelcome() {
   store.set("sky-welcomed", true);
   try { localStorage.removeItem("sky-welcome-step"); } catch {}
   welcomeStep = -1; $("welcome").hidden = true; document.body.classList.remove("welcome-open");
   $("count").focus(); // הפוקוס חוזר למפה, לא הולך לאיבוד
-  if (!S.me) { note(t("noLoc"), false, "explain"); $("note").insertAdjacentHTML("beforeend", `<br><button id="loc-btn">${esc(t("locBtn"))}</button>`); }
+  if (!S.me && !permAnswers().loc) { note(t("noLoc"), false, "explain"); $("note").insertAdjacentHTML("beforeend", `<br><button id="loc-btn">${esc(t("locBtn"))}</button>`); }
 }
 function drawWelcomePlane() {
   const el = $("welcome-plane"); if (!el || welcomeStep !== 0) return;
@@ -325,10 +333,12 @@ if (moreOnce) $("welcome-lead").addEventListener("click", e => {
 if (moreOnce) $("welcome-city").addEventListener("change", e => {
   const c = CITIES[+e.target.value]; if (!c || !welcomeLocApplies(welcomeStep, $("welcome").hidden)) return;
   setManual([c[1], c[2]]);
+  recordPerm("loc", "city");
   setWelcomeStep(welcomeNext(welcomeStep, "loc-ok"));
 });
 if (moreOnce) $("welcome-skip").addEventListener("click", () => {
-  if (welcomeStep === 0) { closeWelcome(); return; } // בצעד הראשון הדילוג יוצא ישר למפה
+  if (welcomeStep === 0) { recordPerm("loc", "skipped"); recordPerm("push", "skipped"); closeWelcome(); return; } // דילוג מפורש על ההגדרה = תשובה, לא שואלים שוב
+  recordPerm(welcomeStep === 1 ? "loc" : "push", "skipped");
   const next = welcomeNext(welcomeStep, "skip");
   if (next < 0) closeWelcome(); else setWelcomeStep(next);
 });
@@ -338,10 +348,12 @@ if (moreOnce) $("welcome-go").addEventListener("click", async () => {
   if (welcomeStep === 0) { setWelcomeStep(welcomeNext(0, "go")); return; }
   if (welcomeStep === 1) {
     // ההסבר כבר על המסך מהצעד הזה; הבקשה רק אחרי הלחיצה הזו
-    if (S.me && !S.meManual) { setWelcomeStep(welcomeNext(1, "loc-ok")); return; }
+    if (S.me && !S.meManual) { recordPerm("loc", "granted"); setWelcomeStep(welcomeNext(1, "loc-ok")); return; }
     const go = $("welcome-go"); go.disabled = true; welcomeMsg = t("welcomeLocating"); drawWelcome();
-    locate(true, ok => {
+    locate(true, (ok, code) => {
       go.disabled = false;
+      if (ok) recordPerm("loc", "granted");
+      else if (code === 1) recordPerm("loc", "denied"); // סירוב הוא תשובה; timeout לא
       if (!welcomeLocApplies(welcomeStep, $("welcome").hidden)) return;
       if (ok) setWelcomeStep(welcomeNext(1, "loc-ok"));
       else { welcomeMsg = t("gpsFail"); drawWelcome(); go.focus(); } // נשארים: אפשר עיר, ניסיון חוזר או דילוג
@@ -349,9 +361,10 @@ if (moreOnce) $("welcome-go").addEventListener("click", async () => {
     return;
   }
   // צעד 3: ההסבר והבחירות על המסך; בקשת ההתראות רק אחרי הלחיצה הזו
-  if (!("Notification" in window)) { welcomeMsg = t(isIOS && !standalone ? "pushIos" : "pushNone"); welcomeDone = true; drawWelcome(); return; }
+  if (!("Notification" in window)) { recordPerm("push", "unsupported"); welcomeMsg = t(isIOS && !standalone ? "pushIos" : "pushNone"); welcomeDone = true; drawWelcome(); $("welcome-go").focus(); return; }
   let perm = Notification.permission;
   try { if (perm === "default") perm = await Notification.requestPermission(); } catch {}
+  if (perm === "granted" || perm === "denied") recordPerm("push", perm);
   if (perm === "granted") {
     if (S.pushOff) { S.pushOff = false; save(); }
     pushStatus(); pushSync(true); restartWatch();
