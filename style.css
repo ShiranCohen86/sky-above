@@ -184,7 +184,7 @@ button.pill{cursor:pointer}
 .zoomctl button{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:22px;font-weight:700;background:var(--panel);box-shadow:var(--shadow)}
 .areanote{position:absolute;z-index:1001;top:calc(66px + var(--st));left:50%;transform:translateX(-50%);margin:0;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 8px 4px 16px;font-size:13.5px;font-weight:600;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:8px;white-space:nowrap}
 .areanote[hidden]{display:none}
-.areanote button{min-height:36px;border-radius:999px;background:var(--acc-soft);border-color:transparent;color:var(--acc);font-weight:700}
+.areanote button{min-height:44px;border-radius:999px;background:var(--acc-soft);border-color:transparent;color:var(--acc);font-weight:700}
 .sheet-btns{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:14px}
 .sheet-btns .follow{margin-top:0}
 .share{min-height:48px;border-radius:14px;font-weight:700;background:var(--acc-soft);border-color:transparent;color:var(--acc);padding:0 18px}
