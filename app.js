@@ -397,7 +397,7 @@ function cacheAgeSec(ageHeader, serverNow, clientNow) {
   return Number.isFinite(d) && d > 0 && d <= 180 ? d : 0;
 }
 async function fetchServer(la, lo, signal) {
-  const ctl = { signal: anySignal(signal, 12000) }, timer = 0; // שרשרת השרת (מקורות+גיבוי) עד כ-11.5 שניות במקרה איטי
+  const ctl = { signal: anySignal(signal, 13000) }, timer = 0; // שרשרת השרת (מקורות+גיבוי) עד כ-11.5 שניות במקרה איטי
   try {
     const r = await fetch(`${API_URL.replace(/\/$/, "")}/planes?lat=${la}&lon=${lo}`, { cache: "no-store", signal: ctl.signal });
     if (!r.ok) throw new Error(r.status);
@@ -1575,4 +1575,4 @@ setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); },
 setInterval(tick, 1000);
 if (!REDUCED) setInterval(moveMarkers, 100);
 // חזרה לאפליקציה מרעננת מיד, בלי לחכות לסבב הבא
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (Date.now() >= nextLoadAt) load(true); tick(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (fails || Date.now() >= nextLoadAt) load(true); tick(); } });

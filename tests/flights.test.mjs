@@ -82,8 +82,11 @@ test("planesCached shares one fetch per cell and never caches a total failure", 
   clearPlanesCache();
   let dead = 0;
   const down = async () => { dead++; return { ok: false, status: 503, headers: { get: () => null }, json: async () => ({}), text: async () => "" }; };
-  const r1 = await planesCached(32.05, 34.80, { fetcher: down });
+  const t0 = Date.now();
+  const r1 = await planesCached(32.05, 34.80, { fetcher: down, now: t0 });
   assert.deepEqual(r1.failed, ["adsb.fi", "adsb.lol"]);
-  await planesCached(32.05, 34.80, { fetcher: down });
-  assert.equal(dead, 4, "total failure is retried, not cached");
+  await planesCached(32.05, 34.80, { fetcher: down, now: t0 + 2000 });
+  assert.equal(dead, 2, "immediate retry is throttled server-side, sources not burned");
+  await planesCached(32.05, 34.80, { fetcher: down, now: t0 + 21000 });
+  assert.equal(dead, 4, "after the throttle window the failure is retried, not cached forever");
 });

@@ -60,7 +60,7 @@ test("reconnect: client never calls the sources directly (CORS-dead, burns quota
   await assert.rejects(fetchLive(new AbortController().signal));
   assert.deepEqual(urls, ["/api/planes?lat=32.05&lon=34.80"], "only the server API is called");
   assert.doesNotMatch(app, /opendata\.adsb\.fi|api\.adsb\.lol/, "no direct source URLs in the client");
-  assert.match(app, /anySignal\(signal, 12000\)/, "client timeout covers the server fallback chain");
+  assert.match(app, /anySignal\(signal, 13000\)/, "client timeout covers the server fallback chain");
 });
 
 test("reconnect: stale server answer keeps its real age on the client", () => {
@@ -113,4 +113,16 @@ test("reconnect: stale ingest does not confirm SOS or count as live", () => {
   assert.match(app, /p\.stale = \(a\.seen_pos \|\| 0\) \+ extraAge > 60/);
   assert.match(app, /if \(!fresh\) return ""; \/\/ חזרה על אותו דיווח stale/);
   assert.match(app, /ingest\(res\.ac, res\.age \|\| 0, !res\.stale\)/);
+});
+
+test("reconnect: failed revalidation is throttled server-side, quota survives an outage", async () => {
+  clearPlanesCache();
+  const t0 = Date.now();
+  let calls = 0;
+  const down = async () => { calls++; return { ok: false, status: 503, headers: { get: () => null }, json: async () => ({}), text: async () => "" }; };
+  for (let i = 0; i < 5; i++)
+    await planesCached(32.05, 34.80, { fetcher: down, now: t0 + i * 2000, staleMs: 120000 });
+  assert.equal(calls, 2, "5 fast retries in 8s cause one upstream attempt (2 sources), not five");
+  await planesCached(32.05, 34.80, { fetcher: down, now: t0 + 21000, staleMs: 120000 });
+  assert.equal(calls, 4, "after the 20s throttle window sources are tried again");
 });
