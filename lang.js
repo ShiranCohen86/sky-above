@@ -8,7 +8,7 @@
   document.title = lang === "he" ? "השמיים מעלינו" : "Sky Above";
 })();
 
-// עדכון גרסה ראשון מה-head, לפני Leaflet/מטוסים; app.js מחכה ל-updFirst
+// עדכון ראשון מה-head; app.js מחכה ל-updFirst
 const bootHe = () => document.documentElement.lang === "he";
 const bootDemo = () => new URLSearchParams(location.search).has("demo");
 let swReg = null;
@@ -29,12 +29,12 @@ function whatsNewEntries(seen) {
 }
 let pendingVersion = null;
 function uiBusy() {
-  return bootDemo() || ["sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "alerts-sheet", "settings"]
+  return bootDemo() || ["sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "alerts-sheet", "album-sheet", "settings"]
     .some(id => { const e = document.getElementById(id); return e && !e.hidden; });
 }
 function showUpdateBar(v) {
   const bar = document.getElementById("update-bar");
-  if (!bar) return; // לפני DOM; יוצג ב-DOMContentLoaded
+  if (!bar) return; // לפני DOM
   if (v) document.getElementById("update-text").textContent = bootHe() ? `גרסה חדשה ${v} זמינה` : `New version ${v} is available`;
   bar.hidden = false;
 }
@@ -94,7 +94,8 @@ const updFirst = new Promise(r => updFirstDone = r); // ברענון לא נפת
 checkForUpdate(true).then(a => { if (!a) updFirstDone(); }, () => updFirstDone()); // מיד בכניסה, לפני מטוסים
 setInterval(() => { if (!document.hidden) checkForUpdate(); }, 5 * 60 * 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkForUpdate(); });
-for (const ev of ["pageshow", "focus", "online"]) addEventListener(ev, () => checkForUpdate());
+for (const ev of ["pageshow", "focus"]) addEventListener(ev, () => checkForUpdate());
+addEventListener("online", () => checkForUpdate(true)); // חזרת רשת: מיד, בלי throttle
 if ("serviceWorker" in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => {

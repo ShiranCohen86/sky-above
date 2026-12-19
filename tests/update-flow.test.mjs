@@ -22,7 +22,7 @@ test("version check bypasses the SW cache and runs on open/foreground/interval",
 test("auto reload is once per version and never over an open sheet/modal", () => {
   // מגן לולאה עם חותמת זמן, לא חסימה לכל חיי הדף
   assert.match(app, /prev\.v === v && Date\.now\(\) - prev\.at < 2 \* 60 \* 1000/);
-  assert.match(app, /"sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "alerts-sheet", "settings"/);
+  assert.match(app, /"sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "alerts-sheet", "album-sheet", "settings"/);
   // כפתור הרענון מוחק מטמון shell אבל שומר היסטוריית התראות
   assert.match(app, /k !== "sky-recent"/);
   assert.match(app, /getElementById\("update-refresh"\)\.addEventListener\("click", applyUpdate\)/);
@@ -49,7 +49,8 @@ test("old client + newer server version is detected in one open", async () => {
 test("update check runs first on entry, from the head, before Leaflet and planes", () => {
   assert.match(lang, /checkForUpdate\(true\).*\/\/ מיד בכניסה/);
   assert.doesNotMatch(app, /setTimeout\(checkForUpdate/);
-  assert.match(lang, /\["pageshow", "focus", "online"\]\) addEventListener\(ev, \(\) => checkForUpdate\(\)\)/);
+  assert.match(lang, /\["pageshow", "focus"\]\) addEventListener\(ev, \(\) => checkForUpdate\(\)\)/);
+  assert.match(lang, /addEventListener\("online", \(\) => checkForUpdate\(true\)\)/, "back online: check now, no 60s throttle");
   // changelog+lang ב-head לפני Leaflet: CDN תקוע/איטי לא מעכב בדיקת גרסה
   assert.ok(html.indexOf('src="changelog.js"') < html.indexOf('src="lang.js"'));
   assert.ok(html.indexOf('src="lang.js"') < html.indexOf("unpkg.com/leaflet"), "version check must start before Leaflet loads");
@@ -81,12 +82,13 @@ test("SW never stores or serves a redirected response (ERR_FAILED on navigation)
 });
 
 // התנהגותי: מריץ את lang.js האמיתי עם DOM/רשת מדומים (בלי Leaflet, בלי מטוסים)
-function bootLang({ fetchImpl, busy = false }) {
+function bootLang({ fetchImpl, busy = false, busyId = "sheet" }) {
   const els = {
     "update-bar": { hidden: true }, "update-text": { textContent: "" },
     sheet: { hidden: !busy }, settings: { hidden: true }, welcome: { hidden: true },
-    whatsnew: { hidden: true }, nearlist: { hidden: true }, "alerts-sheet": { hidden: true }, "feedback-modal": { hidden: true },
+    whatsnew: { hidden: true }, nearlist: { hidden: true }, "alerts-sheet": { hidden: true }, "album-sheet": { hidden: true }, "feedback-modal": { hidden: true },
   };
+  if (busy) els[busyId].hidden = false;
   const state = { reloads: 0, fetches: [] };
   const sandbox = {
     console, URLSearchParams, AbortSignal, setTimeout, clearTimeout, setInterval: () => 0,
@@ -131,12 +133,14 @@ test("behavior: same version or failed check releases the plane gate, no reload,
   }
 });
 
-test("behavior: newer version over an open sheet shows the bar instead of reloading", async () => {
-  const { api, state, els } = bootLang({ fetchImpl: newer, busy: true });
+test("behavior: newer version over an open sheet/album shows the bar instead of reloading", async () => {
+  for (const busyId of ["sheet", "album-sheet"]) {
+  const { api, state, els } = bootLang({ fetchImpl: newer, busy: true, busyId });
   await Promise.race([api.updFirst, tick().then(() => { throw new Error("gate never released"); })]);
   assert.equal(state.reloads, 0, "never reload over an open sheet");
   assert.equal(els["update-bar"].hidden, false);
-  assert.match(els["update-text"].textContent, /99\.0\.0/);
+  assert.match(els["update-text"].textContent, /99\.0\.0/, busyId);
+  }
 });
 
 test("behavior: first plane load waits for the version check; applying update blocks it", async () => {
