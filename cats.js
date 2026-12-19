@@ -1,5 +1,4 @@
-// מידע על דגמי מטוסים וקטגוריות לסינון ולהתראות.
-// n=שם בעברית, e=מספר מנועים, c=סוג, mil=צבאי, cargo=מטען, prop=מדחפים
+// דגמי מטוסים וקטגוריות. n=עברית, e=מנועים, c=סוג
 window.ACINFO = {
   A319:{en:"Airbus A319",n:"איירבוס A319",e:2,c:"narrow"}, A320:{en:"Airbus A320",n:"איירבוס A320",e:2,c:"narrow"}, A20N:{en:"Airbus A320neo",n:"איירבוס A320neo",e:2,c:"narrow"},
   A321:{en:"Airbus A321",n:"איירבוס A321",e:2,c:"narrow"}, A21N:{en:"Airbus A321neo",n:"איירבוס A321neo",e:2,c:"narrow"}, BCS3:{en:"Airbus A220",n:"איירבוס A220",e:2,c:"narrow"},
@@ -44,39 +43,57 @@ window.ACINFO = {
   K46:{en:"KC-46 tanker",n:"KC-46 מטוס תדלוק",e:2,c:"wide",mil:1}, E3TF:{en:"E-3 AWACS (flying radar)",n:"E-3 אוואקס (מכ\"ם מעופף)",e:4,c:"wide",mil:1},
   P8:{en:"P-8 Poseidon",n:"P-8 פוסידון",e:2,c:"narrow",mil:1}, G550:{en:"Gulfstream G550 (military)",n:"גלפסטרים איתן (מודיעין)",e:2,c:"biz",mil:1}
 };
-// קידומות אות קריאה של חברות מטען
+// קידומות מטען
 window.CARGO = new Set(["FDX","UPS","GTI","CLX","ABW","CKS","BOX","GEC","MPH","ICL","BCS","DHK","DHX","NCA","ADB","CAO","SQC"]);
 window.ISRAELI = new Set(["ELY","ISR","AIZ","ICL","IAF"]);
-// קודי חירום שמטוס משדר (squawk) או מצב חירום מדווח: 7700 חירום כללי, 7600 תקלת קשר, 7500 חטיפה
+// קודי חירום: 7700 כללי, 7600 קשר, 7500 חטיפה
 window.SOS = {"7700":"general","7600":"radio","7500":"hijack"};
-// מצב חירום מדווח (ADS-B) -> סוג. רק ערכים מוכרים, כדי שערך מוזר ממקור לא יפיל את ההתראות
+// מצב חירום מדווח -> סוג; רק ערכים מוכרים
 window.SOS_EMERG = {general:"general",lifeguard:"general",minfuel:"general",nordo:"radio",unlawful:"hijack",downed:"general"};
 const ownKey = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : "";
 window.sosOf = a => (a && (ownKey(SOS, a.squawk) || ownKey(SOS_EMERG, a.emergency))) || "";
-// כללי התראה משותפים לאפליקציה (app.js) ולשרת (lib/alerts.mjs), במקום אחד כדי שלא יסטו זה מזה.
-// כמה דקות שקט לפני התראה חוזרת על אותו מטוס: איטי, מרחף או בלי תנועה ידועה מקבל שעתיים
+// כללי התראה משותפים לאפליקציה ולשרת (ממצאי סריקה 5,6,7,17,19)
 window.alertCooldownMin = (kmh, motionKnown) => !motionKnown || kmh < 200 ? 120 : 20;
-// soon: יעבור בקרוב לפי התנועה; overhead: כבר בתוך רדיוס ההתראה, גם אם נקודת המעבר רחוקה מה-lead
-window.alertDecide = (p, leadSec, nearKm) => p.motionKnown && p.cpaT > 0 && p.cpaT <= leadSec && p.cpaKm <= nearKm ? "soon" : p.km <= nearKm ? "overhead" : null;
-// כמה גבוה להסתכל: זווית מעל האופק לפי הגובה והמרחק
+window.DAILY_CAP = 20; window.STALE_SEC = 60;
+window.EMITTER_CAT = { A1: "small", A2: "biz", A3: "narrow", A4: "narrow", A5: "wide", A7: "heli" };
+window.cacheAgeSec = (ageHeader, serverNow, clientNow) => {
+  const h = Number(ageHeader);
+  if (ageHeader != null && ageHeader !== "" && Number.isFinite(h) && h >= 0) return Math.min(h, 60);
+  const d = (clientNow - serverNow) / 1000;
+  return Number.isFinite(d) && d > 0 && d <= 35 ? d : 0;
+};
+window.jumpSuspect = (distKm, dtSec, kmh) => dtSec < 300 && distKm > Math.max(kmh || 0, 600) / 3600 * Math.max(0, dtSec) + 3;
+window.alertNearKm = (p, nearKm, alerts, followed) => {
+  const sos = !!(p && p.sos && (followed || (alerts || []).includes("sos")));
+  const wide = sos || !!followed, overSel = (alerts || []).includes("over");
+  return { sos, near: wide ? Math.max(nearKm, SOS_KM) : overSel ? Math.max(nearKm, OVER_KM) : nearKm,
+    over: Math.max(nearKm, wide || overSel ? OVER_KM : 0) };
+};
+window.alertDecide = (p, leadSec, nearKm, overKm = nearKm) =>
+  p.motionKnown && p.cpaT > 0 && p.cpaT <= leadSec && p.cpaKm <= nearKm ? "soon"
+  : p.km <= overKm ? "overhead"
+  : p.km <= nearKm && !(p.motionKnown && p.cpaT <= 0) ? "overhead" : null;
+// כמה גבוה להסתכל
 window.lookUpOf = (altM, km) => {
   if (!(altM > 0) || !(km > 0)) return "";
   const deg = Math.atan2(altM, km * 1000) * 180 / Math.PI;
   return deg < 15 ? "low" : deg < 50 ? "mid" : "high";
 };
-// רדיוס ההתראה למטוס במצוקה (נדיר וחשוב)
+// רדיוס SOS
 window.SOS_KM = 30;
-// שלב טיסה: מתחת ל-3 ק"מ ויורד = נוחת, עולה = ממריא
+// שלב טיסה מתחת ל-3 ק"מ
 window.phaseOf = p => p && p.altM > 0 && p.altM < 3000 && p.vs != null ? p.vs < -2.5 ? "land" : p.vs > 2.5 ? "up" : "" : "";
-// קוד חירום נחשב רק כשהוא מופיע בשני דיווחים, בהפרש של לפחות 20 שניות (נגד קוד שהוקש בטעות לרגע),
-// ומתריעים עליו פעם אחת ביממה לכל מטוס, גם כשהוא מסתובב באזור
+// SOS: שני דיווחים בהפרש 20 שניות, פעם ביממה למטוס
 window.SOS_CONFIRM_MS = 20000;
-// "מעליך" עד 3 ק"מ, וצורת סמל ההתראה (משותף לאפליקציה ולשרת)
+window.SOS_SEEN_MS = 2 * 3600000; // אישור SOS תקף שעתיים, לא יממה ולא שעה
+// אישור קפיצה: דיווח שני עקבי בזמן ובמהירות (מטוס מהיר עובר 13 ק"מ בדקת cron)
+window.jumpConfirm = (distKm, dtSec, kmh) => dtSec >= 0 && dtSec <= 180 && distKm <= Math.max(kmh || 0, 600) / 3600 * dtSec + 5;
+// "מעליך" עד 3 ק"מ
 window.OVER_KM = 3;
 window.alertShape = p => { const c = p?.info?.c;
   return c === "fighter" || p?.mil || p?.info?.mil ? "fighter" : c === "heli" ? "heli" : c === "wide" || c === "giant" || p?.info?.cargo || CARGO.has(p?.pre) ? "wide" : c === "small" || c === "prop" ? "prop" : "jet"; };
 window.SOS_ONCE_MS = 24 * 3600000;
-// טיסות מיוחדות: מטוס כיבוי, מסוק צבאי נמוך (לרוב חילוץ), וכל מטוס צבאי ביום העצמאות (מטס)
+// טיסות מיוחדות: כיבוי, חילוץ, מטס
 window.FIRE = new Set(["AT8T","AT6T","CL2T","CL4T"]);
 let flyC = [-1, false];
 window.flyoverDay = (ms = Date.now()) => { const k = Math.floor(ms / 36e5); if (flyC[0] !== k) { const o = {}; try { for (const x of new Intl.DateTimeFormat("en-u-ca-hebrew", { timeZone: "Asia/Jerusalem", month: "long", day: "numeric", weekday: "short" }).formatToParts(ms)) o[x.type] = x.value; } catch {} const d = +o.day, w = o.weekday;
@@ -102,7 +119,7 @@ window.CATS = [
   {id:"special", icon:"🚒", en:"Special flights (firefighting, rescue, flypast)", name:"טיסות מיוחדות (כיבוי, חילוץ, מטס)", t:p => FIRE.has(p.t) || !!(p.mil || p.info.mil) && (p.info.c === "heli" && p.altM != null && p.altM < 1000 || flyoverDay())},
   {id:"rare", icon:"🦄", en:"Rare visitor (type or airline not seen for 30 days)", name:"אורח נדיר (דגם או חברה שלא נראו 30 יום)", t:p => !!p.rare || !!(globalThis.rareOf && rareOf(p))}
 ];
-// התראה לפי מספר טיסה: "LY315", "ELY315", "ly 315" כולם אותה טיסה
+// מספר טיסה: LY315 = ELY315
 window.flightNorm = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const FLT_RE = /^([A-Z]{3}|[A-Z][0-9]|[0-9][A-Z]|[A-Z]{2})(\d{1,4})([A-Z]{0,2})$/;
 function fltParts(s) {
@@ -112,8 +129,7 @@ function fltParts(s) {
   const pre = m[1].length === 3 ? [m[1]] : [].concat(map[m[1]] || []);
   return { pre, n: +m[2], suf: m[3] };
 }
-// האם אות הקריאה של המטוס (למשל ELY315) מתאים לאחת הטיסות ברשימה
-// הרשימה מפוענחת פעם אחת לכל מערך (הוא מוחלף כשמשנים אותו), לא לכל מטוס בכל שנייה
+// התאמת אות קריאה לרשימת מעקב (מפוענחת פעם אחת למערך)
 const fltCache = new WeakMap();
 const fltList = list => { let v = fltCache.get(list); if (!v) { v = list.map(raw => { const f = flightNorm(raw); return [f, f && fltParts(f)]; }).filter(x => x[0]); fltCache.set(list, v); } return v; };
 window.matchFlight = (call, list) => {
@@ -128,10 +144,11 @@ window.matchFlight = (call, list) => {
 };
 window.FLIGHT_CAT = {id:"flight", icon:"🔔", en:"A flight you follow", name:"טיסה שעקבת אחריה"};
 window.FLIGHTS_MAX = 10;
-// מטוסים מסוימים שעוקבים אחריהם (לפי קוד המטוס, hex), לא לפי מספר טיסה
+// מעקב לפי hex
 window.HEX_MAX = 10;
-window.cleanHexes = v => Array.isArray(v) ? [...new Set(v.map(x => String(x || "").toLowerCase()).filter(x => /^[0-9a-f]{6}$/.test(x)))].slice(0, HEX_MAX) : [];
-// עובדה לילדים לפי סוג
+// hex עם ~ = TIS-B, גם הוא במעקב
+window.cleanHexes = v => Array.isArray(v) ? [...new Set(v.map(x => String(x || "").toLowerCase()).filter(x => /^~?[0-9a-f]{6}$/.test(x)))].slice(0, HEX_MAX) : [];
+// עובדות לילדים
 window.KIDFACT_EN = {
   fighter:"A fighter jet can fly faster than sound, over 1,200 km/h!",
   giant:"Giant planes like this are as long as 7 buses in a row.",
@@ -153,7 +170,7 @@ window.KIDFACT = {
   heli:"מסוק יכול לעמוד באוויר במקום אחד ולנחות כמעט בכל מקום."
 };
 
-// עובדה לפי דגם ספציפי, כשעובדת הקטגוריה הייתה שגויה לדגם הזה (למשל מטוס אימון שאינו על-קולי)
+// עובדה לדגם ספציפי
 window.KIDFACT_TYPE = {
   M346: "זה מטוס אימון: בו טייסי קרב לומדים לטוס, והוא לא עובר את מהירות הקול.",
   C130: "ההרקולס יכול לנחות גם על מסלול עפר קצר, ולפתוח דלת מאחור כדי להצניח ציוד."

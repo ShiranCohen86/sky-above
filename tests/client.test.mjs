@@ -84,13 +84,13 @@ test("loadExtra retries missing route/photo after a few minutes, not immediately
 });
 
 test("infoFor does not default unknown types to narrow; ingest rejects position jumps", () => {
-  const infoFor = extractFn("infoFor", { ACINFO: { NG5: { c: "small" } }, TYPES: {}, title: s => s || "" });
+  const infoFor = extractFn("infoFor", { ACINFO: { NG5: { c: "small" } }, TYPES: {}, EMITTER_CAT: { A3: "narrow" }, title: s => s || "" });
   assert.equal(infoFor({ t: "NG5" }).c, "small");
   assert.equal(infoFor({ t: "ZZZZ" }).c, null);
   assert.equal(infoFor({ t: "ZZZZ", category: "A3" }).c, "narrow");
 
   const planes = new Map();
-  const ingest = extractFn("ingest", { planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "", sosSeen: () => "" });
+  const ingest = extractFn("ingest", { planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "", sosSeen: () => "", jumpSuspect: (d, dt, k) => dt < 300 && d > Math.max(k || 0, 600) / 3600 * Math.max(0, dt) + 3, jumpConfirm: (d, dt, k) => dt >= 0 && dt <= 180 && d <= Math.max(k || 0, 600) / 3600 * dt + 5, alertedStore: () => ({}), STALE_SEC: 60 });
   const base = { hex: "abc123", flight: "", t: "NG5", lat: 32.3, lon: 34.85, track: 180, gs: 107, seen_pos: 0 };
   ingest([base]);
   assert.equal(planes.get("abc123").altM, null); // גובה חסר אינו 0
@@ -155,15 +155,15 @@ test("planeGroup maps types to distinct map groups; labelDetail shows altitude t
 
 test("client: missing track/speed means no invented motion or CPA", () => {
   const planes = new Map();
-  const infoFor = extractFn("infoFor", { ACINFO: { B738: { c: "narrow" } }, TYPES: {}, title: s => s || "" });
-  const ingest = extractFn("ingest", { planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "", sosSeen: () => "" });
+  const infoFor = extractFn("infoFor", { ACINFO: { B738: { c: "narrow" } }, TYPES: {}, EMITTER_CAT: {}, title: s => s || "" });
+  const ingest = extractFn("ingest", { planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "", sosSeen: () => "", jumpSuspect: (d, dt, k) => dt < 300 && d > Math.max(k || 0, 600) / 3600 * Math.max(0, dt) + 3, jumpConfirm: (d, dt, k) => dt >= 0 && dt <= 180 && d <= Math.max(k || 0, 600) / 3600 * dt + 5, alertedStore: () => ({}), STALE_SEC: 60 });
   ingest([{ hex: "abc123", flight: "ELY1", t: "B738", lat: 31.9, lon: 34.78, seen_pos: 0 }]);
   const p = planes.get("abc123");
   assert.equal(p.trackKnown, false);
   assert.equal(p.gsKnown, false);
-  const pos = extractFn("pos", { kyAt, kxAt });
+  const pos = extractFn("pos", { kyAt, kxAt, STALE_SEC: 60 });
   assert.deepEqual([...pos(p)], [31.9, 34.78]); // לא זז צפונה
-  const enrich = extractFn("enrich", { dlon, pos, me: [32.0853, 34.7818], CATS: [], S: { alerts: [], flights: [] }, KX: () => 94, kyAt, kxAt, KY: () => kyAt(32.0853), matchFlight: () => "", nearFor: () => 5 });
+  const enrich = extractFn("enrich", { dlon, pos, me: [32.0853, 34.7818], CATS: [], S: { alerts: [], flights: [] }, KX: () => 94, kyAt, kxAt, KY: () => kyAt(32.0853), matchFlight: () => "", nearFor: () => 5, STALE_SEC: 60 });
   enrich(p);
   assert.equal(p.motionKnown, false);
   assert.equal(p.cpaT, -1);
@@ -197,8 +197,9 @@ test("EXTRA cache is bounded LRU with TTL sweep; latitude constants vary", () =>
   assert.ok(kyAt(0) < kyAt(60));
 });
 
-test("2.11.1: planes are placed by the real age of a cached server answer", () => {
-  const cacheAgeSec = extractFn("cacheAgeSec", {});
+test("2.11.1: planes are placed by the real age of a cached server answer", async () => {
+  globalThis.window ??= globalThis; await import("../cats.js");
+  const cacheAgeSec = globalThis.cacheAgeSec; // משותף ב-cats.js, כמו בשרת
   const now = 1_700_000_000_000;
   assert.equal(cacheAgeSec("25", now - 999999, now), 25); // כותרת Age קודמת לשעון
   assert.equal(cacheAgeSec("500", now, now), 60);

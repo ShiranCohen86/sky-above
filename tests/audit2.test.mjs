@@ -33,7 +33,8 @@ test("A2-02 approaching alert fires once over 10 ticks, not every second", () =>
     planes: new Map([["abc123", p]]), S: { lead: 3, near: 5, me: [32, 34.8], alerts: ["wide"] }, DEMO: false,
     CATS: [{ id: "wide" }, { id: "over" }],
     alertCooldown: () => 20 * 60000,
-    alertDecision: () => "soon", nearFor: () => 5,
+    alertDecision: () => "soon", nearInfo: () => ({ near: 5, over: 5, sos: false }), STALE_SEC: 60, DAILY_CAP: 20,
+    capState: () => ({ day: "x", n: 0 }), markAlerted: () => {}, pushSync: () => {}, store: { get: () => ({}), set: () => {} }, SOS_ONCE_MS: 86400000, FLIGHT_CAT: { id: "flight" },
     loadPhoto: () => {}, showAlert: () => shown++, t: k => k, mins: () => "x", $: () => ({ hidden: true }), document: { hidden: false }, canNotify: () => true
   };
   const check = extractFn("checkAlerts", sandbox);
@@ -82,7 +83,7 @@ test("A2-04/20/21 ingest: jump needs confirmation, stale flagged, missing vs unk
   const kyAt = () => 111, kxAt = () => 94;
   const ingest = extractFn("ingest", { planes, cleanRecord: extractFn("cleanRecord", {}), dlon,
     infoFor: () => ({ name: "x", cats: [] }), title: s => s || "", tracked: null, DEMO: false,
-    map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "", sosSeen: () => "" });
+    map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "", sosSeen: () => "", jumpSuspect: (d, dt, k) => dt < 300 && d > Math.max(k || 0, 600) / 3600 * Math.max(0, dt) + 3, jumpConfirm: (d, dt, k) => dt >= 0 && dt <= 180 && d <= Math.max(k || 0, 600) / 3600 * dt + 5, alertedStore: () => ({}), STALE_SEC: 60 });
   const base = { hex: "abc123", flight: "ELY1", lat: 32, lon: 34.8, gs: 400, track: 90, alt_baro: 10000, seen_pos: 0 };
   ingest([base, { hex: "bad", lat: "x" }, null]);
   const p = planes.get("abc123");
