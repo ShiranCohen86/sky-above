@@ -4,7 +4,9 @@
 (() => {
   const TX = {
     he: {
-      group: "✨ עוד בשמיים", kid: "🧒 מצב ילדים", kidHint: "מסך פשוט עם המטוסים הכי קרובים, אלבום וחידון. נפתח בכל כניסה עד שמכבים כאן.",
+      group: "✨ עוד בשמיים", kid: "🧒 מצב ילדים", kKidNow: "🧒 לפתוח מצב ילדים עכשיו", kKidAuto: "פתיחה אוטומטית בכל כניסה", kidHint: "מסך פשוט עם המטוסים הכי קרובים, עד שמכבים כאן.",
+      kidsBtn: "מרכז הילדים", kidsTitle: "🧒 מרכז הילדים", kidsSet: "הגדרות ילדים",
+      kKidD: "המטוסים הכי קרובים, במסך פשוט וגדול", kQuizD: "מי המטוס הזה? שמות באנגלית", kAlbum: "📒 האלבום שלי", kAlbumD: "{n} מדבקות של מטוסים שראיתם", kPassD: "{n} דגלים מהמסלולים שפתחתם", kCh: "🏅 האתגר של היום", kChD: "משימה אחת חדשה בכל יום",
       digest: "🌙 סיכום ערב בפוש (20:00)", digestHint: "כמה מהמטוסים שבחרת עברו לידך היום. נשלח רק כשהתראות לטלפון פעילות.",
       places: "📍 מקומות שמורים", placeName: "שם המקום, למשל בית", placeSave: "לשמור את המיקום הנוכחי", placePick: "🗺️ לבחור מיקום על המפה",
       placeUse: "להשתמש ב{n}", placeDel: "למחוק את {n}", placeNone: "עוד אין מקומות שמורים.", placeFull: "אפשר לשמור עד 6 מקומות.", placeNeed: "קודם צריך מיקום, מה-GPS או מהמפה.",
@@ -22,7 +24,9 @@
       rwyLand: "🛬 נוחתים עכשיו במסלול {r}", rwyUp: "🛫 ממריאים ממסלול {r}"
     },
     en: {
-      group: "✨ More in the sky", kid: "🧒 Kid mode", kidHint: "A simple screen with the closest planes, the album and a quiz. Opens every time until you turn it off here.",
+      group: "✨ More in the sky", kid: "🧒 Kid mode", kKidNow: "🧒 Open kid mode now", kKidAuto: "Open automatically on entry", kidHint: "A simple screen with the closest planes, until turned off here.",
+      kidsBtn: "Kids center", kidsTitle: "🧒 Kids center", kidsSet: "Kids settings",
+      kKidD: "Closest planes, big and simple", kQuizD: "Which plane? Names in English", kAlbum: "📒 My album", kAlbumD: "{n} stickers of planes you saw", kPassD: "{n} flags from routes you opened", kCh: "🏅 Today's challenge", kChD: "One new mission every day",
       digest: "🌙 Evening summary push (8 PM)", digestHint: "How many of the planes you picked passed near you today. Sent only when phone notifications are on.",
       places: "📍 Saved places", placeName: "Place name, e.g. Home", placeSave: "Save the current location", placePick: "🗺️ Pick a location on the map",
       placeUse: "Use {n}", placeDel: "Delete {n}", placeNone: "No saved places yet.", placeFull: "You can save up to 6 places.", placeNeed: "First set a location, from GPS or the map.",
@@ -297,9 +301,9 @@
     }).join("");
   }
   function drawKid() { if (kidBox) { const h = kidCards(), l = kidBox.querySelector(".kid-list"); if (l.dataset.k !== h) { l.dataset.k = h; l.innerHTML = h; } const c = kidBox.querySelector(".kid-ch"), ch = window.challengeHtml ? challengeHtml() : ""; if (c && c.dataset.k !== ch) { c.dataset.k = ch; c.innerHTML = ch; } } } // האתגר היומי מגיע מ-ideas2.js
-  function openKid() {
+  function openKid(trigger) {
     if (kidBox) return;
-    kidBack = document.activeElement;
+    kidBack = trigger || document.activeElement;
     kidBox = document.createElement("section");
     kidBox.className = "kid"; kidBox.setAttribute("role", "dialog"); kidBox.setAttribute("aria-labelledby", "kid-h");
     kidBox.innerHTML = `<div class="kid-head"><h2 id="kid-h">${esc(tx("kidTitle"))}</h2><button class="kid-x">${esc(tx("kidBack"))}</button></div><div class="kid-ch"></div><div class="kid-list"></div>`
@@ -315,9 +319,69 @@
     kidBox.querySelector(".kid-x").focus();
   }
   function closeKid() { kidBox?.remove(); kidBox = null; if (kidBack?.isConnected && kidBack !== document.body && !kidBack.closest("[hidden]")) kidBack.focus(); else $("nav-map")?.focus(); kidBack = null; } // חזרה ממצב ילדים עם פוקוס, לא ל-body
+  // ---------- מרכז ילדים: כפתור ילד מתחת לרמקול, כל הילדים במקום אחד ----------
+  let kidsBox = null, kidsAlbumReturn = false;
+  const kidsBtnLabel = () => { const b = $("kids-btn"); if (b && b.getAttribute("aria-label") !== tx("kidsBtn")) { b.setAttribute("aria-label", tx("kidsBtn")); b.title = tx("kidsBtn"); } };
+  function buildKidsBtn() {
+    if ($("kids-btn")) return;
+    const anchor = $("noise-btn") || $("locate"); // ideas נטען לפני ideas2: הרמקול ייכנס אחרי locate, מעל כפתור הילד
+    if (!anchor) return;
+    anchor.insertAdjacentHTML("afterend", `<button class="fab kids-fab" id="kids-btn" aria-expanded="false" aria-controls="kids-panel" aria-label="${esc(tx("kidsBtn"))}" title="${esc(tx("kidsBtn"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.9" r="4.1" fill="currentColor" stroke="none"/><path d="M12 10.7v4.5M12 12.1 7.3 9.6M12 12.1l4.7-2.5M12 15.2 8.5 20.5M12 15.2l3.5 5.3"/></svg></button>`);
+    $("kids-btn").addEventListener("click", () => kidsBox ? closeKids() : openKids()); // לחיצה שנייה סוגרת
+  }
+  function closeKids(focus = true) {
+    kidsBox?.remove(); kidsBox = null;
+    $("kids-btn")?.setAttribute("aria-expanded", "false");
+    if (focus) $("kids-btn")?.focus();
+  }
+  function openKids() {
+    if (kidsBox) return;
+    kidsBtnLabel();
+    const albN = Object.keys(albumGet()).length, ppN = Object.keys(passport()).length;
+    const card = (act, title, desc, cls = "") => `<button class="kids-card ${cls}" data-k="${act}"><b>${esc(title)}</b><small>${esc(desc)}</small></button>`;
+    kidsBox = document.createElement("section");
+    kidsBox.id = "kids-panel"; kidsBox.className = "kids"; kidsBox.setAttribute("role", "dialog"); kidsBox.setAttribute("aria-labelledby", "kids-h");
+    kidsBox.innerHTML = `<div class="kids-head"><h2 id="kids-h">${esc(tx("kidsTitle"))}</h2><button class="kids-x" aria-label="${esc(tx("quizClose"))}">✕</button></div>`
+      + `<div class="kids-grid">`
+      + card("kid", tx("kKidNow"), tx("kKidD"), "main")
+      + card("quiz", tx("quiz"), tx("kQuizD"))
+      + card("album", tx("kAlbum"), tx("kAlbumD", { n: albN }))
+      + card("passport", tx("passport"), tx("kPassD", { n: ppN }))
+      + `<button class="kids-card wide" data-k="challenge">${window.challengeHtml ? challengeHtml() : `<b>${esc(tx("kCh"))}</b><small>${esc(tx("kChD"))}</small>`}</button>`
+      + `</div><div class="kids-set"><h3>${esc(tx("kidsSet"))}</h3>`
+      + `<label class="line"><span>${esc(tx("kKidAuto"))}</span><input type="checkbox" class="sw" id="kid-sw"${IS().kid ? " checked" : ""}></label><p class="hint">${esc(tx("kidHint"))}</p></div>`;
+    document.body.appendChild(kidsBox);
+    const btn = $("kids-btn");
+    let top = btn ? btn.getBoundingClientRect().bottom + 8 : 282;
+    kidsBox.style.maxHeight = "calc(100dvh - 20px)";
+    top = Math.max(10, Math.min(top, innerHeight - kidsBox.scrollHeight - 10)); // הכול נכנס בלי גלילה: הפאנל עולה אם צריך
+    kidsBox.style.top = top + "px"; kidsBox.style.maxHeight = `calc(100dvh - ${Math.round(top) + 10}px)`;
+    btn?.setAttribute("aria-expanded", "true");
+    kidsBox.addEventListener("click", e => {
+      if (e.target.closest(".kids-x")) return closeKids();
+      const c = e.target.closest("[data-k]"); if (!c) return;
+      const act = c.dataset.k;
+      if (act === "kid") { closeKids(false); openKid($("kids-btn")); }
+      else if (act === "quiz") quiz(c); // הפאנל נשאר מתחת לחידון, פוקוס חוזר לכרטיס
+      else if (act === "challenge") { c.focus(); if (window.skyIdeas2?.challenge) skyIdeas2.challenge(); else note(tx("kChD"), false, "explain"); }
+      else { // אלבום / דרכון: אותו גיליון קיים, סגירה חוזרת למרכז
+        closeKids(false); openList("album-sheet"); kidsAlbumReturn = true;
+        if (act === "passport") { let n = 0; const iv = setInterval(() => { const el = document.querySelector("#album-body .passport"); if (el || ++n > 20) { clearInterval(iv); el?.scrollIntoView({ block: "start" }); } }, 100); }
+      }
+    });
+    $("kid-sw").addEventListener("change", e => { setIS("kid", e.target.checked); if (e.target.checked) { closeKids(false); openKid($("kids-btn")); } });
+    kidsBox.querySelector(".kids-x").focus();
+  }
+  window.onAlbumClose = () => { if (!kidsAlbumReturn) return false; kidsAlbumReturn = false; closeLists(); openKids(); return true; };
+  window.onAlbumDismiss = () => { kidsAlbumReturn = false; }; // נסגר מהפוטר/רשימה אחרת: לא חוזרים למרכז בפעם הבאה
+  document.addEventListener("click", e => { // לחיצה מחוץ לפאנל סוגרת, בלי לגנוב את הפעולה
+    if (kidsBox && !quizBox && !kidBox && !document.querySelector(".modal-backdrop.i2") && !e.target.closest("#kids-panel,#kids-btn")) closeKids(false);
+  }, true);
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
-    if (quizBox) { e.stopImmediatePropagation(); closeQuiz(); } else if (kidBox) { e.stopImmediatePropagation(); closeKid(); }
+    if (quizBox) { e.stopImmediatePropagation(); closeQuiz(); }
+    else if (kidBox) { e.stopImmediatePropagation(); closeKid(); }
+    else if (kidsBox && !document.querySelector(".modal-backdrop.i2")) { e.stopImmediatePropagation(); closeKids(); }
   }, true);
 
   // ---------- הגדרות: מצב ילדים, סיכום ערב ומקומות שמורים ----------
@@ -334,10 +398,8 @@
       + `<form id="place-form" class="flight-form"><input id="place-name" maxlength="20" autocomplete="off" placeholder="${esc(tx("placeName"))}" aria-label="${esc(tx("placeName"))}" aria-describedby="place-status"><button type="submit">${esc(tx("placeSave"))}</button></form>`
       + `<p class="hint" id="place-status" role="status"></p><button class="wide" id="place-pick">${esc(tx("placePick"))}</button>`);
     loc.insertAdjacentHTML("afterend", `<details class="group" id="ideas-set"><summary><h2>${esc(tx("group"))}</h2></summary>`
-      + `<label class="line"><span>${esc(tx("kid"))}</span><input type="checkbox" class="sw" id="kid-sw"${IS().kid ? " checked" : ""}></label><p class="hint">${esc(tx("kidHint"))}</p>`
       + `<label class="line"><span>${esc(tx("digest"))}</span><input type="checkbox" class="sw" id="digest-sw"${IS().digest ? " checked" : ""}></label><p class="hint">${esc(tx("digestHint"))}</p></details>`);
     drawPlaces();
-    $("kid-sw").addEventListener("change", e => { setIS("kid", e.target.checked); if (e.target.checked) { location.hash = "#home"; openKid(); } });
     $("digest-sw").addEventListener("change", e => { setIS("digest", e.target.checked); pushSync(true); });
     $("place-form").addEventListener("submit", e => {
       e.preventDefault();
@@ -370,12 +432,23 @@
 .quiz-opt.ok{background:#15803d;border-color:#15803d;color:#fff}.quiz-opt.bad{background:#dc2626;border-color:#dc2626;color:#fff}.quiz-res{font-size:19px;font-weight:800;margin:4px 0}.quiz .row{display:flex;gap:8px}.quiz .row button{flex:1}
 .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:8px 0}.pp-flag{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}.pp-flag b{font-size:34px;line-height:1}.pp-flag small{font-size:12px}
 .place .place-use{background:none;border:0;min-height:44px;font-weight:700;padding:0 6px}
-@media(prefers-reduced-motion:reduce){.kid,.quiz .modal-card{animation:none}}`;
+.kids-fab svg{width:28px;height:28px;stroke-width:2.4}.kids-fab[aria-expanded="true"]{background:var(--acc-soft);color:var(--acc);border-color:var(--acc)}
+.kids{position:fixed;z-index:1550;top:282px;inset-inline-end:12px;width:min(366px,calc(100vw - 24px));overflow-y:auto;background:var(--solid);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow-lg);padding:12px;animation:in .18s}
+.kids-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}.kids-head h2{margin:0;font-size:22px;font-weight:800}
+.kids-x{width:44px;min-height:44px;padding:0;border-radius:50%;background:var(--acc-soft);border:0;flex:none}
+.kids-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.kids-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:start;min-height:74px;padding:10px;border:2px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink)}
+.kids-card b{font-size:17px;line-height:1.22}.kids-card small{color:var(--muted);font-size:13.5px;line-height:1.3}
+.kids-card.wide{grid-column:1/-1;min-height:0}.kids-card.main{background:var(--acc-soft);border-color:var(--acc)}
+.kids .i2-ch{border:0;padding:0;background:none;color:var(--ink);gap:1px}.kids .i2-ch b{font-size:16px}.kids .i2-ch span{font-size:17px}.kids .i2-ch small{font-size:13px}
+.kids-set{margin-top:8px;border-top:1px solid var(--line);padding-top:4px}.kids-set h3{margin:2px 0 0;font-size:15px}.kids-set .line{padding:7px 0}.kids-set .hint{margin:0;font-size:13.5px}
+@media(prefers-reduced-motion:reduce){.kid,.kids,.quiz .modal-card{animation:none}}`;
   document.head.appendChild(css);
 
   buildSettings();
+  buildKidsBtn();
   scanRare();
-  setInterval(() => { if (document.hidden) return; scanRare(); recordPassport(); drawKid(); }, 2500);
+  setInterval(() => { if (document.hidden) return; scanRare(); recordPassport(); drawKid(); kidsBtnLabel(); }, 2500);
   if (IS().kid && !DEMO && location.hash !== "#settings") openKid();
-  window.skyIdeas = { quiz, openKid, closeKid, passportHtml, recordPassport, buildQuiz, quizPick, QUIZ_KINDS };
+  window.skyIdeas = { quiz, openKid, closeKid, openKids, closeKids, passportHtml, recordPassport, buildQuiz, quizPick, QUIZ_KINDS };
 })();

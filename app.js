@@ -1314,7 +1314,7 @@ function setNav(id) {
   $("count").setAttribute("aria-expanded", id === "nav-closest");
 }
 // סגירת רשימות וחזרה למפה (גם טאב פעיל שוב)
-const closeLists = () => { for (const id of LISTS) $(id).hidden = true; setNav("nav-map"); };
+const closeLists = () => { for (const id of LISTS) $(id).hidden = true; setNav("nav-map"); globalThis.onAlbumDismiss?.(); };
 const listOpen = id => !$(id).hidden && $("settings").hidden;
 const shutToMap = btn => { closeLists(); $(btn).focus(); };
 function route() {
@@ -1329,6 +1329,7 @@ document.querySelector(".back")?.addEventListener("click",()=>$("nav-map").focus
 $("nav-settings").addEventListener("click", e => { if (location.hash === "#settings") { e.preventDefault(); closeLists(); location.hash = "#home"; $("nav-settings").focus(); } });
 // חלון רשימה אחד בכל פעם
 function openList(id) {
+  globalThis.onAlbumDismiss?.();
   shutPanels();
   if (location.hash === "#settings") { location.hash = "#home"; route(); }
   if (!$("sheet").hidden) unpick();
@@ -1504,12 +1505,11 @@ function albumAdd(p) {
 }
 $("tlv-open").addEventListener("click", () => loadJs("board.js").then(() => window.openTlvBoard({ api: API_URL.replace(/\/$/, ""), lang: S.lang, runway: window.runwayNow?.() })).catch(lazyFail));
 let albumReturn = null;
-for (const [id,back] of [["album-open","settings"],["album-open2","nearlist"]])
-  $(id).addEventListener("click",()=>{albumReturn=back;openList("album-sheet")});
+$("album-open2").addEventListener("click",()=>{albumReturn="nearlist";openList("album-sheet")});
 function closeAlbum(){
   const b=albumReturn;albumReturn=null;
-  if(b==="settings"){closeLists();location.hash="#settings";route();$("album-open").focus()}
-  else if(b==="nearlist"){openList(b);$("album-open2").focus()}
+  if(window.onAlbumClose?.()) return; // נפתח ממרכז הילדים: חוזרים אליו
+  if(b==="nearlist"){openList(b);$("album-open2").focus()}
   else shutToMap("nav-map");
 }
 $("album-x").addEventListener("click", closeAlbum);
