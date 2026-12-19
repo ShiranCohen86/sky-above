@@ -53,8 +53,8 @@ if (moreOnce) $("fb-btn").addEventListener("click", async () => {
 var TEMPL = [["ELY", "B789"], ["ISR", "A320"], ["WZZ", "A21N"], ["UAE", "A388"], ["IAF", "F16"], ["IAF", "F35"], ["ICL", "B744"], ["DLH", "A346"], ["", "C172"], ["", "EC35"], ["RYR", "B738"], ["RCH", "C17"]];
 var demo = null;
 function demoData() {
-  if (!demo) demo = TEMPL.map(([pre, ty], i) => { const a = i * 0.52, d = 15 + i * 6, c = ACINFO[ty].c; return { hex: ("d0000" + i.toString(16)).slice(-6), flight: pre ? pre + (100 + i * 37) : "", r: pre ? "" : "4X-C" + "ABDEFGHK"[i % 8] + "Z", t: ty, dbFlags: ["IAF", "RCH"].includes(pre) ? 1 : 0, lat: me[0] + Math.cos(a) * d / KY(), lon: me[1] + Math.sin(a) * d / KX(), track: (a * 180 / Math.PI + 180 + (i % 3 - 1) * 8) % 360, gs: c === "fighter" ? 600 : c === "small" ? 100 : c === "heli" ? 120 : 430, alt_baro: c === "small" || c === "heli" ? 1500 : 20000 + i * 1500, ...(pre === "DLH" ? { squawk: "7700" } : {}) }; }); // מטוס אחד במצוקה, כדי לראות איך זה נראה
-  for (const a of demo) { const d = a.gs * 1.852 / 3600 * 8, r = a.track * Math.PI / 180; a.lat += Math.cos(r) * d / KY(); a.lon += Math.sin(r) * d / KX(); if (Math.hypot((a.lat - me[0]) * KY(), (a.lon - me[1]) * KX()) > 95) a.track = (a.track + 180) % 360; }
+  if (!demo) demo = TEMPL.map(([pre, ty], i) => { const a = i * 0.52, d = 15 + i * 6, c = ACINFO[ty].c; return { hex: ("d0000" + i.toString(16)).slice(-6), flight: pre ? pre + (100 + i * 37) : "", r: pre ? "" : "4X-C" + "ABDEFGHK"[i % 8] + "Z", t: ty, dbFlags: ["IAF", "RCH"].includes(pre) ? 1 : 0, lat: me[0] + Math.cos(a) * d / KY(), lon: me[1] + Math.sin(a) * d / KX(), track: (a * 180 / Math.PI + 180 + (i % 3 - 1) * 8) % 360, gs: c === "fighter" ? 600 : c === "small" ? 100 : c === "heli" ? 120 : 430, alt_baro: c === "small" || c === "heli" ? 1500 : 20000 + i * 1500, track_rate: (i % 3 - 1) * 0.4, ...(pre === "DLH" ? { squawk: "7700" } : {}) }; }); // מטוס אחד במצוקה, כדי לראות איך זה נראה
+  for (const a of demo) { a.track = (a.track + (a.track_rate || 0) * 8 + 360) % 360; const d = a.gs * 1.852 / 3600 * 8, r = a.track * Math.PI / 180; a.lat += Math.cos(r) * d / KY(); a.lon += Math.sin(r) * d / KX(); if (Math.hypot((a.lat - me[0]) * KY(), (a.lon - me[1]) * KX()) > 95) a.track = (a.track + 180) % 360; }
   return demo;
 }
 
@@ -149,7 +149,8 @@ function trailSegs(segs) {
   for (const [pts] of segs) L.polyline(pts, { color: "#ffffff", weight: 8, opacity: .9, interactive: false, lineJoin: "round", lineCap: "round" }).addTo(trackLayer);
   for (const [pts, color] of segs) L.polyline(pts, { color, weight: 4.5, opacity: .98, interactive: false, lineJoin: "round", lineCap: "round" }).addTo(trackLayer);
 }
-function clearTrack() { if (trackLayer) map.removeLayer(trackLayer); if (liveSeg) map.removeLayer(liveSeg); trackLayer = liveSeg = null; }
+var predLine = null;
+function clearTrack() { if (trackLayer) map.removeLayer(trackLayer); if (liveSeg) map.removeLayer(liveSeg); if (predLine) map.removeLayer(predLine); trackLayer = liveSeg = predLine = null; }
 function drawTrack() {
   const p = planes.get(tracked);
   if (!p) { clearTrack(); tracked = null; return; }
@@ -204,6 +205,13 @@ function drawTrack() {
     if (liveSeg) liveSeg.setLatLngs(pts).setStyle({ color: altColor(p.altM) });
     else liveSeg = L.polyline(pts, { color: altColor(p.altM), weight: 4.5, opacity: .98, interactive: false }).addTo(map);
   }
+  // קו חזוי מתעקם לחמש הדקות הבאות (נקודות כתומות), שונה מהקשת המקווקת ליעד
+  if (p.motionKnown && p.kmh > 0) {
+    const pp = pathOf(p.kmh, p.hdg ?? p.track, p.rateNow ?? p.rate ?? 0, 300, 10)
+      .map(o => [here[0] + o[1] / kyAt(here[0]), here[1] + o[0] / kxAt(here[0])]);
+    if (predLine) predLine.setLatLngs(pp);
+    else predLine = L.polyline(pp, { color: "#f04e23", weight: 3, opacity: .9, dashArray: "2 7", interactive: false, className: "predline" }).addTo(map);
+  } else if (predLine) { map.removeLayer(predLine); predLine = null; }
   const to = trackLayer && trackLayer.getLayers().find(l => l.options && l.options.className === "toline");
   const r = EXTRA.get(p.hex)?.route;
   if (to && r?.to?.lat != null) to.setLatLngs(arc(here, [r.to.lat, r.to.lon]));

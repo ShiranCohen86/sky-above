@@ -28,10 +28,10 @@ function clientDecision(a, alerts, flights = []) {
   ingest([a]);
   const p = planes.get(a.hex);
   if (!p || p.suspect) return null;
-  const pos = extractFn("pos", { kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
+  const pos = extractFn("pos", { pathOf: globalThis.pathOf, kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
   const S = { alerts, flights, me: ME, near: 5, lead: 3 };
   const nearFor = extractFn("nearFor", { S, SOS_KM });
-  const enrich = extractFn("enrich", { dlon, pos, me: ME, CATS, S, matchFlight, nearFor, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), kyAt, kxAt, KY: () => kyAt(ME[0]) });
+  const enrich = extractFn("enrich", { cpaOf: globalThis.cpaOf, dlon, pos, me: ME, CATS, S, matchFlight, nearFor, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), kyAt, kxAt, KY: () => kyAt(ME[0]) });
   enrich(p);
   if (!p.hot) return null;
   return extractFn("alertDecision", { alertDecide: globalThis.alertDecide })(p, 180, nearFor(p));
@@ -65,7 +65,10 @@ const CASES = [
   // טיסה שעוקבים אחריה: גם בלי שום קטגוריה, ולפי מספר הכרטיס LY517
   ["followed flight by ticket number", { ...base, lon: ME[1] + 0.21 }, [], true, ["LY517"]],
   ["followed flight by callsign", base, [], true, ["ELY517"]],
-  ["another flight number", base, [], false, ["LY518"]]
+  ["another flight number", base, [], false, ["LY518"]],
+  // פנייה פנימה/החוצה עם track_rate מהמקור: לקוח ושרת זהים
+  ["turning toward with track_rate", { ...base, lat: ME[0] + 0.05, lon: ME[1] - 0.15, track: 90, track_rate: 0.5 }, ["narrow"], true],
+  ["turning away with track_rate", { ...base, lat: ME[0] + 0.05, lon: ME[1] - 0.15, track: 90, track_rate: -0.5 }, ["narrow"], false]
 ];
 test("client and server agree on every alert fixture", () => {
   for (const [name, a, alerts, expected, flights] of CASES) {

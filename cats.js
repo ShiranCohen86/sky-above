@@ -49,12 +49,11 @@ window.CARGO = new Set(["FDX","UPS","GTI","CLX","ABW","CKS","BOX","GEC","MPH","I
 window.ISRAELI = new Set(["ELY","ISR","AIZ","ICL","IAF"]);
 // קודי חירום שמטוס משדר (squawk) או מצב חירום מדווח: 7700 חירום כללי, 7600 תקלת קשר, 7500 חטיפה
 window.SOS = {"7700":"general","7600":"radio","7500":"hijack"};
-// מצב חירום מדווח (ADS-B) -> סוג. רק ערכים מוכרים, כדי שערך מוזר ממקור לא יפיל את ההתראות
+// מצב חירום מדווח -> סוג, רק ערכים מוכרים
 window.SOS_EMERG = {general:"general",lifeguard:"general",minfuel:"general",nordo:"radio",unlawful:"hijack",downed:"general"};
 const ownKey = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : "";
 window.sosOf = a => (a && (ownKey(SOS, a.squawk) || ownKey(SOS_EMERG, a.emergency))) || "";
-// כללי התראה משותפים לאפליקציה (app.js) ולשרת (lib/alerts.mjs), במקום אחד כדי שלא יסטו זה מזה.
-// כמה דקות שקט לפני התראה חוזרת על אותו מטוס: איטי, מרחף או בלי תנועה ידועה מקבל שעתיים
+// כללי התראה משותפים לאפליקציה ולשרת. שקט לפני התראה חוזרת: איטי/מרחף שעתיים
 window.alertCooldownMin = (kmh, motionKnown) => !motionKnown || kmh < 200 ? 120 : 20;
 // soon: יעבור בקרוב לפי התנועה; overhead: כבר בתוך רדיוס ההתראה, גם אם נקודת המעבר רחוקה מה-lead
 window.alertDecide = (p, leadSec, nearKm) => p.motionKnown && p.cpaT > 0 && p.cpaT <= leadSec && p.cpaKm <= nearKm ? "soon" : p.km <= nearKm ? "overhead" : null;
@@ -65,6 +64,17 @@ window.alertStageDue=(p,lead,near,done=[])=>{
   if (!done.length && p.cpaT > 60 && p.cpaT <= 90) return "t60";   const due = [Math.min(lead, 180), 60].filter(t => p.cpaT <= t && !done.includes("t" + t));
   return due.length && !(done.length && p.kmh < 50) ? "t" + Math.min(...due) : null;
 };
+// חיזוי מתעקם: קצב פנייה דועך x0.94/ש', clamp ±3, היסטים [מזרח,צפון] ק"מ
+window.pathOf=(k,tr,r,secs,step=5)=>{r=Math.max(-3,Math.min(3,r||0));const pts=[[0,0]];let x=0,y=0;
+for(let t=0;t<secs;t+=step){const s=Math.min(step,secs-t),a=(tr+r*(1-.94**(t+s/2))/.061875)*Math.PI/180;x+=k*s*Math.sin(a)/3600;y+=k*s*Math.cos(a)/3600;pts.push([x,y]);}return pts;};
+// CPA מתעקם [שניות,ק"מ]; בלי פנייה הנוסחה הישרה המדויקת
+window.cpaOf=(x,y,k,tr,r)=>{r=Math.max(-3,Math.min(3,r||0));const v=k/3600,a=tr*Math.PI/180,vx=v*Math.sin(a),vy=v*Math.cos(a);
+if(!v||Math.abs(r)<.03){const t=v?-(x*vx+y*vy)/(v*v):0;return[t,t>0?Math.hypot(x+vx*t,y+vy*t):Math.hypot(x,y)];}
+let best=[0,Math.hypot(x,y)],prev=best[1],px=0,py=0,t=0;
+for(;t<900;t+=2){const h=(tr+r*(1-.94**(t+1))/.061875)*Math.PI/180;px+=v*2*Math.sin(h);py+=v*2*Math.cos(h);
+const d=Math.hypot(x+px,y+py);if(d<best[1])best=[t+2,d];if(t>180&&d>prev)break;prev=d;}
+if(best[0]>=898){const h=(tr+r/.061875)*Math.PI/180,ux=v*Math.sin(h),uy=v*Math.cos(h),s=-((x+px)*ux+(y+py)*uy)/(v*v);
+if(s>0)return[900+s,Math.hypot(x+px+ux*s,y+py+uy*s)];}return best;};
 // כמה גבוה להסתכל: זווית מעל האופק לפי הגובה והמרחק
 window.lookUpOf = (altM, km) => {
   if (!(altM > 0) || !(km > 0)) return "";
@@ -75,15 +85,14 @@ window.lookUpOf = (altM, km) => {
 window.SOS_KM = 30;
 // שלב טיסה: מתחת ל-3 ק"מ ויורד = נוחת, עולה = ממריא
 window.phaseOf = p => p && p.altM > 0 && p.altM < 3000 && p.vs != null ? p.vs < -2.5 ? "land" : p.vs > 2.5 ? "up" : "" : "";
-// קוד חירום נחשב רק כשהוא מופיע בשני דיווחים, בהפרש של לפחות 20 שניות (נגד קוד שהוקש בטעות לרגע),
-// ומתריעים עליו פעם אחת ביממה לכל מטוס, גם כשהוא מסתובב באזור
+// קוד חירום: שני דיווחים בהפרש 20 שניות, התראה אחת ביממה למטוס
 window.SOS_CONFIRM_MS = 20000;
 // "מעליך" עד 3 ק"מ, וצורת סמל ההתראה (משותף לאפליקציה ולשרת)
 window.OVER_KM = 3;
 window.alertShape = p => { const c = p?.info?.c;
   return c === "fighter" || p?.mil || p?.info?.mil ? "fighter" : c === "heli" ? "heli" : c === "wide" || c === "giant" || p?.info?.cargo || CARGO.has(p?.pre) ? "wide" : c === "small" || c === "prop" ? "prop" : "jet"; };
 window.SOS_ONCE_MS = 24 * 3600000;
-// טיסות מיוחדות: מטוס כיבוי, מסוק צבאי נמוך (לרוב חילוץ), וכל מטוס צבאי ביום העצמאות (מטס)
+// טיסות מיוחדות
 window.FIRE = new Set(["AT8T","AT6T","CL2T","CL4T"]);
 let flyC = [-1, false];
 window.flyoverDay = (ms = Date.now()) => { const k = Math.floor(ms / 36e5); if (flyC[0] !== k) { const o = {}; try { for (const x of new Intl.DateTimeFormat("en-u-ca-hebrew", { timeZone: "Asia/Jerusalem", month: "long", day: "numeric", weekday: "short" }).formatToParts(ms)) o[x.type] = x.value; } catch {} const d = +o.day, w = o.weekday;
