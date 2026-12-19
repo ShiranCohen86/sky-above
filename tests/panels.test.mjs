@@ -8,7 +8,7 @@ const css = await readFile(new URL("../style.css", import.meta.url), "utf8");
 const body = name => { const i = app.indexOf(name); return app.slice(i, app.indexOf("\n}\n", i)); };
 
 test("opening plane details closes the lists, and opening a list closes the details", () => {
-  assert.match(body("function pick(hex, ctx)"), /for \(const id of LISTS\) \$\(id\)\.hidden = true/);
+  assert.match(body("function pick(hex, ctx)"), /closeLists\(\)/); // סוגר את כל הרשימות (ה-helper מסתיר כל id ב-LISTS)
   assert.match(app, /const LISTS = \["nearlist", "alerts-sheet", "album-sheet"\]/);
   const open = body("function openList(id)");
   assert.match(open, /if \(!\$\("sheet"\)\.hidden\) unpick\(\)/);

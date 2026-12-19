@@ -373,7 +373,7 @@
       tlv.insertAdjacentHTML("beforebegin", `<div id="i2-row" class="i2-row" role="group" aria-label="${esc(tx("more"))}"></div>`);
       const row = $("i2-row");
       for (const b of [tlv, alb]) if (b) { b.classList.remove("wide"); row.appendChild(b); } // אותם כפתורים, רק במקום אחר
-      row.insertAdjacentHTML("beforeend", ["departs", "pickup", "camera", "records", "challenge"].map(k => `<button data-i2="${k}">${esc(tx(k))}</button>`).join(""));
+      row.insertAdjacentHTML("beforeend", ["departs", "pickup", "camera", "records", "challenge"].map(k => `<button data-i2="${k}" aria-haspopup="dialog">${esc(tx(k))}</button>`).join(""));
       row.addEventListener("click", e => { const b = e.target.closest("[data-i2]"); if (b) ACT[b.dataset.i2](); });
     }
     const loc = $("locate");
