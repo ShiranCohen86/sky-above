@@ -90,3 +90,13 @@ test("board rows: big updated time, minutes late or early, title-case airline, p
   assert.match(late, /t-warn/);
   assert.match(late, /New York/);
 });
+
+test("board: updated time is Israel time, auto-refresh does not yank the scroll", async () => {
+  const board = await readFile(new URL("../board.js", import.meta.url), "utf8");
+  // שעת "עודכן" באותו שעון כמו שעות הלוח, גם כשהמכשיר באזור זמן אחר
+  assert.match(board, /toLocaleTimeString\(lang === "he" \? "he-IL" : "en-US", \{ timeZone: "Asia\/Jerusalem"/);
+  // רענון אוטומטי כל שתי דקות מעדכן בלי לגלול; גלילה ל"עכשיו" רק בפתיחה, לשונית או רענון ידני
+  assert.match(board, /setInterval\(\(\) => \{ if \(!document\.hidden\) load\(false\); \}, 120000\)/);
+  assert.match(board, /if \(scrollToNow && nowEl && !words\) list\.scrollTop/);
+  assert.match(board, /tabs\(\); load\(true\);/);
+});

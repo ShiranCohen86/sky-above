@@ -87,7 +87,7 @@
     const list = el.querySelector(".tb-list"), sub = el.querySelector(".tb-sub");
     const close = () => { closeTlvBoard(); opts.onClose && opts.onClose(); };
     const tabs = () => el.querySelectorAll(".tb-tab").forEach(b => b.setAttribute("aria-selected", b.dataset.d === dir));
-    function draw() {
+    function draw(scrollToNow) {
       const j = data[dir];
       if (!j) return;
       if (j.error) { list.innerHTML = `<p class="tb-msg">${esc(tx.fail)}</p>`; return; }
@@ -100,11 +100,13 @@
         html += rowHtml(f, dir, lang, tx, nowMin);
       }
       list.innerHTML = html || `<p class="tb-msg">${esc(words ? tx.noMatch : tx.none)}</p>`;
-      sub.textContent = tx.src.replace("{t}", new Date(j.now || Date.now()).toLocaleTimeString(lang === "he" ? "he-IL" : "en-US", { hour: "2-digit", minute: "2-digit" }));
-      const nowEl = list.querySelector(".tb-now"); // גוללים לטיסות של עכשיו, לא לאלה שכבר נחתו
-      if (nowEl && !words) list.scrollTop = Math.max(0, nowEl.offsetTop - list.offsetTop - 8);
+      // שעת העדכון בשעון ישראל, כמו שעות הלוח עצמו, גם כשהמכשיר בחו"ל
+      sub.textContent = tx.src.replace("{t}", new Date(j.now || Date.now()).toLocaleTimeString(lang === "he" ? "he-IL" : "en-US", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }));
+      // גוללים לטיסות של עכשיו רק בפתיחה, במעבר לשונית או ברענון ידני; רענון אוטומטי לא מזיז את המשתמש
+      const nowEl = list.querySelector(".tb-now");
+      if (scrollToNow && nowEl && !words) list.scrollTop = Math.max(0, nowEl.offsetTop - list.offsetTop - 8);
     }
-    async function load() {
+    async function load(scrollToNow) {
       if (!data[dir]) list.innerHTML = `<p class="tb-msg">${esc(tx.loading)}</p>`;
       const want = dir;
       try {
@@ -114,16 +116,16 @@
         if (!el) return;
         data[want] = j;
       } catch { if (el && !data[want]) data[want] = { error: true }; }
-      if (el && want === dir) draw();
+      if (el && want === dir) draw(scrollToNow);
     }
     el.querySelector(".tb-x").addEventListener("click", close);
-    el.querySelector(".tb-refresh").addEventListener("click", () => { if (data[dir] && data[dir].error) data[dir] = null; load(); });
+    el.querySelector(".tb-refresh").addEventListener("click", () => { if (data[dir] && data[dir].error) data[dir] = null; load(true); });
     el.querySelector(".tb-q").addEventListener("input", e => { q = e.target.value; draw(); });
-    el.querySelectorAll(".tb-tab").forEach(b => b.addEventListener("click", () => { dir = b.dataset.d; tabs(); if (data[dir] && !data[dir].error) draw(); load(); }));
+    el.querySelectorAll(".tb-tab").forEach(b => b.addEventListener("click", () => { dir = b.dataset.d; tabs(); if (data[dir] && !data[dir].error) draw(true); load(true); }));
     onKey = e => { if (e.key === "Escape") close(); };
     document.addEventListener("keydown", onKey);
-    tabs(); load();
-    timer = setInterval(() => { if (!document.hidden) load(); }, 120000);
+    tabs(); load(true);
+    timer = setInterval(() => { if (!document.hidden) load(false); }, 120000);
     el.querySelector(".tb-x").focus();
   };
   window.closeTlvBoard = function () {
