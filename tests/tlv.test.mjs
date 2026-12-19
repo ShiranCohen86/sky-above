@@ -41,7 +41,7 @@ test("board asks the open data API for one direction and keeps a window around n
 });
 
 test("the board loads only on tap, from the Closest list", async () => {
-  const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+  const app = (await readFile(new URL("../app.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../more.js", import.meta.url), "utf8"));
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const board = await readFile(new URL("../board.js", import.meta.url), "utf8");
   const { SHELL_FILES } = await import("../scripts/check.mjs");

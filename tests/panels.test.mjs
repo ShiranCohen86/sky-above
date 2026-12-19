@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+const app = (await readFile(new URL("../app.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../more.js", import.meta.url), "utf8"));
 const css = await readFile(new URL("../style.css", import.meta.url), "utf8");
 const body = name => { const i = app.indexOf(name); return app.slice(i, app.indexOf("\n}\n", i)); };
 

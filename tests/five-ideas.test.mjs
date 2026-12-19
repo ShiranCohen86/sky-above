@@ -9,7 +9,7 @@ import { clean } from "../lib/pushhub.mjs";
 import { b64u } from "../lib/webpush.mjs";
 
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
-const app = await read("app.js"), html = await read("index.html"), css = await read("style.css");
+const app = (await read("app.js")) + "\n" + (await read("more.js")), html = await read("index.html"), css = await read("style.css");
 globalThis.window ??= globalThis;
 await import("../cats.js"); await import("../data.js");
 const { matchFlight, sosOf, CATS } = globalThis;
@@ -90,7 +90,7 @@ test("client: emergency default for new and existing users, flights cleaned", ()
 test("client: spoken alert is a full sentence and share sends text with the link", () => {
   const sandbox = { t: (k, v = {}) => `${k}(${Object.values(v).join(",")})`, label: () => "El Al", typeName: () => "Boeing 737-800", dir: () => "north" };
   const lookLine = extractFn("lookLine", { ...sandbox, lookUpOf: globalThis.lookUpOf });
-  const say = extractFn("spokenAlert", { ...sandbox, lookLine });
+  const say = extractFn("spokenAlert", { ...sandbox, lookLine, S: { lang: "en" }, OVER_KM: 3 });
   const s = say({ cpaT: 120, cpaKm: 1, km: 20, bearing: 0, sos: "" }, "in 2 minutes", true);
   assert.equal(s, "pnOverIn(El Al,1,in 2 minutes). Boeing 737-800. look(north)");
   assert.match(say({ cpaT: -1, km: 1, sos: "general" }, "now", false), /^sosSay\(\)\. pnOverNow/);
@@ -118,7 +118,7 @@ test("album: a new type is a new sticker, the same plane counts once", () => {
 });
 
 test("settings and sheet wire the flight list, the watch button and the emergency look", () => {
-  assert.match(html, /<form id="flight-form"[^>]*><input id="flight-in"[^>]*data-i18n-aria="flightsAdd"/);
+  assert.match(html, /<label for="flight-in"[^>]*data-i18n="flightsAdd"><\/label><form id="flight-form"[^>]*><input id="flight-in"[^>]*aria-describedby="flights-status"/);
   assert.match(app, /class="watch" aria-pressed="false"/);
   assert.match(app, /flights: S\.flights, hexes: S\.watchHex\.map\(w => w\.h\), lead: S\.lead/);
   assert.match(css, /\.ac\.sos svg\{animation:sos-pulse/);

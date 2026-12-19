@@ -108,14 +108,14 @@ test("commands have frontmatter and daily-review log format is unambiguous", asy
 });
 
 test("live location: watchPosition, explanation before first permission request", async () => {
-  const app = await read("app.js");
+  const app = (await read("app.js")) + "\n" + (await read("more.js"));
   assert.match(app, /watchPosition/);
   assert.match(app, /showLocExplain/);
   assert.doesNotMatch(app, /if \(!S\.me\) locate\(true\)/);
 });
 
 test("demo banner, marker hit area, voice setting off by default", async () => {
-  const app = await read("app.js"), html = await read("index.html"), css = await read("style.css");
+  const app = (await read("app.js")) + "\n" + (await read("more.js")), html = await read("index.html"), css = await read("style.css");
   assert.match(html, /id="demo-bar"/);
   assert.match(app, /voice: false/);
   assert.match(css, /\.ac::before\{[^}]*width:44px;height:44px/);
@@ -195,7 +195,7 @@ test("source-owning agents and daily review must check data sources live", async
 });
 
 test("audit 17-21/36-38: status, credit, zoom, settings order, early lang, QTR not cargo", async () => {
-  const html = await read("index.html"), app = await read("app.js"), cats = await read("cats.js");
+  const html = await read("index.html"), app = (await read("app.js")) + "\n" + (await read("more.js")), cats = await read("cats.js");
   for (const id of ["status", "credit", "zoom-in", "zoom-out", "area-note", "recent", "version"]) {
     assert.match(html, new RegExp(`id="${id}"`), `${id} missing`);
   }
@@ -268,7 +268,7 @@ test("audit 28/33/34/35: README, content-hash cache, agent ownership and tool li
 });
 
 test("markers: Flightradar silhouettes, no circle around any plane", async () => {
-  const app = await read("app.js"), css = await read("style.css");
+  const app = (await read("app.js")) + "\n" + (await read("more.js")), css = await read("style.css");
   assert.doesNotMatch(app, /class="ring"|class="vec"/, "marker must not render a ring/vector");
   assert.doesNotMatch(css, /\.ac \.ring|\.ac\.hot \.ring|\.ac\.sel \.ring|@keyframes pulse/, "no ring CSS");
   assert.match(app, /class="eng"/, "airliner silhouette has engines under the wing");
@@ -277,7 +277,7 @@ test("markers: Flightradar silhouettes, no circle around any plane", async () =>
 });
 
 test("palette: single Flightradar yellow default, color-by-type is an opt-in toggle", async () => {
-  const app = await read("app.js"), html = await read("index.html"), css = await read("style.css");
+  const app = (await read("app.js")) + "\n" + (await read("more.js")), html = await read("index.html"), css = await read("style.css");
   assert.match(app, /colorByType: false/, "color-by-type must default off");
   assert.match(app, /"colorByType", "quiet", "meManual"/, "explicit choice must survive cleanSettings");
   assert.match(html, /id="colorByType"/, "settings toggle exists");
@@ -298,7 +298,7 @@ test("palette: single Flightradar yellow default, color-by-type is an opt-in tog
 });
 
 test("no duplicate element ids, and demo planes pass record validation", async () => {
-  const html = await read("index.html"), app = await read("app.js");
+  const html = await read("index.html"), app = (await read("app.js")) + "\n" + (await read("more.js"));
   const ids = [...html.matchAll(/id="([^"]+)"/g)].map(m => m[1]);
   assert.equal(new Set(ids).size, ids.length, `duplicate ids: ${ids.filter((x, i) => ids.indexOf(x) !== i)}`);
   // hex של דמו חייב לעבור את ולידציית cleanRecord (6 תווי hex), אחרת הדמו ריק
@@ -307,7 +307,7 @@ test("no duplicate element ids, and demo planes pass record validation", async (
 });
 
 test("language: English by default, airline and model names always English", async () => {
-  const lang = await read("lang.js"), app = await read("app.js"), data = await read("data.js"),
+  const lang = await read("lang.js"), app = (await read("app.js")) + "\n" + (await read("more.js")), data = await read("data.js"),
     alerts = await read("lib/alerts.mjs"), html = await read("index.html");
   assert.match(lang, /had && \/\^he/, "new user must default to English, existing kept");
   assert.match(app, /HAD_SETTINGS_EARLY && \/\^he/);
@@ -323,7 +323,7 @@ test("language: English by default, airline and model names always English", asy
 });
 
 test("feedback opens in one modal from a sticky round button, not a settings form", async () => {
-  const html = await read("index.html"), app = await read("app.js"), css = await read("style.css");
+  const html = await read("index.html"), app = (await read("app.js")) + "\n" + (await read("more.js")), css = await read("style.css");
   assert.match(html, /id="feedback-fab"[^>]*aria-haspopup="dialog"[^>]*aria-controls="feedback-modal"/);
   assert.match(html, /id="feedback-modal" hidden/);
   assert.match(html, /role="dialog" aria-modal="true" aria-labelledby="fb-modal-title"/);
@@ -367,7 +367,7 @@ test("PWAs installed from Vercel get a cleanup service worker, not a redirect", 
 });
 
 test("sticky bottom navigation, alerts history out of settings", async () => {
-  const html = await read("index.html"), app = await read("app.js"), css = await read("style.css");
+  const html = await read("index.html"), app = (await read("app.js")) + "\n" + (await read("more.js")), css = await read("style.css");
   for (const id of ["nav-map", "nav-closest", "nav-alerts", "nav-settings"])
     assert.match(html, new RegExp(`id="${id}"`), id);
   assert.match(html, /class="bottomnav"/);
@@ -386,7 +386,7 @@ test("sticky bottom navigation, alerts history out of settings", async () => {
 });
 
 test("urgent fixes 2.10.3: alerts outside main, manual location kept, push-off remembered", async () => {
-  const html = await read("index.html"), app = await read("app.js"), css = await read("style.css");
+  const html = await read("index.html"), app = (await read("app.js")) + "\n" + (await read("more.js")), css = await read("style.css");
   // באנר ההתראה חייב להיות מחוץ ל-main, שמוסתר כשמסך ההגדרות פתוח
   assert.ok(html.indexOf('id="alerts"') > html.indexOf("</main>"), "#alerts must sit outside <main>");
   // מיקום שנבחר ידנית לא נדרס ב-GPS בכל פתיחה
