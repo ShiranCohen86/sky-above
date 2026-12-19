@@ -57,3 +57,9 @@ test("pressed state still visible on toggles inside and outside the fold", () =>
   assert.match(app, /btn\("\.pwatch", t\("pwatchBtn"\), null, !!\(p && hexWatched\(p\.hex\)\)/);
   assert.match(app, /btn\("\.follow", t\("followShort"\), t\("follow"\), following/);
 });
+
+test("center button is a full toggle: second tap returns the map to my location", () => {
+  assert.match(app, /following = !following; const p = planes\.get\(picked\); if \(following && p\) centerAbove\(\[p\.lat, p\.lon\]\); else if \(!following\) centerAbove\(me\); drawSheet\(\);/);
+  // aria-pressed מתעדכן מהמצב בכל ציור גיליון, והבחירה לא נסגרת
+  assert.match(app, /btn\("\.follow", t\("followShort"\), t\("follow"\), following, !p\);/);
+});
