@@ -18,7 +18,7 @@ test("1+2: Escape in compass/board closes only itself (capture), app handler sta
   assert.match(board, /document\.addEventListener\("keydown", onKey, true\)/);
   assert.match(app, /if \(document\.querySelector\?\.\("\.skyptr,\.tlvboard"\)\) return;/);
   // פוקוס חוזר: מצפן לכפתור "בשמיים?", לוח לרשימה שמאחור
-  assert.match(app, /onClose: \(\) => \{ const f = lastFocusPtr; \(f && f\.isConnected && !f\.closest\("\[hidden\]"\) \? f : \$\("count"\)\)\.focus\(\); \}/);
+  assert.match(app, /onClose: \(\) => \{ ptrOpen = false; drawSheet\(\); const f = lastFocusPtr; \(f && f\.isConnected && !f\.closest\("\[hidden\]"\) \? f : \$\("count"\)\)\.focus\(\); \}/);
   assert.match(board, /lastFocus\.closest\("\[hidden\]"\)\) lastFocus\.focus\(\)/);
 });
 
@@ -119,10 +119,10 @@ test("11: camera no-sensor hint does not overwrite calibration guidance", () => 
 
 test("12: settings select is not clipped in English; version and changelog", () => {
   assert.match(css, /\.line select\{flex:none;max-width:60%\}/);
-  assert.match(cl, /APP_VERSION = "2\.22\.4"/);
-  assert.match(cl, /version: "2\.22\.4"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
+  assert.match(cl, /APP_VERSION = "2\.23\.0"/);
+  assert.match(cl, /version: "2\.23\.0"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
   assert.doesNotMatch(cl, /2\.18\.3/); // הרשומה הישנה עברה ל-OLD_NEWS
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.18\.3"/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.22\.2"/); assert.match(more, /\{"version": "2\.18\.3"/);
 });
 
 test("review highs: hidden banner does not expire unseen; focusBack checks isConnected", async () => {

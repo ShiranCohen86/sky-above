@@ -112,7 +112,7 @@
   };
   window.seeLine = p => {
     const k = seeKind(p, sunAlt(me[0], me[1], Date.now()), clouds());
-    return k ? `<p class="eta seeit">${esc(tx("see_" + k, { d: Math.round(Math.atan2(p.altM, p.km * 1000) / R) }))}</p>` : "";
+    return k && k !== "easy" ? `<p class="eta seeit">${esc(tx("see_" + k, { d: Math.round(Math.atan2(p.altM, p.km * 1000) / R) }))}</p>` : "";
   };
 
   // ---------- דרכון מדינות: כל מדינה במסלול של מטוס שנפתח ----------
