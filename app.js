@@ -1095,8 +1095,7 @@ function alertWording(p, when, soon) {
   const d = soon ? p.cpaKm : p.km;
   return d <= OVER_KM ? t("alertLine", { name: esc(typeName(p)), when }) : t("alertNear", { name: esc(typeName(p)), d: Math.max(1, Math.round(d)), when });
 }
-// התראה לטלפון בכל מצב, גם כשהאפליקציה פתוחה וגלויה (באנר לבד לא מספיק): כותרת אחת שאומרת מה קורה ושורות קצרות, כמו ההתראה מהשרת.
-// הסמל הוא צורת כלי הטיס, וסמל שורת המצב צללית לבנה שלו (אייקון מלא נראה שם כריבוע לבן).
+// התראה לטלפון בכל מצב, גם כשהאפליקציה גלויה: כותרת אחת ושורות קצרות, כמו מהשרת. הסמל צללית סוג הכלי.
 const RLM = "\u200F";
 const dirLine = s => S.lang === "en" || !s ? s : RLM + s; // שורה עברית שמתחילה בשם באנגלית נשארת מימין לשמאל
 // למה התראה: טיסה שעוקבים אחריה, קוד חירום, או הקטגוריה שנבחרה
@@ -1108,15 +1107,16 @@ function pushNote(p, cat, when, photo, credit, soon) {
   const n = x => Math.round(x).toLocaleString("en-US");
   const r = EXTRA.get(p.hex)?.route, pl = a => a?.city || a?.name || a?.iata || "";
   const look = lookLine(p);
+  // סדר כמו בשרת: מרחק, דגם/גובה, מסלול, סיבה
   const body = [
-    r && pl(r.from) && pl(r.to) ? t("pnRoute", { a: pl(r.from), b: pl(r.to) }) : "",
     soon && p.km >= 2 ? [t("pnDist", { km: Math.round(p.km) }), look].join(" · ") : look,
     typeName(p) + (p.altM > 0 && p.gsKnown ? " · " + t("pnAlt", { m: n(p.altM), kmh: n(p.kmh) }) : ""),
+    r && pl(r.from) && pl(r.to) ? t("pnRoute", { a: pl(r.from), b: pl(r.to) }) : "",
     ...reasonLine(p, cat).split("\n"),
     credit ? t("photoBy", { n: credit }) : ""
   ].filter(Boolean).map(dirLine).join("\n");
-  const k = alertShape(p); // אותו סמל כמו בפוש מהשרת
-  return [dirLine(head), { body, tag: p.hex, renotify: true, vibrate: [300, 150, 300], icon: `icons/n-${k}.png`, ...(photo ? { image: photo } : {}), badge: `icons/b-${k}.png`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
+  const k = alertShape(p); // צללית סוג הכלי; תמונה רק כ-image
+  return [dirLine(head), { body, tag: p.hex, renotify: true, vibrate: [300, 150, 300], dir: S.lang === "en" ? "ltr" : "rtl", lang: S.lang === "en" ? "en" : "he", icon: `icons/n-${k}.png`, ...(photo ? { image: photo } : {}), badge: `icons/b-${k}.png`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
 }
 function showAlert(p, cat, when, soon, stage) {
   const b = document.createElement("div");

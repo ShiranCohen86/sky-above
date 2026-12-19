@@ -3,14 +3,16 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-73c0a3c741";
+const CACHE = "sky-1435f817a7";
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
+// צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
+const NOTIF_ICONS = ["jet", "wide", "fighter", "prop", "heli"].flatMap(s => [`icons/n-${s}.png`, `icons/b-${s}.png`]);
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
 // כדי שתגובות פרטיות או שגיאות לא יישמרו במכשיר.
 const SHELL_PATHS = new Set(SHELL.map(p => p === "./" ? "" : p));
 // ליבה אטומית, אייקונים בנפרד: כשל אייקון אחד לא מפיל את כל ההתקנה
-const CORE = SHELL.filter(p => !p.startsWith("icons/")), ICONS = SHELL.filter(p => p.startsWith("icons/"));
+const CORE = SHELL.filter(p => !p.startsWith("icons/")), ICONS = [...SHELL.filter(p => p.startsWith("icons/")), ...NOTIF_ICONS];
 // Cloudflare מפנה /index.html ו-/privacy.html ב-307. תשובה מופנית שנשמרה במטמון
 // והוגשה לניווט מפילה אותו ב-ERR_FAILED (שוחזר ב-Chrome: הפתיחה הקרה הראשונה
 // אחרי כל עדכון SW נכשלה). לכן שומרים ומגישים תמיד עותק נקי, לא מופנה.
@@ -113,10 +115,15 @@ self.addEventListener("push", e => {
   })());
   // סמל ההתראה הוא צורת כלי הטיס (icons/n-*.png), וסמל שורת המצב צללית לבנה שלו (icons/b-*.png).
   // אנדרואיד מצייר את סמל שורת המצב בצבע אחד, ולכן אייקון מלא נראה שם כריבוע לבן.
-  const icon = /^icons\/n-[a-z]+\.png$/.test(d.icon || "") ? d.icon : /^https:\/\//.test(d.icon || "") ? d.icon : "icons/icon-192.png";
-  const badge = /^icons\/b-[a-z]+\.png$/.test(d.badge || "") ? d.badge : "icons/b-jet.png";
+  // האייקון הראשי הוא תמיד צללית סוג כלי הטיס (מסוק/קרב/רחב/מדחף/סילון), לעולם לא לוגו האפליקציה ולא תמונה מבחוץ.
+  // תמונת המטוס עצמו (Planespotters) נשארת image גדול בלבד, ורק מה-CDN שלהם.
+  const icon = /^icons\/n-(jet|wide|fighter|prop|heli)\.png$/.test(d.icon || "") ? d.icon : "icons/n-jet.png";
+  const badge = /^icons\/b-(jet|wide|fighter|prop|heli)\.png$/.test(d.badge || "") ? d.badge : "icons/b-jet.png";
+  const imgOk = u => { try { const h = new URL(u).hostname; return u.startsWith("https://") && (h.endsWith(".plnspttrs.net") || h.endsWith(".planespotters.net")); } catch { return false; } };
   const tag = d.tag || d.hex || "test", st = typeof d.st === "string" ? d.st : "";
-  const o = { body: d.body || "", tag, renotify: true, vibrate: [300, 150, 300], timestamp: Date.now(), dir: "auto", icon, ...(d.image ? { image: d.image } : {}), badge, data: { hex: d.hex, st, ctx: d.ctx, url: d.url === "admin.html" ? "admin.html" : "" } };
+  // כיוון מפורש מהשרת; מטען ישן בלי dir נגזר מהשפה, ורק בלי שניהם auto
+  const dir = d.dir === "rtl" || d.dir === "ltr" ? d.dir : d.lang === "he" ? "rtl" : d.lang === "en" ? "ltr" : "auto";
+  const o = { body: d.body || "", tag, renotify: true, vibrate: [300, 150, 300], timestamp: Date.now(), dir, ...(d.lang === "he" || d.lang === "en" ? { lang: d.lang } : {}), icon, ...(imgOk(d.image) ? { image: d.image } : {}), badge, data: { hex: d.hex, st, ctx: d.ctx, url: d.url === "admin.html" ? "admin.html" : "" } };
   // האפליקציה הפתוחה כבר הציגה את אותו שלב: מחליפים בשקט, בלי רטט שני
   e.waitUntil(self.registration.getNotifications({ tag }).then(ns => { if (st && ns.some(n => n.data?.st === st && Date.now() - n.timestamp < 3e5)) { o.renotify = false; o.silent = true; delete o.vibrate; } }).catch(() => {})
     .then(() => self.registration.showNotification(d.title || "מטוס מתקרב", o)));
