@@ -167,7 +167,7 @@ const TXT = {
     from: "יוצא מ", to: "נוחת ב", photoBy: "צילום: {n}", alt: "גובה", speed: "מהירות", dist: "מרחק ממך", heading: "טס לכיוון", m: "מ'", kmh: "קמ\"ש", km: "ק\"מ",
     dirs: ["צפון", "צפון-מזרח", "מזרח", "דרום-מזרח", "דרום", "דרום-מערב", "מערב", "צפון-מערב"],
     lt1: "פחות מדקה", m1: "דקה", mN: "{n} דקות", in: "בעוד {t}", now: "עכשיו",
-    alertLine: "{name} יעבור מעליך <b>{when}</b>", alertNear: "{name} יעבור במרחק כ-{d} ק\"מ ממך <b>{when}</b>", pnOverIn: "{call} יעבור מעליך {when}", pnNearIn: "{call} יעבור כ-{d} ק\"מ ממך {when}", pnOverNow: "{call} מעליך ממש עכשיו", pnNearNow: "{call} עובר עכשיו כ-{d} ק\"מ ממך", pnDist: "עכשיו במרחק {km} ק\"מ", pnAlt: "גובה {m} מ' · {kmh} קמ\"ש", pnChose: "בחרת: {c}", pnRoute: "\u2068{a}\u2069 ← \u2068{b}\u2069", infoLabel: "מקורות הנתונים וקרדיט למפה", zoomIn: "הגדלת מפה", zoomOut: "הקטנת מפה", areaNote: "המפה מחוץ לאזור הנתונים שלך.", areaBack: "חזרה אליי", statusWait: "מחכה לנתוני טיסות…", statusDemo: "נתוני דוגמה", statusFresh: "עודכן לפני {s} שניות", statusStale: "הנתונים ישנים ({s} שניות) — בודק שוב", statusPartial: "חלק מהמקורות לא עונים", help: "איך זה עובד", helpText: "המטוסים מגיעים ממקורות ADS-B פתוחים (adsb.fi, adsb.lol ולפעמים OpenSky) ומתעדכנים כל כמה שניות. התראה נשלחת כשהמטוס צפוי לעבור קרוב אליך במסלול הישר שלו; מטוסים בלי משדר, או שמשדרים בלי מיקום, לא יופיעו.", disclaimer: "הנתונים אינם מלאים ואינם לניווט או לבטיחות טיסה.", recent: "התראות אחרונות", version: "גרסה {v}", share: "שיתוף המטוס", catsTypes: "סוגי מטוסים", catsCond: "תנאים", catsOverlap: "מטוס אחד יכול להתאים לכמה סוגים — מספיק שסוג אחד שבחרת מתאים כדי להתריע.", pushFull: "ההתראות לטלפון מלאות כרגע (הגעת למכסת המנויים). ההתראות במפה ממשיכות לעבוד; נסה שוב בעוד כמה ימים.",
+    alertLine: "{name} יעבור מעליך <b>{when}</b>", alertNear: "{name} יעבור במרחק כ-{d} ק\"מ ממך <b>{when}</b>", pnOverIn: "{call} יעבור מעליך {when}", pnNearIn: "{call} יעבור כ-{d} ק\"מ ממך {when}", pnOverNow: "{call} מעליך ממש עכשיו", pnNearNow: "{call} עובר עכשיו כ-{d} ק\"מ ממך", pnDist: "עכשיו במרחק {km} ק\"מ", pnAlt: "גובה {m} מ' · {kmh} קמ\"ש", pnChose: "בחרת: {c}", pnRoute: "\u2068{a}\u2069 ← \u2068{b}\u2069", infoLabel: "מקורות הנתונים וקרדיט למפה", zoomIn: "הגדלת מפה", zoomOut: "הקטנת מפה", areaNote: "המפה מחוץ לאזור הנתונים שלך.", areaBack: "חזרה אליי", statusWait: "מחכה לנתוני טיסות…", statusDemo: "נתוני דוגמה", statusFresh: "עודכן לפני {s} שניות", statusStale: "הנתונים ישנים ({s} שניות) — בודק שוב", statusReconnect: "מתחבר מחדש · עודכן לפני {s} שניות", statusPartial: "חלק מהמקורות לא עונים", help: "איך זה עובד", helpText: "המטוסים מגיעים ממקורות ADS-B פתוחים (adsb.fi, adsb.lol ולפעמים OpenSky) ומתעדכנים כל כמה שניות. התראה נשלחת כשהמטוס צפוי לעבור קרוב אליך במסלול הישר שלו; מטוסים בלי משדר, או שמשדרים בלי מיקום, לא יופיעו.", disclaimer: "הנתונים אינם מלאים ואינם לניווט או לבטיחות טיסה.", recent: "התראות אחרונות", version: "גרסה {v}", share: "שיתוף המטוס", catsTypes: "סוגי מטוסים", catsCond: "תנאים", catsOverlap: "מטוס אחד יכול להתאים לכמה סוגים — מספיק שסוג אחד שבחרת מתאים כדי להתריע.", pushFull: "ההתראות לטלפון מלאות כרגע (הגעת למכסת המנויים). ההתראות במפה ממשיכות לעבוד; נסה שוב בעוד כמה ימים.",
     mil: "צבאי", priv: "פרטי", aircraft: "מטוס", nearOpt: "עד {n} ק\"מ", legend: "מקרא", lgPlane: "מטוס", lgSel: "נבחר", lgSos: "🆘 משדר מצב חירום", follow: "📍 להשאיר את המטוס במרכז", following: "המטוס במרכז המפה", vspeed: "קצב טיפוס", reg: "Registration", remaining: "נשארו {km} ק\"מ", etaDest: "נחיתה בעוד {t} בערך", trailHist: "עקבות מההמראה · OpenSky", trailSession: "עקבות מאז פתיחת האפליקציה", ft: "ft", mpm: "מ'/דקה", lowAlt: "נמוך", highAlt: "גבוה", welcomeTitle: "השמיים מעלינו", welcomeSub: "רואים את המטוסים מעליך על מפה חיה, ומקבלים התראה לפני שמטוס מעניין עובר מעליך. על אילו מטוסים להתריע?", welcomeGo: "להפעיל התראות", welcomeSkip: "רק להסתכל במפה", catsWarn: "לא נבחר אף סוג מטוס — לא יגיעו התראות.", noLoc: "המיקום שלך לא נקבע, אז מוצג אזור תל אביב לדוגמה.", nearest: "הכי קרוב אליי", countArea: "{n} מטוסים באזור תל אביב", areaPlanes: "מטוסים באזור תל אביב", rare: "נדיר", welcomeLoc: "קודם המיקום שלך", welcomePush: "עכשיו התראות לטלפון", inactiveLoc: "ההתראות לא פעילות — לא נקבע מיקום", inactiveCats: "ההתראות לא פעילות — לא נבחרו סוגי מטוסים", focusGone: "המטוס ששותף כבר לא באזור. ככה נראים המטוסים עכשיו:", deleteSure: "בטוח? ללחוץ שוב למחיקה", deleteFail: "המחיקה מהשרת לא אושרה — נסו שוב כשיש חיבור.", city: "או לבחור עיר", useCenter: "לקבוע מיקום במרכז המפה", quiet: "שעות שקט בלילה (23:00–07:00)", dismiss: "סגירת ההתראה", alertWhy: "למה קיבלת התראה", alertCat: "קטגוריה: {c}", alertNow: "עכשיו במרחק {km} ק\"מ ממך", alertPass: "יעבור במרחק כ-{d} ק\"מ ממך {when}", alertPassed: "כבר עבר את הנקודה הקרובה אליך", alertGone: "המטוס כבר לא באזור", alertAt: "התראה ב-{t}", alertLast: "בזמן ההתראה: במרחק {km} ק\"מ, מעבר צפוי כ-{d} ק\"מ", listEmpty: "אין מטוסים באזור כרגע.", privacy: "פרטיות", privacyLink: "מה נשמר עליך ואיפה", adminLink: "מנהל / ביקורות", deleteData: "למחוק את הנתונים שלי", retry: "נסה שוב", listLoading: "טוען מטוסים…", statusError: "אין חיבור לנתוני טיסות", dataBack: "החיבור לנתוני הטיסות חזר.", lazyFail: "לא הצלחנו לטעון. בדוק חיבור ונסה שוב.",
     sos_general: "🆘 משדר קוד חירום (7700)", sos_radio: "🆘 משדר שאין לו קשר רדיו (7600)", sos_hijack: "🆘 משדר קוד מצב חירום (7500)",
     sosWhat_general: "הטייס דיווח על מצב חירום, למשל תקלה או נוסע שצריך עזרה רפואית. ברוב המקרים המטוס נוחת בשלום.", sosWhat_radio: "למטוס אין קשר רדיו עם הפיקוח. לרוב זו תקלה טכנית בלבד, והוא ממשיך לפי תוכנית הטיסה.", sosWhat_hijack: "זה קוד חירום מיוחד, ולפעמים הוא משודר בטעות. אל תסיקו מסקנות מהמפה.",
@@ -197,7 +197,7 @@ const TXT = {
     from: "From", to: "To", photoBy: "Photo: {n}", alt: "Altitude", speed: "Speed", dist: "Distance", heading: "Heading", m: "m", kmh: "km/h", km: "km",
     dirs: ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
     lt1: "under a minute", m1: "1 minute", mN: "{n} minutes", in: "in {t}", now: "now",
-    alertLine: "{name} passes over you <b>{when}</b>", alertNear: "{name} passes about {d} km from you <b>{when}</b>", pnOverIn: "{call} passes over you {when}", pnNearIn: "{call} passes about {d} km from you {when}", pnOverNow: "{call} is right above you now", pnNearNow: "{call} is passing about {d} km from you now", pnDist: "{km} km away now", pnAlt: "{m} m up · {kmh} km/h", pnChose: "You chose: {c}", pnRoute: "{a} → {b}", infoLabel: "Data sources and map credit", zoomIn: "Zoom in", zoomOut: "Zoom out", areaNote: "The map is outside your data area.", areaBack: "Back to me", statusWait: "Waiting for flight data…", statusDemo: "Demo data", statusFresh: "Updated {s}s ago", statusStale: "Data is stale ({s}s) — retrying", statusPartial: "Some sources are not answering", help: "How it works", helpText: "Planes come from open ADS-B sources (adsb.fi, adsb.lol and sometimes OpenSky) and refresh every few seconds. An alert fires when a plane is predicted to pass close to you on its straight path; planes with no transponder, or broadcasting without position, will not appear.", disclaimer: "Data is incomplete and not for navigation or flight safety.", recent: "Recent alerts", version: "Version {v}", share: "Share this plane", catsTypes: "Plane types", catsCond: "Conditions", catsOverlap: "One plane can match several types — one selected match is enough to alert.", pushFull: "Phone notifications are full right now (subscriber limit reached). In-app alerts keep working; try again in a few days.",
+    alertLine: "{name} passes over you <b>{when}</b>", alertNear: "{name} passes about {d} km from you <b>{when}</b>", pnOverIn: "{call} passes over you {when}", pnNearIn: "{call} passes about {d} km from you {when}", pnOverNow: "{call} is right above you now", pnNearNow: "{call} is passing about {d} km from you now", pnDist: "{km} km away now", pnAlt: "{m} m up · {kmh} km/h", pnChose: "You chose: {c}", pnRoute: "{a} → {b}", infoLabel: "Data sources and map credit", zoomIn: "Zoom in", zoomOut: "Zoom out", areaNote: "The map is outside your data area.", areaBack: "Back to me", statusWait: "Waiting for flight data…", statusDemo: "Demo data", statusFresh: "Updated {s}s ago", statusStale: "Data is stale ({s}s) — retrying", statusReconnect: "Reconnecting · updated {s}s ago", statusPartial: "Some sources are not answering", help: "How it works", helpText: "Planes come from open ADS-B sources (adsb.fi, adsb.lol and sometimes OpenSky) and refresh every few seconds. An alert fires when a plane is predicted to pass close to you on its straight path; planes with no transponder, or broadcasting without position, will not appear.", disclaimer: "Data is incomplete and not for navigation or flight safety.", recent: "Recent alerts", version: "Version {v}", share: "Share this plane", catsTypes: "Plane types", catsCond: "Conditions", catsOverlap: "One plane can match several types — one selected match is enough to alert.", pushFull: "Phone notifications are full right now (subscriber limit reached). In-app alerts keep working; try again in a few days.",
     mil: "Military", priv: "Private", aircraft: "Aircraft", nearOpt: "within {n} km", legend: "Legend", lgPlane: "Plane", lgSel: "Selected", lgSos: "🆘 Reporting an emergency", follow: "📍 Keep the plane centered", following: "Plane kept centered", vspeed: "Climb rate", reg: "Registration", remaining: "{km} km to go", etaDest: "Landing in about {t}", trailHist: "Trail since takeoff · OpenSky", trailSession: "Trail since you opened the app", ft: "ft", mpm: "m/min", lowAlt: "Low", highAlt: "High", welcomeTitle: "Sky Above", welcomeSub: "See the planes above you on a live map, and get an alert before an interesting plane passes over you. Which planes should alert you?", welcomeGo: "Turn on alerts", welcomeSkip: "Just look at the map", catsWarn: "No plane types selected — no alerts will arrive.", noLoc: "Your location is not set, so the Tel Aviv area is shown as an example.", nearest: "Closest to me", countArea: "{n} planes near Tel Aviv", areaPlanes: "Planes near Tel Aviv", rare: "rare", welcomeLoc: "First, your location", welcomePush: "Now phone notifications", inactiveLoc: "Alerts are off — no location set", inactiveCats: "Alerts are off — no plane types picked", focusGone: "The shared plane already left the area. Here is what is flying now:", deleteSure: "Sure? Tap again to delete", deleteFail: "Server deletion was not confirmed — try again when online.", city: "Or pick a city", useCenter: "Set location to map center", quiet: "Quiet hours at night (23:00–07:00)", dismiss: "Dismiss alert", alertWhy: "Why you got this alert", alertCat: "Category: {c}", alertNow: "Now {km} km from you", alertPass: "Will pass about {d} km from you {when}", alertPassed: "Already passed its closest point to you", alertGone: "This plane already left the area", alertAt: "Alert at {t}", alertLast: "At alert time: {km} km away, expected pass about {d} km", listEmpty: "No planes in the area right now.", privacy: "Privacy", privacyLink: "What is stored about you and where", adminLink: "Admin / reviews", deleteData: "Delete my data", retry: "Try again", listLoading: "Loading planes…", statusError: "No flight-data connection", dataBack: "Flight data connection is back.", lazyFail: "Couldn't load that. Check your connection and retry.",
     sos_general: "🆘 Squawking an emergency (7700)", sos_radio: "🆘 Squawking lost radio contact (7600)", sos_hijack: "🆘 Squawking an emergency code (7500)",
     sosWhat_general: "The pilot declared an emergency, such as a fault or a passenger who needs medical help. Most of the time the plane lands safely.", sosWhat_radio: "The plane has no radio contact with air traffic control. It's usually just a technical fault, and it keeps to its flight plan.", sosWhat_hijack: "This is a special emergency code, and it's sometimes set by mistake. Don't draw conclusions from the map.",
@@ -357,12 +357,12 @@ function showLocExplain() {
 }
 
 // ---------- נתוני טיסות ----------
-const NM = 50; // רדיוס משיכה במיילים ימיים (בערך 90 ק"מ)
+// רק לקרדיט: מהטלפון לא פונים למקורות ישירות (CORS חוסם, וזה שורף מכסת adsb.lol ב-NAT סלולרי)
 const SOURCES = [
-  { name: "adsb.fi", home: "https://adsb.fi", url: (la, lo) => `https://opendata.adsb.fi/api/v3/lat/${la}/lon/${lo}/dist/${NM}` },
-  { name: "adsb.lol", home: "https://adsb.lol", url: (la, lo) => `https://api.adsb.lol/v2/point/${la}/${lo}/${NM}` }
+  { name: "adsb.fi", home: "https://adsb.fi" },
+  { name: "adsb.lol", home: "https://adsb.lol" }
 ];
-let fails = 0, lastDataAt = 0, dataPartial = false;
+let fails = 0, lastDataAt = 0, dataPartial = false, dataStale = false;
 // מצב נתונים אחד לממשק (ממצא 4)
 const dataState = () => DEMO ? "demo" : lastDataAt ? "ready" : fails ? "error" : "loading";
 const planes = new Map(); // hex -> מטוס
@@ -389,73 +389,33 @@ function cleanRecord(a) {
 }
 // מקורות במקביל, תוצאות מתאחדות
 const anySignal = (a, ms) => { const t = AbortSignal.timeout(ms); return a && AbortSignal.any ? AbortSignal.any([a, t]) : t; };
-async function fetchSource(s, la, lo, signal) {
-  const ctl = { signal: anySignal(signal, 7000) }, timer = 0;
-  try {
-    const r = await fetch(s.url(la, lo), { cache: "no-store", signal: ctl.signal });
-    if (!r.ok) throw new Error(r.status);
-    const j = await r.json();
-    return j.ac || j.aircraft || [];
-  } finally { clearTimeout(timer); }
-}
 // גיל תשובת שרת לפי Age/שעון שרת
 function cacheAgeSec(ageHeader, serverNow, clientNow) {
   const h = Number(ageHeader);
-  if (ageHeader != null && ageHeader !== "" && Number.isFinite(h) && h >= 0) return Math.min(h, 60);
+  if (ageHeader != null && ageHeader !== "" && Number.isFinite(h) && h >= 0) return Math.min(h, 180);
   const d = (clientNow - serverNow) / 1000;
-  return Number.isFinite(d) && d > 0 && d <= 35 ? d : 0;
+  return Number.isFinite(d) && d > 0 && d <= 180 ? d : 0;
 }
 async function fetchServer(la, lo, signal) {
-  const ctl = { signal: anySignal(signal, 8000) }, timer = 0; // השרת מחכה למקורות עד כ-4 שניות; מרווח לרשת סלולרית
+  const ctl = { signal: anySignal(signal, 10000) }, timer = 0; // שרשרת השרת (מקורות+גיבוי) עד כ-11.5 שניות במקרה איטי
   try {
     const r = await fetch(`${API_URL.replace(/\/$/, "")}/planes?lat=${la}&lon=${lo}`, { cache: "no-store", signal: ctl.signal });
     if (!r.ok) throw new Error(r.status);
     const j = await r.json();
     const ok = SOURCES.filter(s => (j.sources || []).includes(s.name));
     if (ok.map(s => s.name).join(",") !== srcList.map(s => s.name).join(",")) { srcList = ok; drawInfo(); }
-    const age = cacheAgeSec(r.headers.get("Age"), j.now, Date.now());
-    return { ac: (j.ac || []).map(cleanRecord).filter(Boolean), now: j.now || Date.now(), partial: (j.failed || []).length > 0, age };
+    const age = Math.max(cacheAgeSec(r.headers.get("Age"), j.now, Date.now()), Math.min(180, Number(j.age) || 0));
+    return { ac: (j.ac || []).map(cleanRecord).filter(Boolean), now: j.now || Date.now(), partial: (j.failed || []).length > 0, stale: !!j.stale, age };
   } finally { clearTimeout(timer); }
 }
 async function fetchLive(signal) {
-  // מיקום מעוגל לכ-5 ק"מ (כמו בשרת) לפני שליחה
+  // מיקום מעוגל לכ-5 ק"מ (כמו בשרת) לפני שליחה. רק דרך השרת: פנייה ישירה
+  // מהטלפון למקורות נחסמת ב-CORS תמיד ושורפת מכסה, אז אין fallback כזה.
   const la = (Math.round(me[0] * 20) / 20).toFixed(2), lo = (Math.round(me[1] * 20) / 20).toFixed(2);
-  if (typeof API_URL === "string" && API_URL) { try { return await fetchServer(la, lo, signal); } catch (e) { if (signal?.aborted) throw e; } }
-  const res = await Promise.allSettled(SOURCES.map(s => fetchSource(s, la, lo, signal)));
-  const ok = SOURCES.filter((s, i) => res[i].status === "fulfilled");
-  if (!ok.length) throw new Error("no source");
-  const names = ok.map(s => s.name).join(",");
-  if (names !== srcList.map(s => s.name).join(",")) { srcList = ok; drawInfo(); }
-  const byHex = new Map();
-  res.forEach(r => { if (r.status === "fulfilled") for (const raw of r.value) {
-    const a = cleanRecord(raw);
-    if (!a) continue;
-    if (!byHex.has(a.hex)) byHex.set(a.hex, []);
-    byHex.get(a.hex).push(a);
-  } });
-  return { ac: [...byHex.values()].map(bestReport), now: Date.now(), partial: ok.length < SOURCES.length };
+  if (typeof API_URL !== "string" || !API_URL) throw new Error("no api");
+  return fetchServer(la, lo, signal);
 }
 
-// מחלוקת מקורות: הדיווח המסכים מנצח
-function bestReport(list) {
-// מקדמים דיווחים לגיל אפס לפני השוואה
-  const at = a => {
-    const age = Math.min(a.seen_pos || 0, 60), d = (a.gs || 0) * 1.852 / 3600 * age, r = (a.track ?? a.true_heading ?? 0) * Math.PI / 180;
-    return [a.lat + Math.cos(r) * d / kyAt(a.lat), a.lon + Math.sin(r) * d / kxAt(a.lat)];
-  };
-  const score = a => { const [la, lo] = at(a); return list.filter(b => { const [lb, lob] = at(b); return Math.hypot((la - lb) * kyAt(la), dlon(lo, lob) * kxAt(la)) <= 5; }).length; };
-  const best = [...list].sort((x, y) => score(y) - score(x) || (x.seen_pos ?? 99) - (y.seen_pos ?? 99))[0];
-  const out = { ...best };
-  const [bla, blo] = at(best);
-  for (const f of ["flight", "r", "t", "desc", "category", "gs", "track", "track_rate", "alt_baro", "dbFlags", "ownOp"])
-    if (out[f] == null) {
-      // תורם רק אם הוא מסכים על המיקום, טרי, ולא מדווח "על הקרקע" על מטוס באוויר
-      const donor = list.find(a => a[f] != null && a[f] !== "ground" && (a.seen_pos ?? 0) <= (f === "track_rate" ? 15 : 60)
-        && Math.hypot((at(a)[0] - bla) * kyAt(bla), dlon(at(a)[1], blo) * kxAt(bla)) <= 5);
-      if (donor) out[f] = donor[f];
-    }
-  return out;
-}
 // "PILATUS PC-12/47E" -> "Pilatus PC-12/47E"
 const title = s => s ? s.split(" ").map(w => /[\d\-/]/.test(w) ? w.toUpperCase() : w.toLowerCase().replace(/^\w/, c => c.toUpperCase())).join(" ") : "";
 function infoFor(a) {
@@ -534,9 +494,10 @@ function ingest(list, extraAge = 0) {
 }
 
 // טעינה חדשה מבטלת קודמת; backoff בכשל
-let loadSeq = 0, loadCtl = null, loadInFlight = false, nextLoadAt = 0;
+let loadSeq = 0, loadCtl = null, loadInFlight = false, nextLoadAt = 0, loadTimer = 0;
 async function load(force) {
   if (loadInFlight && !force) return;
+  globalThis.clearTimeout?.(loadTimer);
   if (loadCtl) loadCtl.abort();
   const ctl = loadCtl = new AbortController(), seq = ++loadSeq;
   loadInFlight = true;
@@ -545,14 +506,17 @@ async function load(force) {
     if (seq !== loadSeq) return;
     ingest(res.ac, res.age || 0);
     const hadFails = fails > 0;
-    fails = 0; nextLoadAt = 0; lastDataAt = res.now || Date.now(); dataPartial = !!res.partial;
+    fails = 0; nextLoadAt = 0; lastDataAt = res.now || Date.now(); dataPartial = !!res.partial; dataStale = !!res.stale;
     if (noteKind === "data") $("note").hidden = true;
     if (hadFails && $("data-live")) $("data-live").textContent = t("dataBack"); // הכרזה לקורא מסך במעבר מצב בלבד
   } catch {
     if (seq !== loadSeq || ctl.signal.aborted) return;
     fails++;
-    nextLoadAt = Date.now() + Math.min(8000 * 2 ** (fails - 1), 60000);
-    note(t("noData"), true); // מהכשל הראשון, עם "נסה שוב"
+    const delay = Math.min(2000 * 2 ** (fails - 1), 30000); // retry מהיר: 2, 4, 8… שניות
+    nextLoadAt = Date.now() + delay;
+    loadTimer = globalThis.setTimeout?.(() => { if (typeof document === "undefined" || !document.hidden) load(); }, delay);
+    // באנר רק כשאין נתון בכלל או בכשל מתמשך; כשל רגעי עם נתון תקין נשאר בשורת הסטטוס
+    if (!lastDataAt || fails >= 3) note(t("noData"), true);
   } finally { if (seq === loadSeq) loadInFlight = false; }
 }
 
@@ -719,7 +683,8 @@ function tick() {
   if ($("count").textContent !== countText) $("count").textContent = countText;
   const st = $("status"), age = lastDataAt ? Math.round((Date.now() - lastDataAt) / 1000) : null;
   const stText = state === "demo" ? t("statusDemo") : state === "loading" ? t("statusWait") : state === "error" ? t("statusError")
-    : (fails ? t("statusError") + " · " : "") + t(age > 30 ? "statusStale" : "statusFresh", { s: age }) + (dataPartial ? " · " + t("statusPartial") : srcList.length ? " · " + srcList.map(s => s.name).join(", ") : "");
+    : fails || dataStale ? t("statusReconnect", { s: age })
+    : t(age > 30 ? "statusStale" : "statusFresh", { s: age }) + (dataPartial ? " · " + t("statusPartial") : srcList.length ? " · " + srcList.map(s => s.name).join(", ") : "");
   if (st.textContent !== stText) st.textContent = stText;
   st.classList.toggle("stale", state === "loading" || state === "error" || age > 30);
   layoutLabels();
