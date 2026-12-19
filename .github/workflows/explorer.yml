@@ -56,7 +56,7 @@ jobs:
           restore-keys: explorer-memory-
       - name: Install Playwright and browsers
         run: |
-          npm install --no-save --no-package-lock playwright@1.66.1
+          npm install --no-save --no-package-lock playwright@1.66.1 axe-core@4
           npx playwright install --with-deps chromium webkit firefox
       - name: Explore
         env:

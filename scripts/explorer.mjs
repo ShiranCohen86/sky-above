@@ -207,11 +207,23 @@ async function session(seed, browsers, mem) {
     for (const [k, , msg] of await checks(page)) found(k, act, target, msg, step);
     if (finds.length > n0) mem.actions[act].finds++;
   }
+  // נגישות (axe-core) על המסך שבו הריצה נגמרה, וביצועים: זמן טעינה, תקיעות וזיכרון
+  if (AXE) {
+    const v = await page.evaluate(async src => { if (!window.axe) { const sc = document.createElement("script"); sc.textContent = src; document.head.appendChild(sc); }
+      const r = await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa"], resultTypes: ["violations"] }); return r.violations.map(x => [x.id, x.impact, x.nodes.length, x.nodes[0]?.target?.join(" ") || ""]); }, AXE).catch(() => []);
+    for (const [id, impact, n, t] of v) found("a11y", "axe", t, `נגישות: ${id} (${impact}, ${n} מקומות)`, STEPS);
+  }
+  const perf = await page.evaluate(() => { const n = performance.getEntriesByType("navigation")[0]; return { dcl: n ? Math.round(n.domContentLoadedEventEnd) : null, heapMb: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null }; }).catch(() => ({}));
+  if (perf.heapMb > 150) found("memory", "end", "", `זיכרון JavaScript גבוה בסוף הריצה: ${perf.heapMb}MB`, STEPS);
   const shot = join(OUT, `seed-${seed}.png`);
   await page.screenshot({ path: shot }).catch(() => {});
   await ctx.close();
-  return { seed, device: dev.id, browser: dev.browser, place: place.id, mode, lang, finds, log };
+  return { seed, device: dev.id, browser: dev.browser, place: place.id, mode, lang, finds, log, perf };
 }
+
+// axe-core לבדיקת נגישות, אם הותקן (npm i --no-save axe-core)
+let AXE = "";
+try { AXE = await readFile(join(root, "node_modules/axe-core/axe.min.js"), "utf8"); } catch {}
 
 // ---------- הרצה ודוח ----------
 let mem = { actions: {} };
@@ -237,7 +249,7 @@ mem.runs = (mem.runs || 0) + runs.length; mem.at = new Date().toISOString();
 await writeFile(MEM, JSON.stringify(mem, null, 1));
 
 // ממצאים זהים מאוחדים: סוג + מה נלחץ + ההודעה (בלי מספרים משתנים)
-const SEV = { "js-error": 0, crash: 0, "back-exit": 0, "back-stuck": 1, "escape-stuck": 1, "dead-tap": 1, "broken-text": 1, covered: 1, overflow: 2, "lang-leak": 2, "focus-lost": 2, slow: 2, "left-app": 2 };
+const SEV = { a11y: 2, memory: 1, "js-error": 0, crash: 0, "back-exit": 0, "back-stuck": 1, "escape-stuck": 1, "dead-tap": 1, "broken-text": 1, covered: 1, overflow: 2, "lang-leak": 2, "focus-lost": 2, slow: 2, "left-app": 2 };
 const groups = new Map();
 for (const f of runs.flatMap(r => r.finds)) {
   const sig = f.kind + "|" + f.msg.replace(/\d+/g, "#");
@@ -255,6 +267,8 @@ list.forEach((g, i) => {
 });
 const crashed = runs.filter(r => r.crashed);
 if (crashed.length) md += `\n## ריצות שקרסו בכלי\n${crashed.map(r => `- seed ${r.seed}: ${r.crashed}`).join("\n")}\n`;
+const pf = runs.filter(r => r.perf && r.perf.dcl);
+if (pf.length) md += `\n## ביצועים\nזמן עד שהדף מוכן: ${Math.min(...pf.map(r => r.perf.dcl))}-${Math.max(...pf.map(r => r.perf.dcl))}ms · זיכרון בסוף ריצה: ${pf.filter(r => r.perf.heapMb).map(r => r.perf.heapMb + "MB").join(", ") || "לא נמדד בדפדפן הזה"}\n`;
 md += `\n## משקלי הפעולות (למידה)\n${Object.entries(mem.actions).map(([k, m]) => `${k}: ${m.tries} ניסיונות, ${m.finds} עם ממצא`).join(" · ")}\n`;
 md += `\n## מה זה לא בודק\nאמולציה בדפדפנים של Playwright (לא מכשיר אמיתי), נתונים מדומים, בלי פוש אמיתי ובלי התקנה למסך הבית.\n`;
 await writeFile(join(OUT, "report.md"), md);
