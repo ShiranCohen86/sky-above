@@ -405,3 +405,10 @@ test("2.10.7: the 'location not set' note lifts the bottom buttons instead of co
   assert.match(app, /new ResizeObserver\(.*\.observe\(\$\("note"\)\)/);
   assert.match(app, /classList\.toggle\("note-open"/);
 });
+
+test("2.13.4: settings About links to the admin/reviews page in both languages", async () => {
+  const html = await readFile(new URL("index.html", root), "utf8"), app = await readFile(new URL("app.js", root), "utf8");
+  assert.match(html, /<a href="admin\.html" data-i18n="adminLink"><\/a>/);
+  assert.match(app, /adminLink: "Admin \/ reviews"/);
+  assert.match(app, /adminLink: "מנהל \/ ביקורות"/);
+});
