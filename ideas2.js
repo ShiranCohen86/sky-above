@@ -23,7 +23,12 @@
       chWin: "🏅 כל הכבוד! מצאתם {x}: {n}",
       dpTitle: "🛫 מי ימריא מעליי", dpHint: "הערכה לפי הכיוון מנתב\"ג ליעד. המסלול בפועל תלוי בבקרת הטיסה ובמסלול הפעיל.",
       dpNow: "עכשיו בדרך: {n}, יעבור כ-{d} ק\"מ ממך בעוד {m} דק'", dpRow: "{t} · {f} ל{c}: כ-{d} ק\"מ ממך", dpNone: "בשעה הקרובה לא נראה שהמראה מנתב\"ג תעבור קרוב אליך.",
-      dpLoading: "בודק את ההמראות של השעה הקרובה…", dpFail: "לא הצלחתי לקרוא את לוח ההמראות. אפשר לנסות שוב בעוד כמה דקות.", dpFar: "הבית שלך רחוק מנתב\"ג, אז המראות עוברות כבר גבוה מאוד מעליך."
+      dpLoading: "בודק את ההמראות של השעה הקרובה…", dpFail: "לא הצלחתי לקרוא את לוח ההמראות. אפשר לנסות שוב בעוד כמה דקות.", dpFar: "הבית שלך רחוק מנתב\"ג, אז המראות עוברות כבר גבוה מאוד מעליך.",
+      newHint: "חדש בלשונית \"הכי קרוב\": מי ימריא מעליי, אוספים מהשדה, מצלמה, שיאים ואתגר יומי. כפתור 🔊 על המפה מראה מה רועש.",
+      pkBar: "🛬 {f} · {t} · {s}", pkBarLanded: "✅ {f} נחתה · {t}",
+      share: "📤 לשתף את האפליקציה", shareText: "כל מטוס שעובר מעליך, בזמן אמת, והתראה רגע לפני שהוא מגיע", shareCopied: "הקישור הועתק. אפשר להדביק אותו בכל מקום.",
+      dxRec: "🏆 השבוע: הכי גבוה {h}, הכי מהיר {f}", dxDone: "🏅 מצאתם היום את האתגר: {x}", dxTodo: "🏅 האתגר של היום עוד מחכה: {x}",
+      camCal: "🎯 לכייל", camCalPick: "נגעו בשם של מטוס שאתם רואים, ואז במקום שבו הוא באמת נמצא בתמונה.", camCalWhere: "עכשיו נגעו במקום שבו {n} באמת נמצא.", camCalDone: "כויל. השמות יושבים עכשיו במקום.", camCalReset: "איפוס כיול"
     },
     en: {
       noise: "What's that noise?", noiseIs: "Probably {n}: {d} km from you, {a} m up", noiseNone: "No plane is close enough to hear right now.",
@@ -45,7 +50,12 @@
       chWin: "🏅 Well done! You found {x}: {n}",
       dpTitle: "🛫 Who takes off over me", dpHint: "An estimate from the direction between Ben Gurion and the destination. The real path depends on air traffic control and the runway in use.",
       dpNow: "On its way now: {n}, will pass about {d} km from you in {m} min", dpRow: "{t} · {f} to {c}: about {d} km from you", dpNone: "No departure from Ben Gurion in the next hour seems to pass close to you.",
-      dpLoading: "Checking the next hour's departures…", dpFail: "I couldn't read the departures board. Try again in a few minutes.", dpFar: "Your home is far from Ben Gurion, so departures are already very high over you."
+      dpLoading: "Checking the next hour's departures…", dpFail: "I couldn't read the departures board. Try again in a few minutes.", dpFar: "Your home is far from Ben Gurion, so departures are already very high over you.",
+      newHint: "New in the Closest tab: who takes off over me, airport pickup, camera, records and a daily challenge. The 🔊 button on the map shows what's making noise.",
+      pkBar: "🛬 {f} · {t} · {s}", pkBarLanded: "✅ {f} has landed · {t}",
+      share: "📤 Share the app", shareText: "Every plane passing over you, live, with an alert just before it arrives", shareCopied: "Link copied. You can paste it anywhere.",
+      dxRec: "🏆 This week: highest {h}, fastest {f}", dxDone: "🏅 Today's challenge found: {x}", dxTodo: "🏅 Today's challenge is still waiting: {x}",
+      camCal: "🎯 Calibrate", camCalPick: "Tap the name of a plane you can see, then tap where it really is in the picture.", camCalWhere: "Now tap where {n} really is.", camCalDone: "Calibrated. The names now sit in place.", camCalReset: "Reset calibration"
     }
   };
   const L = () => TX[S.lang] || TX.he;
@@ -180,16 +190,34 @@
     drawPickup(box);
   }
   // כשהאפליקציה פתוחה: הודעה קצרה כשהטיסה נחתה (הפוש מהשרת מכסה את הזמן שהיא סגורה)
-  let pkCheck = 0;
+  let pkCheck = 0, pkRow = null, pkKey = "";
   async function watchPickup() {
     const p = pickupNow();
-    if (!p) { if (IS().pickup) setIS("pickup", undefined); return; }
-    if (IS().pickupSeen === p.f + p.at || Date.now() - pkCheck < 180000) return;
-    pkCheck = Date.now();
-    try {
-      const row = findRow(await board("A"), p.f);
-      if (row && /LANDED/i.test(row.status?.en || "")) { setIS("pickupSeen", p.f + p.at); note(tx("pkLanded", { f: row.flight }), false, "explain"); }
-    } catch {}
+    if (!p) { if (IS().pickup) setIS("pickup", undefined); pkRow = null; drawPkBar(); return; }
+    if (pkKey !== p.f + p.at) { pkKey = p.f + p.at; pkRow = null; pkCheck = 0; }
+    if (Date.now() - pkCheck >= 180000) {
+      pkCheck = Date.now();
+      try {
+        const row = findRow(await board("A"), p.f);
+        if (row) pkRow = row;
+        if (row && /LANDED/i.test(row.status?.en || "") && IS().pickupSeen !== p.f + p.at) { setIS("pickupSeen", p.f + p.at); note(tx("pkLanded", { f: row.flight }), false, "explain"); }
+      } catch {}
+    }
+    drawPkBar();
+  }
+  // פס קטן על המפה עם הטיסה שאוספים: שעה וסטטוס, ונגיעה פותחת את החלון. נעלם שעה אחרי הנחיתה
+  function drawPkBar() {
+    const p = pickupNow(), r = pkRow, landed = r && /LANDED/i.test(r.status?.en || "");
+    const show = p && r && !(landed && Date.now() - ilMs(r.est) > 3600000);
+    let bar = $("i2-pkbar");
+    if (!show) { bar?.remove(); return; }
+    if (!bar) {
+      $("main")?.insertAdjacentHTML("beforeend", '<button id="i2-pkbar" class="i2-pkbar"></button>');
+      bar = $("i2-pkbar"); if (!bar) return;
+      bar.addEventListener("click", pickup);
+    }
+    const txt = landed ? tx("pkBarLanded", { f: r.flight, t: String(r.est).slice(11, 16) }) : tx("pkBar", { f: r.flight, t: String(r.est).slice(11, 16), s: stName(r) });
+    if (bar.textContent !== txt) bar.textContent = txt;
   }
 
   // ---------- 5. מצב מצלמה ----------
@@ -198,14 +226,35 @@
     if (!S.me && !DEMO) { note(tx("needLoc"), false, "explain"); return; }
     const box = document.createElement("div");
     box.className = "i2-cam"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", tx("camera"));
-    box.innerHTML = `<video playsinline muted autoplay></video><div class="i2-cam-l" aria-hidden="true"></div><p class="i2-cam-h" aria-live="polite">${esc(tx("camHint"))}</p><button class="i2-cam-x">${esc(tx("close"))}</button>`;
+    box.innerHTML = `<video playsinline muted autoplay></video><div class="i2-cam-l" aria-hidden="true"></div><p class="i2-cam-h" aria-live="polite">${esc(tx("camHint"))}</p><div class="i2-cam-b"><button class="i2-cam-cal">${esc(tx("camCal"))}</button><button class="i2-cam-x">${esc(tx("close"))}</button></div>`;
     document.body.appendChild(box);
     const video = box.querySelector("video"), layer = box.querySelector(".i2-cam-l"), hint = box.querySelector(".i2-cam-h");
-    let stream = null, heading = null, pitch = 0, raf = 0, last = 0, got = false;
+    const HF = 55, tH = Math.tan(HF / 2 * R); // שדה הראייה האופקי של מצלמה אחורית בטלפון לאורך
+    let stream = null, heading = null, pitch = 0, raf = 0, last = 0, got = false, cal = 0, sel = null, msgUntil = 0;
+    const off = () => { const o = IS().camOff; return o && Number.isFinite(o.h) && Number.isFinite(o.p) ? o : { h: 0, p: 0 }; };
+    const say = (t, ms = 4000) => { hint.textContent = t; msgUntil = Date.now() + ms; };
     const evName = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
     const close = () => { cancelAnimationFrame(raf); stream?.getTracks().forEach(t => t.stop()); removeEventListener(evName, onOri); box.remove(); stack.splice(stack.indexOf(close), 1); };
     stack.push(close);
     box.querySelector(".i2-cam-x").addEventListener("click", close);
+    // כיול: נוגעים בשם של מטוס, ואז במקום שבו הוא באמת נראה. ההפרש נשמר למצפן ולהטיה
+    box.querySelector(".i2-cam-cal").addEventListener("click", e => {
+      e.stopPropagation();
+      if (cal) { setIS("camOff", undefined); cal = 0; sel = null; say(tx("camCalReset")); e.currentTarget.textContent = tx("camCal"); return; }
+      cal = 1; sel = null; say(tx("camCalPick"), 15000); e.currentTarget.textContent = tx("camCalReset");
+    });
+    box.addEventListener("click", e => {
+      if (!cal || e.target.closest(".i2-cam-b")) return;
+      const tag = e.target.closest(".i2-tag");
+      if (tag) { sel = planes.get(tag.dataset.hex) || null; if (sel) say(tx("camCalWhere", { n: nameOf(sel) }), 15000); return; }
+      if (!sel || heading == null) return;
+      const W = box.clientWidth, H = box.clientHeight, tV = tH * H / W, r = box.getBoundingClientRect();
+      const ax = Math.atan((e.clientX - r.left - W / 2) / (W / 2) * tH) / R, ay = Math.atan((H / 2 - (e.clientY - r.top)) / (H / 2) * tV) / R;
+      const el = Math.atan2(sel.altM, sel.km * 1000) / R;
+      // השמות מצוירים לפי heading+o.h; מחפשים את התיקון שמביא את המטוס לנקודה שנגעו בה
+      setIS("camOff", { h: norm(sel.bearing - ax - heading), p: el - ay - pitch });
+      cal = 0; sel = null; say(tx("camCalDone")); box.querySelector(".i2-cam-cal").textContent = tx("camCal");
+    });
     box.querySelector(".i2-cam-x").focus();
     try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }); video.srcObject = stream; }
     catch { hint.textContent = tx("camNo"); }
@@ -224,23 +273,22 @@
     }
     addEventListener(evName, onOri);
     setTimeout(() => { if (box.isConnected && !got) hint.textContent = tx("camSensor"); }, 2500);
-    const HF = 55, tH = Math.tan(HF / 2 * R);
     const frame = ts => {
       raf = requestAnimationFrame(frame);
       if (ts - last < 100 || heading == null) return;
       last = ts;
-      const W = box.clientWidth, H = box.clientHeight, tV = tH * H / W;
+      const W = box.clientWidth, H = box.clientHeight, tV = tH * H / W, o = off(), hd = heading + o.h, pt = pitch + o.p;
       let out = 0, html = "";
       const near = live().filter(p => p.altM > 0 && p.km > 0 && p.km <= 50).sort((a, b) => a.km - b.km).slice(0, 12);
       for (const p of near) {
-        const el = Math.atan2(p.altM, p.km * 1000) / R, da = norm(p.bearing - heading), de = el - pitch;
+        const el = Math.atan2(p.altM, p.km * 1000) / R, da = norm(p.bearing - hd), de = el - pt;
         if (Math.abs(da) > 80 || Math.abs(de) > 80) { out++; continue; }
         const x = W / 2 + Math.tan(da * R) / tH * W / 2, y = H / 2 - Math.tan(de * R) / tV * H / 2;
         if (x < 0 || x > W || y < 0 || y > H) { out++; continue; }
-        html += `<span class="i2-tag" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px"><b>✈️ <bdi>${esc(nameOf(p))}</bdi></b><small>${p.km.toFixed(1)} km · ${fmt(p.altM)} m</small></span>`;
+        html += `<span class="i2-tag${sel && sel.hex === p.hex ? " sel" : ""}" data-hex="${esc(p.hex)}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px"><b>✈️ <bdi>${esc(nameOf(p))}</bdi></b><small>${p.km.toFixed(1)} km · ${fmt(p.altM)} m</small></span>`;
       }
       layer.innerHTML = html;
-      if (got) hint.textContent = out && !html ? tx("camOff", { n: out }) : tx("camHint");
+      if (got && Date.now() > msgUntil) hint.textContent = out && !html ? tx("camOff", { n: out }) : tx("camHint");
     };
     raf = requestAnimationFrame(frame);
   }
@@ -318,19 +366,60 @@
     out.innerHTML = nowLines.join("") + (lines.join("") || (nowLines.length ? "" : `<p>${esc(tx("dpNone"))}</p>`));
   }
 
-  // ---------- כפתורים: במסך "הכי קרוב", וכפתור רמקול על המפה ----------
+  // ---------- כפתורים: שורה אחת במסך "הכי קרוב" (רשימת המטוסים נשארת למעלה), וכפתור רמקול על המפה ----------
   function buildButtons() {
-    const tlv = $("tlv-open");
-    if (tlv && !$("i2-grid")) {
-      tlv.insertAdjacentHTML("afterend", `<div id="i2-grid" class="i2-grid">${["departs", "pickup", "camera", "records", "challenge"].map(k => `<button data-i2="${k}">${esc(tx(k))}</button>`).join("")}</div>`);
-      $("i2-grid").addEventListener("click", e => { const b = e.target.closest("[data-i2]"); if (b) ACT[b.dataset.i2](); });
+    const tlv = $("tlv-open"), alb = $("album-open2");
+    if (tlv && !$("i2-row")) {
+      tlv.insertAdjacentHTML("beforebegin", `<div id="i2-row" class="i2-row" role="group" aria-label="${esc(tx("more"))}"></div>`);
+      const row = $("i2-row");
+      for (const b of [tlv, alb]) if (b) { b.classList.remove("wide"); row.appendChild(b); } // אותם כפתורים, רק במקום אחר
+      row.insertAdjacentHTML("beforeend", ["departs", "pickup", "camera", "records", "challenge"].map(k => `<button data-i2="${k}">${esc(tx(k))}</button>`).join(""));
+      row.addEventListener("click", e => { const b = e.target.closest("[data-i2]"); if (b) ACT[b.dataset.i2](); });
     }
     const loc = $("locate");
     if (loc && !$("noise-btn")) {
       loc.insertAdjacentHTML("afterend", `<button class="fab i2-noise" id="noise-btn" aria-label="${esc(tx("noise"))}" title="${esc(tx("noise"))}"><span aria-hidden="true">🔊</span></button>`);
       $("noise-btn").addEventListener("click", noise);
     }
+    // לשתף את האפליקציה: בהגדרות, ליד הקישור לפרטיות
+    const priv = document.querySelector('a[href="privacy.html"]')?.closest("p");
+    if (priv && !$("i2-share")) {
+      priv.insertAdjacentHTML("beforebegin", `<button class="wide" id="i2-share">${esc(tx("share"))}</button>`);
+      $("i2-share").addEventListener("click", shareApp);
+    }
   }
+  const APP_LINK = "https://sky-above.shiranc86.workers.dev/";
+  async function shareApp() {
+    const data = { title: S.lang === "en" ? "Sky Above" : "השמיים מעלינו", text: tx("shareText"), url: APP_LINK };
+    try { if (navigator.share) { await navigator.share(data); return; } } catch (e) { if (e?.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(APP_LINK); note(tx("shareCopied"), false, "explain"); } catch { note(APP_LINK, false, "explain"); }
+  }
+  // "חדש!": נקודה על "הכי קרוב" והסבר אחד, עד שפותחים את הלשונית
+  const NEWK = "sky-new2160";
+  function newHint() {
+    const nav = $("nav-closest");
+    if (DEMO || !nav || store.get(NEWK, 0)) return;
+    nav.classList.add("i2-new");
+    nav.addEventListener("click", () => { nav.classList.remove("i2-new"); store.set(NEWK, 1); }, { once: true });
+    if ($("welcome") && !$("welcome").hidden) return; // משתמש חדש: הכול חדש, מספיקה הנקודה
+    note(tx("newHint"), false, "explain");
+  }
+  // סיכום הערב בשרת: שורת שיאים ושורת אתגר, נשלחות עם הסנכרון כשהן משתנות (לכל היותר פעם ב-15 דקות)
+  const dayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  function dxNow() {
+    const r = recs().cur, s0 = chState(), c = today();
+    const rec = r.high || r.fast ? tx("dxRec", { h: r.high ? `${r.high.n} (${tx("m", { v: fmt(r.high.v) })})` : "-", f: r.fast ? `${r.fast.n} (${tx("kmh", { v: fmt(r.fast.v) })})` : "-" }) : "";
+    return { day: dayStr(), r: rec.slice(0, 120), c: tx(s0.done ? "dxDone" : "dxTodo", { x: chName(c) }).slice(0, 120) };
+  }
+  let dxAt = 0;
+  function syncDx() {
+    if (DEMO || !IS().digest) return;
+    const d = dxNow(), cur = IS().dx;
+    if (cur && cur.day === d.day && cur.r === d.r && cur.c === d.c) return;
+    if (Date.now() - dxAt < 900000 && cur && cur.day === d.day) return;
+    dxAt = Date.now(); setIS("dx", d); pushSync(true);
+  }
+
   const ACT = { departs: departures, pickup, camera, records, challenge, noise };
 
   // ---------- 4. קיצורים מהאייקון (manifest shortcuts): ./#noise, ./#near, ./#tlv, ./#kid ----------
@@ -343,19 +432,25 @@
   }
 
   const css = document.createElement("style");
-  css.textContent = `.i2-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.i2-grid button{min-height:48px;font-weight:700;border-radius:14px;text-align:start;padding:8px 12px}
+  css.textContent = `.i2-row{display:flex;gap:8px;overflow-x:auto;margin:6px -4px 10px;padding:2px 4px 6px;scrollbar-width:none}.i2-row::-webkit-scrollbar{display:none}.i2-row button{flex:none;white-space:nowrap;min-height:44px;border-radius:999px;font-weight:700;padding:0 14px}
+#nav-closest.i2-new{position:relative}#nav-closest.i2-new::after{content:"";position:absolute;top:6px;inset-inline-end:calc(50% - 20px);width:10px;height:10px;border-radius:50%;background:#ef4444;border:2px solid var(--panel)}
+.i2-pkbar{position:absolute;z-index:1001;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--sb));max-width:90%;min-height:44px;border-radius:999px;background:var(--panel);box-shadow:var(--shadow);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:has(.sheet:not([hidden])) .i2-pkbar{display:none}
+body:has(.sheet.min:not([hidden])) .note{bottom:calc(88px + var(--sb))}
 .i2-noise span{font-size:20px;line-height:1}
 .i2 .i2-rec{display:flex;flex-direction:column;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}.i2 .i2-rec b{font-size:16px}
 .i2-ch{display:flex;flex-direction:column;gap:4px;background:var(--solid);border:2px dashed var(--line);border-radius:20px;padding:12px 14px}.i2-ch b{font-size:18px}.i2-ch span{font-size:20px;font-weight:800}.i2-ch small{color:var(--muted);font-size:15px}
 .i2-cam{position:fixed;inset:0;z-index:1600;background:#000;color:#fff;overflow:hidden}.i2-cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.i2-cam-l{position:absolute;inset:0;pointer-events:none}.i2-tag{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;background:rgba(10,18,32,.72);border:1px solid rgba(255,255,255,.5);border-radius:12px;padding:4px 8px;white-space:nowrap}.i2-tag small{opacity:.85}
+.i2-cam-l{position:absolute;inset:0;pointer-events:none}.i2-tag{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;background:rgba(10,18,32,.72);border:1px solid rgba(255,255,255,.5);border-radius:12px;padding:4px 8px;white-space:nowrap}.i2-tag small{opacity:.85}
 .i2-cam-h{position:absolute;inset-inline:16px;top:calc(16px + var(--st));margin:0;text-align:center;font-weight:700;background:rgba(10,18,32,.6);border-radius:12px;padding:8px}
-.i2-cam-x{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(20px + var(--sb));min-height:52px;min-width:150px;border-radius:26px;font-size:17px;font-weight:800}`;
+.i2-tag.sel{border-color:#eda100;box-shadow:0 0 0 3px #eda100}
+.i2-cam-b{position:absolute;left:0;right:0;bottom:calc(20px + var(--sb));display:flex;justify-content:center;gap:10px}.i2-cam-b button{min-height:52px;min-width:130px;border-radius:26px;font-size:17px;font-weight:800}`;
   document.head.appendChild(css);
 
   buildButtons();
   shortcut();
   addEventListener("hashchange", shortcut);
-  setInterval(() => { if (document.hidden) return; const l = live(); scanRecords(l); checkChallenge(l); watchPickup(); }, 3000);
+  newHint();
+  setInterval(() => { if (document.hidden) return; const l = live(); scanRecords(l); checkChallenge(l); watchPickup(); syncDx(); }, 3000);
   window.skyIdeas2 = { noise, loudest, records, recordsHtml, scanRecords, recs, weekOf, pickup, camera, challenge, checkChallenge, today, CH, departures, passKm, icaoCall, ilMs, nowOver };
 })();

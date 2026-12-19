@@ -259,10 +259,16 @@ const SCENARIOS = {
       if (!(await swipe(page, "#sheet", 140))) throw new Error("גרירה למטה לא מזערה את החלון");
       await page.waitForTimeout(600); // מחכים שהאנימציה תיגמר, כמו שמשתמש מחכה
       const b = await page.locator("#sheet").boundingBox();
+      await page.evaluate(() => { window.__ev = []; for (const t of ["touchstart", "touchend", "touchcancel", "pointerdown", "pointerup", "click"]) addEventListener(t, e => window.__ev.push(t + ":" + (e.target?.tagName || "?").toLowerCase() + (document.getElementById("sheet").classList.contains("min") ? "+min" : "")), true); });
       await page.touchscreen.tap(b.x + b.width / 2, b.y + 24);
       await page.waitForTimeout(400);
       if (!(await visible(page, "#sheet"))) throw new Error("נגיעה בפס הממוזער סגרה את החלון במקום להחזיר אותו");
-      if (await page.evaluate(() => document.getElementById("sheet").classList.contains("min"))) throw new Error("נגיעה בפס לא החזירה את החלון");
+      if (await page.evaluate(() => document.getElementById("sheet").classList.contains("min"))) {
+        // מה יושב מעל הפס בנקודת הנגיעה, כדי שיהיה אפשר לתקן בלי לנחש
+        const hit = await page.evaluate(({ x, y }) => { const e = document.elementFromPoint(x, y); return e ? (e.id ? "#" + e.id : e.tagName.toLowerCase()) + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/).join(".") : "") + (e.closest("#sheet") ? " (בתוך החלון)" : " (מחוץ לחלון)") : "כלום"; }, { x: b.x + b.width / 2, y: b.y + 24 });
+        const ev = await page.evaluate(() => (window.__ev || []).join(" "));
+        throw new Error("נגיעה בפס לא החזירה את החלון; בנקודת הנגיעה: " + hit + "; אירועים: " + ev);
+      }
       await closeSheet(page, a);
     }],
     ["one-panel", "פותח מטוס ואז את הרשימה: רק חלון אחד פתוח", async (page, a) => {
