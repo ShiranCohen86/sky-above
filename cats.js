@@ -32,6 +32,7 @@ window.ACINFO = {
   FA8X:{en:"Dassault Falcon 8X",n:"דאסו פאלקון 8X",e:3,c:"biz"}, PC24:{en:"Pilatus PC-24",n:"פילאטוס PC-24",e:2,c:"biz"},
   EC35:{en:"Airbus H135 helicopter",n:"מסוק איירבוס H135",e:2,c:"heli"}, EC45:{en:"Airbus H145 helicopter",n:"מסוק איירבוס H145",e:2,c:"heli"}, AS65:{en:"Dauphin helicopter",n:"מסוק דולפין",e:2,c:"heli"},
   S76:{en:"Sikorsky S-76 helicopter",n:"מסוק סיקורסקי S-76",e:2,c:"heli"}, R44:{en:"Robinson R44 helicopter",n:"מסוק רובינסון R44",e:1,c:"heli"}, B06:{en:"Bell 206 helicopter",n:"מסוק בל 206",e:1,c:"heli"},
+  AT8T:{en:"Air Tractor AT-802 (firefighting)",n:"אייר טרקטור (מטוס כיבוי)",e:1,c:"prop",prop:1},
   H60:{en:"Black Hawk helicopter",n:"מסוק בלאק הוק (ינשוף)",e:2,c:"heli",mil:1}, AS50:{en:"Ecureuil helicopter",n:"מסוק אקוריי",e:1,c:"heli"},
   F16:{en:"F-16 Fighting Falcon",n:"F-16 (נץ / ברק / סופה)",e:1,c:"fighter",mil:1}, F15:{en:"F-15 Eagle",n:"F-15 (בז / רעם)",e:2,c:"fighter",mil:1},
   F35:{en:"F-35 Lightning II",n:"F-35 אדיר",e:1,c:"fighter",mil:1}, F18:{en:"F/A-18 Hornet",n:"F/A-18 הורנט",e:2,c:"fighter",mil:1},
@@ -63,18 +64,23 @@ window.lookUpOf = (altM, km) => {
   const deg = Math.atan2(altM, km * 1000) * 180 / Math.PI;
   return deg < 15 ? "low" : deg < 50 ? "mid" : "high";
 };
-// רדיוס ההתראה למטוס במצוקה: נדיר וחשוב, אז מתריעים גם כשהוא רחוק יותר
+// רדיוס ההתראה למטוס במצוקה (נדיר וחשוב)
 window.SOS_KM = 30;
 // שלב טיסה: מתחת ל-3 ק"מ ויורד = נוחת, עולה = ממריא
 window.phaseOf = p => p && p.altM > 0 && p.altM < 3000 && p.vs != null ? p.vs < -2.5 ? "land" : p.vs > 2.5 ? "up" : "" : "";
 // קוד חירום נחשב רק כשהוא מופיע בשני דיווחים, בהפרש של לפחות 20 שניות (נגד קוד שהוקש בטעות לרגע),
 // ומתריעים עליו פעם אחת ביממה לכל מטוס, גם כשהוא מסתובב באזור
 window.SOS_CONFIRM_MS = 20000;
-// "מעליך" עד 3 ק"מ, וצורת סמל ההתראה: משותף לאפליקציה ולשרת כדי שהניסוח והסמל לא יסטו
+// "מעליך" עד 3 ק"מ, וצורת סמל ההתראה (משותף לאפליקציה ולשרת)
 window.OVER_KM = 3;
 window.alertShape = p => { const c = p?.info?.c;
   return c === "fighter" || p?.mil || p?.info?.mil ? "fighter" : c === "heli" ? "heli" : c === "wide" || c === "giant" || p?.info?.cargo || CARGO.has(p?.pre) ? "wide" : c === "small" || c === "prop" ? "prop" : "jet"; };
 window.SOS_ONCE_MS = 24 * 3600000;
+// טיסות מיוחדות: מטוס כיבוי, מסוק צבאי נמוך (לרוב חילוץ), וכל מטוס צבאי ביום העצמאות (מטס)
+window.FIRE = new Set(["AT8T","AT6T","CL2T","CL4T"]);
+let flyC = [-1, false];
+window.flyoverDay = (ms = Date.now()) => { const k = Math.floor(ms / 36e5); if (flyC[0] !== k) { const o = {}; try { for (const x of new Intl.DateTimeFormat("en-u-ca-hebrew", { timeZone: "Asia/Jerusalem", month: "long", day: "numeric", weekday: "short" }).formatToParts(ms)) o[x.type] = x.value; } catch {} const d = +o.day, w = o.weekday;
+  flyC = [k, o.month === "Iyar" && (d === 5 ? !/Mon|Fri|Sat/.test(w) : (d === 3 || d === 4) && w === "Thu" || d === 6 && w === "Tue")]; } return flyC[1]; }; // 5 באייר, או התאריך שאליו הוזז
 window.CATS = [
   {id:"sos", icon:"🆘", en:"Plane in an emergency (squawk 7700/7600/7500)", name:"מטוס במצוקה (קוד חירום)", t:p => !!p.sos},
   {id:"fighter", icon:"⚡", en:"Fighter jets", name:"מטוסי קרב", t:p => p.info.c === "fighter"},
@@ -93,6 +99,7 @@ window.CATS = [
   {id:"over", icon:"🎯", en:"Right over me (within 3 km)", name:"עוברים ממש מעליי (עד 3 ק\"מ)", t:p => p.km <= 3},
   {id:"land", icon:"🛬", en:"Landing soon", name:"נוחת בקרוב", t:p => phaseOf(p) === "land"},
   {id:"up", icon:"↗️", en:"Taking off", name:"ממריא", t:p => phaseOf(p) === "up"},
+  {id:"special", icon:"🚒", en:"Special flights (firefighting, rescue, flypast)", name:"טיסות מיוחדות (כיבוי, חילוץ, מטס)", t:p => FIRE.has(p.t) || !!(p.mil || p.info.mil) && (p.info.c === "heli" && p.altM != null && p.altM < 1000 || flyoverDay())},
   {id:"rare", icon:"🦄", en:"Rare visitor (type or airline not seen for 30 days)", name:"אורח נדיר (דגם או חברה שלא נראו 30 יום)", t:p => !!p.rare || !!(globalThis.rareOf && rareOf(p))}
 ];
 // התראה לפי מספר טיסה: "LY315", "ELY315", "ly 315" כולם אותה טיסה

@@ -139,7 +139,7 @@ test("service worker: the SHELL list matches the checker, lazy files and Leaflet
   const sw = await read("sw.js");
   const shell = JSON.parse(sw.match(/const SHELL = (\[[^\]]*\])/)[1]).filter(p => p !== "./" && !p.startsWith("icons/"));
   assert.deepEqual(shell, SHELL_FILES);
-  assert.match(sw, /const LAZY = new Set\(\["more\.js", "ideas\.js", "pointer\.js", "board\.js"\]\)/);
+  assert.match(sw, /const LAZY = new Set\(\["more\.js", "ideas\.js", "ideas2\.js", "pointer\.js", "board\.js"\]\)/);
   assert.match(sw, /unpkg\\\.com\\\/leaflet@1\\\.9\\\.4/);
   assert.ok(!SHELL_FILES.includes("more.js"), "more.js is not part of the first load");
   const headers = await read("_headers");

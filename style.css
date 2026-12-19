@@ -188,7 +188,6 @@ button.pill{cursor:pointer}
 .sheet-btns .follow{margin-top:0}
 .share{min-height:48px;border-radius:14px;font-weight:700;background:var(--acc-soft);border-color:transparent;color:var(--acc);padding:0 18px}
 .cat-h{margin:14px 0 2px;font-size:13px;font-weight:800;color:var(--muted)}
-.recent-row{width:100%;display:flex;align-items:center;gap:11px;text-align:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-height:52px;margin-bottom:6px}
 
 [dir=rtl] .credit{left:10px}
 [dir=ltr] .credit{right:10px}
@@ -263,15 +262,6 @@ body.note-open .info{bottom:calc(100px + var(--noteh))}
 .flight-form input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--bg);color:inherit;text-transform:uppercase}
 .flight-form button{min-height:44px;padding:0 16px}
 .album-prog{font-weight:700;margin:4px 0 6px}
-.album-bar{height:10px;border-radius:999px;background:var(--line);overflow:hidden;margin-bottom:12px}
-.album-bar div{height:100%;background:#eda100}
-.album-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
-.sticker{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 6px}
-.sticker svg{width:42px;height:42px}
-.sticker svg path,.sticker svg .eng{fill:var(--c)}
-.sticker svg .rotor{fill:none;stroke:var(--c);stroke-width:1.1;stroke-linecap:round}
-.sticker b{font-size:13px;line-height:1.3}
-.sticker small{font-size:12px;opacity:.75}
 
 
 /* תיקונים 2.14: מסך רחב - הגיליונות בצד ולא באמצע המפה; צ'יפ טיסה נגיש; פריסה בטלפון קטן */
