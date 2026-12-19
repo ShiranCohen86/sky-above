@@ -116,7 +116,7 @@ export class Hub extends DurableObject {
     return run(this.ctx.storage, async (la, lo) => {
       // ישירות מהמקורות, עם מטמון תא של 25 שניות שמשותף גם ל-API של הלקוח:
       // נתונים טריים מספיק להתראה, בלי לשרוף מכסת מקור על כל דקה וכל לקוח
-      const data = await planesCached(la, lo, { key: env.ADSB_LOL_API_KEY || "" });
+      const data = await planesCached(la, lo, { key: env.ADSB_LOL_API_KEY || "", fallback: env.PLANES_API || "" });
       if (!data.sources.length) throw new Error("no source: " + data.failed.join(","));
       return data.ac || [];
     }, undefined, Date.now(), async call => {

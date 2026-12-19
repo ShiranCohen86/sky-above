@@ -40,7 +40,7 @@ test("every service worker shell file exists", async () => {
 
 test(".assetsignore keeps non-app files out of the static assets", async () => {
   const ignored = new Set((await read(".assetsignore")).split("\n").map(s => s.trim()).filter(Boolean));
-  for (const p of ["tests", "lib", "worker", ".claude", ".github", "package.json", "wrangler.jsonc"]) {
+  for (const p of ["tests", "lib", "api", "worker", ".claude", ".github", "package.json", "wrangler.jsonc"]) {
     assert.ok(ignored.has(p), `${p} missing from .assetsignore`);
   }
 });
@@ -385,17 +385,19 @@ test("feedback opens in one modal from a sticky round button, not a settings for
   assert.match(css, /body\.sheet-open \.feedback-fab\{display:none\}/);
 });
 
-test("old Vercel address is a redirect-only shim, API lives on the Worker", async () => {
-  // ה-API עבר ל-Cloudflare Worker (lib/api.mjs, אותו origin). הכתובת הישנה ב-Vercel
-  // רק מפנה הכול - כולל /api/* - לכתובת הראשית, ולא מגישה אפליקציה או API.
+test("old Vercel address redirects the app, API lives on the Worker", async () => {
+  // ה-API עבר ל-Cloudflare Worker (lib/api.mjs, אותו origin). הכתובת הישנה מפנה את
+  // האפליקציה לכתובת הראשית; /api/* שם נשאר רק כיציאת גיבוי לשרת, כי המקורות
+  // חוסמים את יציאת Cloudflare ברוב הבקשות (נמדד חי ב-2.17.1).
   const cfg = JSON.parse(await read("vercel.json"));
   assert.equal(cfg.redirects.length, 1);
   const [r] = cfg.redirects;
   assert.equal(r.destination, "https://sky-above.shiranc86.workers.dev/$1");
   const re = new RegExp("^" + r.source + "$");
-  for (const p of ["/", "/index.html", "/app.js", "/privacy.html", "/admin.html", "/api/planes", "/api/route", "/api/track", "/api/tlv"])
+  for (const p of ["/", "/index.html", "/app.js", "/privacy.html", "/admin.html"])
     assert.ok(re.test(p), `${p} must redirect to Workers`);
-  assert.ok(!re.test("/sw.js"), "/sw.js stays for the cleanup worker");
+  for (const p of ["/api/planes", "/sw.js"])
+    assert.ok(!re.test(p), `${p} stays: fallback egress / cleanup worker`);
   const ignored = new Set((await read(".assetsignore")).split("\n").map(s => s.trim()).filter(Boolean));
   assert.ok(ignored.has("vercel.json"), "vercel.json stays out of the Workers assets");
   assert.ok(ignored.has("legacy"), "the cleanup worker stays out of the Workers assets");

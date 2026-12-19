@@ -5,6 +5,7 @@ node_modules
 wrangler.jsonc
 .assetsignore
 lib
+api
 tests
 package.json
 .wrangler
