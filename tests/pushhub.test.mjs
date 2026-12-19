@@ -189,13 +189,15 @@ test("a server-side key error pauses subscribers for ten minutes, not a week", a
   for (const k of ["sub:test1", "sub:test2"]) assert.equal((await s.get(k)).disabledUntil, NOW + 600000);
 });
 
-test("one subscriber's own key error still pauses only that subscriber for a week", async () => {
+test("one subscriber's own key error pauses only that subscriber, briefly at first", async () => {
   const bad = { ...sub, endpoint: sub.endpoint + "bad" };
   const s = memStorage({ "sub:test1": sub, "sub:test2": bad });
   const r = await run(s, async () => plane, async x => (x.endpoint === bad.endpoint ? 401 : 201), NOW);
   assert.equal(r.authFault, undefined);
   assert.equal((await s.get("sub:test1")).disabledUntil, undefined);
-  assert.equal((await s.get("sub:test2")).disabledUntil, NOW + 7 * 86400000);
+  // לא שבוע של שקט מהכשל הראשון: 10 דקות, כדי שפתיחת האפליקציה או תיקון בשרת יחזירו אותו מהר
+  assert.equal((await s.get("sub:test2")).disabledUntil, NOW + 600000);
+  assert.equal((await s.get("sub:test2")).authStreak, 1);
 });
 
 test("the pause keeps changes the subscriber made during the run", async () => {
