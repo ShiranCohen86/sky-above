@@ -103,7 +103,7 @@ test("finding 15: every user-facing lazy call has a catch, feedback submit times
 });
 
 test("review fix: a data-failure note does not overwrite a visible explain note", () => {
-  const el = { innerHTML: "", hidden: true, querySelector: () => null };
+  const el = { innerHTML: "", hidden: true, dataset: {}, querySelector: () => null };
   const sandbox = {
     $: () => el, esc: s => s, t: k => k, DEMO: false,
     clearTimeout: () => {}, setTimeout: () => 1
