@@ -56,6 +56,7 @@ test("alert status explains why, live distance and pass; gone plane keeps last d
     t: (k, v = {}) => k + JSON.stringify(v), catName: c => c.en, esc: s => s, mins: s => "2m", dir: () => "north"
   };
   sandbox.catById = id => sandbox.CATS.find(c => c.id === id); sandbox.nearFor = () => 5;
+  sandbox.lookLine = p => p.km >= 2 ? sandbox.t("look", { d: "north" }) : "";
   const html = extractFn("alertStatusHtml", sandbox);
   const live = html({ km: 12.34, cpaT: 120, cpaKm: 3.2, bearing: 0 });
   assert.match(live, /alertWhy/); assert.match(live, /alertCat.*Wide/);

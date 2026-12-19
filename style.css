@@ -255,7 +255,7 @@ body.note-open .info{bottom:calc(100px + var(--noteh))}
 @media (prefers-reduced-motion:reduce){.ac.sos svg{animation:none}}
 .alert-sos{display:block;color:#dc2626;font-weight:700}
 .sos-banner{background:#fee2e2;border:1px solid #dc2626;color:#450a0a;border-radius:var(--r-sm);padding:10px 12px;font-size:15px;line-height:1.55;margin:8px 0}
-.sheet-btns .watch{grid-column:1/-1;margin-top:0}
+.sheet-btns .watch,.sheet-btns .pwatch,.sheet-btns .skyptr-btn{grid-column:1/-1;margin-top:0}
 .flights-list{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .flight-chip{display:inline-flex;align-items:center;gap:4px;background:var(--acc-soft);border-radius:999px;padding:2px 4px 2px 12px;font-weight:700}
 .flight-chip button{min-width:36px;min-height:36px;border:0;background:none;color:inherit;font-size:14px;cursor:pointer}
