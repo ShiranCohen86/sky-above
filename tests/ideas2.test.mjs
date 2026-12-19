@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 import vm from "node:vm";
-import { pickups, cleanPickup, ilMs, clean, PICKUP_SOON_MIN } from "../lib/pushhub.mjs";
+import { pickups, cleanPickup, ilMs, clean, PICKUP_SOON_MIN, cleanDx, digests } from "../lib/pushhub.mjs";
 import { b64u } from "../lib/webpush.mjs";
 
 const root = new URL("../", import.meta.url);
@@ -76,7 +76,7 @@ async function load(planes = new Map(), extra = {}) {
   const store = { m: new Map(), get(k, d) { return this.m.has(k) ? this.m.get(k) : d; }, set(k, v) { this.m.set(k, v); } };
   const notes = [], picked = [];
   const sb = { S: { lang: "he", me: [32.08, 34.78] }, me: [32.08, 34.78], store, planes, DEMO: false, esc: s => String(s), note: t => notes.push(t), pick: h => picked.push(h),
-    $: () => null, document: { hidden: false, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {} },
+    $: () => null, document: { hidden: false, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {}, querySelector: () => null },
     location: { hash: "" }, history: { replaceState() {} }, addEventListener() {}, setInterval() {}, label: p => p.call || p.hex, typeName: p => p.info?.en || p.t,
     phaseOf: globalThis.phaseOf, AIRLINES_EN: globalThis.AIRLINES_EN, ISRAELI: globalThis.ISRAELI, matchFlight: globalThis.matchFlight, flightNorm: globalThis.flightNorm,
     IATA_ICAO: globalThis.IATA_ICAO, Intl, API_URL: "https://x.example/api", ...extra };
@@ -177,4 +177,23 @@ test("wiring: lazy file, shortcuts, camera permission, share preview and privacy
   for (const k of ["noise", "records", "pickup", "camera", "challenge", "dpTitle", "pkPush", "dpHint"]) {
     assert.equal((ideas2.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);
   }
+});
+
+test("2.17.0 improvements: evening summary extras, Closest row, pickup bar, share, new hint, calibration, sheet bar", async () => {
+  assert.deepEqual(cleanDx({ day: "2026-12-19", r: "🏆 x<b>", c: "🏅 y" }), { day: "2026-12-19", r: "🏆 xb", c: "🏅 y" });
+  assert.equal(cleanDx({ day: "bad", r: "a" }), undefined);
+  assert.equal(cleanDx({ day: "2026-12-19", r: "", c: "" }), undefined);
+  // 20:00 בישראל: גם בלי מטוסים היום, השורות של השיא והאתגר יוצאות; אתגר של יום אחר לא
+  const at20 = Date.UTC(2026, 11, 19, 18, 5), sent = [];
+  const st = memStorage({ "sub:aa": sub({ digest: true, dx: { day: "2026-12-19", r: "🏆 השבוע: הכי גבוה ELY1", c: "🏅 מצאתם היום את האתגר: מסוק" } }), "sub:bb": sub({ digest: true, dx: { day: "2026-12-18", r: "", c: "🏅 ישן" } }) });
+  const n = await digests(st, [...(await st.list({ prefix: "sub:" }))], async (s, m) => { sent.push(m); return 201; }, {}, at20);
+  assert.equal(n, 1);
+  assert.match(sent[0].body, /הכי גבוה ELY1/); assert.match(sent[0].body, /מסוק/);
+  const c = clean({ sub: { endpoint: sub().endpoint, keys: { p256dh, auth } }, lat: 32, lon: 34.8, dx: { day: "2026-12-19", r: "a", c: "b" } });
+  assert.equal(c.sub.dx.r, "a");
+  const app = await read("app.js"), css = await read("style.css"), ideas2 = await read("ideas2.js");
+  assert.match(app, /\(\{ digest, pickup, dx \}\) => \(\{ digest: !!digest, pickup, dx \}\)/);
+  assert.match(css, /\.areanote button\{min-height:44px/);
+  for (const k of ["i2-row", "i2-pkbar", "i2-share", "sky-new2160", "camOff", "syncDx"]) assert.ok(ideas2.includes(k), k);
+  for (const k of ["newHint", "pkBar", "share", "dxRec", "camCal"]) assert.equal((ideas2.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);
 });

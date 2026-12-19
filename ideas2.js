@@ -436,6 +436,7 @@
 #nav-closest.i2-new{position:relative}#nav-closest.i2-new::after{content:"";position:absolute;top:6px;inset-inline-end:calc(50% - 20px);width:10px;height:10px;border-radius:50%;background:#ef4444;border:2px solid var(--panel)}
 .i2-pkbar{position:absolute;z-index:1001;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--sb));max-width:90%;min-height:44px;border-radius:999px;background:var(--panel);box-shadow:var(--shadow);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body:has(.sheet:not([hidden])) .i2-pkbar{display:none}
+body:has(.sheet.min:not([hidden])) .note{bottom:calc(88px + var(--sb))}
 .i2-noise span{font-size:20px;line-height:1}
 .i2 .i2-rec{display:flex;flex-direction:column;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}.i2 .i2-rec b{font-size:16px}
 .i2-ch{display:flex;flex-direction:column;gap:4px;background:var(--solid);border:2px dashed var(--line);border-radius:20px;padding:12px 14px}.i2-ch b{font-size:18px}.i2-ch span{font-size:20px;font-weight:800}.i2-ch small{color:var(--muted);font-size:15px}
