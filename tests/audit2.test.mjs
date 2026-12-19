@@ -143,7 +143,7 @@ test("A2-30/31/36 manual location + quiet hours wired; static check passes in te
   assert.match(app, /setManual/); assert.match(app, /CITIES/); assert.match(app, /use-center/);
   assert.match(app, /S\.quiet/);
   const hub = await readFile(new URL("../lib/pushhub.mjs", import.meta.url), "utf8");
-  assert.match(hub, /cap:/); assert.match(hub, /7 \* 86400000/);
+  assert.match(hub, /cap:/); assert.match(hub, /AUTH_PAUSES/); // השהיית אימות מדורגת, לא שבוע
   const { execFileSync } = await import("node:child_process");
   execFileSync(process.execPath, ["scripts/check.mjs"], { cwd: new URL("..", import.meta.url).pathname });
 });
