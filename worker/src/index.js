@@ -8,7 +8,8 @@ import { handleApi } from "../../lib/api.mjs";
 import { planesCached } from "../../lib/flights.mjs";
 import { route } from "../../lib/route.mjs";
 import { tlvBoard } from "../../lib/tlv.mjs";
-import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
+import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, auditUsersLog, listUsersAudit, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
+import { requestMeta, adminUsers } from "../../lib/adminusers.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
 import { enqueue, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
 import { sendPush } from "../../lib/webpush.mjs";
@@ -21,7 +22,7 @@ const json = (req, body, status = 200, extra = {}) =>
 export class Hub extends DurableObject {
   async key() { return (await vapid(this.ctx.storage)).publicKey; }
   // מכשיר חדש מקבל מיד התראת "ההתראות פעילות". מינוי מזויף נדחה כבר בשליחה הזו
-  async subscribe(body, who) { return upsert(this.ctx.storage, body, Date.now(), who, welcome(this.ctx.storage, sendPush)); }
+  async subscribe(body, who, meta) { return upsert(this.ctx.storage, body, Date.now(), who, welcome(this.ctx.storage, sendPush), meta); }
   async unsubscribe(endpoint, token) { return remove(this.ctx.storage, endpoint, token); }
   async busy(endpoint, token) { return busyOf(this.ctx.storage, endpoint, token); }
   async test(endpoint, token) {
@@ -56,6 +57,13 @@ export class Hub extends DurableObject {
   async adminPushOff(endpoint) { return removeAdminSub(this.ctx.storage, endpoint); }
   async adminPushState(endpoint) { return { on: await hasAdminSub(this.ctx.storage, endpoint) }; }
   async notes() { return { notes: await listNotes(this.ctx.storage), audit: await listAudit(this.ctx.storage), stats: await stats(this.ctx.storage) }; }
+  // מסך משתמשים: גישה נרשמת ביומן הביקורת (פעם ב-5 דקות לאותה כתובת, כדי לא לדחוק ראיות כשל)
+  async users(who) {
+    const last = (await listUsersAudit(this.ctx.storage))[0];
+    if (!(last && last.who === who && Date.now() - last.at < 300000))
+      await auditUsersLog(this.ctx.storage, who);
+    return adminUsers(this.ctx.storage);
+  }
   async backup(who) { await auditLog(this.ctx.storage, who, true, "backup"); return backup(this.ctx.storage); }
   async restore(data, who) { const r = await restore(this.ctx.storage, data); await auditLog(this.ctx.storage, who, !!r.ok, "restore"); return r; }
   async dropNote(id, who) {
@@ -154,7 +162,7 @@ export default {
     if (u.pathname === "/push/sub" && req.method === "POST") {
       const body = await readJson(req);
       if (!body) return json(req, { error: "bad request" }, 400);
-      const r = await hub(env).subscribe(body, await hashIp(req.headers.get("CF-Connecting-IP")));
+      const r = await hub(env).subscribe(body, await hashIp(req.headers.get("CF-Connecting-IP")), requestMeta(req));
       return json(req, r, r.error === "too many" ? 429 : r.error === "bad token" ? 403 : r.error === "full" ? 503 : r.error === "push rejected" ? 409 : r.error ? 400 : 200);
     }
     if (u.pathname === "/push/unsub" && req.method === "POST") {
@@ -191,6 +199,8 @@ export default {
       if (auth === "blocked") return json(req, { error: "too many" }, 429);
       if (auth !== "ok") return json(req, { error: "wrong key" }, 401);
       if (u.pathname === "/admin/notes" && req.method === "GET") return json(req, { ...(await hub(env).notes()), ai: !!env.ANTHROPIC_API_KEY }, 200, { "Cache-Control": "no-store" });
+      // משתמשים: מיקום אחרון מדויק, הגדרות, מכשיר ופעילות. רק אחרי אימות מנהל, בלי מטמון
+      if (u.pathname === "/admin/users" && req.method === "GET") return json(req, await hub(env).users(who), 200, { "Cache-Control": "no-store" });
       // המכשיר של המנהל נרשם לקבל התראה על כל תגובה חדשה
       if (u.pathname.startsWith("/admin/push/") && req.method === "POST") {
         const body = await readJson(req);
