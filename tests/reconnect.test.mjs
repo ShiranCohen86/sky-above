@@ -60,7 +60,7 @@ test("reconnect: client never calls the sources directly (CORS-dead, burns quota
   await assert.rejects(fetchLive(new AbortController().signal));
   assert.deepEqual(urls, ["/api/planes?lat=32.05&lon=34.80"], "only the server API is called");
   assert.doesNotMatch(app, /opendata\.adsb\.fi|api\.adsb\.lol/, "no direct source URLs in the client");
-  assert.match(app, /anySignal\(signal, 10000\)/, "client timeout covers the server fallback chain");
+  assert.match(app, /anySignal\(signal, 12000\)/, "client timeout covers the server fallback chain");
 });
 
 test("reconnect: stale server answer keeps its real age on the client", () => {
@@ -90,4 +90,27 @@ test("reconnect: server serves last good data up to 120s instead of failing", as
   // בלי staleMs (cron ההתראות) לא מגישים נתון ישן
   const cron = await planesCached(32.05, 34.80, { fetcher: down, now: t0 + 60000 });
   assert.deepEqual(cron.sources, [], "push cron never alerts from stale data");
+});
+
+test("reconnect: cron joining an API flight never receives stale data", async () => {
+  clearPlanesCache();
+  const t0 = Date.now();
+  const ok = async () => ({ ok: true, status: 200, headers: { get: () => null },
+    json: async () => ({ ac: [{ hex: "abc123", lat: 32.05, lon: 34.8 }] }), text: async () => "" });
+  await planesCached(32.05, 34.80, { fetcher: ok, now: t0, staleMs: 120000 });
+  const slowDown = async () => { await new Promise(r => setTimeout(r, 30));
+    return { ok: false, status: 503, headers: { get: () => null }, json: async () => ({}), text: async () => "" }; };
+  const [api, cron] = await Promise.all([
+    planesCached(32.05, 34.80, { fetcher: slowDown, now: t0 + 90000, staleMs: 120000 }),
+    planesCached(32.05, 34.80, { fetcher: slowDown, now: t0 + 90000 })
+  ]);
+  assert.equal(api.stale, true, "API caller gets stale-while-error");
+  assert.deepEqual(cron.sources, [], "cron caller on the same flight gets the real failure");
+  assert.equal(cron.stale, undefined);
+});
+
+test("reconnect: stale ingest does not confirm SOS or count as live", () => {
+  assert.match(app, /p\.stale = \(a\.seen_pos \|\| 0\) \+ extraAge > 60/);
+  assert.match(app, /if \(!fresh\) return ""; \/\/ חזרה על אותו דיווח stale/);
+  assert.match(app, /ingest\(res\.ac, res\.age \|\| 0, !res\.stale\)/);
 });

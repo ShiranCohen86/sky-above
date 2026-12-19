@@ -397,13 +397,13 @@ function cacheAgeSec(ageHeader, serverNow, clientNow) {
   return Number.isFinite(d) && d > 0 && d <= 180 ? d : 0;
 }
 async function fetchServer(la, lo, signal) {
-  const ctl = { signal: anySignal(signal, 10000) }, timer = 0; // שרשרת השרת (מקורות+גיבוי) עד כ-11.5 שניות במקרה איטי
+  const ctl = { signal: anySignal(signal, 12000) }, timer = 0; // שרשרת השרת (מקורות+גיבוי) עד כ-11.5 שניות במקרה איטי
   try {
     const r = await fetch(`${API_URL.replace(/\/$/, "")}/planes?lat=${la}&lon=${lo}`, { cache: "no-store", signal: ctl.signal });
     if (!r.ok) throw new Error(r.status);
     const j = await r.json();
     const ok = SOURCES.filter(s => (j.sources || []).includes(s.name));
-    if (ok.map(s => s.name).join(",") !== srcList.map(s => s.name).join(",")) { srcList = ok; drawInfo(); }
+    if (!j.stale && ok.map(s => s.name).join(",") !== srcList.map(s => s.name).join(",")) { srcList = ok; drawInfo(); } // stale: המקורות לא עונים עכשיו, לא מעדכנים קרדיט
     const age = Math.max(cacheAgeSec(r.headers.get("Age"), j.now, Date.now()), Math.min(180, Number(j.age) || 0));
     return { ac: (j.ac || []).map(cleanRecord).filter(Boolean), now: j.now || Date.now(), partial: (j.failed || []).length > 0, stale: !!j.stale, age };
   } finally { clearTimeout(timer); }
@@ -429,13 +429,14 @@ function infoFor(a) {
 // extraAge: בן כמה שניות כל התשובה (מטמון), נוסף לגיל של כל דיווח
 // קוד חירום רק אחרי אישור 20 שניות
 const sosFirst = new Map();
-function sosSeen(a, now) {
+function sosSeen(a, now, fresh = true) {
   const k = sosOf(a);
   if (!k) { sosFirst.delete(a.hex); return ""; }
+  if (!fresh) return ""; // חזרה על אותו דיווח stale אינה אישור עצמאי שני
   if (!sosFirst.has(a.hex)) sosFirst.set(a.hex, now);
   return DEMO || now - sosFirst.get(a.hex) >= SOS_CONFIRM_MS ? k : "";
 }
-function ingest(list, extraAge = 0) {
+function ingest(list, extraAge = 0, fresh = true) {
   const now = Date.now();
   for (const raw of Array.isArray(list) ? list : []) {
    try {
@@ -465,7 +466,7 @@ function ingest(list, extraAge = 0) {
       if (p.est != null && Math.sign(est) === Math.sign(p.est) && Math.abs(est) <= 3) rate = Math.max(-.5, Math.min(.5, (p.est + est) / 2));
       p.est = Math.abs(est) <= 3 ? est : null;
     } else p.est = null;
-    p.stale = (a.seen_pos || 0) > 60; // מיקום ישן לא מוצג כחי ולא נספר
+    p.stale = (a.seen_pos || 0) + extraAge > 60; // מיקום ישן לא מוצג כחי ולא נספר
     let was = null; if (p.marker && p.lat0 != null) { [p.lat, p.lon] = pos(p); was = shown(p); } // איפה הסמן עכשיו, להחלקה
     Object.assign(p, {
       call, reg: a.r || "", t: a.t || "", desc: title(a.desc), pre: call.slice(0, 3), mil: !!(a.dbFlags & 1), info: infoFor(a),
@@ -473,7 +474,7 @@ function ingest(list, extraAge = 0) {
       kmh: (a.gs || 0) * 1.852, gsKnown: typeof a.gs === "number", altM: typeof a.alt_baro === "number" ? a.alt_baro * .3048 : typeof a.alt_geom === "number" ? a.alt_geom * .3048 : null,
       vs: (a.baro_rate ?? a.geom_rate) == null ? null : (a.baro_rate ?? a.geom_rate) * .3048 / 60,
       vsKnown: (a.baro_rate ?? a.geom_rate) != null, owner: a.ownOp || "", seen: now,
-      sos: sosSeen(a, now), squawk: a.squawk || "", rate
+      sos: sosSeen(a, now, fresh), squawk: a.squawk || "", rate
     });
     if (was) { const [la, lo] = pos(p); p.eLat = was[0] - la; p.eLon = dlon(was[1], lo); p.eAt = Math.hypot(p.eLat * 111, p.eLon * 94) > 6 ? 0 : now; } // עדכון מתקן את המיקום: מחליקים ולא קופצים
     // עקבות: הנקודות שהמטוס עבר מאז שהאפליקציה פתוחה
@@ -504,7 +505,7 @@ async function load(force) {
   try {
     const res = DEMO ? { ac: (await more(), demoData()), now: Date.now(), partial: false } : await fetchLive(ctl.signal);
     if (seq !== loadSeq) return;
-    ingest(res.ac, res.age || 0);
+    ingest(res.ac, res.age || 0, !res.stale);
     const hadFails = fails > 0;
     fails = 0; nextLoadAt = 0; lastDataAt = res.now || Date.now(); dataPartial = !!res.partial; dataStale = !!res.stale;
     if (noteKind === "data") $("note").hidden = true;
