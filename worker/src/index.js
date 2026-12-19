@@ -2,7 +2,7 @@
 // הרשמה להתראות פוש, ובדיקה של השמיים כל דקה. הכול באותו Worker ובאותו origin.
 
 import { DurableObject } from "cloudflare:workers";
-import { vapid, upsert, remove, run, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, CALL_BUDGET, groupCap, SOURCE_DAILY } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, CALL_BUDGET, groupCap, SOURCE_DAILY } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
 import { handleApi } from "../../lib/api.mjs";
 import { planesCached } from "../../lib/flights.mjs";
@@ -23,6 +23,7 @@ export class Hub extends DurableObject {
   // מכשיר חדש מקבל מיד התראת "ההתראות פעילות". מינוי מזויף נדחה כבר בשליחה הזו
   async subscribe(body, who) { return upsert(this.ctx.storage, body, Date.now(), who, welcome(this.ctx.storage, sendPush)); }
   async unsubscribe(endpoint, token) { return remove(this.ctx.storage, endpoint, token); }
+  async busy(endpoint, token) { return busyOf(this.ctx.storage, endpoint, token); }
   async test(endpoint, token) {
     const r = await queueTest(this.ctx.storage, endpoint, Date.now(), undefined, token);
     if (r.ok) { const cur = await this.ctx.storage.getAlarm(); if (cur == null || cur > r.at) await this.ctx.storage.setAlarm(r.at); }
@@ -160,6 +161,12 @@ export default {
       const body = await readJson(req);
       const r = await hub(env).unsubscribe(body && body.endpoint, body && body.token);
       return json(req, r, r.error === "bad token" ? 403 : 200);
+    }
+    // "מתי הכי עמוס מעליך": נתוני השעות של המנוי, רק עם הטוקן שלו
+    if (u.pathname === "/push/busy" && req.method === "POST") {
+      const body = await readJson(req);
+      const r = await hub(env).busy(body && body.endpoint, body && body.token);
+      return json(req, r, r.ok ? 200 : r.error === "not subscribed" ? 404 : 403, { "Cache-Control": "no-store" });
     }
     if (u.pathname === "/push/test" && req.method === "POST") {
       const body = await readJson(req);
