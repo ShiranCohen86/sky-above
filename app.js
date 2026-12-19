@@ -1056,11 +1056,12 @@ function speak(p, when, soon) { if (S.voice && !document.hidden) sayText(spokenA
 const canNotify = () => "Notification" in window && Notification.permission === "granted";
 // מטוס איטי או מסוק מרחף שנשאר קרוב לא מתריע שוב ושוב: שעתיים שקט במקום 20 דקות
 // גם מטוס בלי מהירות או כיוון ידועים (מסוק מרחף, דיווח חלקי) מקבל את השקט הארוך, כמו בשרת
-function alertCooldown(kmh, motionKnown) { return alertCooldownMin(kmh, motionKnown) * 60000; } // כלל משותף עם השרת (cats.js)
+function alertCooldown(kmh, motionKnown) { return alertCooldownMin(kmh, motionKnown) * 60000; }
 // החלטת התראה אחת, זהה לשרת (lib/alerts.mjs pick)
 function alertDecision(p, leadSec, nearKm) {
-  return alertDecide(p, leadSec, nearKm); // כלל משותף עם השרת (cats.js)
+  return alertDecide(p, leadSec, nearKm);
 }
+function alertStage(p,l,n,d){return alertStageDue(p,l,n,d)}
 // לאן להסתכל וכמה גבוה
 function lookLine(p) {
   if (!(p.km >= 2)) return "";
@@ -1075,15 +1076,16 @@ function checkAlerts() {
   for (const p of planes.values()) {
     // איפוס רק אחרי שהמטוס באמת עבר והתרחק
     const nk = nearFor(p);
-    if (p.alerted && p.km > nk + 10 && p.cpaT <= 0) p.alerted = 0;
-    // לא מתריעים על מיקום ישן מדי או חשוד (קפיצה לא סבירה)
-    if (!p.hot || p.suspect || now - p.t0 > 60000 || now - p.alerted < alertCooldown(p.kmh, p.motionKnown)) continue;
+    if (p.alerted && p.km > nk + 10 && p.cpaT <= 0) { p.alerted = 0; p.alertStages = []; }
+    if (!p.hot || p.suspect || now - p.t0 > 60000) continue;
     if (p.motionKnown && p.cpaT > 0 && p.cpaT <= lead + 120 && p.cpaKm <= nk) loadPhoto(p.hex); // תמונה מוכנה לפני ההתראה
-    const decision = alertDecision(p, lead, nk), soon = decision === "soon";
-    if (!decision) continue;
+    const stage = alertStage(p, lead, nk, p.alertStages || []), soon = !!stage && stage !== "over";
+    if (!stage || p.sos && (p.alertStages || []).length) continue;
+    if (!(p.alertStages || []).length && now - p.alerted < alertCooldown(p.kmh, p.motionKnown)) continue;
     const cat = (p.followed && FLIGHT_CAT) || CATS.find(c => p.cats.includes(c.id) && S.alerts.includes(c.id) && c.id !== "over") || CATS.find(c => c.id === "over");
     if (cat.id === "sos") { const once = store.get("sky-sos1", {}); if (now - (once[p.hex] || 0) < SOS_ONCE_MS) continue; once[p.hex] = now; for (const h in once) if (now - once[h] > SOS_ONCE_MS) delete once[h]; store.set("sky-sos1", once); } // פעם ביממה לכל מטוס
     p.alerted = now;
+    p.alertStages = [...new Set([...(p.alertStages || []), stage, ...(stage.startsWith("t") ? [180, 120].filter(t => t > +stage.slice(1)).map(t => "t" + t) : [])])];
     showAlert(p, cat, soon ? t("in", { t: mins(p.cpaT) }) : t("now"), soon);
   }
 }
