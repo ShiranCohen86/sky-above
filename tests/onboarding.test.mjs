@@ -87,7 +87,7 @@ test("explanations come before permission requests, requests only from the butto
   assert.match(go, /locate\(true, \(ok, code\) =>/); // מיקום רק בלחיצה, עם טיפול בסירוב
   assert.match(go, /welcomeMsg = t\("gpsFail"\)/);
   assert.match(go, /Notification\.requestPermission\(\)/);
-  assert.match(go, /welcomeMsg = t\("pushDenied"\)/); // סירוב התראות מוסבר, לא נסגר בשקט
+  assert.match(go, /welcomeMsg = t\("welcomePushDenied"\)/); // סירוב התראות מוסבר, לא נסגר בשקט
   assert.match(go, /welcomePushNoLoc/); // אושר בלי מיקום: אומרים את זה בכנות
 });
 

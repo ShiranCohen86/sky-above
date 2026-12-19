@@ -3,7 +3,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 // רישום SW ראשון: שגיאה בהמשך לא הורגת עדכון
-// updateViaCache:"none" — סקריפט ה-SW תמיד נבדק מול הרשת, לא מ-HTTP cache.
+// updateViaCache:"no
 let swReg = null;
 const swReady = "serviceWorker" in navigator
   ? navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
@@ -347,7 +347,7 @@ function startWatch() {
   { enableHighAccuracy: false, maximumAge: 30000, timeout: 20000 }); // דיוק רגיל (רשת/Wi-Fi) מספיק לרדיוס של קילומטרים, וחוסך סוללה
 }
 // שינוי הרשאה/התראות מפעיל מחדש את המעקב עם הדיוק הנכון, בלי reload
-// כשהאפליקציה ברקע לא עוקבים אחרי ה-GPS: השרת כבר יודע את המיקום ושולח פוש
+// כשהאפליקציה ברקע ל
 document.addEventListener("visibilitychange", () => { if (document.hidden) { if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } } else startWatch(); });
 function restartWatch() { if (watchId != null && navigator.geolocation) { navigator.geolocation.clearWatch(watchId); watchId = null; } startWatch(); }
 if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => { p.onchange = restartWatch; }).catch(() => {});
@@ -359,7 +359,7 @@ function showLocExplain() {
 }
 
 // ---------- נתוני טיסות ----------
-// רק לקרדיט: מהטלפון לא פונים למקורות ישירות (CORS חוסם, וזה שורף מכסת adsb.lol ב-NAT סלולרי)
+// רק לקרדיט: מהטלפון
 const SOURCES = [
   { name: "adsb.fi", home: "https://adsb.fi" },
   { name: "adsb.lol", home: "https://adsb.lol" }
@@ -411,7 +411,7 @@ async function fetchServer(la, lo, signal) {
   } finally { clearTimeout(timer); }
 }
 async function fetchLive(signal) {
-  // מיקום מעוגל לכ-5 ק"מ (כמו בשרת) לפני שליחה. רק דרך השרת: פנייה ישירה
+  // מיקום מעוגל לכ-5 ק
   // מהטלפון למקורות נחסמת ב-CORS תמיד ושורפת מכסה, אז אין fallback כזה.
   const la = (Math.round(me[0] * 20) / 20).toFixed(2), lo = (Math.round(me[1] * 20) / 20).toFixed(2);
   if (typeof API_URL !== "string" || !API_URL) throw new Error("no api");
@@ -813,7 +813,9 @@ function pick(hex, ctx) {
   alertCtx = ctx || alertCtxByHex.get(hex) || (alertCtx?.hex === hex ? alertCtx : null);
 // חלון רשימה אחד בכל פעם
   if (LISTS.some(id => !$(id).hidden)) closeLists();
-  $("sheet").hidden = false; $("sheet").classList.remove("min"); document.body.classList.add("sheet-open"); if (!$("sheet").contains(document.activeElement)) lastFocus = document.activeElement;
+  shutPanels();$("sheet").hidden=false; $("sheet").classList.remove("min"); document.body.classList.add("sheet-open");
+  const ae = document.activeElement;
+  if(ae&&ae!==document.body&&!$("sheet").contains(ae)&&!ae.closest("[hidden]"))lastFocus=ae;
   $("sheet").innerHTML = `<button class="x" aria-label="${t("close")}">✕</button><div class="top"></div><div class="sheet-btns"><button class="follow" aria-pressed="false"></button><button class="skyptr-btn"></button><button class="watch" aria-pressed="false"></button></div><button class="smore" aria-expanded="false" aria-controls="smbox"></button><div class="smbox" id="smbox" hidden><button class="share"></button><button class="pwatch" aria-pressed="false"></button><div class="sdet"></div></div><div class="live"></div><div class="extra"></div>`;
   drawSheet(); drawExtra(); loadExtra(hex); trailDirty = true; tick();
   const p = planes.get(hex); // המטוס נשאר גלוי מעל הגיליון, לא מאחוריו
@@ -943,11 +945,11 @@ function drawExtra() {
   if (box.dataset.k !== html) { box.dataset.k = html; box.innerHTML = html; }
 }
 
-function unpick() { picked = null; alertCtx = null; pendingFocus = null; following = false; $("sheet").hidden = true; document.body.classList.remove("sheet-open"); trailDirty = true; tick(); }
+function unpick() { picked = null; alertCtx = null; pendingFocus = null; following = false; $("sheet").hidden = true; document.body.classList.remove("sheet-open"); trailDirty = true; tick(); checkArea(); }
 $("sheet").addEventListener("click", e => {
-  if (e.target.closest(".x")) { unpick(); const f = lastFocus; lastFocus = null; (f && f.isConnected && f !== document.body ? f : $("count")).focus(); return; }
+  if (e.target.closest(".x")) { unpick(); focusBack(); return; }
   if (e.target.closest(".smore")) { smOpen = !smOpen; drawSheet(); return; }
-  if (e.target.closest(".follow")) { following = !following; const p = planes.get(picked); if (following && p) centerAbove([p.lat, p.lon]); else if (!following) centerAbove(me); drawSheet(); } // לחיצה שנייה: מפסיקים לעקוב וחוזרים למיקום שלי
+  if (e.target.closest(".follow")) { following = !following; const p = planes.get(picked); if (following && p) centerAbove([p.lat, p.lon]); else if (!following) centerAbove(me); drawSheet(); checkArea(); } // לחיצה שנייה: מפסיקים לעקוב וחוזרים למיקום שלי
   if (e.target.closest(".share") && picked) { const h = picked; more().then(() => sharePlane(h)).catch(lazyFail); }
   if (e.target.closest(".watch") && picked) { const p = planes.get(picked); if (p) toggleWatch(p); }
   if (e.target.closest(".skyptr-btn") && picked) openPointer(picked);
@@ -985,7 +987,7 @@ function openPointer(hex) {
   loadJs("pointer.js").then(() => window.openSkyPointer({
     target: () => { const p = planes.get(hex); return p ? { bearing: p.bearing, elev: p.altM > 0 && p.km > 0 ? Math.atan2(p.altM, p.km * 1000) * 180 / Math.PI : 0, name: label(p) } : null; },
     lang: S.lang, close: t("close"), noSensor: t("ptrNoSensor"),
-    onClose: () => lastFocusPtr && lastFocusPtr.focus && lastFocusPtr.focus()
+    onClose: () => { const f = lastFocusPtr; (f && f.isConnected && !f.closest("[hidden]") ? f : $("count")).focus(); }
   })).catch(lazyFail);
 }
 // מטוס מסוים (hex): התראה בכל טיסה שלו
@@ -1096,7 +1098,7 @@ function showAlert(p, cat, when, soon, stage) {
   if (!DEMO) saveRecent(p, cat, ctx);
   $("alerts").prepend(b);
   while ($("alerts").children.length > 2) $("alerts").lastChild.remove();
-  setTimeout(() => { if (!b.contains(document.activeElement)) b.remove(); }, 15000); // לא מסירים באנר ממוקד מתחת למקלדת
+  const expire=()=>{if(b.contains(document.activeElement)||(!b.querySelector(".alert-sos")&&document.querySelector(":is(.sheet,#settings):not([hidden])")))setTimeout(expire,5000);else b.remove()};setTimeout(expire,15000); // באנר מוסתר מעל כרטיס לא פג לפני שנראה
   if (!DEMO) { beep(); speak(p, when, soon); }
   if (!DEMO && !S.pushOff && swReg && canNotify()) { // גם כשהאפליקציה גלויה, אבל כיבוי ידני של התראות לטלפון מכובד: התראת מכשיר, לא רק באנר. אותו tag כמו פוש השרת, אז לא נערמות שתיים במגירה
     const photo = EXTRA.get(p.hex)?.photo?.src, credit = EXTRA.get(p.hex)?.photo?.by; // תמונת המטוס עצמו, אם כבר נטענה לגיליון
@@ -1117,6 +1119,7 @@ let noteKind = "", noteTimer = 0;
 // הודעה בתחתית, נסגרת בהקשה
 function note(text, retry, kind = "data") {
   if (kind === "data" && noteKind === "explain" && !$("note").hidden) return; // כשל נתונים לא דורס הסבר גלוי
+  if (kind==="promo"&&noteKind&&noteKind!=="promo"&&!$("note").hidden) return;
   noteKind = kind;
   const html = esc(text) + (retry && !DEMO ? `<br><button id="retry-btn">${esc(t("retry"))}</button> <button id="demo-btn">${esc(t("demoBtn"))}</button>` : "");
   if (!$("note").hidden && $("note").innerHTML === html) return; // לא מכריזים שוב ולא גונבים פוקוס
@@ -1304,17 +1307,19 @@ const closeLists = () => { for (const id of LISTS) $(id).hidden = true; setNav("
 const listOpen = id => !$(id).hidden && $("settings").hidden;
 const shutToMap = btn => { closeLists(); $(btn).focus(); };
 function route() {
-  const set = location.hash === "#settings";
+  const set=location.hash==="#settings",wasSet=!$("settings").hidden;
   $("settings").hidden = !set; $("main").hidden = set;
   setNav(set ? "nav-settings" : !$("nearlist").hidden ? "nav-closest" : !$("alerts-sheet").hidden ? "nav-alerts" : "nav-map");
-  if (set) { drawCats(); pushStatus(); scrollTo(0, 0); } else setTimeout(() => map.invalidateSize(), 0);
+  if (set) { shutPanels(); drawCats(); pushStatus(); if (!wasSet) scrollTo(0, 0); } else setTimeout(() => map.invalidateSize(), 0);
 }
 // Map סוגר רשימות/תפריטים; גיליון מטוס נשאר, לא מאבדים בחירה
 $("nav-map").addEventListener("click", () => { closeLists(); shutPanels(); });
+document.querySelector(".back")?.addEventListener("click",()=>$("nav-map").focus());
 $("nav-settings").addEventListener("click", e => { if (location.hash === "#settings") { e.preventDefault(); closeLists(); location.hash = "#home"; $("nav-settings").focus(); } });
 // חלון רשימה אחד בכל פעם
 function openList(id) {
-  if (location.hash === "#settings") location.hash = "#home";
+  shutPanels();
+  if (location.hash === "#settings") { location.hash = "#home"; route(); }
   if (!$("sheet").hidden) unpick();
   for (const other of LISTS) if (other !== id) $(other).hidden = true;
   if (id === "nearlist") drawNearList(); else more().then(() => id === "album-sheet" ? drawAlbum() : drawRecent()).catch(lazyFail);
@@ -1326,7 +1331,7 @@ $("nav-closest").addEventListener("click", () => { if (listOpen("nearlist")) shu
 $("nav-alerts").addEventListener("click", () => { if (listOpen("alerts-sheet")) shutToMap("nav-alerts"); else { lastFocus = $("nav-alerts"); openList("alerts-sheet"); } });
 // גרירה למטה מהכותרת ממזערת את החלון לפס הכותרת
 const SWIPE_SHEETS = ["sheet", "nearlist", "alerts-sheet", "album-sheet"], GRAB_PX = 84;
-const dismissPanel = el => el.id === "sheet" ? unpick() : closeLists();
+const dismissPanel = el => el.id === "sheet" ? unpick() : el.id === "album-sheet" ? closeAlbum() : closeLists();
 let drag = null;
 addEventListener("touchstart", e => {
   const el = e.target.closest?.(".sheet"); if (!el || !SWIPE_SHEETS.includes(el.id) || e.touches.length !== 1) return;
@@ -1359,15 +1364,17 @@ addEventListener("hashchange", route);
 
 // ---------- חוזה פוקוס ו-Escape ----------
 let lastFocus = null;
+function focusBack(fb="count"){const f=lastFocus;lastFocus=null;(f&&f.isConnected&&f!==document.body&&!f.closest("[hidden]")?f:$(fb)).focus()}
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
+  if (document.querySelector?.(".skyptr,.tlvboard")) return;
   if (!$("feedback-modal").hidden) { closeFeedback(); }
   else if (!$("welcome").hidden) { window.dismissWelcome?.(); }
   else if (!$("whatsnew").hidden) { $("whatsnew-ok").click(); }
   else if (!$("alerts-sheet").hidden) shutToMap("nav-alerts");
-  else if (!$("nearlist").hidden) shutToMap("count");
+  else if (!$("nearlist").hidden) shutToMap(lastFocus?.id==="nav-closest"?"nav-closest":"count");
   else if (!$("legend").hidden) { shutPanels(); $("legend-btn").focus(); }
-  else if (!$("sheet").hidden) { unpick(); const f = lastFocus; lastFocus = null; (f && f.isConnected && f !== document.body ? f : $("count")).focus(); }
+  else if (!$("sheet").hidden) { unpick(); focusBack(); }
   else if (!$("album-sheet").hidden) { $("album-x").click(); }
   else if (!$("layers").hidden) { shutPanels(); $("layers-btn").focus(); }
   else if (!$("infobox").hidden) { shutPanels(); $("info-btn").focus(); }
@@ -1394,7 +1401,7 @@ function drawNearList() {
   if (body.dataset.k !== html) { body.dataset.k = html; body.innerHTML = html; } // רק כשמשהו השתנה
 }
 $("count").addEventListener("click", () => { if (listOpen("nearlist")) shutToMap("count"); else { lastFocus = $("count"); openList("nearlist"); } });
-$("nearlist-x").addEventListener("click", () => { closeLists(); (lastFocus && lastFocus.isConnected ? lastFocus : $("count")).focus(); });
+$("nearlist-x").addEventListener("click", () => { closeLists(); focusBack(); });
 $("nearlist-body").addEventListener("click", e => {
   if (e.target.closest("[data-retry]")) { load(true).then(() => drawNearList()); return; }
   const b = e.target.closest("[data-hex]"); if (!b) return;
@@ -1422,7 +1429,7 @@ function welcomeGate(demo, welcomed, hadSettings, savedStep, answers) {
 }
 function showWelcome() {
   if (S.me) recordPerm("loc", S.meManual ? "city" : "granted");
-  if ("Notification" in window && Notification.permission !== "default") recordPerm("push", Notification.permission);
+  if ("Notification" in window && Notification.permission === "granted") recordPerm("push", "granted"); // denied מראש אינו תשובה
   const step = welcomeGate(DEMO, store.get("sky-welcomed", false), HAD_SETTINGS, store.get("sky-welcome-step", null), permAnswers());
   if (step < 0) return false;
   welcomeStep = step;
@@ -1483,9 +1490,16 @@ function albumAdd(p) {
   return !cur;
 }
 $("tlv-open").addEventListener("click", () => loadJs("board.js").then(() => window.openTlvBoard({ api: API_URL.replace(/\/$/, ""), lang: S.lang, runway: window.runwayNow?.() })).catch(lazyFail));
-$("album-open").addEventListener("click", () => { lastFocus = $("nav-map"); openList("album-sheet"); });
-$("album-open2").addEventListener("click", () => { lastFocus = $("count"); openList("album-sheet"); }); // האלבום גם מרשימת "הכי קרוב", לא רק מעומק ההגדרות
-$("album-x").addEventListener("click", () => shutToMap("nav-map"));
+let albumReturn = null;
+for (const [id,back] of [["album-open","settings"],["album-open2","nearlist"]])
+  $(id).addEventListener("click",()=>{albumReturn=back;openList("album-sheet")});
+function closeAlbum(){
+  const b=albumReturn;albumReturn=null;
+  if(b==="settings"){closeLists();location.hash="#settings";route();$("album-open").focus()}
+  else if(b==="nearlist"){openList(b);$("album-open2").focus()}
+  else shutToMap("nav-map");
+}
+$("album-x").addEventListener("click", closeAlbum);
 
 // ---------- טיסות שעוקבים אחריהן (בהגדרות) ----------
 function drawFlights() {
@@ -1514,7 +1528,7 @@ $("flight-form").addEventListener("submit", e => {
 });
 $("recent").addEventListener("click", e => {
   const b = e.target.closest("[data-hex]"); if (!b) return;
-  closeLists();
+  closeLists(); lastFocus = $("nav-alerts");
   location.hash = "#home";
   const r = store.get("sky-recent", []).find(x => x.hex === b.dataset.hex);
   pick(b.dataset.hex, r ? { ...r } : alertCtxByHex.get(b.dataset.hex));
@@ -1523,8 +1537,8 @@ $("zoom-in").addEventListener("click", () => map.zoomIn());
 $("zoom-out").addEventListener("click", () => map.zoomOut());
 // המפה נגררה מחוץ לאזור הנתונים (90 ק"מ)
 function checkArea() {
-  const c = map.getCenter();
-  $("area-note").hidden = movedKm(me, [c.lat, c.lng]) <= 90;
+  const c = map.getCenter(); // כרטיס/מעקב: לא אזהרת אזור
+  $("area-note").hidden = following || !$("sheet").hidden || movedKm(me, [c.lat, c.lng]) <= 90;
 }
 map.on("moveend", checkArea);
 $("area-back").addEventListener("click", () => map.setView(me, Math.max(map.getZoom(), 9)));

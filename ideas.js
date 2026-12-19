@@ -14,7 +14,7 @@
       quiz: "🎯 נחש את המטוס", quizQ_model: "איזה דגם מטוס זה?", quizQ_airline: "איזו חברת תעופה זו?",
       quizQ_country: "לאיזו מדינה הוא טס?", quizQ_dest: "לאיזו עיר הוא טס?", quizQ_alt: "באיזה גובה הוא טס עכשיו?", quizQ_speed: "באיזו מהירות הוא טס עכשיו?",
       quizRight: "✅ נכון! התשובה: {n}", quizWrong: "❌ כמעט. התשובה: {n}", quizNext: "שאלה הבאה", quizClose: "סגירה", quizWait: "רגע…",
-      quizScore: "צדקת ב-{r} מתוך {n}", quizNone: "צריך מטוס קרוב עם תמונה. ננסה שוב עוד רגע.", photoBy: "צילום: {n}",
+      quizScore: "צדקת ב-{r} מתוך {n}", quizNone: "צריך מטוס קרוב עם תמונה. ננסה שוב עוד רגע.", quizDemo: "מצב הדגמה: צללית במקום תמונה", photoBy: "צילום: {n}",
       passport: "🛂 הדרכון שלי", passportHint: "כל מדינה שמטוס שפתחת טס ממנה או אליה נכנסת לדרכון.", passportEmpty: "עוד אין מדינות. פתחו מטוס עם מסלול כדי לקבל דגל.",
       passportNew: "דגל חדש בדרכון: {f}", passportN: "{n} מדינות",
       see_easy: "👀 קל לראות: {d}° מעל האופק", see_low: "👀 קשה לראות: נמוך מדי באופק", see_night: "👀 בלילה רואים רק את האורות המהבהבים",
@@ -32,7 +32,7 @@
       quiz: "🎯 Guess the plane", quizQ_model: "Which aircraft model is this?", quizQ_airline: "Which airline is this?",
       quizQ_country: "Which country is it flying to?", quizQ_dest: "Which city is it flying to?", quizQ_alt: "How high is it flying right now?", quizQ_speed: "How fast is it flying right now?",
       quizRight: "✅ Right! Answer: {n}", quizWrong: "❌ Almost. Answer: {n}", quizNext: "Next question", quizClose: "Close", quizWait: "One moment…",
-      quizScore: "{r} right out of {n}", quizNone: "We need a nearby plane with a photo. Let's try again in a moment.", photoBy: "Photo: {n}",
+      quizScore: "{r} right out of {n}", quizNone: "We need a nearby plane with a photo. Let's try again in a moment.", quizDemo: "Demo mode: a silhouette instead of a photo", photoBy: "Photo: {n}",
       passport: "🛂 My passport", passportHint: "Every country a plane you opened flies from or to goes into the passport.", passportEmpty: "No countries yet. Open a plane with a route to get a flag.",
       passportNew: "New flag in your passport: {f}", passportN: "{n} countries",
       see_easy: "👀 Easy to see: {d}° above the horizon", see_low: "👀 Hard to see: too low on the horizon", see_night: "👀 At night you only see the blinking lights",
@@ -217,36 +217,41 @@
       quizBusy = false;
       if (waitBtn?.isConnected && waitBtn !== quizBox?.querySelector(".quiz-next")) {
         waitBtn.disabled = false; waitBtn.textContent = oldText; waitBtn.removeAttribute("aria-busy");
+        if (!quizBox && document.activeElement === document.body) waitBtn.focus(); // אין שאלה (quizNone): פוקוס חוזר לכפתור, לא ל-body
       }
     }
   }
-  function closeQuiz() { quizBox?.remove(); quizBox = null; if (quizBack?.isConnected) quizBack.focus(); }
+  function closeQuiz() { quizBox?.remove(); quizBox = null; if (quizBack?.isConnected && !quizBack.closest("[hidden]")) quizBack.focus(); else $("nav-map")?.focus(); }
   async function quizInner(trigger) {
     quizBack = trigger || document.activeElement;
     const cands = shuffle([...planes.values()].filter(p => p.t && ACINFO[p.t] && !p.stale)).slice(0, 6);
     cands.forEach(p => { if (typeof loadExtra === "function") loadExtra(p.hex); else loadPhoto(p.hex); }); // תמונה וגם מסלול, ליעד ולמדינה
     let ready = [];
-    for (let i = 0; i < 10; i++) {
+    if (DEMO) ready = cands; // בדמו אין תמונות אמיתיות (hex לדוגמה): החידון רץ על צללית, לא מת תמיד ב-quizNone
+    for (let i = 0; !DEMO && i < 10; i++) {
       ready = cands.filter(c => EXTRA.get(c.hex)?.photo);
       if (ready.some(c => EXTRA.get(c.hex)?.route) || (ready.length && i >= 3)) break;
       await new Promise(r => setTimeout(r, 400));
     }
     if (!ready.length) { note(tx("quizNone"), false, "explain"); return; }
     const routeOf = p => EXTRA.get(p.hex)?.route || null;
-    const feasible = QUIZ_KINDS.filter(k => ready.some(p => buildQuiz(p, routeOf(p), k)));
+    const feasible = QUIZ_KINDS.filter(k => !(DEMO && (k === "country" || k === "dest")) && ready.some(p => buildQuiz(p, routeOf(p), k))); // מסלול הדמו מומצא: לא שואלים עליו
     const sc = store.get("sky-quiz", { r: 0, n: 0 });
+    if (!feasible.length) { note(tx("quizNone"), false, "explain"); return; }
     const pickedKind = quizPick(sc.deck, sc.last, feasible);
     const forKind = shuffle(ready.filter(p => buildQuiz(p, routeOf(p), pickedKind.kind)));
     const p = forKind.find(x => x.hex !== sc.lastHex) || forKind[0]; // לא אותו מטוס פעמיים ברצף, כשיש אחר
-    const q = buildQuiz(p, routeOf(p), pickedKind.kind), ph = EXTRA.get(p.hex).photo;
+    const q = buildQuiz(p, routeOf(p), pickedKind.kind), ph = EXTRA.get(p.hex)?.photo || null;
     const base = { ...sc, deck: pickedKind.deck, last: q.kind, lastHex: p.hex };
     store.set("sky-quiz", base); // גם סגירה בלי תשובה נחשבת, כדי שהשאלה הבאה תהיה שונה
     closeQuiz();
     quizBox = document.createElement("div");
     quizBox.className = "modal-backdrop quiz"; quizBox.setAttribute("role", "dialog"); quizBox.setAttribute("aria-modal", "true"); quizBox.setAttribute("aria-labelledby", "quiz-h");
-    quizBox.innerHTML = `<div class="modal-card"><h2 id="quiz-h" tabindex="-1">${esc(tx("quizQ_" + q.kind))}</h2><img class="quiz-img" src="${esc(ph.src)}" alt="">`
+    const art = ph ? `<img class="quiz-img" src="${esc(ph.src)}" alt="">`
+      : `<div class="quiz-img quiz-sil" aria-hidden="true"><svg viewBox="-10 -10 20 20"><g transform="rotate(${Math.round(p.track || 0)})">${shapeFor(planeGroup(p))}</g></svg></div>`;
+    quizBox.innerHTML = `<div class="modal-card"><h2 id="quiz-h" tabindex="-1">${esc(tx("quizQ_" + q.kind))}</h2>${art}`
       + (q.clue ? `<p class="hint quiz-clue"><bdi lang="en" dir="ltr">${esc(q.clue)}</bdi></p>` : "")
-      + `<p class="hint">${esc(tx("photoBy", { n: ph.by || "Planespotters" }))}</p><div class="quiz-opts">`
+      + `<p class="hint">${esc(ph ? tx("photoBy", { n: ph.by || "Planespotters" }) : tx("quizDemo"))}</p><div class="quiz-opts">`
       + q.opts.map(n => `<button class="quiz-opt" data-n="${esc(n)}"><bdi lang="en" dir="ltr">${esc(n)}</bdi></button>`).join("")
       + `</div><p class="quiz-res" role="status"></p><p class="hint quiz-score">${esc(tx("quizScore", { r: base.r || 0, n: base.n || 0 }))}</p>`
       + `<div class="row"><button class="quiz-next">${esc(tx("quizNext"))}</button><button class="quiz-x">${esc(tx("quizClose"))}</button></div></div>`;
@@ -280,7 +285,7 @@
   }
 
   // ---------- מצב ילדים ----------
-  let kidBox = null;
+  let kidBox = null, kidBack = null;
   function kidCards() {
     const list = nearestPlanes().filter(p => !p.stale).slice(0, 3);
     if (!list.length) return `<p class="kid-none">${esc(tx("kidNone"))}</p>`;
@@ -294,6 +299,7 @@
   function drawKid() { if (kidBox) { const h = kidCards(), l = kidBox.querySelector(".kid-list"); if (l.dataset.k !== h) { l.dataset.k = h; l.innerHTML = h; } const c = kidBox.querySelector(".kid-ch"), ch = window.challengeHtml ? challengeHtml() : ""; if (c && c.dataset.k !== ch) { c.dataset.k = ch; c.innerHTML = ch; } } } // האתגר היומי מגיע מ-ideas2.js
   function openKid() {
     if (kidBox) return;
+    kidBack = document.activeElement;
     kidBox = document.createElement("section");
     kidBox.className = "kid"; kidBox.setAttribute("role", "dialog"); kidBox.setAttribute("aria-labelledby", "kid-h");
     kidBox.innerHTML = `<div class="kid-head"><h2 id="kid-h">${esc(tx("kidTitle"))}</h2><button class="kid-x">${esc(tx("kidBack"))}</button></div><div class="kid-ch"></div><div class="kid-list"></div>`
@@ -308,7 +314,7 @@
     });
     kidBox.querySelector(".kid-x").focus();
   }
-  function closeKid() { kidBox?.remove(); kidBox = null; }
+  function closeKid() { kidBox?.remove(); kidBox = null; if (kidBack?.isConnected && kidBack !== document.body && !kidBack.closest("[hidden]")) kidBack.focus(); else $("nav-map")?.focus(); kidBack = null; } // חזרה ממצב ילדים עם פוקוס, לא ל-body
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
     if (quizBox) { e.stopImmediatePropagation(); closeQuiz(); } else if (kidBox) { e.stopImmediatePropagation(); closeKid(); }
@@ -360,7 +366,7 @@
 .kid-list{display:grid;gap:12px}.kid-card{display:flex;align-items:center;gap:16px;text-align:start;background:var(--solid);border:2px solid var(--line);border-radius:24px;padding:16px;min-height:110px}
 .kid-card svg{width:72px;height:72px;flex:none;fill:var(--c)}.kid-card span{display:flex;flex-direction:column;gap:4px}.kid-card b{font-size:24px}.kid-card small{font-size:17px;color:var(--muted)}.kid-card em{font-style:normal;font-size:15px}
 .kid-none{font-size:20px;text-align:center;margin:40px 0}.kid-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto}.kid-btns button{min-height:64px;font-size:20px;font-weight:800;border-radius:20px}
-.quiz-img{width:100%;max-height:42dvh;object-fit:cover;border-radius:16px;margin:8px 0 2px}.quiz-clue{font-weight:700;text-align:center;font-size:16px}.quiz h2:focus{outline:none}.quiz-opts{display:grid;gap:8px;margin:10px 0}.quiz-opt{min-height:52px;font-weight:700;font-size:17px;border-radius:14px}
+.quiz-img{width:100%;max-height:42dvh;object-fit:cover;border-radius:16px;margin:8px 0 2px}.quiz-sil{display:grid;place-items:center;background:var(--acc-soft);min-height:180px}.quiz-sil svg{width:150px;height:150px;fill:#eda100}.quiz-clue{font-weight:700;text-align:center;font-size:16px}.quiz h2:focus{outline:none}.quiz-opts{display:grid;gap:8px;margin:10px 0}.quiz-opt{min-height:52px;font-weight:700;font-size:17px;border-radius:14px}
 .quiz-opt.ok{background:#15803d;border-color:#15803d;color:#fff}.quiz-opt.bad{background:#dc2626;border-color:#dc2626;color:#fff}.quiz-res{font-size:19px;font-weight:800;margin:4px 0}.quiz .row{display:flex;gap:8px}.quiz .row button{flex:1}
 .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:8px 0}.pp-flag{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}.pp-flag b{font-size:34px;line-height:1}.pp-flag small{font-size:12px}
 .place .place-use{background:none;border:0;min-height:44px;font-weight:700;padding:0 6px}
