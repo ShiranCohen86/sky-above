@@ -194,6 +194,7 @@ const SCENARIOS = {
     }],
     ["turn-on-alerts", "עובר שלושה צעדים: מטוס ראשון, מיקום, בחירת מטוסי קרב והתראות", async (page, a) => {
       await a.press("#welcome-go"); // צעד 2: מיקום, עם הסבר לפני הבקשה
+      await page.waitForTimeout(500); // קורא את ההסבר לפני שלוחץ (גם מגן הלחיצה הכפולה)
       await a.press("#welcome-go");
       await waitVisible(page, "#welcome-cats", 8000); // צעד 3: קטגוריות וזמן מראש
       const chip = page.locator('#welcome-cats [data-cat="fighter"]');

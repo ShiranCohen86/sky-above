@@ -60,7 +60,9 @@ function demoData() {
 
 // רשומות שיצאו מ-changelog.js (תקציב הטעינה הראשונה) נשמרות כאן, כדי ש"מה חדש" יציג את כל מה שהשתנה מאז הגרסה שראית.
 // בכל שחרור שמוציא רשומה מ-changelog.js: להעביר אותה לכאן
-window.OLD_NEWS = [{"version": "2.17.0", "date": "2026-12-19", "he": ["שורת כפתורים ב\"הכי קרוב\", פס לטיסה שאוספים, שיתוף האפליקציה וכיול מצלמה"], "en": ["A button row in Closest, a pickup strip, share the app and camera calibration"]},
+window.OLD_NEWS = [{"version": "2.17.2", "date": "2026-12-19", "he": ["התראה בזמן על מטוס שכבר קרוב, לפי הזמן שבחרת מראש, בלי רטט כפול, ומטוס אחד נספר פעם אחת במכסה"], "en": ["On-time alerts for a plane that's already close, at the lead time you picked, no double buzz, and one plane counts once toward the daily limit"]},
+  {"version": "2.17.1", "date": "2026-12-19", "he": ["נתוני הטיסות עברו לשרת של האפליקציה עצמה - מהיר ואמין יותר, כולל קצב הסיבוב של המטוס"], "en": ["Flight data now comes from the app's own server - faster and more reliable, including each plane's turn rate"]},
+  {"version": "2.17.0", "date": "2026-12-19", "he": ["שורת כפתורים ב\"הכי קרוב\", פס לטיסה שאוספים, שיתוף האפליקציה וכיול מצלמה"], "en": ["A button row in Closest, a pickup strip, share the app and camera calibration"]},
   {"version": "2.16.5", "date": "2026-12-19", "he": ["התראות שמתקנות את עצמן"], "en": ["Self-healing alerts"]},
   {"version": "2.16.4", "date": "2026-12-19", "he": ["חיזוי המסלול מתעקם עם פניית המטוס"], "en": ["Predicted path now bends with the plane's turn"]},
   {"version": "2.16.3", "date": "2026-12-19", "he": ["חידון מגוון"], "en": ["Varied quiz"]},
@@ -235,27 +237,20 @@ function drawTrack() {
 }
 
 // ---------- פתיחה ראשונה (onboarding): נטען עצל, רק למשתמש חדש ----------
-Object.assign(TXT.he, { welcomeTitle: "השמיים מעלינו", welcomeSub: "רואים את המטוסים מעליך על מפה חיה, ומקבלים התראה לפני שמטוס מעניין עובר מעליך — כדי להספיק לצאת ולהסתכל למעלה. ההגדרה לוקחת פחות מדקה.", welcomeGo: "להפעיל התראות", welcomeSkip: "לדלג", welcomeStep: "שלב {n} מתוך 3", welcomeNext: "להמשיך", welcomeDone: "סיום", welcomeSkipAll: "לדלג על ההגדרה ולראות את המפה", welcomePlane: "המטוס הכי קרוב {where} עכשיו", welcomeNearYou: "אליך", welcomeNearTlv: "לאזור תל אביב (לדוגמה, עד שתקבע מיקום)", welcomePlaneWait: "מחפש את המטוס הראשון…", welcomePlaneNone: "אין כרגע מטוס באזור. כשהוא יגיע, הוא יופיע כאן ועל המפה.", welcomeLocTitle: "איפה אתה?", welcomePushTitle: "התראה לפני שהוא מגיע", welcomePushSub: "בחר על אילו מטוסים להתריע וכמה זמן מראש. ההתראה מגיעה לטלפון גם כשהאפליקציה סגורה, לפי המיקום האחרון הידוע. אפשר לשנות הכול בהגדרות.", welcomeCats: "על אילו מטוסים להתריע?", welcomeLead: "כמה זמן מראש?", welcomeLocating: "מחפש את המיקום שלך…", welcomePushOn: "ההתראות פעילות. כשהמטוס שבחרת יתקרב, תקבל התראה מראש.", welcomePushNoLoc: "ההתראות אושרו, אבל בלי מיקום הן לא יגיעו. אפשר לקבוע מיקום בהגדרות בכל זמן." });
-Object.assign(TXT.en, { welcomeTitle: "Sky Above", welcomeSub: "See the planes above you on a live map, and get an alert before an interesting plane passes over you — in time to step out and look up. Setup takes under a minute.", welcomeGo: "Turn on alerts", welcomeSkip: "Skip", welcomeStep: "Step {n} of 3", welcomeNext: "Continue", welcomeDone: "Done", welcomeSkipAll: "Skip setup and see the map", welcomePlane: "The closest plane {where} right now", welcomeNearYou: "to you", welcomeNearTlv: "to the Tel Aviv area (example, until you set your location)", welcomePlaneWait: "Looking for your first plane…", welcomePlaneNone: "No plane in the area right now. When one arrives, it will show here and on the map.", welcomeLocTitle: "Where are you?", welcomePushTitle: "An alert before it arrives", welcomePushSub: "Pick which planes alert you and how far ahead. Alerts reach your phone even when the app is closed, based on your last known location. Change anything in Settings.", welcomeCats: "Which planes should alert you?", welcomeLead: "How far ahead?", welcomeLocating: "Finding your location…", welcomePushOn: "Alerts are on. When a plane you picked approaches, you will be alerted ahead of time.", welcomePushNoLoc: "Notifications are allowed, but without a location they cannot arrive. You can set your location in Settings any time." });
-document.head.appendChild(Object.assign(document.createElement("style"), { textContent: ".welcome{max-height:calc(100dvh - 108px);overflow-y:auto}.welcome-cats{flex:none}.welcome .chip{min-height:42px;padding:0 12px;font-size:15px}.welcome-sub{margin-bottom:10px}.welcome-h{margin:2px 0 6px}.welcome-cats{margin-bottom:10px}#welcome-cats{display:grid;grid-template-columns:1fr 1fr}#welcome-cats[hidden]{display:none}.welcome-step{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;font-weight:700;margin:0 0 6px}\n.welcome-dots{display:flex;gap:5px}.welcome-dots i{width:22px;height:4px;border-radius:2px;background:var(--line)}\n.welcome-dots i.on{background:var(--acc)}\n.welcome-plane{display:grid;gap:2px;background:var(--acc-soft);border-radius:var(--r);padding:12px 14px;margin:0 0 14px}\n.welcome-plane[hidden]{display:none}\n.welcome-plane .wp-label{color:var(--muted);font-size:13px;font-weight:700}\n.welcome-plane b{font-size:19px}\n.welcome-h{font-size:15px;margin:4px 0 8px}\n.welcome-city{display:grid;gap:6px;color:var(--muted);font-weight:700;margin:0 0 14px}\n.welcome-city[hidden]{display:none}\n.welcome-cats[hidden]{display:none}" }));
-var welcomeMsg = "", welcomeDone = false;
-function openWelcome(step) { welcomeStep = step; drawWelcome(); }
+Object.assign(TXT.he, { welcomeTitle: "השמיים מעלינו", welcomeSub: "רואים את המטוסים מעליך על מפה חיה, ומקבלים התראה לפני שמטוס מעניין עובר מעליך — כדי להספיק לצאת ולהסתכל למעלה. ההגדרה לוקחת פחות מדקה.", welcomeGo: "להפעיל התראות", welcomeSkip: "לדלג", welcomeStep: "שלב {n} מתוך 3", welcomeNext: "להמשיך", welcomeDone: "סיום", welcomeSkipAll: "לדלג על ההגדרה ולראות את המפה", welcomePlane: "המטוס הכי קרוב {where} עכשיו", welcomeNearYou: "אליך", welcomeNearTlv: "לאזור תל אביב (לדוגמה, עד שתקבע מיקום)", welcomePlaneWait: "מחפש את המטוס הראשון…", welcomePlaneNone: "אין כרגע מטוס באזור. כשהוא יגיע, הוא יופיע כאן ועל המפה.", welcomeLocTitle: "איפה אתה?", welcomePushTitle: "התראה לפני שהוא מגיע", welcomePushSub: "בחר על אילו מטוסים להתריע וכמה זמן מראש. ההתראה מגיעה לטלפון גם כשהאפליקציה סגורה, לפי המיקום האחרון הידוע. אפשר לשנות הכול בהגדרות.", welcomeCats: "על אילו מטוסים להתריע?", welcomeLead: "כמה זמן מראש?", welcomeLocating: "מחפש את המיקום שלך…", welcomePushOn: "ההתראות אושרו ואנחנו רושמים אותן בשרת. כשהמטוס שבחרת יתקרב, תקבל התראה מראש.", welcomePushInApp: "ההתראות אושרו, אבל הדפדפן הזה לא תומך בהתראות כשהאפליקציה סגורה — הן יגיעו רק כשהיא פתוחה.", welcomePushNoLoc: "ההתראות אושרו, אבל בלי מיקום הן לא יגיעו. אפשר לקבוע מיקום בהגדרות בכל זמן." });
+Object.assign(TXT.en, { welcomeTitle: "Sky Above", welcomeSub: "See the planes above you on a live map, and get an alert before an interesting plane passes over you — in time to step out and look up. Setup takes under a minute.", welcomeGo: "Turn on alerts", welcomeSkip: "Skip", welcomeStep: "Step {n} of 3", welcomeNext: "Continue", welcomeDone: "Done", welcomeSkipAll: "Skip setup and see the map", welcomePlane: "The closest plane {where} right now", welcomeNearYou: "to you", welcomeNearTlv: "to the Tel Aviv area (example, until you set your location)", welcomePlaneWait: "Looking for your first plane…", welcomePlaneNone: "No plane in the area right now. When one arrives, it will show here and on the map.", welcomeLocTitle: "Where are you?", welcomePushTitle: "An alert before it arrives", welcomePushSub: "Pick which planes alert you and how far ahead. Alerts reach your phone even when the app is closed, based on your last known location. Change anything in Settings.", welcomeCats: "Which planes should alert you?", welcomeLead: "How far ahead?", welcomeLocating: "Finding your location…", welcomePushOn: "Notifications are allowed and we are registering them with the server. When a plane you picked approaches, you will be alerted ahead of time.", welcomePushInApp: "Notifications are allowed, but this browser cannot alert you while the app is closed — alerts will only arrive while it is open.", welcomePushNoLoc: "Notifications are allowed, but without a location they cannot arrive. You can set your location in Settings any time." });
+document.head.appendChild(Object.assign(document.createElement("style"), { textContent: ".welcome{max-height:calc(100dvh - 108px);overflow-y:auto}.welcome-go{position:sticky;bottom:54px;z-index:1}.welcome-skip{position:sticky;bottom:0;z-index:1;background:var(--solid)}body.welcome-open #inactive{display:none}@media(max-height:700px){.welcome h2{font-size:21px}.welcome-sub{font-size:14.5px}.welcome-plane{padding:9px 12px}}.welcome-cats{flex:none}.welcome .chip{min-height:44px;padding:0 12px;font-size:15px}.welcome-sub{margin-bottom:10px}.welcome-h{margin:2px 0 6px}.welcome-cats{margin-bottom:10px}#welcome-cats{display:grid;grid-template-columns:1fr 1fr}#welcome-cats[hidden]{display:none}.welcome-step{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;font-weight:700;margin:0 0 6px}\n.welcome-dots{display:flex;gap:5px}.welcome-dots i{width:22px;height:4px;border-radius:2px;background:var(--line)}\n.welcome-dots i.on{background:var(--acc)}\n.welcome-plane{display:grid;gap:2px;background:var(--acc-soft);border-radius:var(--r);padding:12px 14px;margin:0 0 14px}\n.welcome-plane[hidden]{display:none}\n.welcome-plane .wp-label{color:var(--muted);font-size:13px;font-weight:700}\n.welcome-plane b{font-size:19px}\n.welcome-h{font-size:15px;margin:4px 0 8px}\n.welcome-city{display:grid;gap:6px;color:var(--muted);font-weight:700;margin:0 0 14px}\n.welcome-city[hidden]{display:none}\n.welcome-cats[hidden]{display:none}" }));
+var welcomeMsg = "", welcomeDone = false, welcomeStepAt = 0;
+function openWelcome(step) { welcomeStep = step; welcomeStepAt = Date.now(); drawWelcome(); $("welcome-go").focus(); } // פוקוס נכנס לדיאלוג בפתיחה
+function welcomeLocApplies(step, hidden) { return step === 1 && !hidden; } // קולבק מיקום מאוחר לא פותח מחדש גיליון שנסגר
 function welcomeNext(step, action) {
   if (action === "close") return -1;
   if (action === "loc-fail" || action === "push-fail") return step; // נשארים בצעד עם הסבר כנה
   if (step < 2) return step + 1; // go / skip / loc-ok
   return -1;
 }
-function showWelcome() {
-  const step = welcomeGate(DEMO, store.get("sky-welcomed", false), HAD_SETTINGS, store.get("sky-welcome-step", null));
-  if (step < 0) return false;
-  welcomeStep = step;
-  store.set("sky-welcome-step", step); // סמן שזה משתמש חדש באמצע הגדרה, גם אחרי רענון
-  drawWelcome();
-  return true;
-}
 function setWelcomeStep(step) {
-  welcomeStep = step; welcomeMsg = "";
+  welcomeStep = step; welcomeMsg = ""; welcomeStepAt = Date.now();
   if (step >= 0) store.set("sky-welcome-step", step);
   drawWelcome();
   $("welcome-go").focus();
@@ -263,7 +258,8 @@ function setWelcomeStep(step) {
 function closeWelcome() {
   store.set("sky-welcomed", true);
   try { localStorage.removeItem("sky-welcome-step"); } catch {}
-  welcomeStep = -1; $("welcome").hidden = true;
+  welcomeStep = -1; $("welcome").hidden = true; document.body.classList.remove("welcome-open");
+  $("count").focus(); // הפוקוס חוזר למפה, לא הולך לאיבוד
   if (!S.me) { note(t("noLoc"), false, "explain"); $("note").insertAdjacentHTML("beforeend", `<br><button id="loc-btn">${esc(t("locBtn"))}</button>`); }
 }
 function drawWelcomePlane() {
@@ -275,6 +271,10 @@ function drawWelcomePlane() {
       + `<b><bdi>${esc(label(best))}</bdi></b><span><bdi>${esc(typeName(best))}</bdi> · ${best.km.toFixed(1)} ${t("km")} · ${esc(dir(best.bearing))}</span>`
     : `<span class="wp-label">${esc(t(dataState() === "error" ? "noData" : dataState() === "loading" ? "welcomePlaneWait" : "welcomePlaneNone"))}</span>`;
   if (el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; }
+}
+function drawWelcomeMsg() {
+  const msg = welcomeMsg || (welcomeStep === 2 && !S.alerts.length ? t("catsWarn") : "");
+  $("welcome-warn").hidden = !msg; $("welcome-warn").textContent = msg;
 }
 function drawWelcome() {
   if (welcomeStep < 0) return;
@@ -301,13 +301,12 @@ function drawWelcome() {
     $("welcome-cats-h").textContent = t("welcomeCats");
     $("welcome-lead-h").textContent = t("welcomeLead");
   }
-  const warn = step === 2 && !S.alerts.length ? t("catsWarn") : "";
-  const msg = welcomeMsg || warn;
-  $("welcome-warn").hidden = !msg; $("welcome-warn").textContent = msg;
+  drawWelcomeMsg();
   $("welcome-go").textContent = t(welcomeDone ? "welcomeDone" : step === 0 ? "welcomeNext" : step === 1 ? "locBtn" : "welcomeGo");
   $("welcome-skip").textContent = t(step === 0 ? "welcomeSkipAll" : "welcomeSkip");
   $("welcome-skip").hidden = welcomeDone;
   $("welcome").hidden = false;
+  document.body.classList.add("welcome-open");
 }
 if (moreOnce) $("welcome-lang").addEventListener("click", () => { $("lang").value = S.lang === "he" ? "en" : "he"; $("lang").dispatchEvent(new Event("change")); $("welcome-lang").focus(); });
 if (moreOnce) $("welcome-cats").addEventListener("click", e => {
@@ -316,14 +315,15 @@ if (moreOnce) $("welcome-cats").addEventListener("click", e => {
   b.setAttribute("aria-pressed", on);
   S.alerts = on ? [...new Set([...S.alerts, id])] : S.alerts.filter(x => x !== id);
   save(); drawInactive();
-  welcomeMsg = ""; drawWelcome();
+  welcomeMsg = ""; drawWelcomeMsg(); // בלי בנייה מחדש: הפוקוס נשאר על הצ'יפ
 });
 if (moreOnce) $("welcome-lead").addEventListener("click", e => {
   const b = e.target.closest("[data-lead]"); if (!b) return;
-  S.lead = +b.dataset.lead; save(); $("lead").value = S.lead; drawWelcome();
+  S.lead = +b.dataset.lead; save(); $("lead").value = S.lead;
+  for (const c of $("welcome-lead").children) c.setAttribute("aria-pressed", +c.dataset.lead === S.lead); // במקום, בלי לאבד פוקוס
 });
 if (moreOnce) $("welcome-city").addEventListener("change", e => {
-  const c = CITIES[+e.target.value]; if (!c) return;
+  const c = CITIES[+e.target.value]; if (!c || !welcomeLocApplies(welcomeStep, $("welcome").hidden)) return;
   setManual([c[1], c[2]]);
   setWelcomeStep(welcomeNext(welcomeStep, "loc-ok"));
 });
@@ -334,6 +334,7 @@ if (moreOnce) $("welcome-skip").addEventListener("click", () => {
 });
 if (moreOnce) $("welcome-go").addEventListener("click", async () => {
   if (welcomeDone) { closeWelcome(); return; }
+  if (welcomeStep > 0 && Date.now() - welcomeStepAt < 350) return; // לחיצה כפולה על Continue לא הופכת לבקשת מיקום
   if (welcomeStep === 0) { setWelcomeStep(welcomeNext(0, "go")); return; }
   if (welcomeStep === 1) {
     // ההסבר כבר על המסך מהצעד הזה; הבקשה רק אחרי הלחיצה הזו
@@ -341,8 +342,9 @@ if (moreOnce) $("welcome-go").addEventListener("click", async () => {
     const go = $("welcome-go"); go.disabled = true; welcomeMsg = t("welcomeLocating"); drawWelcome();
     locate(true, ok => {
       go.disabled = false;
+      if (!welcomeLocApplies(welcomeStep, $("welcome").hidden)) return;
       if (ok) setWelcomeStep(welcomeNext(1, "loc-ok"));
-      else { welcomeMsg = t("gpsFail"); drawWelcome(); } // נשארים: אפשר עיר, ניסיון חוזר או דילוג
+      else { welcomeMsg = t("gpsFail"); drawWelcome(); go.focus(); } // נשארים: אפשר עיר, ניסיון חוזר או דילוג
     });
     return;
   }
@@ -353,9 +355,10 @@ if (moreOnce) $("welcome-go").addEventListener("click", async () => {
   if (perm === "granted") {
     if (S.pushOff) { S.pushOff = false; save(); }
     pushStatus(); pushSync(true); restartWatch();
-    welcomeMsg = t(S.me ? "welcomePushOn" : "welcomePushNoLoc");
+    // לא מכריזים "פעילות" לפני אישור שרת, ולא כשאין מה להתריע עליו
+    welcomeMsg = t(!S.me ? "welcomePushNoLoc" : !S.alerts.length ? "catsWarn" : !("PushManager" in window) || !pushApi() ? "welcomePushInApp" : "welcomePushOn");
   } else welcomeMsg = t("pushDenied"); // סירוב לא סוגר בשקט: מסבירים איך מפעילים בהגדרות הדפדפן
-  welcomeDone = true; drawWelcome();
+  welcomeDone = true; drawWelcome(); $("welcome-go").focus();
 });
 
 

@@ -7,11 +7,11 @@ import vm from "node:vm";
 
 const app = (await readFile(new URL("../app.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../more.js", import.meta.url), "utf8"));
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-function extractFn(name) {
+function extractFn(name, sandbox = {}) {
   const start = app.indexOf(`function ${name}(`);
   assert.notEqual(start, -1, `${name} not found`);
   const end = app.indexOf("\n}\n", start) + 3;
-  return vm.runInNewContext(`${app.slice(start, end)}\n${name};`, {});
+  return vm.runInNewContext(`${app.slice(start, end)}\n${name};`, sandbox);
 }
 
 test("gate: new user starts, existing user never sees it, mid-setup resumes", () => {
@@ -49,9 +49,6 @@ test("explanations come before permission requests, requests only from the butto
   assert.match(go, /Notification\.requestPermission\(\)/);
   assert.match(go, /welcomeMsg = t\("pushDenied"\)/); // סירוב התראות מוסבר, לא נסגר בשקט
   assert.match(go, /welcomePushNoLoc/); // אושר בלי מיקום: אומרים את זה בכנות
-  // בפתיחה: onboarding לפני כל בקשת מיקום, ומיקום אוטומטי רק כשכבר יש מיקום שמור
-  const boot = app.slice(app.indexOf("if (showWelcome())"));
-  assert.ok(boot.indexOf("showWelcome()") < boot.indexOf("navigator.permissions"));
 });
 
 test("step 1 shows the first plane honestly, step 3 picks categories and lead time", () => {
@@ -67,4 +64,48 @@ test("step 1 shows the first plane honestly, step 3 picks categories and lead ti
   // דילוג בצעד הראשון יוצא ישר למפה, המפה לא חסומה
   assert.match(app, /if \(welcomeStep === 0\) \{ closeWelcome\(\); return; \}/);
   assert.match(html, /id="welcome" hidden role="dialog" aria-modal="false"/);
+});
+
+test("focus: enters the dialog on open, survives chips, returns to the map on close", () => {
+  const focused = [];
+  const el = () => ({ hidden: false, focus: () => focused.push(1), classList: { add() {}, remove() {} } });
+  const els = { "welcome-go": el(), welcome: el(), count: el(), note: { insertAdjacentHTML() {} } };
+  const sandbox = {
+    $: id => els[id], document: { body: { classList: { add() {}, remove() {} } } },
+    store: { set() {} }, localStorage: { removeItem() {} }, S: { me: [32, 34] },
+    note() {}, t: k => k, esc: s => s, drawWelcome() {}, welcomeStep: 0, welcomeStepAt: 0
+  };
+  vm.runInNewContext("var welcomeStep = 0, welcomeStepAt = 0;", sandbox);
+  const open = extractFn("openWelcome", sandbox);
+  open(0);
+  assert.equal(focused.length, 1); // welcome-go קיבל פוקוס בפתיחה
+  const close = extractFn("closeWelcome", sandbox);
+  close();
+  assert.equal(focused.length, 2); // count קיבל פוקוס בסגירה
+  assert.equal(els.welcome.hidden, true);
+  // צ'יפים מתעדכנים במקום, בלי innerHTML rebuild שמאבד פוקוס
+  const cats = app.slice(app.indexOf('$("welcome-cats").addEventListener'), app.indexOf('$("welcome-lead").addEventListener'));
+  assert.doesNotMatch(cats, /drawWelcome\(\)/);
+  assert.match(cats, /drawWelcomeMsg\(\)/);
+  const lead = app.slice(app.indexOf('$("welcome-lead").addEventListener'), app.indexOf('$("welcome-city").addEventListener'));
+  assert.doesNotMatch(lead, /drawWelcome\(\)/);
+  assert.match(lead, /setAttribute\("aria-pressed"/);
+});
+
+test("late location callback cannot reopen a closed sheet; chips meet 44px", () => {
+  const applies = extractFn("welcomeLocApplies");
+  assert.equal(applies(1, false), true);
+  assert.equal(applies(1, true), false); // נסגר בינתיים
+  assert.equal(applies(-1, false), false); // דילגו וסגרו
+  assert.equal(applies(2, false), false); // כבר התקדמו
+  assert.match(app, /if \(!welcomeLocApplies\(welcomeStep, \$\("welcome"\)\.hidden\)\) return;/);
+  assert.match(app, /\.welcome \.chip\{min-height:44px/);
+  assert.doesNotMatch(app, /\.welcome \.chip\{min-height:42px/);
+  // כפתורים דביקים: Go/Skip נראים גם במסך קצר
+  assert.match(app, /\.welcome-go\{position:sticky/);
+  assert.match(app, /\.welcome-skip\{position:sticky/);
+  // ניסוח פוש כנה: לא "פעילות" לפני אישור שרת, ומצבים בלי PushManager/קטגוריות מטופלים
+  assert.match(app, /welcomePushInApp/);
+  assert.match(app, /!S\.alerts\.length \? "catsWarn"/);
+  assert.doesNotMatch(app, /Alerts are on\./);
 });

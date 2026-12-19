@@ -452,5 +452,5 @@ body:has(.sheet.min:not([hidden])) .note{bottom:calc(88px + var(--sb))}
   addEventListener("hashchange", shortcut);
   newHint();
   setInterval(() => { if (document.hidden) return; const l = live(); scanRecords(l); checkChallenge(l); watchPickup(); syncDx(); }, 3000);
-  window.skyIdeas2 = { noise, loudest, records, recordsHtml, scanRecords, recs, weekOf, pickup, camera, challenge, checkChallenge, today, CH, departures, passKm, icaoCall, ilMs, nowOver };
+  window.skyIdeas2 = { modal, noise, loudest, records, recordsHtml, scanRecords, recs, weekOf, pickup, camera, challenge, checkChallenge, today, CH, departures, passKm, icaoCall, ilMs, nowOver };
 })();

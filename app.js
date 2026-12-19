@@ -502,6 +502,7 @@ function ingest(list, extraAge = 0) {
       p.est = Math.abs(est) <= 3 ? est : null;
     } else p.est = null;
     p.stale = (a.seen_pos || 0) > 60; // מיקום ישן לא מוצג כחי ולא נספר
+    let was = null; if (p.marker && p.lat0 != null) { [p.lat, p.lon] = pos(p); was = shown(p); } // איפה הסמן עכשיו, להחלקה
     Object.assign(p, {
       call, reg: a.r || "", t: a.t || "", desc: title(a.desc), pre: call.slice(0, 3), mil: !!(a.dbFlags & 1), info: infoFor(a),
       lat0: a.lat, lon0: a.lon, t0, track: a.track ?? a.true_heading ?? 0, trackKnown: typeof (a.track ?? a.true_heading) === "number",
@@ -510,6 +511,7 @@ function ingest(list, extraAge = 0) {
       vsKnown: (a.baro_rate ?? a.geom_rate) != null, owner: a.ownOp || "", seen: now,
       sos: sosSeen(a, now), squawk: a.squawk || "", rate
     });
+    if (was) { const [la, lo] = pos(p); p.eLat = was[0] - la; p.eLon = dlon(was[1], lo); p.eAt = Math.hypot(p.eLat * 111, p.eLon * 94) > 6 ? 0 : now; } // עדכון מתקן את המיקום: מחליקים ולא קופצים
     // עקבות: הנקודות שהמטוס עבר מאז שהאפליקציה פתוחה
     const tr = p.trail || (p.trail = []);
     if (DEMO && !tr.length) { // עקבות לדוגמה מאחורי המטוס, עם עליית גובה
@@ -554,11 +556,13 @@ async function load(force) {
 const KX = () => kxAt(me[0]), KY = () => kyAt(me[0]);
 function pos(p) {
   if (!p.trackKnown || !p.gsKnown) { p.hdg = p.track; p.rateNow = 0; return [p.lat0, p.lon0]; }
-  const dt = Math.max(0, Math.min((Date.now() - p.t0) / 1000, 40)), rate = p.rate || 0;
+  const dt = Math.max(0, Math.min((Date.now() - p.t0) / 1000, 90)), rate = p.rate || 0; // עד 90 ש' בלי עדכון המטוס ממשיך לזוז ולא נעצר
   p.hdg = p.track + rate * (1 - .94 ** dt) / .061875; p.rateNow = rate * .94 ** dt;
   const o = pathOf(p.kmh, p.track, rate, dt, 5).at(-1);
   return [p.lat0 + o[1] / kyAt(p.lat0), p.lon0 + o[0] / kxAt(p.lat0)];
 }
+// מיקום הסמן: המחושב, ועוד שארית התיקון מהעדכון האחרון שדועכת תוך כשנייה וחצי
+function shown(p) { const f = p.eAt && !REDUCED ? Math.exp((p.eAt - Date.now()) / 600) : 0; return f > .01 ? [p.lat + p.eLat * f, p.lon + p.eLon * f] : [p.lat, p.lon]; }
 function enrich(p) {
   [p.lat, p.lon] = pos(p);
   const x = dlon(p.lon, me[1]) * KX(), y = (p.lat - me[0]) * KY();
@@ -681,7 +685,7 @@ function tick() {
       }
       p.group = g;
     } else {
-      p.marker.setLatLng([p.lat, p.lon]);
+      p.marker.setLatLng(shown(p));
       if (p.group !== g) { // הסוג התגלה באיחור: מחליפים צורה
         p.group = g;
         const svg = p.marker.getElement()?.querySelector("svg");
@@ -777,11 +781,12 @@ function layoutLabels() {
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function moveMarkers() {
   if (document.hidden || !$("settings").hidden) return;
+  const v = map.getBounds().pad(.25);
   for (const p of planes.values()) {
     if (!p.marker) continue;
-    const [la, lo] = pos(p);
-    p.lat = la; p.lon = lo;
-    p.marker.setLatLng([la, lo]);
+    [p.lat, p.lon] = pos(p);
+    if (!v.contains([p.lat, p.lon])) continue; // מחוץ למסך: בלי כתיבה ל-DOM
+    p.marker.setLatLng(shown(p));
   }
 }
 map.on("zoomend moveend", layoutLabels);
@@ -1572,9 +1577,9 @@ else showLocExplain();
 pushSync();
 const focus = new URLSearchParams(location.search).get("focus");
 if (focus) enterFromAlert(focus);
-load().then(() => { tick(); retryFocus(); setTimeout(() => loadJs("ideas.js").then(() => loadJs("ideas2.js")).catch(() => {}), 1500); }); // מצב ילדים, חידון, דרכון, מקומות ועוד: אחרי הפתיחה
+load().then(() => { tick(); retryFocus(); setTimeout(() => loadJs("ideas.js").then(() => loadJs("ideas2.js")).then(() => loadJs("ideas3.js")).catch(() => {}), 1500); }); // מצב ילדים, חידון, דרכון, מקומות ועוד: אחרי הפתיחה
 setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); }, 8000); // ברקע סומכים על פוש השרת, לא שורפים סוללה
 setInterval(tick, 1000);
-if (!REDUCED) setInterval(moveMarkers, 200);
+if (!REDUCED) setInterval(moveMarkers, 100);
 // חזרה לאפליקציה מרעננת מיד, בלי לחכות לסבב הבא
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (Date.now() >= nextLoadAt) load(true); tick(); } });
