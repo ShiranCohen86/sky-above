@@ -6,8 +6,8 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
-const [app, more, ideas, ideas2, pointer, board, css, cl] =
-  await Promise.all(["app.js", "more.js", "ideas.js", "ideas2.js", "pointer.js", "board.js", "style.css", "changelog.js"].map(read));
+const [app, more, ideas, ideas2, pointer, board, css, cl, html] =
+  await Promise.all(["app.js", "more.js", "ideas.js", "ideas2.js", "pointer.js", "board.js", "style.css", "changelog.js", "index.html"].map(read));
 const body = (src, name) => { const i = src.indexOf(name); assert.notEqual(i, -1, name); return src.slice(i, src.indexOf("\n}\n", i)); };
 
 test("1+2: Escape in compass/board closes only itself (capture), app handler stands aside", () => {
@@ -52,9 +52,10 @@ test("4: quiz works in demo on a silhouette, never asks about the invented demo 
 });
 
 test("5: album focus on open and return target follow the opening origin", () => {
-  assert.match(app, /\["album-open","settings"\],\["album-open2","nearlist"\]/);
+  assert.doesNotMatch(html, /id="album-open"/, "no album entry in main settings (2.24.0 kids center)");
+  assert.match(app, /\$\("album-open2"\)\.addEventListener\("click",\(\)=>\{albumReturn="nearlist";openList\("album-sheet"\)\}\)/);
   const close = body(app, "function closeAlbum()");
-  assert.match(close, /b==="settings"\)\{closeLists\(\);location\.hash="#settings";route\(\);\$\("album-open"\)\.focus\(\)\}/);
+  assert.match(close, /window\.onAlbumClose\?\.\(\)/, "opened from kids center: return there");
   assert.match(close, /b==="nearlist"\)\{openList\(b\);\$\("album-open2"\)\.focus\(\)\}/);
   assert.match(app, /\$\("album-x"\)\.addEventListener\("click", closeAlbum\)/);
   assert.match(app, /el\.id === "album-sheet" \? closeAlbum\(\)/); // גם גרירת סגירה
@@ -119,8 +120,8 @@ test("11: camera no-sensor hint does not overwrite calibration guidance", () => 
 
 test("12: settings select is not clipped in English; version and changelog", () => {
   assert.match(css, /\.line select\{flex:none;max-width:60%\}/);
-  assert.match(cl, /APP_VERSION = "2\.23\.0"/);
-  assert.match(cl, /version: "2\.23\.0"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
+  assert.match(cl, /APP_VERSION = "2\.24\.0"/);
+  assert.match(cl, /version: "2\.24\.0"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
   assert.doesNotMatch(cl, /2\.18\.3/); // הרשומה הישנה עברה ל-OLD_NEWS
   assert.match(more, /OLD_NEWS = \[\{"version": "2\.22\.2"/); assert.match(more, /\{"version": "2\.18\.3"/);
 });
