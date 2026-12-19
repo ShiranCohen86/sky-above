@@ -1,0 +1,131 @@
+// 2.13.3: ארבעת התיקונים הדחופים בשרת - מכסת Vercel, מגבלת הקריאות של Cloudflare,
+// מינויים מזויפים, והצפה של adsb.fi.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { upsert, run, groupOf, groupCap, VERCEL_DAILY, CALL_BUDGET, welcome, WELCOME } from "../lib/pushhub.mjs";
+import { b64u } from "../lib/webpush.mjs";
+import { fromSource, retryAfterMs, coolingUntil } from "../lib/flights.mjs";
+
+const NOW = Date.UTC(2026, 11, 19, 12, 0);
+const p256dh = b64u(Uint8Array.from({ length: 65 }, (_, i) => (i === 0 ? 4 : i)));
+const auth = b64u(new Uint8Array(16).fill(7));
+const body = n => ({ sub: { endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, keys: { p256dh, auth } }, lat: 32, lon: 34.8, alerts: ["over"], lead: 3, near: 5, lang: "he", quiet: false });
+const sub = (lat, lon) => ({ endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh, auth }, lat, lon, alerts: ["over"], lead: 3, near: 5, lang: "he", quiet: false, updated: NOW });
+function memStorage(seed = {}) {
+  const m = new Map(Object.entries(seed));
+  return { map: m, get: async k => m.get(k), put: async (k, v) => { m.set(k, v); }, delete: async k => m.delete(k),
+    list: async ({ prefix }) => new Map([...m].filter(([k]) => k.startsWith(prefix)).sort(([a], [b]) => (a < b ? -1 : 1))) };
+}
+
+test("Vercel quota: nearby subscribers share one fetch", async () => {
+  // תל אביב, רמת גן ופתח תקווה: תא אחד, משיכה אחת
+  assert.equal(groupOf(32.08, 34.78), groupOf(32.07, 34.82));
+  assert.equal(groupOf(32.08, 34.78), groupOf(32.09, 34.89));
+  const s = memStorage({ "sub:a": sub(32.08, 34.78), "sub:b": sub(32.07, 34.82), "sub:c": sub(32.09, 34.89) });
+  let fetches = 0;
+  const r = await run(s, async () => { fetches++; return []; }, async () => 201, NOW);
+  assert.equal(fetches, 1);
+  assert.equal(r.groups, 1);
+  assert.equal(r.vercel, 1);
+});
+
+test("Vercel quota: a flight's route is kept between runs", async () => {
+  const plane = [{ hex: "abc123", flight: "ELY1", t: "B738", lat: 32, lon: 34.8, alt_baro: 10000, gs: 0, track: 0 }];
+  const s = memStorage({ "sub:a": sub(32, 34.8) });
+  let routes = 0;
+  const fetchRoute = async () => { routes++; return { from: "TLV", to: "LHR" }; };
+  await run(s, async () => plane, async () => 201, NOW, fetchRoute);
+  assert.equal(routes, 1);
+  assert.ok(s.map.get("rt:ELY1"));
+  // מנוי שני בדקה הבאה: אותה טיסה, בלי לשאול שוב
+  await s.put("sub:b", { ...sub(32, 34.8), endpoint: "https://fcm.googleapis.com/fcm/send/y" });
+  const r2 = await run(s, async () => plane, async () => 201, NOW + 60000, fetchRoute);
+  assert.equal(routes, 1);
+  assert.equal(r2.vercel, 1); // רק משיכת המטוסים
+});
+
+test("Vercel quota: the daily limit slows each group down instead of stopping", async () => {
+  const fresh = memStorage();
+  const minsLeft = 12 * 60;
+  assert.equal(await groupCap(fresh, NOW), Math.floor(VERCEL_DAILY / minsLeft));
+  const busy = memStorage({ metrics: { day: "2026-12-19", vercel: VERCEL_DAILY } });
+  assert.equal(await groupCap(busy, NOW), 3);
+  // תקרה של קבוצה אחת: נמשכת אחת, והבאה בתור בדקה הבאה, בלי המשך מיידי
+  const s = memStorage({ "sub:a": sub(32, 34.8), "sub:b": sub(31, 35), "sub:c": sub(33, 35.5) });
+  const seen = [];
+  const r = await run(s, async (la, lo) => { seen.push(la + "," + lo); return []; }, async () => 201, NOW, null, null, 45, { groupCap: 1 });
+  assert.equal(seen.length, 1);
+  assert.equal(r.capHit, true);
+  assert.equal(r.more, false);
+  const r2 = await run(s, async (la, lo) => { seen.push(la + "," + lo); return []; }, async () => 201, NOW + 60000, null, null, 45, { groupCap: 1 });
+  assert.equal(new Set(seen).size, 2);
+  assert.equal(r2.capHit, true);
+});
+
+test("Cloudflare call limit: a run stays under 50 calls and the next one picks up where it stopped", async () => {
+  assert.ok(CALL_BUDGET < 50);
+  const seed = {};
+  for (let i = 0; i < 6; i++) seed["sub:" + i] = { ...sub(29.5 + i, 34.8), endpoint: "https://fcm.googleapis.com/fcm/send/" + i };
+  const s = memStorage(seed);
+  const seen = [];
+  const fp = async (la, lo) => { seen.push(la + "," + lo); return []; };
+  // תקציב שמספיק לשתי קבוצות בכל קריאה
+  let r = await run(s, fp, async () => 201, NOW, null, null, 4);
+  assert.equal(r.more, true);
+  assert.ok(r.calls <= 4);
+  r = await run(s, fp, async () => 201, NOW + 1000, null, null, 4, { cont: true });
+  r = await run(s, fp, async () => 201, NOW + 2000, null, null, 4, { cont: true });
+  assert.equal(new Set(seen).size, 6); // כל הקבוצות נבדקו, בלי לחזור על אותה קבוצה
+  assert.equal(r.more, false);
+});
+
+test("Cloudflare call limit: the worker continues a stopped scan in a fresh call", async () => {
+  const w = await readFile(new URL("../worker/src/index.js", import.meta.url), "utf8");
+  assert.match(w, /scanMore/);
+  assert.match(w, /cont: true/);
+  assert.match(w, /env\.CALL_BUDGET/);
+});
+
+test("fake subscriptions: a push service that rejects the endpoint keeps it out", async () => {
+  const s = memStorage();
+  for (const st of [400, 403, 404, 410]) {
+    const r = await upsert(s, body("fake" + st), NOW, "ip" + st, async () => st);
+    assert.equal(r.error, "bad endpoint", String(st));
+  }
+  assert.equal((await s.list({ prefix: "sub:" })).size, 0);
+  // מכשיר אמיתי, או שירות פוש שלא ענה רגע: נרשם
+  assert.equal((await upsert(s, body("real"), NOW, "ipA", async () => 201)).ok, true);
+  assert.equal((await upsert(s, body("slow"), NOW, "ipB", async () => { throw new Error("timeout"); })).ok, true);
+  // עדכון של מינוי קיים לא שולח שוב
+  let again = 0;
+  assert.equal((await upsert(s, body("real"), NOW, "ipA", async () => { again++; return 201; })).ok, true);
+  assert.equal(again, 0);
+});
+
+test("fake subscriptions: the check is a friendly 'alerts are on' notification in the user's language", async () => {
+  const s = memStorage();
+  const got = [];
+  const v = welcome(s, async (subx, payload) => { got.push([subx.lang, payload.title]); return 201; });
+  await v({ lang: "en" });
+  await v({ lang: "he" });
+  assert.deepEqual(got, [["en", WELCOME.en.title], ["he", WELCOME.he.title]]);
+  assert.equal(WELCOME.he.hex, ""); // לא נכנס להיסטוריית המטוסים
+  const w = await readFile(new URL("../worker/src/index.js", import.meta.url), "utf8");
+  assert.match(w, /welcome\(this\.ctx\.storage, sendPush\)/);
+});
+
+test("adsb.fi flood: a source that answers 429 rests before we ask again", async () => {
+  assert.equal(retryAfterMs("20"), 20000);
+  assert.equal(retryAfterMs(""), 30000);
+  assert.equal(retryAfterMs("9999"), 300000);
+  const src = { name: "test-src", url: () => "https://example.invalid/x" };
+  let calls = 0;
+  const f429 = async () => { calls++; return { ok: false, status: 429, headers: { get: () => "20" }, text: async () => "slow down" }; };
+  await assert.rejects(fromSource(src, 32, 34.8, f429, NOW), /429/);
+  assert.equal(coolingUntil("test-src"), NOW + 20000);
+  await assert.rejects(fromSource(src, 32, 34.8, f429, NOW + 5000), /cooling/);
+  assert.equal(calls, 1);
+  const ok = async () => ({ ok: true, status: 200, json: async () => ({ ac: [] }) });
+  assert.deepEqual(await fromSource(src, 32, 34.8, ok, NOW + 21000), []);
+});

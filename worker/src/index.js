@@ -3,7 +3,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { planes } from "../../lib/flights.mjs";
-import { vapid, upsert, remove, run, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, welcome, CALL_BUDGET, groupCap, VERCEL_DAILY } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
 import { cleanText, allowed, adminAttempt, auditLog, listAudit, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
@@ -18,7 +18,8 @@ const json = (req, body, status = 200, extra = {}) =>
 // מקום אחד ששומר את כל המנויים ואת מפתחות ה-VAPID
 export class Hub extends DurableObject {
   async key() { return (await vapid(this.ctx.storage)).publicKey; }
-  async subscribe(body, who) { return upsert(this.ctx.storage, body, Date.now(), who); }
+  // מכשיר חדש מקבל מיד התראת "ההתראות פעילות". מינוי מזויף נדחה כבר בשליחה הזו
+  async subscribe(body, who) { return upsert(this.ctx.storage, body, Date.now(), who, welcome(this.ctx.storage, sendPush)); }
   async unsubscribe(endpoint, token) { return remove(this.ctx.storage, endpoint, token); }
   async test(endpoint, token) {
     const r = await queueTest(this.ctx.storage, endpoint, Date.now(), undefined, token);
@@ -62,9 +63,23 @@ export class Hub extends DurableObject {
       adminAttempt(this.ctx.storage, who, await sameKey(key, expected)));
   }
   async alarm() {
+    // המשך של סריקה שנעצרה בתקציב הקריאות: קריאה חדשה מקבלת תקציב חדש. עד 4 המשכים באותה דקה
+    // הקריאה הזו מוקדשת לסריקה, ושאר העבודה (התראות מתוזמנות, בדיקת תגובות) רצה בקריאה הבאה עם תקציב משלה
+    const more = await this.ctx.storage.get("scanMore");
+    if (more && typeof more === "object" && !(more.due > Date.now())) {
+      await this.ctx.storage.delete("scanMore");
+      if (Date.now() - (more.at || 0) < 50000 && this.env && this.env.PLANES_API) {
+        const r = await this.scan(this.env.PLANES_API, { cont: true }).catch(() => null);
+        if (r && r.more && (more.n || 0) < 3) await this.ctx.storage.put("scanMore", { at: more.at, n: (more.n || 0) + 1, due: Date.now() + 1000 });
+      }
+      await this.ctx.storage.setAlarm(Date.now() + 1000);
+      return;
+    }
     let next = await flushTests(this.ctx.storage);
     const t = await processQueue(this.ctx.storage, { ask: this.ask(), send: sendPush, keys: await vapid(this.ctx.storage) });
     if (t != null) next = next == null ? t : Math.min(next, t);
+    const m2 = await this.ctx.storage.get("scanMore");
+    if (m2 && Number.isFinite(m2.due)) next = next == null ? m2.due : Math.min(next, m2.due);
     if (next != null) await this.ctx.storage.setAlarm(next);
   }
   async health() { return metrics(this.ctx.storage); }
@@ -73,16 +88,22 @@ export class Hub extends DurableObject {
     if (res && res.failStreak === FAIL_ALERT_RUNS) {
       await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "src-down", title: "⚠️ השרת לא מצליח להביא מטוסים", body: "כבר 10 דקות כל המשיכות ממקורות הטיסות נכשלות, ולכן לא נשלחות התראות. כדאי לבדוק את Vercel ואת המקורות." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
     }
-    const n = await nextDue(this.ctx.storage), cur = await this.ctx.storage.getAlarm();
+    let n = await nextDue(this.ctx.storage);
+    if (res && res.more) { const due = Date.now() + 1000; await this.ctx.storage.put("scanMore", { at: Date.now(), n: 0, due }); n = n == null ? due : Math.min(n, due); }
+    const cur = await this.ctx.storage.getAlarm();
     if (n != null && (cur == null || cur > n)) await this.ctx.storage.setAlarm(n);
     return res;
   }
-  async scan(api) {
+  async scan(api, opts = {}) {
     if (this.scanning) return { skipped: true }; // ריצה ארוכה מהדקה לא חופפת את הבאה
     this.scanning = true;
-    try { return await this.scanInner(api); } finally { this.scanning = false; }
+    try { return await this.scanInner(api, opts); } finally { this.scanning = false; }
   }
-  async scanInner(api) {
+  async scanInner(api, opts = {}) {
+    const env = this.env || {};
+    const budget = Number(env.CALL_BUDGET) > 0 ? Number(env.CALL_BUDGET) : CALL_BUDGET;
+    const daily = Number(env.VERCEL_DAILY) > 0 ? Number(env.VERCEL_DAILY) : VERCEL_DAILY;
+    const cap = await groupCap(this.ctx.storage, Date.now(), daily);
     return run(this.ctx.storage, async (la, lo) => {
       // בלי מטמון בין ריצות: נתונים בני יותר מדקה היו מזיזים את המטוסים ומשבשים את זמני ההתראה
       const r = await fetch(`${api}?lat=${la}&lon=${lo}`, { signal: AbortSignal.timeout(15000) });
@@ -91,7 +112,7 @@ export class Hub extends DurableObject {
     }, undefined, Date.now(), async call => {
       const r = await fetch(`${api.replace(/\/planes$/, "/route")}?call=${encodeURIComponent(call)}`, { signal: AbortSignal.timeout(4000) });
       return r.ok ? (await r.json()).route : null;
-    }, hex => photoFor(hex));
+    }, hex => photoFor(hex), budget, { ...opts, groupCap: cap });
   }
 }
 const hub = env => env.HUB.get(env.HUB.idFromName("hub"));
