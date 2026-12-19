@@ -1,7 +1,12 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.15.1";
+window.APP_VERSION = "2.15.2";
 window.CHANGELOG = [
+  {
+    version: "2.15.2", date: "2026-12-19",
+    he: ["התראה אמיתית מגיעה גם כהתראת מכשיר כשהאפליקציה פתוחה, לא רק כבאנר"],
+    en: ["A real alert now also arrives as a device notification while the app is open, not only as a banner"]
+  },
   {
     version: "2.15.1", date: "2026-12-19",
     he: ["התאוששות עצמית מתקלות טעינה/עדכון, ומצב טעינה/חיבור כן עם \"נסה שוב\""],
