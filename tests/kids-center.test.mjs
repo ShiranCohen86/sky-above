@@ -58,8 +58,8 @@ test("album opened from kids center returns there; nearlist return unchanged", (
   assert.match(app, /albumReturn="nearlist"/);
 });
 
-test("version 2.24.0 and shell stays within budget (center code is lazy)", async () => {
-  assert.match(cl, /APP_VERSION = "2.24.0"/);
+test("version 2.25.0 and shell stays within budget (center code is lazy)", async () => {
+  assert.match(cl, /APP_VERSION = "2.25.0"/);
   assert.match(cl, /version: "2\.24\.0"[^]*מרכז ילדים/);
   assert.match(cl, /version: "2\.24\.0"[^]*Kids center/);
   const { SHELL_FILES } = await import("../scripts/check.mjs");

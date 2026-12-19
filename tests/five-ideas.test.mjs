@@ -94,8 +94,8 @@ test("client: spoken alert is a full sentence and share sends text with the link
   const s = say({ cpaT: 120, cpaKm: 1, km: 20, bearing: 0, sos: "" }, "in 2 minutes", true);
   assert.equal(s, "pnOverIn(El Al,1,in 2 minutes). Boeing 737-800. look(north)");
   assert.match(say({ cpaT: -1, km: 1, sos: "general" }, "now", false), /^sosSay\(\)\. pnOverNow/);
-  assert.match(app, /speechSynthesis\.getVoices\(\)\.find/);
-  assert.match(app, /if \(id === "voice" && S\.voice\) sayText\(t\("voiceSample"\)\)/);
+  assert.match(app, /pickVoice\(speechSynthesis\.getVoices\(\), S\.lang, S\.voiceStyle\)/);
+  assert.match(app, /if \(id === "voice" && S\.voice\) sayText\(t\("voiceSample"\), true\)/); // דוגמה: preview, נשמעת גם כשצליל כבוי
   const share = extractFn("shareText", { ...sandbox, EXTRA: new Map([["abc123", { route: { from: { city: "Tel Aviv" }, to: { city: "London" } } }]]), dirLine: s => s });
   assert.equal(share({ hex: "abc123", call: "ELY517", altM: 3000, kmh: 640, gsKnown: true }), "shareHead(El Al)\nBoeing 737-800 · ELY517\npnRoute(Tel Aviv,London)\npnAlt(3,000,640)");
   assert.match(app, /navigator\.share\(\{ title, text, url \}\)/);
