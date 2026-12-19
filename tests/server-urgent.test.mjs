@@ -1,9 +1,9 @@
-// 2.13.3: ארבעת התיקונים הדחופים בשרת - מכסת Vercel, מגבלת הקריאות של Cloudflare,
+// תקציב מקורות, מגבלת הקריאות של Cloudflare,
 // מינויים מזויפים, והצפה של adsb.fi.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { upsert, run, groupOf, groupCap, VERCEL_DAILY, CALL_BUDGET, welcome, WELCOME } from "../lib/pushhub.mjs";
+import { upsert, run, groupOf, groupCap, SOURCE_DAILY, CALL_BUDGET, welcome, WELCOME } from "../lib/pushhub.mjs";
 import { b64u } from "../lib/webpush.mjs";
 import { fromSource, retryAfterMs, coolingUntil } from "../lib/flights.mjs";
 
@@ -18,7 +18,7 @@ function memStorage(seed = {}) {
     list: async ({ prefix }) => new Map([...m].filter(([k]) => k.startsWith(prefix)).sort(([a], [b]) => (a < b ? -1 : 1))) };
 }
 
-test("Vercel quota: nearby subscribers share one fetch", async () => {
+test("Source budget: nearby subscribers share one fetch", async () => {
   // תל אביב, רמת גן ופתח תקווה: תא אחד, משיכה אחת
   assert.equal(groupOf(32.08, 34.78), groupOf(32.07, 34.82));
   assert.equal(groupOf(32.08, 34.78), groupOf(32.09, 34.89));
@@ -27,10 +27,10 @@ test("Vercel quota: nearby subscribers share one fetch", async () => {
   const r = await run(s, async () => { fetches++; return []; }, async () => 201, NOW);
   assert.equal(fetches, 1);
   assert.equal(r.groups, 1);
-  assert.equal(r.vercel, 1);
+  assert.equal(r.upstream, 1);
 });
 
-test("Vercel quota: a flight's route is kept between runs", async () => {
+test("Source budget: a flight's route is kept between runs", async () => {
   const plane = [{ hex: "abc123", flight: "ELY1", t: "B738", lat: 32, lon: 34.8, alt_baro: 10000, gs: 0, track: 0 }];
   const s = memStorage({ "sub:a": sub(32, 34.8) });
   let routes = 0;
@@ -42,14 +42,14 @@ test("Vercel quota: a flight's route is kept between runs", async () => {
   await s.put("sub:b", { ...sub(32, 34.8), endpoint: "https://fcm.googleapis.com/fcm/send/y" });
   const r2 = await run(s, async () => plane, async () => 201, NOW + 60000, fetchRoute);
   assert.equal(routes, 1);
-  assert.equal(r2.vercel, 1); // רק משיכת המטוסים
+  assert.equal(r2.upstream, 1); // רק משיכת המטוסים
 });
 
-test("Vercel quota: the daily limit slows each group down instead of stopping", async () => {
+test("Source budget: the daily limit slows each group down instead of stopping", async () => {
   const fresh = memStorage();
   const minsLeft = 12 * 60;
-  assert.equal(await groupCap(fresh, NOW), Math.floor(VERCEL_DAILY / minsLeft));
-  const busy = memStorage({ metrics: { day: "2026-12-19", vercel: VERCEL_DAILY } });
+  assert.equal(await groupCap(fresh, NOW), Math.floor(SOURCE_DAILY / minsLeft));
+  const busy = memStorage({ metrics: { day: "2026-12-19", vercel: SOURCE_DAILY } }); // שם ישן של המונה, לפני המעבר
   assert.equal(await groupCap(busy, NOW), 3);
   // תקרה של קבוצה אחת: נמשכת אחת, והבאה בתור בדקה הבאה, בלי המשך מיידי
   const s = memStorage({ "sub:a": sub(32, 34.8), "sub:b": sub(31, 35), "sub:c": sub(33, 35.5) });
@@ -70,12 +70,12 @@ test("Cloudflare call limit: a run stays under 50 calls and the next one picks u
   const s = memStorage(seed);
   const seen = [];
   const fp = async (la, lo) => { seen.push(la + "," + lo); return []; };
-  // תקציב שמספיק לשתי קבוצות בכל קריאה
-  let r = await run(s, fp, async () => 201, NOW, null, null, 4);
+  // תקציב שמספיק לשתי קבוצות בכל קריאה (כל קבוצה = 2 קריאות מקור + רזרבת שליחה)
+  let r = await run(s, fp, async () => 201, NOW, null, null, 6);
   assert.equal(r.more, true);
-  assert.ok(r.calls <= 4);
-  r = await run(s, fp, async () => 201, NOW + 1000, null, null, 4, { cont: true });
-  r = await run(s, fp, async () => 201, NOW + 2000, null, null, 4, { cont: true });
+  assert.ok(r.calls <= 6);
+  r = await run(s, fp, async () => 201, NOW + 1000, null, null, 6, { cont: true });
+  r = await run(s, fp, async () => 201, NOW + 2000, null, null, 6, { cont: true });
   assert.equal(new Set(seen).size, 6); // כל הקבוצות נבדקו, בלי לחזור על אותה קבוצה
   assert.equal(r.more, false);
 });

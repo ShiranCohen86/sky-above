@@ -1,7 +1,7 @@
 // טסטים לסינון שדות נתוני הטיסות. הרצה: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { slim, fromOpenSkyStates, bestReport, fromSource } from "../lib/flights.mjs";
+import { slim, bestReport, fromSource, planesCached, clearPlanesCache } from "../lib/flights.mjs";
 
 test("slim keeps only the fields the app and server read", () => {
   const raw = {
@@ -27,27 +27,13 @@ test("slim omits undefined fields instead of sending nulls", () => {
   assert.deepEqual(slim({ hex: "abc123", lat: 1, lon: 2 }), { hex: "abc123", lat: 1, lon: 2 });
 });
 
-test("fromOpenSkyStates maps states and skips ground/no-position", () => {
-  const states = [
-    ["abc123", "ELY517 ", "Israel", 1000, 1000, 34.8, 32.1, 3000, false, 200, 90, 0, null, 3100, "1234", false, 0, 6],
-    ["def456", "", "Israel", 1000, 1000, 34.8, 32.1, 0, true, 0, 0, 0, null, 0, null, false, 0, 4],
-    ["ghi789", "", "Israel", 1000, 1000, null, null, 3000, false, 200, 90, 0, null, 3100, null, false, 0, 4]
-  ];
-  const out = fromOpenSkyStates(states, 1010);
-  assert.equal(out.length, 1);
-  assert.equal(out[0].hex, "abc123");
-  assert.equal(out[0].category, "A5");
-  assert.equal(out[0].seen_pos, 10);
-});
-
 test("bestReport prefers the position sources agree on over a fresher outlier", () => {
   const near = { hex: "abc123", lat: 32.30, lon: 34.85, seen_pos: 5 };
   const near2 = { hex: "abc123", lat: 32.31, lon: 34.86, seen_pos: 8 };
   const outlier = { hex: "abc123", lat: 32.60, lon: 35.30, seen_pos: 0 }; // למשל MLAT שגוי בעפולה
   assert.equal(bestReport([outlier, near, near2]).lat, near.lat);
-  // בלי מחלוקת: הטרי ביותר, ו-OpenSky רק משלים
+  // בלי מחלוקת: הטרי ביותר
   assert.equal(bestReport([near, near2]).lat, near.lat);
-  assert.equal(bestReport([{ ...near, src: "opensky", seen_pos: 0 }, near2]).lat, near2.lat);
 });
 
 test("bestReport age-normalizes: stale agreeing reports do not beat a fresh one", () => {
@@ -78,11 +64,26 @@ test("no airplanes.live source anywhere, adsb.lol key header only when configure
   const seen = [];
   const fetcher = async (url, opt) => { seen.push(opt.headers); return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ ac: [] }), text: async () => "" }; };
   const lol = { name: "adsb.lol", url: () => "https://api.adsb.lol/v2/point/32/34/50" };
-  delete process.env.ADSB_LOL_API_KEY;
   await fromSource(lol, 32, 34, fetcher);
-  assert.ok(!("x-api-key" in seen[0]));
-  process.env.ADSB_LOL_API_KEY = "test-key";
-  await fromSource(lol, 32, 34, fetcher);
+  assert.ok(!("x-api-key" in seen[0]), "no key configured in the Worker env");
+  await fromSource(lol, 32, 34, fetcher, Date.now(), "test-key");
   assert.equal(seen[1]["x-api-key"], "test-key");
-  delete process.env.ADSB_LOL_API_KEY;
+});
+
+test("planesCached shares one fetch per cell and never caches a total failure", async () => {
+  clearPlanesCache();
+  let calls = 0;
+  const fetcher = async () => { calls++; return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ ac: [] }), text: async () => "" }; };
+  await planesCached(32.051, 34.801, { fetcher });
+  await planesCached(32.049, 34.799, { fetcher }); // אותו תא
+  assert.equal(calls, 2, "two sources, once, for both callers");
+  await planesCached(33.05, 34.80, { fetcher }); // תא אחר
+  assert.equal(calls, 4);
+  clearPlanesCache();
+  let dead = 0;
+  const down = async () => { dead++; return { ok: false, status: 503, headers: { get: () => null }, json: async () => ({}), text: async () => "" }; };
+  const r1 = await planesCached(32.05, 34.80, { fetcher: down });
+  assert.deepEqual(r1.failed, ["adsb.fi", "adsb.lol"]);
+  await planesCached(32.05, 34.80, { fetcher: down });
+  assert.equal(dead, 4, "total failure is retried, not cached");
 });

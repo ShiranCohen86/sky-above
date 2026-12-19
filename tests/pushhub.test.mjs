@@ -148,10 +148,10 @@ test("run stops at the external call budget and reports it", async () => {
     "sub:b": { ...sub, lat: 33, lon: 35.5 }
   });
   let fetches = 0;
-  const r = await run(s, async () => { fetches++; return []; }, async () => 201, NOW, null, null, 3);
-  assert.equal(fetches, 1); // רק קבוצת מיקום אחת נמשכה, ונשאר מקום לשליחה
+  const r = await run(s, async () => { fetches++; return []; }, async () => 201, NOW, null, null, 4);
+  assert.equal(fetches, 1); // רק קבוצת מיקום אחת נמשכה (2 קריאות מקור), ונשאר מקום לשליחה
   assert.equal(r.budgetHit, true);
-  assert.equal(r.calls, 1);
+  assert.equal(r.calls, 2);
   assert.equal(r.more, true);
 });
 
@@ -325,7 +325,7 @@ test("2.11.1: server load limits", async () => {
   const hub = await readFile(new URL("../lib/pushhub.mjs", import.meta.url), "utf8");
   const fl = await readFile(new URL("../lib/flights.mjs", import.meta.url), "utf8");
   const w = await readFile(new URL("../worker/src/index.js", import.meta.url), "utf8");
-  assert.match(hub, /GROUP_CONCURRENCY = 2/);
+  assert.match(hub, /GROUP_CONCURRENCY = 1/); // קבוצה אחת בכל פעם: adsb.fi מרשה ~בקשה לשנייה, והמשיכה ישירה מה-Worker
   assert.match(fl, /const SOURCE_MS = 3500/);
   assert.doesNotMatch(w, /cellCache/);
 });

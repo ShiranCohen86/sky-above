@@ -60,7 +60,8 @@ function demoData() {
 
 // רשומות שיצאו מ-changelog.js (תקציב הטעינה הראשונה) נשמרות כאן, כדי ש"מה חדש" יציג את כל מה שהשתנה מאז הגרסה שראית.
 // בכל שחרור שמוציא רשומה מ-changelog.js: להעביר אותה לכאן
-window.OLD_NEWS = [{"version": "2.16.5", "date": "2026-12-19", "he": ["התראות שמתקנות את עצמן"], "en": ["Self-healing alerts"]},
+window.OLD_NEWS = [{"version": "2.17.0", "date": "2026-12-19", "he": ["שורת כפתורים ב\"הכי קרוב\", פס לטיסה שאוספים, שיתוף האפליקציה וכיול מצלמה"], "en": ["A button row in Closest, a pickup strip, share the app and camera calibration"]},
+  {"version": "2.16.5", "date": "2026-12-19", "he": ["התראות שמתקנות את עצמן"], "en": ["Self-healing alerts"]},
   {"version": "2.16.4", "date": "2026-12-19", "he": ["חיזוי המסלול מתעקם עם פניית המטוס"], "en": ["Predicted path now bends with the plane's turn"]},
   {"version": "2.16.3", "date": "2026-12-19", "he": ["חידון מגוון"], "en": ["Varied quiz"]},
   {"version": "2.16.2", "date": "2026-12-19", "he": ["התראות ב-3 דקות, דקה, ומעליך"], "en": ["Alerts at 3 min, 1 min, overhead"]},

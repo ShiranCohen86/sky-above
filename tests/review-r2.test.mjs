@@ -165,25 +165,23 @@ test("a server-side key fault (every subscriber, same code) pauses subscribers b
   assert.ok((await s.get("sub:a")).disabledUntil > NOW);
 });
 
-test("health shows today's Vercel use and how often the scan was slowed", () => {
-  const h = healthOf({ lastRunAt: NOW, vercel: 1234, capHits: 3 }, NOW);
-  assert.deepEqual(h.vercelToday, { used: 1234, daily: 20000, slowedRuns: 3 });
+test("health shows today's flight-source use and how often the scan was slowed", () => {
+  assert.deepEqual(healthOf({ lastRunAt: NOW, upstream: 1234, capHits: 3 }, NOW).sourceToday, { used: 1234, daily: 20000, slowedRuns: 3 });
+  assert.equal(healthOf({ lastRunAt: NOW, vercel: 7 }, NOW).sourceToday.used, 7); // שם ישן של המונה
 });
 
-test("wiring: CDN age, double-buzz guard, lazy files in the version cache, What's new history, pruning, Vercel builds", async () => {
+test("wiring: data age, double-buzz guard, lazy files in the version cache, What's new history, pruning", async () => {
   const [worker, sw, app, more, hub, vercel, check, privacy] = await Promise.all(["worker/src/index.js", "sw.js", "app.js", "more.js", "lib/pushhub.mjs", "vercel.json", "scripts/check.mjs", "privacy.js"].map(read));
-  assert.match(worker, /r\.headers\.get\("age"\)/);
+  assert.match(worker, /Number\(data\.age\)/);
+  assert.match(await read("lib/flights.mjs"), /age: Math\.round\(\(now - hit\.at\) \/ 1000\)/);
   assert.match(worker, /seen_pos: \(Number\(a\.seen_pos\) \|\| 0\) \+ age/);
-  assert.match(worker, /tag: "vercel-cap"/);
+  assert.match(worker, /tag: "source-cap"/);
   assert.match(sw, /getNotifications\(\{ tag \}\)/);
   assert.match(sw, /o\.silent = true; delete o\.vibrate/);
   assert.match(app, /o\.silent = true; delete o\.vibrate/);
   assert.match(sw, /caches\.open\(CACHE\)\.then\(c => c\.match\(rel\)\)\.then\(own => own \|\|/);
   assert.match(check, /LAZY_FILES = \["more\.js", "ideas\.js", "ideas2\.js", "pointer\.js", "board\.js"\]/);
   assert.match(hub, /prefix: "pk:"/);
-  const cfg = JSON.parse(vercel);
-  assert.match(cfg.ignoreCommand, /^git diff --quiet HEAD\^ HEAD -- api lib cats\.js data\.js/);
-  assert.equal(cfg.git.deploymentEnabled.main, true);
   assert.match(privacy, /סיכום ערב/);
   assert.match(privacy, /evening summary/);
   // מה חדש: כל הגרסאות מאז 2.14.0, גם אלו שיצאו מ-changelog.js
@@ -191,5 +189,5 @@ test("wiring: CDN age, double-buzz guard, lazy files in the version cache, What'
   vm.runInNewContext(await read("changelog.js"), { window: w });
   const old = JSON.parse(more.slice(more.indexOf("window.OLD_NEWS = ") + 18, more.indexOf("];", more.indexOf("window.OLD_NEWS = ")) + 1));
   const all = new Set([...w.CHANGELOG, ...old].map(e => e.version));
-  for (const v of ["2.17.1", "2.17.0", "2.16.5", "2.16.4", "2.16.3", "2.16.2", "2.16.1", "2.16.0", "2.15.2", "2.15.1", "2.15.0", "2.14.0"]) assert.ok(all.has(v), v);
+  for (const v of ["2.17.2", "2.17.1", "2.17.0", "2.16.5", "2.16.4", "2.16.3", "2.16.2", "2.16.1", "2.16.0", "2.15.2", "2.15.1", "2.15.0", "2.14.0"]) assert.ok(all.has(v), v);
 });

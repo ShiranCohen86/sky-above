@@ -1,9 +1,13 @@
-// השמיים מעלינו ב-Cloudflare: קבצי האפליקציה, הרשמה להתראות פוש, ובדיקה של השמיים כל דקה.
-// את נתוני הטיסות השרת מקבל מ-Vercel (PLANES_API), כי המקורות חוסמים את השרתים של Cloudflare.
+// השמיים מעלינו ב-Cloudflare: קבצי האפליקציה, ה-API של נתוני הטיסות (/api/*, lib/api.mjs),
+// הרשמה להתראות פוש, ובדיקה של השמיים כל דקה. הכול באותו Worker ובאותו origin.
 
 import { DurableObject } from "cloudflare:workers";
-import { vapid, upsert, remove, run, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, CALL_BUDGET, groupCap, VERCEL_DAILY } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, CALL_BUDGET, groupCap, SOURCE_DAILY } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
+import { handleApi } from "../../lib/api.mjs";
+import { planesCached } from "../../lib/flights.mjs";
+import { route } from "../../lib/route.mjs";
+import { tlvBoard } from "../../lib/tlv.mjs";
 import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
 import { enqueue, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
@@ -69,8 +73,8 @@ export class Hub extends DurableObject {
     const more = await this.ctx.storage.get("scanMore");
     if (more && typeof more === "object" && !(more.due > Date.now())) {
       await this.ctx.storage.delete("scanMore");
-      if (Date.now() - (more.at || 0) < 50000 && this.env && this.env.PLANES_API) {
-        const r = await this.scan(this.env.PLANES_API, { cont: true }).catch(() => null);
+      if (Date.now() - (more.at || 0) < 50000) {
+        const r = await this.scan({ cont: true }).catch(() => null);
         if (r && r.more && (more.n || 0) < 3) await this.ctx.storage.put("scanMore", { at: more.at, n: (more.n || 0) + 1, due: Date.now() + 1000 });
       }
       await this.ctx.storage.setAlarm(Date.now() + 1000);
@@ -84,20 +88,20 @@ export class Hub extends DurableObject {
     if (next != null) await this.ctx.storage.setAlarm(next);
   }
   async health() { return metrics(this.ctx.storage); }
-  async check(api) {
-    const res = await this.scan(api);
+  async check() {
+    const res = await this.scan();
     if (res && res.authFault && Date.now() - ((await this.ctx.storage.get("authAlertAt")) || 0) > 3600000) {
       await this.ctx.storage.put("authAlertAt", Date.now());
       await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "push-auth", title: "⚠️ שליחת ההתראות נכשלת", body: "שירות הפוש דחה את כל השליחות (מפתח/הרשאה). המנויים מושהים ל-10 דקות ואז ננסה שוב." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
     }
     if (res && res.failStreak === FAIL_ALERT_RUNS) {
-      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "src-down", title: "⚠️ השרת לא מצליח להביא מטוסים", body: "כבר 10 דקות כל המשיכות ממקורות הטיסות נכשלות, ולכן לא נשלחות התראות. כדאי לבדוק את Vercel ואת המקורות." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
+      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "src-down", title: "⚠️ השרת לא מצליח להביא מטוסים", body: "כבר 10 דקות כל המשיכות ממקורות הטיסות נכשלות, ולכן לא נשלחות התראות. כדאי לבדוק את מקורות הטיסות (adsb.fi / adsb.lol)." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
     }
-    // הסריקה הואטה בגלל מכסת Vercel היומית: הודעה אחת ביום למנהל, כדי שזה לא יקרה בשקט
+    // הסריקה הואטה בגלל המכסה היומית של מקורות הטיסות: הודעה אחת ביום למנהל, כדי שזה לא יקרה בשקט
     const day = new Date().toISOString().slice(0, 10);
     if (res && res.capHit && (await this.ctx.storage.get("capAlertDay")) !== day) {
       await this.ctx.storage.put("capAlertDay", day);
-      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "vercel-cap", title: "⚠️ מכסת Vercel היומית מגבילה את הסריקה", body: "היום יש יותר משיכות ממה שהמכסה מאפשרת, אז חלק מהאזורים נבדקים לאט יותר וההתראות עלולות להתאחר." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
+      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "source-cap", title: "⚠️ המכסה היומית של מקורות הטיסות מגבילה את הסריקה", body: "היום יש יותר משיכות ממה שהמכסה מאפשרת, אז חלק מהאזורים נבדקים לאט יותר וההתראות עלולות להתאחר." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
     }
     let n = await nextDue(this.ctx.storage);
     if (res && res.more) { const due = Date.now() + 1000; await this.ctx.storage.put("scanMore", { at: Date.now(), n: 0, due }); n = n == null ? due : Math.min(n, due); }
@@ -105,31 +109,29 @@ export class Hub extends DurableObject {
     if (n != null && (cur == null || cur > n)) await this.ctx.storage.setAlarm(n);
     return res;
   }
-  async scan(api, opts = {}) {
+  async scan(opts = {}) {
     if (this.scanning) return { skipped: true }; // ריצה ארוכה מהדקה לא חופפת את הבאה
     this.scanning = true;
-    try { return await this.scanInner(api, opts); } finally { this.scanning = false; }
+    try { return await this.scanInner(opts); } finally { this.scanning = false; }
   }
-  async scanInner(api, opts = {}) {
+  async scanInner(opts = {}) {
     const env = this.env || {};
     const budget = Number(env.CALL_BUDGET) > 0 ? Number(env.CALL_BUDGET) : CALL_BUDGET;
-    const daily = Number(env.VERCEL_DAILY) > 0 ? Number(env.VERCEL_DAILY) : VERCEL_DAILY;
+    const daily = Number(env.SOURCE_DAILY) > 0 ? Number(env.SOURCE_DAILY) : SOURCE_DAILY;
     const cap = await groupCap(this.ctx.storage, Date.now(), daily);
     return run(this.ctx.storage, async (la, lo) => {
-      // בלי מטמון בין ריצות: נתונים בני יותר מדקה היו מזיזים את המטוסים ומשבשים את זמני ההתראה
-      const r = await fetch(`${api}?lat=${la}&lon=${lo}`, { signal: AbortSignal.timeout(15000) });
-      if (!r.ok) throw new Error("planes " + r.status);
-      // תשובה מהמטמון של Vercel (עד 30 שניות): הגיל נוסף למיקום, כדי שהחיזוי יתחיל מהזמן הנכון
-      const age = Math.max(0, Math.min(60, Number(r.headers.get("age")) || 0)), ac = (await r.json()).ac || [];
+      // ישירות מהמקורות, עם מטמון תא של 25 שניות שמשותף גם ל-API של הלקוח:
+      // נתונים טריים מספיק להתראה, בלי לשרוף מכסת מקור על כל דקה וכל לקוח
+      const data = await planesCached(la, lo, { key: env.ADSB_LOL_API_KEY || "" });
+      if (!data.sources.length) throw new Error("no source: " + data.failed.join(","));
+      // תשובה ממטמון התא (עד 25 שניות): הגיל נוסף למיקום, כדי שהחיזוי יתחיל מהזמן הנכון
+      const age = Math.max(0, Math.min(60, Number(data.age) || 0)), ac = data.ac || [];
       return age ? ac.map(a => a && typeof a === "object" ? { ...a, seen_pos: (Number(a.seen_pos) || 0) + age } : a) : ac;
     }, undefined, Date.now(), async call => {
-      const r = await fetch(`${api.replace(/\/planes$/, "/route")}?call=${encodeURIComponent(call)}`, { signal: AbortSignal.timeout(4000) });
-      return r.ok ? (await r.json()).route : null;
+      try { return await route(call); } catch { return null; } // מסלול הוא תוספת, כשל לא עוצר התראה
     }, hex => photoFor(hex), budget, { ...opts, groupCap: cap, fetchBoard: async () => {
-      // "אוספים מהשדה": לוח הנחיתות של נתב"ג דרך Vercel (המטמון שם 5 דקות)
-      const r = await fetch(`${api.replace(/\/planes$/, "/tlv")}?dir=A`, { signal: AbortSignal.timeout(8000) });
-      if (!r.ok) throw new Error("tlv " + r.status);
-      return (await r.json()).flights;
+      // "אוספים מהשדה": לוח הנחיתות של נתב"ג ישירות מ-data.gov.il
+      return (await tlvBoard("A")).flights;
     } });
   }
 }
@@ -202,7 +204,8 @@ export default {
       }
       return json(req, { error: "not found" }, 404);
     }
-    // /planes הוסר: האפליקציה מושכת מטוסים מ-Vercel, והנתיב כאן היה רק עוד פתח לניצול של המקורות
+    // נתוני טיסות: /api/planes, /api/route, /api/track, /api/tlv (lib/api.mjs)
+    if (u.pathname.startsWith("/api/")) return handleApi(req, env);
     if (u.pathname === "/health") {
       const m = await hub(env).health().catch(() => null);
       const h = healthOf(m); // cron מת או משיכות שנכשלות כל הזמן = לא בריא, לא ירוק קבוע
@@ -212,6 +215,6 @@ export default {
     return json(req, { error: "not found" }, 404);
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(hub(env).check(env.PLANES_API).then(r => console.log(JSON.stringify({ event: "check", ...r })), e => console.log(JSON.stringify({ event: "check-failed", error: String(e) }))));
+    ctx.waitUntil(hub(env).check().then(r => console.log(JSON.stringify({ event: "check", ...r })), e => console.log(JSON.stringify({ event: "check-failed", error: String(e) }))));
   }
 };
