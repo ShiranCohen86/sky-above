@@ -130,6 +130,7 @@ function cleanSettings(raw) {
   if (Array.isArray(raw.me) && raw.me.length === 2 && raw.me.every(Number.isFinite) && Math.abs(raw.me[0]) <= 90 && Math.abs(raw.me[1]) <= 180) s.me = [+raw.me[0], +raw.me[1]];
   if (raw.lang === "he" || raw.lang === "en") s.lang = raw.lang;
   if (Number.isFinite(raw.meAt)) s.meAt = raw.meAt;
+  if (raw.meAcc >= 0) s.meAcc = raw.meAcc;
   const ps = raw.pushSent;
   if (ps && typeof ps === "object" && [ps.at, ps.lat, ps.lon].every(Number.isFinite)) s.pushSent = { at: ps.at, lat: ps.lat, lon: ps.lon };
   return s;
@@ -150,11 +151,11 @@ const TXT = {
   he: {
     title: "השמיים מעלינו", mapLabel: "מפת המטוסים ברדיוס 90 ק״מ", settings: "הגדרות", mapType: "סוג מפה", myLocation: "חזרה למיקום שלי", back: "חזרה למפה", close: "סגירה",
     count: "{n} מטוסים ברדיוס 90 ק״מ", loading: "טוען…",
-    alerts: "התראות", closest: "הכי קרוב", about: "אודות", navLabel: "ניווט ראשי", pushBtn: "להפעיל התראות לטלפון", pushRetry: "לא הצלחנו לרשום את ההתראות בשרת. ננסה שוב לבד, בינתיים התראות יגיעו רק כשהאפליקציה פתוחה.", pushKeep: "כדי לשלוח התראות כשהאפליקציה סגורה, השרת שומר מיקום מעוגל לכ-100 מטר עד 45 יום מהעדכון האחרון.", pushOff: "לכבות התראות לטלפון", lead: "כמה זמן לפני שהמטוס מגיע", near: "כמה קרוב אליי הוא צריך לעבור", sound: "צליל בהתראה", voice: "הקראה קולית של ההתראה", look: "הסתכל לכיוון {d}", up_low: "נמוך, קרוב לאופק", up_mid: "בערך באמצע השמיים", up_high: "גבוה, כמעט מעליך", demoBar: "מצב דוגמה — המטוסים לא אמיתיים", demoExit: "יציאה", whatsNew: "מה חדש", gotIt: "הבנתי", appUpdated: "האפליקציה עודכנה", refresh: "רענון",
+    alerts: "התראות", closest: "הכי קרוב", about: "אודות", navLabel: "ניווט ראשי", pushBtn: "להפעיל התראות לטלפון", pushRetry: "לא הצלחנו לרשום את ההתראות בשרת. ננסה שוב לבד, בינתיים התראות יגיעו רק כשהאפליקציה פתוחה.", pushKeep: "כדי לשלוח התראות כשהאפליקציה סגורה, השרת שומר רק את המיקום האחרון המדויק (בלי היסטוריה) עד 45 יום. המנהל רואה אותו במסך הניהול.", pushOff: "לכבות התראות לטלפון", lead: "כמה זמן לפני שהמטוס מגיע", near: "כמה קרוב אליי הוא צריך לעבור", sound: "צליל בהתראה", voice: "הקראה קולית של ההתראה", look: "הסתכל לכיוון {d}", up_low: "נמוך, קרוב לאופק", up_mid: "בערך באמצע השמיים", up_high: "גבוה, כמעט מעליך", demoBar: "מצב דוגמה — המטוסים לא אמיתיים", demoExit: "יציאה", whatsNew: "מה חדש", gotIt: "הבנתי", appUpdated: "האפליקציה עודכנה", refresh: "רענון",
     whichPlanes: "על אילו מטוסים להתריע", map: "מפה", labels: "להציג שמות טיסות על המפה", only: "להציג רק את הסוגים שבחרתי", colorByType: "צבע לפי סוג מטוס", colorByTypeHint: "כבוי: כל המטוסים בצהוב אחד כמו ב-Flightradar, ורק מטוס נבחר בצבע אחר. דלוק: צבע שונה לכל סוג, ללימוד.",
     location: "מיקום", useGps: "להשתמש במיקום שלי", install: "להתקין על הטלפון",
     iosTip: "באייפון: כדי לקבל התראות, פתחו את האתר בספארי, לחצו על כפתור השיתוף ואז על \"הוספה למסך הבית\", ופתחו את האפליקציה משם.",
-    pushOn: "ההתראות לטלפון פועלות כשהאפליקציה פתוחה או ברקע.", pushClosed: "ההתראות לטלפון פועלות גם כשהאפליקציה סגורה, לפי המיקום האחרון הידוע שלך, שמתעדכן כשהאפליקציה פתוחה.", locExplain: "כדי להראות מטוסים מעליך ולהתריע לפני שהם מגיעים, האפליקציה צריכה את המיקום שלך. המיקום המדויק נשאר במכשיר; לשרת ההתראות נשלח מיקום מעוגל לכ-100 מטר, שנשמר עד 45 יום מהעדכון האחרון ונמחק בכיבוי ההתראות.", locBtn: "להשתמש במיקום שלי", pushNeedLoc: "כדי לקבל התראות גם כשהאפליקציה סגורה, צריך לאשר מיקום.", pushDenied: "ההתראות חסומות. אפשר להפעיל אותן בהגדרות הדפדפן לאתר הזה.",
+    pushOn: "ההתראות לטלפון פועלות כשהאפליקציה פתוחה או ברקע.", pushClosed: "ההתראות לטלפון פועלות גם כשהאפליקציה סגורה, לפי המיקום האחרון הידוע שלך, שמתעדכן כשהאפליקציה פתוחה.", locExplain: "כדי להראות מטוסים מעליך ולהתריע לפני שהם מגיעים, האפליקציה צריכה את המיקום שלך. עם התראות, השרת שומר רק את המיקום האחרון המדויק (בלי היסטוריה) עד 45 יום, נמחק בכיבוי. המנהל רואה אותו במסך הניהול.", locBtn: "להשתמש במיקום שלי", pushNeedLoc: "כדי לקבל התראות גם כשהאפליקציה סגורה, צריך לאשר מיקום.", pushDenied: "ההתראות חסומות. אפשר להפעיל אותן בהגדרות הדפדפן לאתר הזה.",
     testBtn: "לשלוח התראת בדיקה", testSent: "התראת הבדיקה תגיע בעוד 10 שניות. אפשר לסגור את האפליקציה עכשיו ולחכות לה.", testFail: "לא הצלחתי לשלוח התראת בדיקה. נסה שוב בעוד רגע.",
     fbTitle: "תגובות ורעיונות לשיפור", fbHint: "מה היית רוצה שישתנה או יתווסף? מה שכתבת מגיע רק למנהל האפליקציה ונשמר עד 180 יום. אל תכתוב פרטים אישיים.", fbPh: "למשל: להציג גם מסוקים", fbBtn: "לשלוח",
     fbOpen: "שליחת תגובה או ביקורת", fbOpenBtn: "לכתוב תגובה", fbCancel: "ביטול", fbKind: "מה סוג התגובה?", fbBug: "באג", fbIdea: "רעיון", fbReview: "ביקורת",
@@ -180,11 +181,11 @@ const TXT = {
   en: {
     title: "Sky Above", mapLabel: "Map of the planes within 90 km", settings: "Settings", mapType: "Map type", myLocation: "Back to my location", back: "Back to the map", close: "Close",
     count: "{n} planes within 90 km", loading: "Loading…",
-    alerts: "Alerts", closest: "Closest", about: "About", navLabel: "Main navigation", pushBtn: "Turn on phone notifications", pushRetry: "We couldn't register alerts with the server. We'll keep trying; until then alerts only come while the app is open.", pushKeep: "To alert you while the app is closed, the server keeps a location rounded to about 100 m for up to 45 days after the last update.", pushOff: "Turn off phone notifications", lead: "How long before the plane arrives", near: "How close it has to pass", sound: "Alert sound", voice: "Read alerts aloud", look: "Look {d}", up_low: "low, near the horizon", up_mid: "about halfway up the sky", up_high: "high, almost overhead", demoBar: "Demo mode — these planes are not real", demoExit: "Exit", whatsNew: "What's new", gotIt: "Got it", appUpdated: "The app was updated", refresh: "Refresh",
+    alerts: "Alerts", closest: "Closest", about: "About", navLabel: "Main navigation", pushBtn: "Turn on phone notifications", pushRetry: "We couldn't register alerts with the server. We'll keep trying; until then alerts only come while the app is open.", pushKeep: "To alert you while the app is closed, the server keeps only your exact last location (no history) for up to 45 days. The admin can see it on the admin screen.", pushOff: "Turn off phone notifications", lead: "How long before the plane arrives", near: "How close it has to pass", sound: "Alert sound", voice: "Read alerts aloud", look: "Look {d}", up_low: "low, near the horizon", up_mid: "about halfway up the sky", up_high: "high, almost overhead", demoBar: "Demo mode — these planes are not real", demoExit: "Exit", whatsNew: "What's new", gotIt: "Got it", appUpdated: "The app was updated", refresh: "Refresh",
     whichPlanes: "Which planes to alert about", map: "Map", labels: "Show flight names on the map", only: "Show only the types I picked", colorByType: "Color by plane type", colorByTypeHint: "Off: every plane is one Flightradar yellow, and only the selected plane gets a different color. On: a different color per type, for learning.",
     location: "Location", useGps: "Use my location", install: "Install on my phone",
     iosTip: "On iPhone: to get notifications, open the site in Safari, tap Share, then \"Add to Home Screen\", and open the app from there.",
-    pushOn: "Phone notifications work while the app is open or in the background.", pushClosed: "Phone notifications work even when the app is closed, based on your last known location, which updates while the app is open.", locExplain: "To show the planes above you and alert you before they arrive, the app needs your location. The exact location stays on your device; the alert server gets a location rounded to about 100 m, kept up to 45 days after the last update and deleted when you turn notifications off.", locBtn: "Use my location", pushNeedLoc: "To get notifications when the app is closed, allow your location.", pushDenied: "Notifications are blocked. You can allow them in the browser settings for this site.",
+    pushOn: "Phone notifications work while the app is open or in the background.", pushClosed: "Phone notifications work even when the app is closed, based on your last known location, which updates while the app is open.", locExplain: "To show the planes above you and alert you before they arrive, the app needs your location. With notifications, the server keeps only your exact last location (no history) for up to 45 days, deleted when you turn them off. The admin can see it on the admin screen.", locBtn: "Use my location", pushNeedLoc: "To get notifications when the app is closed, allow your location.", pushDenied: "Notifications are blocked. You can allow them in the browser settings for this site.",
     testBtn: "Send a test notification", testSent: "The test notification arrives in 10 seconds. You can close the app now and wait for it.", testFail: "I couldn't send a test notification. Try again in a moment.",
     fbTitle: "Feedback and ideas", fbHint: "What would you like changed or added? Only the app's admin sees what you write, kept up to 180 days. Don't write personal details.", fbPh: "For example: show helicopters too", fbBtn: "Send",
     fbOpen: "Send feedback or a review", fbOpenBtn: "Write feedback", fbCancel: "Cancel", fbKind: "What kind of feedback?", fbBug: "Bug", fbIdea: "Idea", fbReview: "Review",
@@ -310,7 +311,7 @@ function locate(fly) {
   if (!navigator.geolocation) return;
   navigator.geolocation.getCurrentPosition(pos => {
     if (pos.coords.accuracy > 1000 && S.me) return; // תיקון גס לא מחליף מיקום טוב קיים
-    S.me = [pos.coords.latitude, pos.coords.longitude]; S.meAt = Date.now(); S.meManual = false; save(); moveMe(S.me, fly); load(true); pushSync(); startWatch();
+    S.me = [pos.coords.latitude, pos.coords.longitude]; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; S.meManual = false; save(); moveMe(S.me, fly); load(true); pushSync(); startWatch();
   }, () => { if (fly) note(t("gpsFail"), false, "explain"); }, { timeout: 10000, maximumAge: 60000 });
 }
 // מיקום חי כל עוד האפליקציה פתוחה: הסמן והטבעת זזים, המפה לא קופצת
@@ -334,7 +335,7 @@ function startWatch() {
     // קפיצת GPS לא סבירה בזמן קצר נדחית, אלא אם הדיוק גבוה
     if (movedKm(me, ll) > 10 && Date.now() - watchAt < 60000 && pos.coords.accuracy > 100) return;
     watchAt = Date.now();
-    S.me = ll; S.meAt = Date.now(); save(); moveMe(ll, false);
+    S.me = ll; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; save(); moveMe(ll, false);
     const d = watchDecision(watchSyncedMe, watchLoadMe, ll, Date.now(), watchSyncAt);
     if (d.reload) { watchLoadMe = ll; load(); }
     if (d.sync) { watchSyncedMe = ll; watchSyncAt = Date.now(); pushSync(); }
@@ -564,7 +565,7 @@ function pos(p) {
   const o = pathOf(p.kmh, p.track, rate, dt, 5).at(-1);
   return [p.lat0 + o[1] / kyAt(p.lat0), p.lon0 + o[0] / kxAt(p.lat0)];
 }
-// מיקום הסמן: המחושב, ועוד שארית התיקון מהעדכון האחרון שדועכת תוך כשנייה וחצי
+// מיקום הסמן: המחושב + שארית תיקון שדועכת תוך כשנייה וחצי
 function shown(p) { const f = p.eAt && !REDUCED ? Math.exp((p.eAt - Date.now()) / 600) : 0; return f > .01 ? [p.lat + p.eLat * f, p.lon + p.eLon * f] : [p.lat, p.lon]; }
 function enrich(p) {
   [p.lat, p.lon] = pos(p);
@@ -1174,12 +1175,12 @@ function pushStatus() {
   el.textContent = pushFull ? t("pushFull") : pushErr && p === "granted" && !S.pushOff ? t("pushRetry") : p === "granted" && S.pushOff ? t("pushAsk") : p === "granted" ? (pushLive ? t("pushClosed") : S.me ? t("pushOn") : t("pushNeedLoc")) : p === "denied" ? t("pushDenied") : t("pushAsk");
 }
 
-// פוש מהשרת: נרשמים פעם אחת, ומעדכנים את השרת במיקום ובהגדרות, כדי שיתריע גם כשהאפליקציה סגורה
+// פוש מהשרת: רישום ועדכון מיקום/הגדרות, כדי שיתריע גם כשהאפליקציה סגורה
 let pushLive = false, pushTimer = 0, pushForce = false, pushRetryMs = 60000, pushFull = false, pushErr = false;
 // טוקן רישום מקומי: בלי הטוקן אי אפשר לשנות/למחוק את המנוי גם אם ה-endpoint דלף
 // עותק סנכרון לרישום פוש מחדש ב-SW
-// מה שנשלח לשרת ההתראות (גם מהעתק הסנכרון ב-SW). סיכום ערב נשמר בהגדרות של ideas.js
-const syncBody = () => ({ token: pushToken(), lat: +S.me[0].toFixed(3), lon: +S.me[1].toFixed(3), alerts: S.alerts, flights: S.flights, hexes: S.watchHex.map(w => w.h), lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, tz: -new Date().getTimezoneOffset(), zone: zoneName(), ...(({ digest, pickup, dx }) => ({ digest: !!digest, pickup, dx }))(store.get("sky-ideas", {}) || {}) });
+// מה שנשלח לשרת ההתראות (גם מעותק הסנכרון ב-SW)
+const syncBody = () => ({ token: pushToken(), lat: +S.me[0].toFixed(6), lon: +S.me[1].toFixed(6), acc: S.meAcc ?? null, locAt: S.meAt || Date.now(), alerts: S.alerts, flights: S.flights, hexes: S.watchHex.map(w => w.h), lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, sound: S.sound, voice: S.voice, ver: APP_VERSION, tz: -new Date().getTimezoneOffset(), zone: zoneName(), ...(({ digest, pickup, dx }) => ({ digest: !!digest, pickup, dx }))(store.get("sky-ideas", {}) || {}) });
 async function savePushSync(key) {
   try {
     const body = syncBody();
@@ -1306,14 +1307,14 @@ $("cats").addEventListener("change", e => {
   save(); pushSync(true); drawCats();
 });
 for (const id of ["lead", "near"]) $(id).addEventListener("change", e => { S[id] = +e.target.value; save(); pushSync(true); if (id === "near") ring.setRadius(S.near * 1000); });
-for (const id of ["sound", "voice", "labels", "only", "colorByType", "quiet"]) { $(id).checked = S[id]; $(id).addEventListener("change", e => { S[id] = e.target.checked; save(); if (id === "quiet") pushSync(true); if (id === "voice" && S.voice) sayText(t("voiceSample")); if (id === "colorByType") { drawLegend(); tick(); } document.body.classList.toggle("nolabels", !S.labels); }); }
+for (const id of ["sound", "voice", "labels", "only", "colorByType", "quiet"]) { $(id).checked = S[id]; $(id).addEventListener("change", e => { S[id] = e.target.checked; save(); if (id === "quiet" || id === "sound" || id === "voice") pushSync(true); if (id === "voice" && S.voice) sayText(t("voiceSample")); if (id === "colorByType") { drawLegend(); tick(); } document.body.classList.toggle("nolabels", !S.labels); }); }
 $("lang").addEventListener("change", e => { S.lang = e.target.value; save(); pushSync(true); applyLang(); drawCats(); pushStatus(); drawWhere(); drawExtra(); drawInactive();
   $("alerts").innerHTML = ""; $("note").hidden = true; // באנרים והודעות חולפות לא נשארים בשפה הקודמת
   if (!$("welcome").hidden) showWelcome(); if (!$("nearlist").hidden) drawNearList(); drawSheet(); tick(); });
 $("layer").addEventListener("change", e => setLayer(e.target.value));
 $("use-gps").addEventListener("click", () => locate(true));
 const CITIES = [["תל אביב · Tel Aviv",32.0853,34.7818],["ירושלים · Jerusalem",31.7683,35.2137],["חיפה · Haifa",32.794,34.9896],["באר שבע · Beersheba",31.2518,34.7913],["נתניה · Netanya",32.3215,34.8532],["אשדוד · Ashdod",31.8044,34.6553],["אילת · Eilat",29.5577,34.9519],["טבריה · Tiberias",32.7959,35.531],["עפולה · Afula",32.6078,35.2892],["מודיעין · Modi'in",31.8969,35.0104]];
-function setManual(ll) { S.me = ll; S.meAt = Date.now(); S.meManual = true; save(); moveMe(ll, true); load(true); pushSync(true); drawWhere(); drawInactive(); }
+function setManual(ll) { S.me = ll; S.meAt = Date.now(); S.meAcc = null; S.meManual = true; save(); moveMe(ll, true); load(true); pushSync(true); drawWhere(); drawInactive(); }
 $("city").innerHTML = `<option value="">—</option>` + CITIES.map((c, i) => `<option value="${i}">${c[0]}</option>`).join("");
 $("city").addEventListener("change", e => { const c = CITIES[+e.target.value]; if (c) setManual([c[1], c[2]]); });
 $("use-center").addEventListener("click", () => { const c = map.getCenter(); setManual([+c.lat.toFixed(4), +c.lng.toFixed(4)]); location.hash = "#home"; });
