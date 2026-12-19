@@ -218,7 +218,7 @@
   function buildButtons() {
     const row = $("i2-row");
     if (!row || row.querySelector("[data-i3]")) return;
-    row.insertAdjacentHTML("beforeend", ["busy", "my"].map(k => `<button data-i3="${k}">${esc(tx(k))}</button>`).join(""));
+    row.insertAdjacentHTML("beforeend", ["busy", "my"].map(k => `<button data-i3="${k}" aria-haspopup="dialog">${esc(tx(k))}</button>`).join(""));
     row.addEventListener("click", e => { const b = e.target.closest("[data-i3]"); if (b) ACT[b.dataset.i3](); });
   }
   function shortcut() {

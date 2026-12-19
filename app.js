@@ -281,7 +281,11 @@ function setLayer(id) {
 }
 // קרדיט קטן שנפתח רק בלחיצה על i
 function drawInfo() { $("credit").textContent = LAYERS[S.layer].attr + (srcList.length ? " · " + srcList.map(s => s.name).join(" · ") : ""); $("infobox").innerHTML = `${esc(LAYERS[S.layer].attr)}${(srcList.length ? srcList : SOURCES).map(s => ` · <a href="${s.home}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join("")}`; }
-$("info-btn").addEventListener("click", e => { e.stopPropagation(); $("legend").hidden = true; $("layers").hidden = true; const h = !$("infobox").hidden; $("infobox").hidden = h; e.currentTarget.setAttribute("aria-expanded", !h); });
+// תפריטי מפה קטנים: לחיצה חוזרת סוגרת, רק אחד פתוח
+const PANELS = [["layers", "layers-btn"], ["legend", "legend-btn"], ["infobox", "info-btn"]];
+const shutPanels = keep => { for (const [p, b] of PANELS) if (p !== keep) { $(p).hidden = true; $(b).setAttribute("aria-expanded", false); } };
+const togglePanel = p => e => { e.stopPropagation(); shutPanels(p); const h = !$(p).hidden; $(p).hidden = h; e.currentTarget.setAttribute("aria-expanded", !h); };
+$("info-btn").addEventListener("click", togglePanel("infobox"));
 
 const meMarker = L.marker(me, { icon: L.divIcon({ className: "", html: '<div class="me"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false, keyboard: false, zIndexOffset: -100 }).addTo(map);
 const ring = L.circle(me, { radius: S.near * 1000, color: "#ff5d73", weight: 1.5, fill: false, dashArray: "5 7", interactive: false }).addTo(map);
@@ -647,13 +651,7 @@ function drawLegend() {
     + row(SOS_COLOR, t("lgSos"))
     + row(SELECTED_COLOR, t("lgSel"));
 }
-$("legend-btn").addEventListener("click", e => {
-  e.stopPropagation();
-  $("layers").hidden = true; $("layers-btn").setAttribute("aria-expanded", "false"); $("infobox").hidden = true;
-  const h = !$("legend").hidden;
-  $("legend").hidden = h;
-  e.currentTarget.setAttribute("aria-expanded", !h);
-});
+$("legend-btn").addEventListener("click", togglePanel("legend"));
 let picked = null, tracked = null; // tracked: המטוס שהעקבות שלו מוצגות, נשאר גם אחרי סגירת הפרטים
 
 let tickN = 0;
@@ -844,7 +842,7 @@ function pick(hex, ctx) {
   picked = tracked = hex; following = false; smOpen = false;
   alertCtx = ctx || alertCtxByHex.get(hex) || (alertCtx?.hex === hex ? alertCtx : null);
 // חלון רשימה אחד בכל פעם
-  if (LISTS.some(id => !$(id).hidden)) { for (const id of LISTS) $(id).hidden = true; setNav("nav-map"); }
+  if (LISTS.some(id => !$(id).hidden)) closeLists();
   $("sheet").hidden = false; $("sheet").classList.remove("min"); document.body.classList.add("sheet-open"); if (!$("sheet").contains(document.activeElement)) lastFocus = document.activeElement;
   $("sheet").innerHTML = `<button class="x" aria-label="${t("close")}">✕</button><div class="top"></div><div class="sheet-btns"><button class="follow" aria-pressed="false"></button><button class="skyptr-btn"></button><button class="watch" aria-pressed="false"></button></div><button class="smore" aria-expanded="false" aria-controls="smbox"></button><div class="smbox" id="smbox" hidden><button class="share"></button><button class="pwatch" aria-pressed="false"></button><div class="sdet"></div></div><div class="live"></div><div class="extra"></div>`;
   drawSheet(); drawExtra(); loadExtra(hex); trailDirty = true; tick();
@@ -1029,11 +1027,7 @@ function togglePlaneWatch(p) {
   save(); pushSync(true); tick(); drawSheet(); drawFlights();
 }
 map.on("dragstart", () => { if (following) { following = false; drawSheet(); } });
-map.on("click", () => {
-  if (picked) unpick();
-  $("layers").hidden = true; $("layers-btn").setAttribute("aria-expanded", false); $("infobox").hidden = true;
-  $("legend").hidden = true; $("legend-btn").setAttribute("aria-expanded", false);
-});
+map.on("click", () => { if (picked) unpick(); shutPanels(); });
 
 // ---------- התראות ----------
 let actx = null;
@@ -1323,22 +1317,31 @@ function setManual(ll) { S.me = ll; S.meAt = Date.now(); S.meManual = true; save
 $("city").innerHTML = `<option value="">—</option>` + CITIES.map((c, i) => `<option value="${i}">${c[0]}</option>`).join("");
 $("city").addEventListener("change", e => { const c = CITIES[+e.target.value]; if (c) setManual([c[1], c[2]]); });
 $("use-center").addEventListener("click", () => { const c = map.getCenter(); setManual([+c.lat.toFixed(4), +c.lng.toFixed(4)]); location.hash = "#home"; });
-$("layers-btn").addEventListener("click", e => { e.stopPropagation(); $("legend").hidden = true; $("legend-btn").setAttribute("aria-expanded", "false"); $("infobox").hidden = true; const h = !$("layers").hidden; $("layers").hidden = h; e.currentTarget.setAttribute("aria-expanded", !h); });
-$("layers").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (b) { setLayer(b.dataset.id); $("layers").hidden = true; } });
+$("layers-btn").addEventListener("click", togglePanel("layers"));
+$("layers").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (b) { setLayer(b.dataset.id); shutPanels(); $("layers-btn").focus(); } });
 $("inactive").addEventListener("click", () => { if (!S.me) showLocExplain(); else location.hash = "#settings"; });
 $("locate").addEventListener("click", () => S.me ? map.setView(me, Math.max(map.getZoom(), 9)) : locate(true));
 
 function setNav(id) {
-  for (const n of ["nav-map", "nav-closest", "nav-alerts", "nav-settings"])
+  for (const n of ["nav-map", "nav-closest", "nav-alerts", "nav-settings"]) {
     if (n === id) $(n).setAttribute("aria-current", "page"); else $(n).removeAttribute("aria-current");
+    if (n !== "nav-map") $(n).setAttribute("aria-expanded", n === id);
+  }
+  $("count").setAttribute("aria-expanded", id === "nav-closest");
 }
+// סגירת הרשימות וחזרה למפה (גם בלחיצה חוזרת על טאב פעיל)
+const closeLists = () => { for (const id of LISTS) $(id).hidden = true; setNav("nav-map"); };
+const listOpen = id => !$(id).hidden && $("settings").hidden;
+const shutToMap = btn => { closeLists(); $(btn).focus(); };
 function route() {
   const set = location.hash === "#settings";
   $("settings").hidden = !set; $("main").hidden = set;
   setNav(set ? "nav-settings" : !$("nearlist").hidden ? "nav-closest" : !$("alerts-sheet").hidden ? "nav-alerts" : "nav-map");
   if (set) { drawCats(); pushStatus(); scrollTo(0, 0); } else setTimeout(() => map.invalidateSize(), 0);
 }
-$("nav-map").addEventListener("click", () => { for (const id of LISTS) $(id).hidden = true; });
+// Map סוגר רשימות/תפריטים; גיליון מטוס נשאר, לא מאבדים בחירה
+$("nav-map").addEventListener("click", () => { closeLists(); shutPanels(); });
+$("nav-settings").addEventListener("click", e => { if (location.hash === "#settings") { e.preventDefault(); closeLists(); location.hash = "#home"; $("nav-settings").focus(); } });
 // חלון רשימה אחד בכל פעם
 function openList(id) {
   if (location.hash === "#settings") location.hash = "#home";
@@ -1349,11 +1352,11 @@ function openList(id) {
   setNav(id === "nearlist" ? "nav-closest" : id === "alerts-sheet" ? "nav-alerts" : "nav-map");
   $(id === "nearlist" ? "nearlist-x" : id === "album-sheet" ? "album-x" : "alerts-x").focus();
 }
-$("nav-closest").addEventListener("click", () => { lastFocus = $("nav-closest"); openList("nearlist"); });
-$("nav-alerts").addEventListener("click", () => { lastFocus = $("nav-alerts"); openList("alerts-sheet"); });
+$("nav-closest").addEventListener("click", () => { if (listOpen("nearlist")) shutToMap("nav-closest"); else { lastFocus = $("nav-closest"); openList("nearlist"); } });
+$("nav-alerts").addEventListener("click", () => { if (listOpen("alerts-sheet")) shutToMap("nav-alerts"); else { lastFocus = $("nav-alerts"); openList("alerts-sheet"); } });
 // גרירה למטה מהכותרת ממזערת את החלון לפס הכותרת
 const SWIPE_SHEETS = ["sheet", "nearlist", "alerts-sheet", "album-sheet"], GRAB_PX = 84;
-const dismissPanel = el => el.id === "sheet" ? unpick() : (el.hidden = true, setNav("nav-map"));
+const dismissPanel = el => el.id === "sheet" ? unpick() : closeLists();
 let drag = null;
 addEventListener("touchstart", e => {
   const el = e.target.closest?.(".sheet"); if (!el || !SWIPE_SHEETS.includes(el.id) || e.touches.length !== 1) return;
@@ -1377,7 +1380,7 @@ addEventListener("touchend", () => {
 addEventListener("touchcancel", () => { if (drag) { drag.el.style.transform = ""; drag = null; } });
 // בעכבר: לחיצה על פס ממוזער מחזירה אותו
 for (const id of SWIPE_SHEETS) $(id).addEventListener("click", e => { if ($(id).classList.contains("min") && !e.target.closest(".x")) $(id).classList.remove("min"); });
-$("alerts-x").addEventListener("click", () => { $("alerts-sheet").hidden = true; setNav("nav-map"); $("nav-alerts").focus(); });
+$("alerts-x").addEventListener("click", () => shutToMap("nav-alerts"));
 addEventListener("hashchange", route);
 
 // ---------- נתוני דוגמה (?demo=1) ----------
@@ -1391,13 +1394,13 @@ document.addEventListener("keydown", e => {
   if (!$("feedback-modal").hidden) { closeFeedback(); }
   else if (!$("welcome").hidden) { closeWelcome(); }
   else if (!$("whatsnew").hidden) { $("whatsnew-ok").click(); }
-  else if (!$("alerts-sheet").hidden) { $("alerts-sheet").hidden = true; setNav("nav-map"); $("nav-alerts").focus(); }
-  else if (!$("nearlist").hidden) { $("nearlist").hidden = true; setNav("nav-map"); $("count").focus(); }
-  else if (!$("legend").hidden) { $("legend").hidden = true; $("legend-btn").setAttribute("aria-expanded", "false"); $("legend-btn").focus(); }
+  else if (!$("alerts-sheet").hidden) shutToMap("nav-alerts");
+  else if (!$("nearlist").hidden) shutToMap("count");
+  else if (!$("legend").hidden) { shutPanels(); $("legend-btn").focus(); }
   else if (!$("sheet").hidden) { unpick(); const f = lastFocus; lastFocus = null; (f && f.isConnected && f !== document.body ? f : $("count")).focus(); }
   else if (!$("album-sheet").hidden) { $("album-x").click(); }
-  else if (!$("layers").hidden) { $("layers").hidden = true; $("layers-btn").setAttribute("aria-expanded", "false"); $("layers-btn").focus(); }
-  else if (!$("infobox").hidden) { $("infobox").hidden = true; $("info-btn").setAttribute("aria-expanded", "false"); $("info-btn").focus(); }
+  else if (!$("layers").hidden) { shutPanels(); $("layers-btn").focus(); }
+  else if (!$("infobox").hidden) { shutPanels(); $("info-btn").focus(); }
 });
 
 // ---------- רשימת הכי קרוב אליי ----------
@@ -1420,12 +1423,12 @@ function drawNearList() {
   const body = $("nearlist-body");
   if (body.dataset.k !== html) { body.dataset.k = html; body.innerHTML = html; } // רק כשמשהו השתנה
 }
-$("count").addEventListener("click", () => { lastFocus = document.activeElement; openList("nearlist"); });
-$("nearlist-x").addEventListener("click", () => { $("nearlist").hidden = true; setNav("nav-map"); (lastFocus && lastFocus.isConnected ? lastFocus : $("count")).focus(); });
+$("count").addEventListener("click", () => { if (listOpen("nearlist")) shutToMap("count"); else { lastFocus = $("count"); openList("nearlist"); } });
+$("nearlist-x").addEventListener("click", () => { closeLists(); (lastFocus && lastFocus.isConnected ? lastFocus : $("count")).focus(); });
 $("nearlist-body").addEventListener("click", e => {
   if (e.target.closest("[data-retry]")) { load(true).then(() => drawNearList()); return; }
   const b = e.target.closest("[data-hex]"); if (!b) return;
-  $("nearlist").hidden = true; setNav("nav-map"); lastFocus = $("count");
+  closeLists(); lastFocus = $("count");
   const p = planes.get(b.dataset.hex);
   if (p) { map.panTo([p.lat, p.lon]); pick(p.hex); }
 });
@@ -1525,7 +1528,7 @@ function albumAdd(p) {
 $("tlv-open").addEventListener("click", () => loadJs("board.js").then(() => window.openTlvBoard({ api: API_URL.replace(/\/$/, ""), lang: S.lang, runway: window.runwayNow?.() })).catch(lazyFail));
 $("album-open").addEventListener("click", () => { lastFocus = $("nav-map"); openList("album-sheet"); });
 $("album-open2").addEventListener("click", () => { lastFocus = $("count"); openList("album-sheet"); }); // האלבום גם מרשימת "הכי קרוב", לא רק מעומק ההגדרות
-$("album-x").addEventListener("click", () => { $("album-sheet").hidden = true; setNav("nav-map"); $("nav-map").focus(); });
+$("album-x").addEventListener("click", () => shutToMap("nav-map"));
 
 // ---------- טיסות שעוקבים אחריהן (בהגדרות) ----------
 function drawFlights() {
@@ -1554,7 +1557,7 @@ $("flight-form").addEventListener("submit", e => {
 });
 $("recent").addEventListener("click", e => {
   const b = e.target.closest("[data-hex]"); if (!b) return;
-  $("alerts-sheet").hidden = true; setNav("nav-map");
+  closeLists();
   location.hash = "#home";
   const r = store.get("sky-recent", []).find(x => x.hex === b.dataset.hex);
   pick(b.dataset.hex, r ? { ...r } : alertCtxByHex.get(b.dataset.hex));

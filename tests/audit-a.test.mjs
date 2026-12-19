@@ -70,7 +70,7 @@ test("finding 4: count, status and closest list show loading/error instead of a 
   assert.match(html, /id="data-live" aria-live="polite"/);
   assert.doesNotMatch(html, /id="count"[^>]*aria-live/);
   assert.match(app, /\$\("data-live"\)\.textContent = t\("dataBack"\)/);
-  assert.match(html, /id="count">Loading…<\/button>/, "no stuck ellipsis before JS runs");
+  assert.match(html, /id="count"[^>]*>Loading…<\/button>/, "no stuck ellipsis before JS runs");
 });
 
 test("finding 15: lazy load times out, stuck script is removed so a retry can reload safely", async () => {
