@@ -65,6 +65,14 @@ window.lookUpOf = (altM, km) => {
 };
 // רדיוס ההתראה למטוס במצוקה: נדיר וחשוב, אז מתריעים גם כשהוא רחוק יותר
 window.SOS_KM = 30;
+// קוד חירום נחשב רק כשהוא מופיע בשני דיווחים, בהפרש של לפחות 20 שניות (נגד קוד שהוקש בטעות לרגע),
+// ומתריעים עליו פעם אחת ביממה לכל מטוס, גם כשהוא מסתובב באזור
+window.SOS_CONFIRM_MS = 20000;
+// "מעליך" עד 3 ק"מ, וצורת סמל ההתראה: משותף לאפליקציה ולשרת כדי שהניסוח והסמל לא יסטו
+window.OVER_KM = 3;
+window.alertShape = p => { const c = p?.info?.c;
+  return c === "fighter" || p?.mil || p?.info?.mil ? "fighter" : c === "heli" ? "heli" : c === "wide" || c === "giant" || p?.info?.cargo || CARGO.has(p?.pre) ? "wide" : c === "small" || c === "prop" ? "prop" : "jet"; };
+window.SOS_ONCE_MS = 24 * 3600000;
 window.CATS = [
   {id:"sos", icon:"🆘", en:"Plane in an emergency (squawk 7700/7600/7500)", name:"מטוס במצוקה (קוד חירום)", t:p => !!p.sos},
   {id:"fighter", icon:"⚡", en:"Fighter jets", name:"מטוסי קרב", t:p => p.info.c === "fighter"},
@@ -78,7 +86,7 @@ window.CATS = [
   {id:"small", icon:"🛩️", en:"Small planes", name:"מטוסים קטנים", t:p => p.info.c === "small"},
   {id:"biz", icon:"💼", en:"Business jets", name:"מטוסי מנהלים", t:p => p.info.c === "biz"},
   {id:"heli", icon:"🚁", en:"Helicopters", name:"מסוקים", t:p => p.info.c === "heli"},
-  {id:"il", icon:"🇮🇱", en:"Israeli airlines", name:"חברות ישראליות", t:p => ISRAELI.has(p.pre)},
+  {id:"il", icon:"🇮🇱", en:"Israeli airlines", name:"חברות ישראליות", t:p => ISRAELI.has(p.pre) && p.pre !== "IAF" && !p.mil}, // חיל האוויר אינו חברת תעופה
   {id:"low", icon:"⬇️", en:"Flying low (under 1,000 m)", name:"טסים נמוך (מתחת ל-1,000 מ')", t:p => p.altM != null && p.altM < 1000},
   {id:"over", icon:"🎯", en:"Right over me (within 3 km)", name:"עוברים ממש מעליי (עד 3 ק\"מ)", t:p => p.km <= 3}
 ];
@@ -93,15 +101,15 @@ function fltParts(s) {
   return { pre, n: +m[2], suf: m[3] };
 }
 // האם אות הקריאה של המטוס (למשל ELY315) מתאים לאחת הטיסות ברשימה
+// הרשימה מפוענחת פעם אחת לכל מערך (הוא מוחלף כשמשנים אותו), לא לכל מטוס בכל שנייה
+const fltCache = new WeakMap();
+const fltList = list => { let v = fltCache.get(list); if (!v) { v = list.map(raw => { const f = flightNorm(raw); return [f, f && fltParts(f)]; }).filter(x => x[0]); fltCache.set(list, v); } return v; };
 window.matchFlight = (call, list) => {
   const c = flightNorm(call);
   if (!c || !Array.isArray(list)) return "";
   const cp = fltParts(c);
-  for (const raw of list) {
-    const f = flightNorm(raw);
-    if (!f) continue;
+  for (const [f, fp] of fltList(list)) {
     if (f === c) return f;
-    const fp = fltParts(f);
     if (cp && fp && cp.n === fp.n && cp.suf === fp.suf && fp.pre.some(x => cp.pre.includes(x))) return f;
   }
   return "";

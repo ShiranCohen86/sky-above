@@ -1,5 +1,5 @@
 // שירות רקע: שומר את קבצי האפליקציה לפתיחה מהירה, ומטפל בהתראות
-const CACHE = "sky-d408861248";
+const CACHE = "sky-bf669fe104";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
 // כדי שתגובות פרטיות או שגיאות לא יישמרו במכשיר.
@@ -28,11 +28,27 @@ self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(asyn
   await Promise.allSettled(ICONS.map(p => precache(c, p)));
 }).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== "sky-recent").map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+// ספריית המפה (Leaflet) מגיעה מ-unpkg בכתובת עם גרסה קבועה, ולכן נשמרת אחרי הטעינה הראשונה:
+// בלי זה האפליקציה לא עולה בלי רשת גם כשכל שאר הקבצים במטמון
+const LEAFLET = /^https:\/\/unpkg\.com\/leaflet@1\.9\.4\/dist\/[\w./-]+$/;
+// קבצים שנטענים רק כשצריך (אלבום, משוב, מצפן, לוח נתב"ג): לא בהורדה הראשונה,
+// אבל אחרי פעם אחת נשמרים, כדי שיעבדו גם בלי רשת. קודם רשת, כדי שגרסה חדשה תגיע מיד
+const LAZY = new Set(["more.js", "pointer.js", "board.js"]);
+async function keep(key, r) { if (r.ok) { const c = await caches.open(CACHE); await c.put(key, r.clone()); } return r; }
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== "GET" || u.origin !== location.origin) return;
+  if (e.request.method !== "GET") return;
+  if (LEAFLET.test(u.href)) {
+    e.respondWith(caches.open(CACHE).then(c => c.match(u.href)).then(hit => hit || fetch(e.request).then(r => keep(u.href, r))));
+    return;
+  }
+  if (u.origin !== location.origin) return;
   const scope = new URL(self.registration.scope).pathname;
   const rel = u.pathname.startsWith(scope) ? u.pathname.slice(scope.length) : u.pathname.replace(/^\//, "");
+  if (LAZY.has(rel)) {
+    e.respondWith(fetch(e.request).then(r => r.ok ? keep(rel, r) : r).catch(() => caches.open(CACHE).then(c => c.match(rel)).then(hit => hit || Response.error())));
+    return;
+  }
   const page = rel === "" || rel === "index.html";
   if (!page && !SHELL_PATHS.has(rel)) return;
   // בדיקת גרסה חייבת להגיע לרשת, לא למטמון הישן

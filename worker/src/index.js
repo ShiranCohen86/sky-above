@@ -2,15 +2,13 @@
 // את נתוני הטיסות השרת מקבל מ-Vercel (PLANES_API), כי המקורות חוסמים את השרתים של Cloudflare.
 
 import { DurableObject } from "cloudflare:workers";
-import { planes } from "../../lib/flights.mjs";
-import { vapid, upsert, remove, run, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, welcome, CALL_BUDGET, groupCap, VERCEL_DAILY } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, CALL_BUDGET, groupCap, VERCEL_DAILY } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
-import { cleanText, allowed, adminAttempt, auditLog, listAudit, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
+import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
 import { enqueue, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
 import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
-import { allow as rateAllow } from "../../lib/ratelimit.mjs";
 
 const json = (req, body, status = 200, extra = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...corsHeaders(req), ...extra } });
@@ -28,6 +26,7 @@ export class Hub extends DurableObject {
   }
   async feedback(who, text, lang) {
     if (!(await allowed(this.ctx.storage, who))) return { error: "too many" };
+    if (!(await allowed(this.ctx.storage, "all-notes", Date.now(), NOTES_PER_HOUR))) return { error: "too many" };
     const id = await saveNote(this.ctx.storage, text, lang);
     // הבדיקה האוטומטית וההתראה למנהל רצות מיד אחרי השמירה, ב-alarm, בלי לעכב את המשתמש
     await this.wake(await enqueue(this.ctx.storage, id));
@@ -51,7 +50,9 @@ export class Hub extends DurableObject {
   }
   async adminPushOff(endpoint) { return removeAdminSub(this.ctx.storage, endpoint); }
   async adminPushState(endpoint) { return { on: await hasAdminSub(this.ctx.storage, endpoint) }; }
-  async notes() { return { notes: await listNotes(this.ctx.storage), audit: await listAudit(this.ctx.storage) }; }
+  async notes() { return { notes: await listNotes(this.ctx.storage), audit: await listAudit(this.ctx.storage), stats: await stats(this.ctx.storage) }; }
+  async backup(who) { await auditLog(this.ctx.storage, who, true, "backup"); return backup(this.ctx.storage); }
+  async restore(data, who) { const r = await restore(this.ctx.storage, data); await auditLog(this.ctx.storage, who, !!r.ok, "restore"); return r; }
   async dropNote(id, who) {
     const ok = await deleteNote(this.ctx.storage, id);
     if (ok) await auditLog(this.ctx.storage, who, true, "delete-note");
@@ -117,9 +118,9 @@ export class Hub extends DurableObject {
 }
 const hub = env => env.HUB.get(env.HUB.idFromName("hub"));
 
-async function readJson(req) {
+async function readJson(req, max = 4000) {
   const text = await req.text();
-  if (text.length > 4000) return null;
+  if (text.length > max) return null;
   try { return JSON.parse(text); } catch { return null; }
 }
 
@@ -172,21 +173,19 @@ export default {
         if (u.pathname === "/admin/push/off") return json(req, await hub(env).adminPushOff(body && body.endpoint), 200, nc);
         if (u.pathname === "/admin/push/state") return json(req, await hub(env).adminPushState(body && body.endpoint), 200, nc);
       }
+      // גיבוי ושחזור של מפתחות הפוש והמנויים (קובץ שהמנהל שומר אצלו)
+      if (u.pathname === "/admin/backup" && req.method === "GET") return json(req, await hub(env).backup(who), 200, { "Cache-Control": "no-store", "Content-Disposition": "attachment; filename=sky-above-backup.json" });
+      if (u.pathname === "/admin/restore" && req.method === "POST") {
+        const r = await hub(env).restore(await readJson(req, 1000000), who);
+        return json(req, r, r.ok ? 200 : 400, { "Cache-Control": "no-store" });
+      }
       if (u.pathname === "/admin/delete" && req.method === "POST") {
         const body = await readJson(req);
         return json(req, { ok: await hub(env).dropNote(body && body.id, who) }, 200, { "Cache-Control": "no-store" });
       }
       return json(req, { error: "not found" }, 404);
     }
-    if (u.pathname === "/planes") {
-      if (!rateAllow("planes:" + (req.headers.get("CF-Connecting-IP") || "?"), 120)) return json(req, { error: "too many requests" }, 429, { "Retry-After": "60" });
-      const la = Number(u.searchParams.get("lat")), lo = Number(u.searchParams.get("lon"));
-      if (!u.searchParams.get("lat") || !u.searchParams.get("lon") || !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180)
-        return json(req, { error: "lat and lon are required" }, 400);
-      const data = await planes(la.toFixed(2), lo.toFixed(2));
-      if (!data.sources.length) return json(req, { error: "no source", failed: data.failed }, 502);
-      return json(req, data, 200, { "Cache-Control": "public, max-age=5" });
-    }
+    // /planes הוסר: האפליקציה מושכת מטוסים מ-Vercel, והנתיב כאן היה רק עוד פתח לניצול של המקורות
     if (u.pathname === "/health") {
       const m = await hub(env).health().catch(() => null);
       const h = healthOf(m); // cron מת או משיכות שנכשלות כל הזמן = לא בריא, לא ירוק קבוע

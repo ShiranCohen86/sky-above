@@ -23,20 +23,19 @@ button:active,.fab:active{background:var(--acc-soft)}
 .fab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .fab.legend-fab{width:auto;padding:0 14px;border-radius:999px;display:flex;align-items:center;gap:7px;font-weight:800;font-size:14px}
 .fab svg.lg-ico{width:18px;height:18px;fill:#eda100;stroke:rgba(22,35,63,.55);stroke-width:.55;stroke-linejoin:round}
-.menu{position:absolute;z-index:1004;top:calc(174px + var(--st));inset-inline-end:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:6px;display:grid;gap:2px;box-shadow:var(--shadow-lg)}
+.menu{position:absolute;z-index:1700;top:calc(174px + var(--st));inset-inline-end:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:6px;display:grid;gap:2px;box-shadow:var(--shadow-lg)}
 .menu[hidden]{display:none}
 .menu button{background:transparent;border:0;text-align:start;min-width:160px;border-radius:10px}
 .menu button[aria-checked=true]{background:var(--acc-soft);color:var(--acc);font-weight:700}
 .demobar{position:absolute;z-index:1002;bottom:calc(64px + var(--sb));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;font-weight:700;border-radius:999px;padding:4px 6px 4px 16px;box-shadow:var(--shadow-lg);white-space:nowrap}
 .demobar[hidden]{display:none}
 .demobar button{background:#fff;color:var(--ink);border:0;border-radius:999px;min-height:36px;font-weight:700}
-.alerts{position:fixed;z-index:1600;top:calc(112px + var(--st));inset-inline-start:12px;display:grid;gap:6px;width:min(300px,calc(100vw - 150px))}
+.alerts{position:fixed;z-index:1600;top:calc(176px + var(--st));inset-inline-start:12px;display:grid;gap:6px;width:min(340px,calc(100vw - 24px))} /* מתחת לעמודת הכפתורים, כדי לא לכסות אותם */
 .alert{display:flex;align-items:center;background:var(--panel);border:1px solid var(--hot);border-radius:18px;padding:2px 4px 2px 14px;font-size:14px;min-height:44px;animation:in .25s ease-out;box-shadow:var(--shadow-lg)}
 [dir=ltr] .alert{padding:2px 14px 2px 4px}
 .alert-main{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;min-height:40px;text-align:start;flex:1;min-width:0}
 .alert-txt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;line-height:1.35;padding:4px 0} /* כל ההתראה נקראת: מתי ולאן להסתכל */
 .alert-x{flex:none;width:44px;min-height:44px;margin:-4px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted)}
-body.sheet-open .alerts{display:none}
 .status.inactive{color:#be123c;border-color:#be123c;font-weight:700;cursor:pointer;text-align:start}
 .leaflet-marker-icon:focus-visible{outline:none}
 .leaflet-marker-icon:focus-visible .ac::before{box-shadow:0 0 0 3px var(--acc)}
@@ -176,7 +175,7 @@ button.pill{cursor:pointer}
 
 /* שלב ממצאים 17-40: סטטוס נתונים, קרדיט נראה, זום, שיתוף, היסטוריה */
 .hud.top-start{flex-direction:column;align-items:flex-start}
-.status{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:12px;font-weight:600;color:var(--muted);box-shadow:var(--shadow);max-width:calc(100vw - 92px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:12px;font-weight:600;color:var(--muted);box-shadow:var(--shadow);max-width:calc(100vw - 84px);line-height:1.35}
 .status.stale{color:var(--hot);border-color:var(--hot)}
 .credit{position:absolute;z-index:999;bottom:calc(10px + var(--sb));direction:ltr;unicode-bidi:isolate;margin:0;font-size:12px;color:var(--muted);background:rgba(255,255,255,.94);border-radius:6px;padding:2px 7px;max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .zoomctl{position:absolute;z-index:1000;bottom:calc(124px + var(--sb));inset-inline-end:12px;display:grid;gap:6px}
@@ -251,7 +250,7 @@ body.note-open .info{bottom:calc(100px + var(--noteh))}
 .group .cat-h:first-of-type{margin-top:0}
 /* 2.11: מטוס במצוקה, טיסות שעוקבים אחריהן, אלבום מטוסים */
 .ac.sos svg{animation:sos-pulse 1.2s ease-in-out infinite}
-@keyframes sos-pulse{50%{filter:drop-shadow(0 0 6px #dc2626)}}
+@keyframes sos-pulse{50%{opacity:.4}}
 @media (prefers-reduced-motion:reduce){.ac.sos svg{animation:none}}
 .alert-sos{display:block;color:#dc2626;font-weight:700}
 .sos-banner{background:#fee2e2;border:1px solid #dc2626;color:#450a0a;border-radius:var(--r-sm);padding:10px 12px;font-size:15px;line-height:1.55;margin:8px 0}
@@ -273,3 +272,15 @@ body.note-open .info{bottom:calc(100px + var(--noteh))}
 .sticker b{font-size:13px;line-height:1.3}
 .sticker small{font-size:12px;opacity:.75}
 
+
+/* תיקונים 2.14: מסך רחב - הגיליונות בצד ולא באמצע המפה; צ'יפ טיסה נגיש; פריסה בטלפון קטן */
+@media(min-width:1000px){.sheet{left:auto;right:auto;inset-inline-end:16px;bottom:16px;margin:0;width:420px;max-width:420px;border-radius:24px;border:1px solid var(--line);max-height:calc(100dvh - 140px)}}
+.flight-chip button{min-width:44px;min-height:44px}
+.flight-chip{padding-inline:12px 2px}
+#flight-in::placeholder{text-transform:none}
+
+.sheet-btns [aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.sheet-btns [aria-pressed=true]::before{content:"✓ "}
+@media(max-width:380px){.hud.top-end .legend-fab span{display:none}}
+@media(prefers-reduced-motion:reduce){.sheet,.nearlist{animation:none}}
+.welcome-cats{background:linear-gradient(transparent,var(--solid) 70%) center bottom/100% 28px no-repeat local,radial-gradient(farthest-side at 50% 100%,rgba(22,35,63,.28),transparent) center bottom/100% 12px no-repeat scroll} /* צל בתחתית כשיש עוד צ'יפים לגלול */

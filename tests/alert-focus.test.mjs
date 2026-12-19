@@ -6,7 +6,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { pick } from "../lib/alerts.mjs";
 
-const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+const app = (await readFile(new URL("../app.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../more.js", import.meta.url), "utf8"));
 const sw = await readFile(new URL("../sw.js", import.meta.url), "utf8");
 function extractFn(name, sandbox, prelude = "") {
   const start = app.indexOf(`function ${name}(`);
