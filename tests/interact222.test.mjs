@@ -120,10 +120,10 @@ test("11: camera no-sensor hint does not overwrite calibration guidance", () => 
 
 test("12: settings select is not clipped in English; version and changelog", () => {
   assert.match(css, /\.line select\{flex:none;max-width:60%\}/);
-  assert.match(cl, /APP_VERSION = "2\.26\.0"/);
-  assert.match(cl, /version: "2\.26\.0"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
+  assert.match(cl, /APP_VERSION = "2\.27\.0"/);
+  assert.match(cl, /version: "2\.27\.0"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
   assert.doesNotMatch(cl, /2\.24\.0/); // הרשומה הישנה עברה ל-OLD_NEWS
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.24\.0"/); assert.match(more, /\{"version": "2\.18\.3"/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.25\.0"/); assert.match(more, /\{"version": "2\.24\.0"/); assert.match(more, /\{"version": "2\.18\.3"/);
 });
 
 test("review highs: hidden banner does not expire unseen; focusBack checks isConnected", async () => {

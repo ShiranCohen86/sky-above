@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
-const [app, html, cl] = await Promise.all(["app.js", "index.html", "changelog.js"].map(read));
+const [app, html, cl, more] = await Promise.all(["app.js", "index.html", "changelog.js", "more.js"].map(read));
 
 function sandbox({ lang = "he", style = "tower", voices = [], sound = true } = {}) {
   const rec = { osc: [], gains: [], spoken: [], cancels: 0, timers: new Map() };
@@ -177,9 +177,9 @@ test("setting: default tower, saved choice survives cleanSettings, UI + sample i
     assert.equal((app.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);
   assert.equal((app.match(/\bvoiceStyle: "/g) || []).length, 3, "voiceStyle label in he+en, plus DEF default");
   assert.match(app, /לא שידור אמיתי/); assert.match(app, /not a real transmission/);
-  assert.match(cl, /APP_VERSION = "2\.26\.0"/);
-  assert.match(cl, /version: "2\.25\.0"[^]*מגדל פיקוח/);
-  assert.match(cl, /version: "2\.25\.0"[^]*Tower/);
+  assert.match(cl, /APP_VERSION = "2\.27\.0"/);
+  assert.match(more, /"version": "2\.25\.0"[^]*מגדל פיקוח/); // עבר ל-OLD_NEWS העצל ב-2.27.0
+  assert.match(more, /"version": "2\.25\.0"[^]*Tower/);
   // בלי הקלטות מוגנות: אין קובצי שמע/כתובות חיצוניות בקוד הקול
   assert.doesNotMatch(app, /\.mp3|\.wav|new Audio\(/);
 });

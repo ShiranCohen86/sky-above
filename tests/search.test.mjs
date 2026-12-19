@@ -181,6 +181,6 @@ test("wiring: clear entry on the map, lazy code, version and changelog HE/EN", a
   assert.doesNotMatch(app, /search-panel/, "search code is lazy, not in the shell");
   const { SHELL_FILES } = await import("../scripts/check.mjs");
   assert.ok(!SHELL_FILES.includes("ideas3.js"));
-  assert.match(cl, /APP_VERSION = "2.26.0"/);
+  assert.match(cl, /APP_VERSION = "2.27.0"/);
   assert.match(cl, /version: "2\.26\.0"[^}]*חיפוש חי[^}]*Live search/);
 });
