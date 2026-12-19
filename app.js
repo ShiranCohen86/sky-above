@@ -2,6 +2,12 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
+// מעקב שימוש (57): שגיאות מהשניות הראשונות נשמרות עד ש-usage.js נטען (נשלחות רק בהסכמה)
+window.__skyErr = window.__skyErr || [];
+const skyErr = e => { const q = window.__skyErr; if (!Array.isArray(q) || q.length < 20) q.push(e); };
+addEventListener("error", e => skyErr({ m: e.message, f: e.filename, l: e.lineno }));
+addEventListener("unhandledrejection", e => skyErr({ m: String(e.reason?.message || e.reason || ""), f: "promise", l: 0 }));
+
 // רישום SW ראשון: שגיאה בהמשך לא הורגת עדכון
 // updateViaCache:"none" — סקריפט ה-SW תמיד נבדק מול הרשת, לא מ-HTTP cache.
 let swReg = null;
@@ -1639,7 +1645,7 @@ else showLocExplain();
 pushSync();
 const focus = new URLSearchParams(location.search).get("focus");
 if (focus) enterFromAlert(focus);
-load().then(() => { tick(); retryFocus(); setTimeout(() => loadJs("ideas.js").then(() => loadJs("ideas2.js")).then(() => loadJs("ideas3.js")).catch(() => {}), 1500); }); // מצב ילדים, חידון, דרכון, מקומות ועוד: אחרי הפתיחה
+load().then(() => { tick(); retryFocus(); setTimeout(() => loadJs("ideas.js").then(() => loadJs("ideas2.js")).then(() => loadJs("ideas3.js")).then(() => loadJs("usage.js")).catch(() => {}), 1500); }); // מצב ילדים, חידון, דרכון, מקומות ועוד: אחרי הפתיחה
 setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); }, 8000); // ברקע סומכים על פוש השרת, לא שורפים סוללה
 setInterval(tick, 1000);
 if (!REDUCED) requestAnimationFrame(moveMarkers);
