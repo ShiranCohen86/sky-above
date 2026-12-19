@@ -192,11 +192,14 @@ const SCENARIOS = {
       const hebrewOption = await page.locator("#welcome :text('עברית')").count();
       if (lang !== "he" && !hebrewOption) warn("משתמש שמדבר עברית מקבל מסך פתיחה באנגלית, ואין בו דרך לעבור לעברית");
     }],
-    ["turn-on-alerts", "בוחר מטוסי קרב ולוחץ על הכפתור הגדול", async (page, a) => {
+    ["turn-on-alerts", "עובר שלושה צעדים: מטוס ראשון, מיקום, בחירת מטוסי קרב והתראות", async (page, a) => {
+      await a.press("#welcome-go"); // צעד 2: מיקום, עם הסבר לפני הבקשה
+      await a.press("#welcome-go");
+      await waitVisible(page, "#welcome-cats", 8000); // צעד 3: קטגוריות וזמן מראש
       const chip = page.locator('#welcome-cats [data-cat="fighter"]');
       if ((await chip.getAttribute("aria-pressed")) !== "true") await a.press('#welcome-cats [data-cat="fighter"]');
-      await a.press("#welcome-go");
-      if (await visible(page, "#welcome")) await a.press("#welcome-go"); // שלב שני: התראות
+      await a.press("#welcome-go"); // בקשת התראות, אחרי ההסבר
+      if (await visible(page, "#welcome")) await a.press("#welcome-go"); // אישור/סירוב מוצג, ואז סיום
       await waitHidden(page, "#welcome", 8000);
     }],
     ["see-planes", "רואה מטוסים על המפה", async (page) => {
