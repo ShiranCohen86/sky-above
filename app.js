@@ -1008,13 +1008,13 @@ function radioClick(preview) { // קליק רדיו קצר ועדין מ-WebAudi
 function sayText(text, preview) { // preview=true רק לדוגמה/שינוי סגנון מההגדרות; התראה (speak) בלי דגל
   if (!("speechSynthesis" in window)) return;
   try {
-    const tower = S.voiceStyle === "tower", u = new SpeechSynthesisUtterance(text);
-    u.lang = S.lang === "he" ? "he-IL" : "en-US";
+    const tower = S.voiceStyle === "tower", lang = S.lang, u = new SpeechSynthesisUtterance(text);
+    u.lang = lang === "he" ? "he-IL" : "en-US";
     u.pitch = tower ? .6 : 1; u.rate = tower ? 1.12 : 1; // מגדל: טון נמוך במובהק, גם בלי קול גברי חשוף
     const gen = voiceGen; let ended = false;
     if (tower) { u.onend = u.onerror = () => { if (!ended && gen === voiceGen) { ended = true; radioClick(preview); } }; radioClick(preview); } // טיפול באמצע: אין קליק סיום
-    // speak תמיד בטיק הבא: באותו tick אחרי cancel Chrome/Android בולע אותו בשקט (רגיל שתק בדוגמה). בחירת קול כאן: voiceschanged עשוי להגיע בהמתנה
-    const tm = setTimeout(() => { voiceTimers.delete(tm); if (gen !== voiceGen) return; const v = pickVoice(speechSynthesis.getVoices(), S.lang, S.voiceStyle); if (v) u.voice = v; try { speechSynthesis.resume(); } catch {} speechSynthesis.speak(u); }, tower ? 180 : 80);
+    // speak בטיק הבא: באותו tick אחרי cancel Chrome בולע אותו. בחירת קול כאן (voiceschanged)
+    const tm = setTimeout(() => { voiceTimers.delete(tm); if (gen !== voiceGen) return; const v = pickVoice(speechSynthesis.getVoices(), lang, tower ? "tower" : "normal"); if (v) u.voice = v; try { speechSynthesis.resume(); } catch {} speechSynthesis.speak(u); }, tower ? 180 : 80);
     voiceTimers.add(tm);
   } catch {}
 }
@@ -1278,8 +1278,8 @@ $("cats").addEventListener("change", e => {
   save(); pushSync(true); drawCats();
 });
 for (const id of ["lead", "near"]) $(id).addEventListener("change", e => { S[id] = +e.target.value; save(); pushSync(true); if (id === "near") ring.setRadius(S.near * 1000); });
-for (const id of ["sound", "voice", "labels", "only", "colorByType", "quiet"]) { $(id).checked = S[id]; $(id).addEventListener("change", e => { S[id] = e.target.checked; save(); if (id === "quiet" || id === "sound" || id === "voice") pushSync(true); if (id === "voice" && S.voice) sayText(t(S.voiceStyle === "tower" ? "voiceSampleTower" : "voiceSample"), true); if ((id === "sound" && !S.sound) || (id === "voice" && !S.voice)) stopAlertSound(); if (id === "colorByType") { drawLegend(); tick(); } document.body.classList.toggle("nolabels", !S.labels); }); }
-$("voice-style").addEventListener("change", e => { S.voiceStyle = e.target.value; save(); if (S.voice) { stopAlertSound(); sayText(t(S.voiceStyle === "tower" ? "voiceSampleTower" : "voiceSample"), true); } }); // כמו כפתור דוגמה: עוצר דיבור נוכחי לפני הדוגמה
+for (const id of ["sound", "voice", "labels", "only", "colorByType", "quiet"]) { $(id).checked = S[id]; $(id).addEventListener("change", e => { S[id] = e.target.checked; save(); if (id === "quiet" || id === "sound" || id === "voice") pushSync(true); if (id === "voice" && S.voice) { stopAlertSound(); sayText(t(S.voiceStyle === "tower" ? "voiceSampleTower" : "voiceSample"), true); } if ((id === "sound" && !S.sound) || (id === "voice" && !S.voice)) stopAlertSound(); if (id === "colorByType") { drawLegend(); tick(); } document.body.classList.toggle("nolabels", !S.labels); }); }
+$("voice-style").addEventListener("change", e => { S.voiceStyle = e.target.value; save(); if (S.voice) { stopAlertSound(); sayText(t(S.voiceStyle === "tower" ? "voiceSampleTower" : "voiceSample"), true); } }); // עוצר דיבור נוכחי לפני הדוגמה
 $("voice-sample").addEventListener("click", () => { stopAlertSound(); sayText(t(S.voiceStyle === "tower" ? "voiceSampleTower" : "voiceSample"), true); });
 $("lang").addEventListener("change", e => { S.lang = e.target.value; save(); pushSync(true); applyLang(); drawCats(); pushStatus(); drawWhere(); drawExtra(); drawInactive();
   $("alerts").innerHTML = ""; $("note").hidden = true; // באנרים והודעות חולפות לא נשארים בשפה הקודמת

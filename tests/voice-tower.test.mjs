@@ -53,7 +53,7 @@ function sandbox({ lang = "he", style = "tower", voices = [], sound = true } = {
     "\n({ beep, stopAlertSound, speak, sayText, pickVoice, spokenAlert });";
   const api = vm.runInNewContext(code, sb);
   const fireTimers = () => { const fns = [...rec.timers.values()]; rec.timers.clear(); justCancelled = false; for (const t of fns) t.fn(); }; // טיק חדש: cancel כבר לא בולע
-  return { rec, fireTimers, ...api };
+  return { rec, fireTimers, S: sb.S, ...api };
 }
 const V = (name, lang) => ({ name, lang });
 
@@ -204,4 +204,14 @@ test("regression 2.26.1: sample after stopAlertSound speaks in BOTH styles (canc
   const s = sandbox({ style: "normal", voices: [V("Google עברית", "he-IL")] });
   s.sayText("דוגמה", true); s.stopAlertSound(); s.fireTimers();
   assert.equal(s.rec.spoken.length, 0, "handling during the short delay still silences normal");
+});
+
+test("QA-2: lang/style captured at sayText start, not when the timer fires", () => {
+  const s = sandbox({ style: "tower", lang: "he", voices: [V("Microsoft Asaf", "he-IL"), V("Microsoft David", "en-US")] });
+  s.sayText("דוגמה", true);
+  s.S.lang = "en"; s.S.voiceStyle = "normal"; // שינוי בזמן ההמתנה לא משנה הכרזה שכבר נוסחה
+  s.fireTimers();
+  assert.equal(s.rec.spoken.length, 1);
+  assert.equal(s.rec.spoken[0].voice.name, "Microsoft Asaf", "voice picked by captured he/tower");
+  assert.equal(s.rec.spoken[0].lang, "he-IL");
 });
