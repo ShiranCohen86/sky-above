@@ -311,7 +311,7 @@ function locate(fly) {
   if (!navigator.geolocation) return;
   navigator.geolocation.getCurrentPosition(pos => {
     if (pos.coords.accuracy > 1000 && S.me) return; // תיקון גס לא מחליף מיקום טוב קיים
-    S.me = [pos.coords.latitude, pos.coords.longitude]; S.meAt = Date.now(); S.meAcc = Math.round(pos.coords.accuracy||0); S.meManual = false; save(); moveMe(S.me, fly); load(true); pushSync(); startWatch();
+    S.me = [pos.coords.latitude, pos.coords.longitude]; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; S.meManual = false; save(); moveMe(S.me, fly); load(true); pushSync(); startWatch();
   }, () => { if (fly) note(t("gpsFail"), false, "explain"); }, { timeout: 10000, maximumAge: 60000 });
 }
 // מיקום חי כל עוד האפליקציה פתוחה: הסמן והטבעת זזים, המפה לא קופצת
@@ -335,7 +335,7 @@ function startWatch() {
     // קפיצת GPS לא סבירה בזמן קצר נדחית, אלא אם הדיוק גבוה
     if (movedKm(me, ll) > 10 && Date.now() - watchAt < 60000 && pos.coords.accuracy > 100) return;
     watchAt = Date.now();
-    S.me = ll; S.meAt = Date.now(); S.meAcc = Math.round(pos.coords.accuracy||0); save(); moveMe(ll, false);
+    S.me = ll; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; save(); moveMe(ll, false);
     const d = watchDecision(watchSyncedMe, watchLoadMe, ll, Date.now(), watchSyncAt);
     if (d.reload) { watchLoadMe = ll; load(); }
     if (d.sync) { watchSyncedMe = ll; watchSyncAt = Date.now(); pushSync(); }

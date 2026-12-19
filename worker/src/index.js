@@ -8,7 +8,7 @@ import { handleApi } from "../../lib/api.mjs";
 import { planesCached } from "../../lib/flights.mjs";
 import { route } from "../../lib/route.mjs";
 import { tlvBoard } from "../../lib/tlv.mjs";
-import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
+import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, auditUsersLog, listUsersAudit, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
 import { requestMeta, adminUsers } from "../../lib/adminusers.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
 import { enqueue, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
@@ -59,9 +59,9 @@ export class Hub extends DurableObject {
   async notes() { return { notes: await listNotes(this.ctx.storage), audit: await listAudit(this.ctx.storage), stats: await stats(this.ctx.storage) }; }
   // מסך משתמשים: גישה נרשמת ביומן הביקורת (פעם ב-5 דקות לאותה כתובת, כדי לא לדחוק ראיות כשל)
   async users(who) {
-    const last = (await listAudit(this.ctx.storage))[0];
-    if (!(last && last.action === "users" && last.who === who && Date.now() - last.at < 300000))
-      await auditLog(this.ctx.storage, who, true, "users");
+    const last = (await listUsersAudit(this.ctx.storage))[0];
+    if (!(last && last.who === who && Date.now() - last.at < 300000))
+      await auditUsersLog(this.ctx.storage, who);
     return adminUsers(this.ctx.storage);
   }
   async backup(who) { await auditLog(this.ctx.storage, who, true, "backup"); return backup(this.ctx.storage); }

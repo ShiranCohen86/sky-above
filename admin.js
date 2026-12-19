@@ -122,12 +122,13 @@ $("login").addEventListener("submit", e => { e.preventDefault(); key = $("key").
 $("reload").addEventListener("click", load);
 // גיבוי: קובץ עם מפתחות הפוש וכל המנויים. כדאי לשמור אותו במקום בטוח, הוא מאפשר לשלוח התראות בשם האפליקציה
 $("backup").addEventListener("click", async () => {
+  if (!confirm("הגיבוי כולל את מפתחות הפוש ואת כל המנויים: מיקום אחרון מדויק, הגדרות ומטא-נתוני מכשיר/ספק. מי שיש לו את הקובץ יכול לשלוח התראות בשם האפליקציה ולראות מיקומי משתמשים, והעותק שורד גם מחיקה מהשרת. להוריד?")) return;
   const r = await call("/admin/backup").catch(() => null);
   if (!r || !r.ok) { $("msg").textContent = "הגיבוי לא הצליח. נסה שוב."; return; }
   const url = URL.createObjectURL(new Blob([await r.text()], { type: "application/json" }));
   const a = document.createElement("a"); a.href = url; a.download = `sky-above-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-  $("msg").textContent = "הקובץ ירד. כדאי לשמור אותו במקום בטוח ופרטי: הוא מאפשר לשלוח התראות בשם האפליקציה.";
+  $("msg").textContent = "הקובץ ירד. שמור אותו במקום בטוח ופרטי: יש בו מפתחות פוש, מיקומים מדויקים ומטא-נתונים, והוא שורד מחיקה מהשרת.";
 });
 $("restore").addEventListener("change", async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = "";

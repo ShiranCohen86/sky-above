@@ -6,7 +6,8 @@ import { readFile, writeFile, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { upsert, remove, clean, cleanMeta, notePush } from "../lib/pushhub.mjs";
+import { upsert, remove, clean, cleanMeta, notePush, run } from "../lib/pushhub.mjs";
+import { auditLog, auditUsersLog, listAudit, listUsersAudit } from "../lib/feedback.mjs";
 import { parseUa, requestMeta, adminUsers } from "../lib/adminusers.mjs";
 import { b64u } from "../lib/webpush.mjs";
 
@@ -123,8 +124,10 @@ test("worker /admin/users fails closed, no-store, audited, no secrets", async ()
   const text = await ok.text();
   assert.match(text, /32\.085312/);
   assert.doesNotMatch(text, /fcm\.googleapis|p256dh|tokenHash|privateJwk/);
-  const audit = await s.get("audit");
+  // גישות users ביומן נפרד, לא ביומן הכשלונות
+  const audit = await s.get("audit-users");
   assert.equal(audit[0].action, "users"); assert.equal(audit[0].ok, true);
+  assert.ok(!(await s.get("audit"))?.some(e => e.action === "users"));
 });
 
 test("privacy text matches the code (he+en), admin UI has no fingerprinting", async () => {
@@ -140,4 +143,49 @@ test("privacy text matches the code (he+en), admin UI has no fingerprinting", as
   assert.match(app, /lat: \+S\.me\[0\]\.toFixed\(6\)/);
   assert.doesNotMatch(adminJs + adminHtml, /canvas|getContext|navigator\.plugins|screen\.width/);
   assert.match(adminJs, /\/admin\/users/);
+});
+
+test("users audit log is separate: successes never evict failure evidence", async () => {
+  const s = memStorage();
+  await auditLog(s, "attacker", false, "login", NOW);
+  for (let i = 0; i < 80; i++) await auditUsersLog(s, "admin", NOW + i);
+  const fails = await listAudit(s), users = await listUsersAudit(s);
+  assert.equal(fails.length, 1); assert.equal(fails[0].who, "attacker");
+  assert.equal(users.length, 80);
+  for (let i = 0; i < 200; i++) await auditUsersLog(s, "admin", NOW + 1000 + i);
+  assert.equal((await listUsersAudit(s)).length, 200); // תקרה נפרדת וגדולה יותר
+});
+
+test("low fixes: acc 0 dropped, ver bounded, projection sanitizes alerts/flights", async () => {
+  assert.equal(clean(body(32.085312, 34.781812, { acc: 0 }), NOW).sub.acc, undefined);
+  assert.equal(clean(body(32.085312, 34.781812, { ver: "2.21.0" }), NOW).sub.ver, "2.21.0");
+  assert.equal(clean(body(32.085312, 34.781812, { ver: "1234.5.6" }), NOW).sub.ver, undefined);
+  const s = memStorage({ "sub:zz": { endpoint: "https://fcm.googleapis.com/fcm/send/z", keys: { p256dh, auth },
+    lat: 32, lon: 34.8, alerts: ["over", "<script>", 42, "x".repeat(50)], flights: ["LY1", "<b>LY2</b>", null],
+    ver: "9999.1.1", updated: NOW, quiet: false } });
+  const { users } = await adminUsers(s, NOW);
+  assert.deepEqual(users[0].settings.alerts, ["over", "script", "x".repeat(20)]);
+  assert.deepEqual(users[0].settings.flights, ["LY1", "bLY2/b"]);
+  assert.equal(users[0].settings.ver, null);
+});
+
+test("invalid subscriber records are deleted after 45 days, kept while fresh", async () => {
+  const bad = { endpoint: "https://evil.example/x", keys: {}, lat: "x", lon: 34.8 };
+  const s = memStorage({ "sub:old": { ...bad, updated: NOW - 46 * 86400000 },
+    "sub:fresh": { ...bad, updated: NOW - 86400000 }, "sub:nodate": { ...bad } });
+  await run(s, async () => [], async () => 201, NOW);
+  assert.equal(await s.get("sub:old"), undefined);
+  assert.equal(await s.get("sub:nodate"), undefined);
+  assert.ok(await s.get("sub:fresh"));
+});
+
+test("backup warning and privacy completeness (activity, dates, versions, backup survival)", async () => {
+  const root = new URL("../", import.meta.url);
+  const [privacy, adminJs] = await Promise.all(["privacy.js", "admin.js"].map(f => readFile(new URL(f, root), "utf8")));
+  assert.match(adminJs, /מיקום אחרון מדויק/); assert.match(adminJs, /שורד גם מחיקה מהשרת/);
+  for (const re of [/מונה התראות/, /מספר טיסה/, /תאריכי יצירה\/עדכון/, /גרסת האפליקציה/, /מערכת הפעלה/, /דפדפן וגרסתו/,
+                    /עותק גיבוי שהמנהל הוריד שורד מחיקה/, /יומן ביקורת נפרד \(עד אחת ל-5 דקות\)/,
+                    /alert counter/, /flight number/, /created\/updated dates/, /app version/, /operating system/,
+                    /browser and its version/, /backup copy the admin downloaded survives/, /separate audit log \(at most one per 5 minutes\)/])
+    assert.match(privacy, re);
 });
