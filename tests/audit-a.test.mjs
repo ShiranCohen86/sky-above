@@ -7,16 +7,19 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const read = p => readFile(new URL("../" + p, import.meta.url), "utf8");
-const app = await read("app.js"), more = await read("more.js"), html = await read("index.html");
+const app = await read("app.js"), more = await read("more.js"), html = await read("index.html"), lang = await read("lang.js");
 
-test("finding 2: update check, controllerchange and refresh button are wired before any UI/map code", () => {
-  const mapAt = app.indexOf("L.map(");
-  for (const marker of ['register("sw.js"', "checkForUpdate(true); // מיד בכניסה", '"controllerchange"',
-    '$("update-refresh").addEventListener', "function checkForUpdate", "function uiBusy"])
-    assert.ok(app.indexOf(marker) !== -1 && app.indexOf(marker) < mapAt, marker + " must precede map init");
+test("finding 2: update check runs from the head, before Leaflet/map/planes", () => {
+  // changelog+lang ב-head, לפני Leaflet ו-app.js: CDN תקוע לא מעכב עדכון
+  assert.ok(html.indexOf('src="changelog.js"') < html.indexOf('src="lang.js"'));
+  assert.ok(html.indexOf('src="lang.js"') < html.indexOf("unpkg.com/leaflet"));
+  assert.ok(html.indexOf("unpkg.com/leaflet") < html.indexOf('src="app.js"'));
+  for (const marker of ['register("sw.js", { updateViaCache: "none" })', "checkForUpdate(true)", '"controllerchange"',
+    'getElementById("update-refresh")', "function checkForUpdate", "function uiBusy"])
+    assert.ok(lang.includes(marker), marker + " must live in lang.js (head)");
+  assert.ok(!app.includes("function checkForUpdate"), "update check must not move back behind Leaflet");
   // הבלוק המוקדם לא נוגע בשמות שטרם הוגדרו (S/TXT/DEMO היו מפילים אותו)
-  const boot = app.slice(app.indexOf("// ---------- עדכון גרסה"), app.indexOf("// ---------- הגדרות"))
-    .split("\n").filter(l => !l.trim().startsWith("//")).join("\n");
+  const boot = lang.split("\n").filter(l => !l.trim().startsWith("//")).join("\n");
   assert.doesNotMatch(boot, /\bTXT\b|\bDEMO\b|[^.]S\.lang/);
   assert.match(boot, /document\.documentElement\.lang/);
 });
@@ -32,8 +35,9 @@ test("finding 2/4: Leaflet failure shows translated UI, honest status and a retr
 test("finding 4: dataState distinguishes loading, error, ready and demo", () => {
   const decl = app.slice(app.indexOf("const dataState"), app.indexOf("\n", app.indexOf("const dataState")));
   const run = vars => vm.runInNewContext(decl + "\ndataState();", vars);
-  assert.equal(run({ DEMO: false, lastDataAt: 0, fails: 0 }), "loading");
-  assert.equal(run({ DEMO: false, lastDataAt: 0, fails: 1 }), "error");
+  assert.equal(run({ DEMO: false, lastDataAt: 0, fails: 0, applyingUpdate: false }), "loading");
+  assert.equal(run({ DEMO: false, lastDataAt: 0, fails: 1, applyingUpdate: false }), "error");
+  assert.equal(run({ DEMO: false, lastDataAt: 0, fails: 1, applyingUpdate: true }), "loading", "no-connection must not precede an applying update");
   assert.equal(run({ DEMO: false, lastDataAt: 123, fails: 2 }), "ready");
   assert.equal(run({ DEMO: true, lastDataAt: 0, fails: 0 }), "demo");
 });
@@ -41,7 +45,7 @@ test("finding 4: dataState distinguishes loading, error, ready and demo", () => 
 test("finding 4: first load failure is reported at once with retry, backoff starts at 8s", async () => {
   const notes = [];
   const sandbox = {
-    DEMO: false, AbortController, noteKind: "data",
+    DEMO: false, AbortController, noteKind: "data", updGate: null, updFirst: Promise.resolve(), applyingUpdate: false, setTimeout,
     fetchLive: async () => { throw new Error("down"); },
     ingest: () => {}, $: () => ({ hidden: false }),
     note: (text, retry) => notes.push([text, retry]), t: k => k
@@ -122,5 +126,5 @@ test("review fix: a data-failure note does not overwrite a visible explain note"
 });
 
 test("review fix: applyUpdate does not hang on a stuck reg.update()", () => {
-  assert.match(app, /Promise\.race\(\[reg\.update\(\)\.catch\(\(\) => \{\}\), new Promise\(r => setTimeout\(r, 4000\)\)\]\)/);
+  assert.match(lang, /Promise\.race\(\[reg\.update\(\)\.catch\(\(\) => \{\}\), new Promise\(r => setTimeout\(r, 4000\)\)\]\)/);
 });

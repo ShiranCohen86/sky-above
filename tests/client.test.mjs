@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
-const app = (await readFile(new URL("../app.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../more.js", import.meta.url), "utf8"));
+const app = (await readFile(new URL("../lang.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../app.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../more.js", import.meta.url), "utf8"));
 const kyAt = lat => 111.13292 - 0.55982 * Math.cos(2 * lat * Math.PI / 180) + 0.00117 * Math.cos(4 * lat * Math.PI / 180);
 const kxAt = lat => Math.max(5, 111.32 * Math.cos(lat * Math.PI / 180));
 const dlon = (a, b) => ((a - b + 540) % 360) - 180;
@@ -44,7 +44,7 @@ test("a stale load response does not overwrite a newer one", async () => {
   let resolveFirst;
   let calls = 0;
   const sandbox = {
-    DEMO: false, AbortController, lastDataAt: 0,
+    DEMO: false, AbortController, lastDataAt: 0, updGate: null, updFirst: Promise.resolve(), applyingUpdate: false, setTimeout,
     fetchLive: () => (++calls === 1 ? new Promise(r => { resolveFirst = r; }) : Promise.resolve({ ac: ["fresh"], now: Date.now(), partial: false })),
     ingest: list => ingested.push(list), noteKind: "",
     $: () => ({ hidden: false }), note: () => {}, t: k => k

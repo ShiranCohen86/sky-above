@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const read = p => readFile(new URL("../" + p, import.meta.url), "utf8");
-const app = (await read("app.js")) + "\n" + (await read("more.js")), sw = await read("sw.js"), headers = await read("_headers");
+const lang = await read("lang.js"), app = lang + "\n" + (await read("app.js")) + "\n" + (await read("more.js")), sw = await read("sw.js"), headers = await read("_headers"), html = await read("index.html"), css = await read("style.css");
 
 test("version check bypasses the SW cache and runs on open/foreground/interval", () => {
   assert.match(app, /fetch\("changelog\.js\?nocache=" \+ Date\.now\(\), \{ cache: "no-store", signal: AbortSignal\.timeout/); // עם timeout (ממצא 15)
@@ -25,7 +25,7 @@ test("auto reload is once per version and never over an open sheet/modal", () =>
   assert.match(app, /"sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "alerts-sheet", "settings"/);
   // כפתור הרענון מוחק מטמון shell אבל שומר היסטוריית התראות
   assert.match(app, /k !== "sky-recent"/);
-  assert.match(app, /\$\("update-refresh"\)\.addEventListener\("click", applyUpdate\)/);
+  assert.match(app, /getElementById\("update-refresh"\)\.addEventListener\("click", applyUpdate\)/);
 });
 
 test("shell files are served no-cache so revalidation always happens", () => {
@@ -46,13 +46,20 @@ test("old client + newer server version is detected in one open", async () => {
   assert.match(await read("index.html"), /id="version"/);
 });
 
-test("update check runs immediately on entry, not after a delay", () => {
-  assert.match(app, /\ncheckForUpdate\(true\); \/\/ מיד בכניסה/);
+test("update check runs first on entry, from the head, before Leaflet and planes", () => {
+  assert.match(lang, /checkForUpdate\(true\).*\/\/ מיד בכניסה/);
   assert.doesNotMatch(app, /setTimeout\(checkForUpdate/);
-  assert.match(app, /\["pageshow", "focus", "online"\]\) addEventListener\(ev, \(\) => checkForUpdate\(\)\)/);
-  // רישום SW מוקדם, לפני המפה, ותמיד מול הרשת
-  assert.ok(app.indexOf('register("sw.js", { updateViaCache: "none" })') < app.indexOf("L.map("),
-    "SW registration must precede map init so a CDN failure cannot block updates");
+  assert.match(lang, /\["pageshow", "focus", "online"\]\) addEventListener\(ev, \(\) => checkForUpdate\(\)\)/);
+  // changelog+lang ב-head לפני Leaflet: CDN תקוע/איטי לא מעכב בדיקת גרסה
+  assert.ok(html.indexOf('src="changelog.js"') < html.indexOf('src="lang.js"'));
+  assert.ok(html.indexOf('src="lang.js"') < html.indexOf("unpkg.com/leaflet"), "version check must start before Leaflet loads");
+  assert.ok(app.indexOf('register("sw.js", { updateViaCache: "none" })') < app.indexOf("L.map("));
+  // טעינת מטוסים ראשונה מחכה לבדיקה (עם timeout), ולא רצה כלל ברענון-עדכון
+  assert.match(app, /updGate = Promise\.race\(\[typeof updFirst !== "undefined" \? updFirst : 0, new Promise\(r => setTimeout\(r, 4500\)\)\]\)/);
+  assert.match(app, /await updGate;\n  if \(applyingUpdate\) return;/);
+  // אין חיבור לא מוצג מעל עדכון שרץ, ובאנר העדכון מעל גיליון/הודעת נתונים
+  assert.match(app, /if \(!applyingUpdate\) note\(t\("noData"\), true\)/);
+  assert.match(css, /\.updatebar\{[^}]*z-index:2001\}/);
 });
 
 test("SW never stores or serves a redirected response (ERR_FAILED on navigation)", async () => {
@@ -71,4 +78,89 @@ test("SW never stores or serves a redirected response (ERR_FAILED on navigation)
   assert.equal(out.headers.get("content-length"), null);
   const plain = new Response("ok");
   assert.equal(await clean(plain), plain);
+});
+
+// התנהגותי: מריץ את lang.js האמיתי עם DOM/רשת מדומים (בלי Leaflet, בלי מטוסים)
+function bootLang({ fetchImpl, busy = false }) {
+  const els = {
+    "update-bar": { hidden: true }, "update-text": { textContent: "" },
+    sheet: { hidden: !busy }, settings: { hidden: true }, welcome: { hidden: true },
+    whatsnew: { hidden: true }, nearlist: { hidden: true }, "alerts-sheet": { hidden: true }, "feedback-modal": { hidden: true },
+  };
+  const state = { reloads: 0, fetches: [] };
+  const sandbox = {
+    console, URLSearchParams, AbortSignal, setTimeout, clearTimeout, setInterval: () => 0,
+    localStorage: { getItem: () => JSON.stringify({ lang: "he" }) },
+    sessionStorage: { _v: null, getItem() { return this._v; }, setItem(k, v) { this._v = v; } },
+    navigator: { language: "he" },
+    location: { search: "", reload: () => state.reloads++ },
+    document: {
+      documentElement: {}, title: "", hidden: false,
+      getElementById: id => els[id] || null, addEventListener: () => {},
+    },
+    addEventListener: () => {},
+    APP_VERSION: "2.18.2", CHANGELOG: [],
+    fetch: url => { state.fetches.push(url); return fetchImpl(url); },
+  };
+  sandbox.window = sandbox;
+  const api = vm.runInNewContext(lang + "\n({ updFirst, pending: () => pendingVersion, applying: () => applyingUpdate });", sandbox);
+  return { api, els, state };
+}
+const tick = () => new Promise(r => setTimeout(r, 30));
+const newer = async () => ({ ok: true, text: async () => 'window.APP_VERSION = "99.0.0";' });
+
+test("behavior: newer version auto-reloads on entry even with no DOM/planes yet", async () => {
+  const { api, state } = bootLang({ fetchImpl: newer });
+  await tick();
+  assert.equal(state.reloads, 1, "auto-update reloads without waiting for planes/Leaflet");
+  assert.equal(api.pending(), "99.0.0");
+  const settled = await Promise.race([api.updFirst.then(() => "settled"), tick().then(() => "pending")]);
+  assert.equal(settled, "pending", "plane load stays gated while the update reloads");
+});
+
+test("behavior: same version or failed check releases the plane gate, no reload, no error", async () => {
+  for (const fetchImpl of [
+    async () => ({ ok: true, text: async () => 'window.APP_VERSION = "2.18.2";' }),
+    async () => { throw new Error("offline"); },
+    async () => ({ ok: false, text: async () => "" }),
+  ]) {
+    const { api, state, els } = bootLang({ fetchImpl });
+    await Promise.race([api.updFirst, tick().then(() => { throw new Error("gate never released"); })]);
+    assert.equal(state.reloads, 0);
+    assert.equal(els["update-bar"].hidden, true, "failed check shows no misleading banner");
+  }
+});
+
+test("behavior: newer version over an open sheet shows the bar instead of reloading", async () => {
+  const { api, state, els } = bootLang({ fetchImpl: newer, busy: true });
+  await Promise.race([api.updFirst, tick().then(() => { throw new Error("gate never released"); })]);
+  assert.equal(state.reloads, 0, "never reload over an open sheet");
+  assert.equal(els["update-bar"].hidden, false);
+  assert.match(els["update-text"].textContent, /99\.0\.0/);
+});
+
+test("behavior: first plane load waits for the version check; applying update blocks it", async () => {
+  const appOnly = await read("app.js");
+  const loadSrc = appOnly.slice(appOnly.indexOf("async function load(force)"), appOnly.indexOf("\n}\n", appOnly.indexOf("async function load(force)")) + 3);
+  const order = [];
+  let releaseCheck;
+  const sandbox = {
+    DEMO: false, AbortController, noteKind: "data", updGate: null, applyingUpdate: false, setTimeout,
+    updFirst: new Promise(r => releaseCheck = () => { order.push("check"); r(); }),
+    fetchLive: async () => { order.push("planes"); throw new Error("api down"); },
+    ingest: () => {}, $: () => ({ hidden: false }),
+    note: () => order.push("note"), t: k => k,
+  };
+  const load = vm.runInNewContext(
+    `let loadSeq = 0, fails = 0, loadCtl = null, loadInFlight = false, nextLoadAt = 0, lastDataAt = 0;\n${loadSrc}\nload;`, sandbox);
+  const p = load(true);
+  await tick();
+  assert.deepEqual(order, [], "no plane fetch (and no no-connection) before the version check settles");
+  releaseCheck();
+  await p;
+  assert.deepEqual(order, ["check", "planes", "note"], "planes load after the check; failure note only then");
+  // עדכון שרץ: אין טעינת מטוסים ואין הודעת אין-חיבור מעליו
+  order.length = 0; sandbox.applyingUpdate = true;
+  await load(true);
+  assert.deepEqual(order, [], "applying update: no plane load, no no-connection note");
 });
