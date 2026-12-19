@@ -66,7 +66,7 @@ button:active,.fab:active{background:var(--acc-soft)}
 .tag.hot{background:#fda4af;color:#20060b;font-weight:700}
 .ac{position:relative;width:0;height:0;cursor:pointer;--c:var(--acc)}
 .ac::before{content:"";position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%}
-.ac svg{position:absolute;left:-15px;top:-15px;width:30px;height:30px;filter:drop-shadow(0 1px 1px rgba(22,35,63,.35));transition:transform .9s linear}
+.ac svg{position:absolute;left:-15px;top:-15px;width:30px;height:30px;filter:drop-shadow(0 1px 1px rgba(22,35,63,.35));transition:transform .3s linear}
 .ac svg path,.ac svg .eng{fill:var(--c);stroke:rgba(22,35,63,.55);stroke-width:.55;stroke-linejoin:round;paint-order:stroke}
 .ac svg .rotor{fill:none;stroke:var(--c);stroke-width:1.1;stroke-linecap:round}
 .ac.near .cs{font-weight:700}

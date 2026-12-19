@@ -121,16 +121,17 @@ export class Hub extends DurableObject {
     const daily = Number(env.SOURCE_DAILY) > 0 ? Number(env.SOURCE_DAILY) : SOURCE_DAILY;
     const cap = await groupCap(this.ctx.storage, Date.now(), daily);
     return run(this.ctx.storage, async (la, lo) => {
-      // ישירות מהמקורות, עם מטמון תא של 25 שניות שמשותף גם ל-API של הלקוח:
-      // נתונים טריים מספיק להתראה, בלי לשרוף מכסת מקור על כל דקה וכל לקוח
-      const data = await planesCached(la, lo, { key: env.ADSB_LOL_API_KEY || "", fallback: env.PLANES_API || "" });
+      // ישירות מהמקורות (או מהגיבוי כשהם חוסמים), עם מטמון תא קצר באותו isolate
+      const data = await planesCached(la, lo, { key: env.ADSB_LOL_API_KEY || "", fallback: env.PLANES_API || "", fallbackKey: env.PLANES_API_KEY || "" });
       if (!data.sources.length) throw new Error("no source: " + data.failed.join(","));
-      // תשובה ממטמון התא (עד 25 שניות): הגיל נוסף למיקום, כדי שהחיזוי יתחיל מהזמן הנכון
+      // תשובה ממטמון התא: הגיל נוסף למיקום, כדי שהחיזוי יתחיל מהזמן הנכון (גיל הגיבוי כבר בתוך seen_pos)
       const age = Math.max(0, Math.min(60, Number(data.age) || 0)), ac = data.ac || [];
-      return age ? ac.map(a => a && typeof a === "object" ? { ...a, seen_pos: (Number(a.seen_pos) || 0) + age } : a) : ac;
+      const out = age ? ac.map(a => a && typeof a === "object" ? { ...a, seen_pos: (Number(a.seen_pos) || 0) + age } : a) : [...ac];
+      out.via = data.via || "direct"; // נספר במדדים: כמה מהמשיכות עברו דרך הגיבוי
+      return out;
     }, undefined, Date.now(), async call => {
       try { return await route(call); } catch { return null; } // מסלול הוא תוספת, כשל לא עוצר התראה
-    }, hex => photoFor(hex), budget, { ...opts, groupCap: cap, fetchBoard: async () => {
+    }, hex => photoFor(hex), budget, { ...opts, groupCap: cap, perGroup: env.PLANES_API ? 3 : 2, fetchBoard: async () => {
       // "אוספים מהשדה": לוח הנחיתות של נתב"ג ישירות מ-data.gov.il
       return (await tlvBoard("A")).flights;
     } });

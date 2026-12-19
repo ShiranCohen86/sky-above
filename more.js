@@ -173,7 +173,7 @@ function clearTrack() { if (trackLayer) map.removeLayer(trackLayer); if (liveSeg
 function drawTrack() {
   const p = planes.get(tracked);
   if (!p) { clearTrack(); tracked = null; return; }
-  const here = [p.lat, p.lon];
+  const here = shown(p); // כמו הסמן, כולל החלקת התיקון
   const tr = mergeTrail(EXTRA.get(p.hex)?.track?.points, p.trail || []);
   if (trailDirty || !trackLayer) {
     trailDirty = false;

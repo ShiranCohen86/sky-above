@@ -510,7 +510,7 @@ function ingest(list, extraAge = 0) {
       vsKnown: (a.baro_rate ?? a.geom_rate) != null, owner: a.ownOp || "", seen: now,
       sos: sosSeen(a, now), squawk: a.squawk || "", rate
     });
-    if (was) { const [la, lo] = pos(p); p.eLat = was[0] - la; p.eLon = dlon(was[1], lo); p.eAt = Math.hypot(p.eLat * 111, p.eLon * 94) > 6 ? 0 : now; } // עדכון מתקן את המיקום: מחליקים ולא קופצים
+    if (was) { const [la, lo] = pos(p); p.eLat = was[0] - la; p.eLon = dlon(was[1], lo); const ek = Math.hypot(p.eLat * 111, p.eLon * 94); p.eAt = ek > 40 ? 0 : now; p.eTau = Math.min(2000, 600 + ek * 120); } // עדכון מתקן את המיקום: מחליקים ולא קופצים, גם אחרי הפסקת חיבור (תיקון גדול מחליק לאט יותר)
     // עקבות: הנקודות שהמטוס עבר מאז שהאפליקציה פתוחה
     const tr = p.trail || (p.trail = []);
     if (DEMO && !tr.length) { // עקבות לדוגמה מאחורי המטוס, עם עליית גובה
@@ -553,22 +553,26 @@ async function load(force) {
 
 // ---------- חישובים ----------
 const KX = () => kxAt(me[0]), KY = () => kyAt(me[0]);
-function pos(p) {
+function pos(p, cap = 90) {
   if (!p.trackKnown || !p.gsKnown) { p.hdg = p.track; p.rateNow = 0; return [p.lat0, p.lon0]; }
-  const dt = Math.max(0, Math.min((Date.now() - p.t0) / 1000, 90)), rate = p.rate || 0; // עד 90 ש' בלי עדכון המטוס ממשיך לזוז ולא נעצר
+  const dt = Math.max(0, Math.min((Date.now() - p.t0) / 1000, cap)), rate = p.rate || 0; // על המפה עד 90 ש' בלי עדכון המטוס ממשיך לזוז ולא נעצר
   p.hdg = p.track + rate * (1 - .94 ** dt) / .061875; p.rateNow = rate * .94 ** dt;
   const o = pathOf(p.kmh, p.track, rate, dt, 5).at(-1);
   return [p.lat0 + o[1] / kyAt(p.lat0), p.lon0 + o[0] / kxAt(p.lat0)];
 }
 // מיקום הסמן: המחושב, ועוד שארית התיקון מהעדכון האחרון שדועכת תוך כשנייה וחצי
-function shown(p) { const f = p.eAt && !REDUCED ? Math.exp((p.eAt - Date.now()) / 600) : 0; return f > .01 ? [p.lat + p.eLat * f, p.lon + p.eLon * f] : [p.lat, p.lon]; }
+function shown(p) { const f = p.eAt && !REDUCED ? Math.exp((p.eAt - Date.now()) / (p.eTau || 600)) : 0; return f > .01 ? [p.lat + p.eLat * f, p.lon + p.eLon * f] : [p.lat, p.lon]; }
 function enrich(p) {
+  // חישובי ההתראה מנחשים קדימה רק עד PREDICT_MAX_S, כמו השרת, כדי ששניהם יתריעו באותו זמן
+  let a = null;
+  if ((Date.now() - p.t0) / 1000 > PREDICT_MAX_S) { const q = pos(p, PREDICT_MAX_S); a = [q[0], q[1], p.hdg, p.rateNow]; }
   [p.lat, p.lon] = pos(p);
-  const x = dlon(p.lon, me[1]) * KX(), y = (p.lat - me[0]) * KY();
+  const la = a ? a[0] : p.lat, lo = a ? a[1] : p.lon;
+  const x = dlon(lo, me[1]) * KX(), y = (la - me[0]) * KY();
   p.km = Math.hypot(x, y);
   // CPA מתעקם (cats.js, משותף עם השרת)
   p.motionKnown = !!(p.trackKnown && p.gsKnown);
-  [p.cpaT, p.cpaKm] = p.motionKnown ? cpaOf(x, y, p.kmh, p.hdg ?? p.track, p.rateNow ?? p.rate ?? 0) : [-1, p.km];
+  [p.cpaT, p.cpaKm] = p.motionKnown ? cpaOf(x, y, p.kmh, a ? a[2] : p.hdg ?? p.track, a ? a[3] : p.rateNow ?? p.rate ?? 0) : [-1, p.km];
   p.bearing = (Math.atan2(x, y) * 180 / Math.PI + 360) % 360; // לאיזה כיוון בשמיים להסתכל
   p.cats = CATS.filter(c => c.t(p)).map(c => c.id);
   p.planeWatch = (S.watchHex || []).some(w => w.h === p.hex); // מטוס מסוים שעוקבים אחריו
@@ -669,7 +673,9 @@ function tick() {
   }
   const view = map.getBounds().pad(.25); // סמנים מחוץ למסך לא מתעדכנים ב-DOM
   let n = 0;
-  for (const [hex, p] of planes) if (Date.now() - p.seen > 90000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); }
+  // בהפסקת חיבור לא מוחקים את כולם בבת אחת: הם נשארים חיוורים עד שהנתונים חוזרים
+  const outage = !DEMO && lastDataAt && Date.now() - lastDataAt > 30000;
+  if (!outage) for (const [hex, p] of planes) if (Date.now() - p.seen > 90000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); }
   for (const p of planes.values()) {
     enrich(p);
     if (p.km <= 90 && !p.stale) n++; // אותו רדיוס כמו רשימת הקרובים; מיקום ישן לא נספר כחי
@@ -694,11 +700,13 @@ function tick() {
     const el = p.marker.getElement();
     if (el && (picked === p.hex || view.contains([p.lat, p.lon]))) {
       const ac = el.firstChild, dim = S.only && !p.hot && picked !== p.hex, name = label(p);
-      const cls = "ac g-" + g + (p.stale ? " stale" : "") + (p.hot && !p.stale ? " hot" : "") + (p.approaching && !p.stale ? " near" : "") + (p.sos && !p.stale ? " sos" : "") + (picked === p.hex ? " sel" : "") + (dim ? " dim" : "") + (ac.classList.contains("nolab") ? " nolab" : "");
+      const cls = "ac g-" + g + (p.stale || outage ? " stale" : "") + (p.hot && !p.stale ? " hot" : "") + (p.approaching && !p.stale ? " near" : "") + (p.sos && !p.stale ? " sos" : "") + (picked === p.hex ? " sel" : "") + (dim ? " dim" : "") + (ac.classList.contains("nolab") ? " nolab" : "");
       if (ac.className !== cls) ac.className = cls;
       const col = picked === p.hex ? SELECTED_COLOR : p.sos && !p.stale ? SOS_COLOR : groupColor(g); // מצב בצבע הצללית בלבד, בלי עיגול
       if (ac.dataset.c !== col) { ac.dataset.c = col; ac.style.setProperty("--c", col); }
-      const svg = ac.querySelector("svg"), tr = `rotate(${p.hdg ?? p.track}deg) scale(${SIZE[g] || 1})`;
+      // זווית רציפה: מעבר דרך הצפון (359 -> 1) מסתובב 2 מעלות ולא סיבוב שלם
+      const want = p.hdg ?? p.track; p.rot = p.rot == null ? want : p.rot + ((((want - p.rot) % 360) + 540) % 360 - 180);
+      const svg = ac.querySelector("svg"), tr = `rotate(${Math.round(p.rot * 10) / 10}deg) scale(${SIZE[g] || 1})`;
       if (svg.style.transform !== tr) svg.style.transform = tr;
       const cs = ac.querySelector(".cs"), detail = labelDetail(p);
       if (cs.firstChild.textContent !== name) cs.firstChild.textContent = name;
@@ -728,7 +736,7 @@ function tick() {
   if (!$("nearlist").hidden && tickN % 3 === 0 && !document.activeElement?.closest?.("#nearlist-body")) drawNearList(); // מרחקים חיים כל 3 שניות, בלי לגנוב פוקוס
   if (picked) { drawSheet(); if (tickN % 10 === 0) loadExtra(picked); } // אות קריאה שהגיעה מאוחר או כשל קודם: עוד ניסיון
   retryFocus();
-  if (following && picked && planes.has(picked)) { const fp = planes.get(picked); centerAbove([fp.lat, fp.lon], { animate: false }); }
+  if (following && REDUCED && picked && planes.has(picked)) { const fp = planes.get(picked); centerAbove([fp.lat, fp.lon], { animate: false }); } // עם תנועה: בכל פריים
   if (tracked) drawTrackSoon();
 }
 // תוויות לפי זום, בלי חפיפה
@@ -777,14 +785,22 @@ function layoutLabels() {
 }
 // תנועה חלקה בין עדכוני הנתונים
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
-function moveMarkers() {
-  if (document.hidden || !$("settings").hidden) return;
+let moveAt = 0;
+function moveMarkers(ts) {
+  if (!REDUCED) requestAnimationFrame(moveMarkers);
+  // לפי קצב המסך, עד כ-30 פעם בשנייה: תנועה רציפה גם בזום קרוב, בלי לשרוף סוללה
+  if (ts - moveAt < 33 || document.hidden || !$("settings").hidden) return;
+  moveAt = ts;
+  if (following && picked && planes.has(picked)) { const fp = planes.get(picked); [fp.lat, fp.lon] = pos(fp); centerAbove(shown(fp), { animate: false }); }
   const v = map.getBounds().pad(.25);
   for (const p of planes.values()) {
     if (!p.marker) continue;
     [p.lat, p.lon] = pos(p);
     if (!v.contains([p.lat, p.lon])) continue; // מחוץ למסך: בלי כתיבה ל-DOM
-    p.marker.setLatLng(shown(p));
+    const s = shown(p);
+    p.marker.setLatLng(s);
+    // סוף השובל של המטוס הנבחר נשאר צמוד לסמן
+    if (p.hex === tracked && typeof liveSeg !== "undefined" && liveSeg) { const ll = liveSeg.getLatLngs(); if (ll.length) liveSeg.setLatLngs([ll[0], s]); }
   }
 }
 map.on("zoomend moveend", layoutLabels);
@@ -1603,6 +1619,6 @@ if (focus) enterFromAlert(focus);
 load().then(() => { tick(); retryFocus(); setTimeout(() => loadJs("ideas.js").then(() => loadJs("ideas2.js")).then(() => loadJs("ideas3.js")).catch(() => {}), 1500); }); // מצב ילדים, חידון, דרכון, מקומות ועוד: אחרי הפתיחה
 setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); }, 8000); // ברקע סומכים על פוש השרת, לא שורפים סוללה
 setInterval(tick, 1000);
-if (!REDUCED) setInterval(moveMarkers, 100);
+if (!REDUCED) requestAnimationFrame(moveMarkers);
 // חזרה לאפליקציה מרעננת מיד, בלי לחכות לסבב הבא
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (Date.now() >= nextLoadAt) load(true); tick(); } });
