@@ -35,6 +35,13 @@ async function main() {
   for (const e of await readdir(root, { withFileTypes: true })) {
     if (e.isFile() && !ALLOWED_ROOT.has(e.name)) fail(`unexpected root file ${e.name} — decide allowlist + .assetsignore`);
   }
+  // 4ב) תת־תיקיות שמתפרסמות: icons רק PNG מוכרים, legacy רק קובץ הניקוי
+  const ALLOWED_DIRS = { icons: /^icon(-maskable)?-\d+\.png$|^apple-touch-icon\.png$|^[bn]-(fighter|heli|jet|prop|wide)\.png$/, legacy: /^sw-cleanup\.js$/ };
+  for (const [dir, re] of Object.entries(ALLOWED_DIRS)) {
+    for (const e of await readdir(new URL(dir + "/", root), { withFileTypes: true })) {
+      if (!e.isFile() || !re.test(e.name)) fail(`unexpected published file ${dir}/${e.name}`);
+    }
+  }
   // 5) אין סקריפט inline בשום דף: ה-CSP חוסם אותו (דף הפרטיות נטען ריק בגלל זה)
   for (const f of ["index.html", "privacy.html", "admin.html"]) {
     const text = await read(f);
