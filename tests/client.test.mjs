@@ -46,7 +46,7 @@ test("a stale load response does not overwrite a newer one", async () => {
   const sandbox = {
     DEMO: false, AbortController, lastDataAt: 0,
     fetchLive: () => (++calls === 1 ? new Promise(r => { resolveFirst = r; }) : Promise.resolve({ ac: ["fresh"], now: Date.now(), partial: false })),
-    ingest: list => ingested.push(list),
+    ingest: list => ingested.push(list), noteKind: "",
     $: () => ({ hidden: false }), note: () => {}, t: k => k
   };
   // loadSeq/fails הם let בקובץ; כאן הם בתוך ה-sandbox כמשתנים גלובליים של ההקשר

@@ -8,7 +8,7 @@ const read = p => readFile(new URL("../" + p, import.meta.url), "utf8");
 const app = (await read("app.js")) + "\n" + (await read("more.js")), sw = await read("sw.js"), headers = await read("_headers");
 
 test("version check bypasses the SW cache and runs on open/foreground/interval", () => {
-  assert.match(app, /fetch\("changelog\.js\?nocache=" \+ Date\.now\(\), \{ cache: "no-store" \}\)/);
+  assert.match(app, /fetch\("changelog\.js\?nocache=" \+ Date\.now\(\), \{ cache: "no-store", signal: AbortSignal\.timeout/); // עם timeout (ממצא 15)
   assert.match(app, /\(swReg \|\| await swReady\)\?\.update\(\)/);
   assert.match(app, /visibilitychange/);
   assert.match(app, /pageshow/);
@@ -37,7 +37,7 @@ test("old client + newer server version is detected in one open", async () => {
   // שחזור: לקוח על 2.9.5, שרת על הגרסה הנוכחית בקובץ
   const changelog = await read("changelog.js");
   const server = changelog.match(/APP_VERSION\s*=\s*"([\d.]+)"/)[1];
-  const decl = app.slice(app.indexOf("function versionNewer"), app.indexOf("// הרשומות"));
+  const decl = app.slice(app.indexOf("function versionNewer"), app.indexOf("function whatsNewEntries"));
   const versionNewer = vm.runInNewContext(decl + "\nversionNewer;");
   assert.equal(versionNewer(server, "2.9.5"), true);
   assert.equal(versionNewer(server, server), false);
@@ -49,8 +49,7 @@ test("old client + newer server version is detected in one open", async () => {
 test("update check runs immediately on entry, not after a delay", () => {
   assert.match(app, /\ncheckForUpdate\(true\); \/\/ מיד בכניסה/);
   assert.doesNotMatch(app, /setTimeout\(checkForUpdate/);
-  assert.match(app, /addEventListener\("pageshow", \(\) => checkForUpdate\(\)\)/);
-  assert.match(app, /addEventListener\("online", \(\) => checkForUpdate\(\)\)/);
+  assert.match(app, /\["pageshow", "focus", "online"\]\) addEventListener\(ev, \(\) => checkForUpdate\(\)\)/);
   // רישום SW מוקדם, לפני המפה, ותמיד מול הרשת
   assert.ok(app.indexOf('register("sw.js", { updateViaCache: "none" })') < app.indexOf("L.map("),
     "SW registration must precede map init so a CDN failure cannot block updates");
@@ -59,10 +58,10 @@ test("update check runs immediately on entry, not after a delay", () => {
 test("SW never stores or serves a redirected response (ERR_FAILED on navigation)", async () => {
   assert.match(sw, /async function clean\(r\)/);
   assert.match(sw, /c\.put\(p, await clean\(r\)\)/);
-  assert.match(sw, /cached \? clean\(cached\) : fresh/);
-  assert.match(sw, /cache: "no-cache", credentials: "same-origin"/);
+  assert.match(sw, /cached \? clean\(cached\) : fetch\(e\.request\)/);
+  assert.doesNotMatch(sw, /waitUntil\(fresh/, "no per-file background revalidation mixing versions (finding 3)");
   // יחידה: clean הופך תשובה מופנית לרגילה עם אותו תוכן
-  const decl = sw.slice(sw.indexOf("async function clean"), sw.indexOf("async function precache"));
+  const decl = sw.slice(sw.indexOf("async function clean"), sw.indexOf("// ספריית המפה"));
   const clean = vm.runInNewContext(decl + "\nclean;", { Response, Headers });
   const fake = { redirected: true, status: 200, headers: new Headers({ "content-type": "text/html", "content-length": "2" }),
     clone: () => ({ arrayBuffer: async () => new TextEncoder().encode("hi").buffer }) };

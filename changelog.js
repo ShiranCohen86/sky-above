@@ -1,7 +1,12 @@
 // גרסת האפליקציה ומה חדש בכל גרסה. בכל שחרור: מעלים את APP_VERSION ומוסיפים רשומה בראש הרשימה.
 // המשתמש רואה בפתיחה את הסעיפים של הגרסאות שעוד לא ראה.
-window.APP_VERSION = "2.14.3";
+window.APP_VERSION = "2.14.4";
 window.CHANGELOG = [
+  {
+    version: "2.14.4", date: "2026-12-19",
+    he: ["התאוששות עצמית מתקלות טעינה/עדכון, ומצב טעינה/חיבור כן עם \"נסה שוב\""],
+    en: ["Self-recovery from loading/update hiccups, honest loading/offline state with \"Try again\""]
+  },
   {
     version: "2.14.3", date: "2026-12-19",
     he: ["תוקן: האפליקציה נתקעה על \"טוען\" אחרי העדכון הקודם"],
@@ -22,20 +27,5 @@ window.CHANGELOG = [
     he: ["🆘 מטוס במצב חירום מתריע פעם אחת, אחרי שני דיווחים", "📒 האלבום בעברית וגם מרשימת \"הכי קרוב\"", "האפליקציה מהירה וחסכונית יותר בסוללה, ועובדת גם בלי רשת"],
     en: ["🆘 An emergency plane alerts once, after two reports", "📒 The album is also in the Closest list", "The app is faster, easier on the battery and works offline"]
   },
-  {
-    version: "2.13.5", date: "2026-12-19",
-    he: ["בלוח נתב\"ג: שעת העדכון בשעון ישראל גם מחו\"ל, והרענון האוטומטי לא מקפיץ את הרשימה"],
-    en: ["Ben Gurion board: the updated time is Israel time even abroad, and auto-refresh no longer jumps the list"]
-  },
-  {
-    version: "2.13.4", date: "2026-12-19",
-    he: ["בהגדרות, במקטע אודות, יש קישור לדף המנהל והביקורות"],
-    en: ["Settings now link to the admin and reviews page, under About"]
-  },
-  {
-    version: "2.13.3", date: "2026-12-19",
-    he: ["🔔 כשמפעילים התראות מגיעה הודעה שהן פעילות, והשרת יציב יותר גם כשיש הרבה משתמשים"],
-    en: ["🔔 Turning on alerts sends a note that they're on, and the server stays steady with many users"]
-  }
   // גרסאות קודמות (2.13.2 ומטה) נשמרות בהיסטוריית ה-git, כדי שהקובץ שנטען בכל פתיחה יישאר קטן
 ];

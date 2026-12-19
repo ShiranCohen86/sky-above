@@ -15,8 +15,7 @@ function closeFeedback() {
   if (fbReturnFocus && fbReturnFocus.isConnected) fbReturnFocus.focus();
   fbReturnFocus = null;
 }
-$("feedback-fab").addEventListener("click", e => openFeedback(e.currentTarget));
-$("fb-open-settings").addEventListener("click", e => openFeedback(e.currentTarget));
+// פתיחת המודל בבעלות app.js (הוא טוען את הקובץ הזה עצל); מאזין כפול כאן פתח אותו פעמיים
 $("fb-close").addEventListener("click", closeFeedback);
 $("fb-cancel").addEventListener("click", closeFeedback);
 $("feedback-modal").addEventListener("click", e => { if (e.target === e.currentTarget) closeFeedback(); });
@@ -35,11 +34,12 @@ $("fb-btn").addEventListener("click", async () => {
   const text = `[${kind}] ${raw}\n(${typeof APP_VERSION === "string" ? APP_VERSION : "?"} · ${dev})`; // גרסה ומכשיר, כדי שאפשר יהיה לשחזר
   b.disabled = true; el.textContent = "";
   try {
-    const r = await fetch(pushApi() + "/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, lang: S.lang }) });
+    // timeout: שליחה תקועה לא משאירה כפתור disabled לנצח (ממצא 15)
+    const r = await fetch(pushApi() + "/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, lang: S.lang }), signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined });
     el.textContent = r.ok ? t("fbSent") : t(r.status === 429 ? "fbMany" : "fbFail");
     if (r.ok) { box.value = ""; fbCloseTimer = setTimeout(closeFeedback, 1600); }
   } catch { el.textContent = t("fbFail"); }
-  b.disabled = false;
+  finally { b.disabled = false; }
 });
 
 const TEMPL = [["ELY", "B789"], ["ISR", "A320"], ["WZZ", "A21N"], ["UAE", "A388"], ["IAF", "F16"], ["IAF", "F35"], ["ICL", "B744"], ["DLH", "A346"], ["", "C172"], ["", "EC35"], ["RYR", "B738"], ["RCH", "C17"]];
