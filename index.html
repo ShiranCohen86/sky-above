@@ -99,55 +99,54 @@
     <h1 data-i18n="settings"></h1>
   </header>
   <div class="setbody">
-    <div class="group">
-      <h2>Language · <span lang="he">שפה</span></h2>
+    <div class="group lang-group">
       <label class="line"><span>Language · <span lang="he">שפה</span></span>
         <select id="lang"><option value="en">English</option><option value="he">עברית</option></select></label>
     </div>
-    <div class="group">
-      <h2 data-i18n="alerts"></h2>
+    <details class="group" open>
+      <summary><h2 data-i18n="alerts"></h2></summary>
       <p class="hint" id="push-status"></p>
       <button class="wide" id="push-btn" data-i18n="pushBtn"></button>
       <button class="wide" id="test-btn" hidden data-i18n="testBtn"></button>
       <button class="wide" id="push-off" hidden data-i18n="pushOff"></button>
       <p class="hint" id="ios-tip" hidden data-i18n="iosTip"></p>
       <p class="hint" data-i18n="pushKeep"></p>
-      <h3 class="cat-h" data-i18n="whichPlanes"></h3>
-      <p class="hint warn" id="cats-warn" hidden data-i18n="catsWarn"></p><div id="cats"></div>
-      <h3 class="cat-h" data-i18n="flightsTitle"></h3>
+      <details class="sub"><summary data-i18n="whichPlanes"></summary>
+      <p class="hint warn" id="cats-warn" hidden data-i18n="catsWarn"></p><div id="cats"></div></details>
+      <details class="sub"><summary data-i18n="flightsTitle"></summary>
       <p class="hint" data-i18n="flightsHint"></p>
       <div id="flights-list" class="flights-list"></div>
       <label for="flight-in" class="hint" data-i18n="flightsAdd"></label><form id="flight-form" class="flight-form"><input id="flight-in" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" dir="ltr" data-i18n-ph="flightsPh" aria-describedby="flights-status"><button type="submit" data-i18n="flightsAddBtn"></button></form>
-      <p class="hint" id="flights-status" role="status"></p>
+      <p class="hint" id="flights-status" role="status"></p></details>
       <label class="line"><span data-i18n="lead"></span><select id="lead"></select></label>
       <label class="line"><span data-i18n="near"></span><select id="near"></select></label>
       <label class="line"><span data-i18n="sound"></span><input type="checkbox" class="sw" id="sound"></label>
       <label class="line"><span data-i18n="voice"></span><input type="checkbox" class="sw" id="voice"></label>
       <p class="hint" data-i18n="voiceHint"></p>
       <label class="line"><span data-i18n="quiet"></span><input type="checkbox" class="sw" id="quiet"></label>
-    </div>
-    <div class="group">
-      <h2 data-i18n="map"></h2>
+    </details>
+    <details class="group">
+      <summary><h2 data-i18n="map"></h2></summary>
       <label class="line"><span data-i18n="mapType"></span><select id="layer"></select></label>
       <label class="line"><span data-i18n="labels"></span><input type="checkbox" class="sw" id="labels"></label>
       <label class="line"><span data-i18n="only"></span><input type="checkbox" class="sw" id="only"></label>
       <label class="line"><span data-i18n="colorByType"></span><input type="checkbox" class="sw" id="colorByType"></label>
       <p class="hint" data-i18n="colorByTypeHint"></p>
-    </div>
-    <div class="group">
-      <h2 data-i18n="album"></h2>
+    </details>
+    <details class="group">
+      <summary><h2 data-i18n="album"></h2></summary>
       <p class="hint" data-i18n="albumHint"></p>
       <button class="wide" id="album-open" data-i18n="albumOpen"></button>
-    </div>
-    <div class="group">
-      <h2 data-i18n="location"></h2>
+    </details>
+    <details class="group">
+      <summary><h2 data-i18n="location"></h2></summary>
       <p class="hint" id="where"></p>
       <button class="wide" id="use-gps" data-i18n="useGps"></button>
       <label class="line"><span data-i18n="city"></span><select id="city"></select></label>
       <button class="wide" id="use-center" data-i18n="useCenter"></button>
-    </div>
-    <div class="group">
-      <h2 data-i18n="about"></h2>
+    </details>
+    <details class="group">
+      <summary><h2 data-i18n="about"></h2></summary>
       <p class="hint" data-i18n="fbHint"></p>
       <button class="wide" id="fb-open-settings" aria-haspopup="dialog" aria-controls="feedback-modal" data-i18n="fbOpenBtn"></button>
       <p class="hint"><a href="privacy.html" data-i18n="privacyLink"></a> · <a href="admin.html" data-i18n="adminLink"></a></p>
@@ -160,7 +159,7 @@
       <p class="hint" data-i18n="disclaimer"></p>
       </details>
       <p class="hint" id="version"></p>
-    </div>
+    </details>
   </div>
 </section>
 

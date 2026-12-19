@@ -226,9 +226,9 @@
     loc.insertAdjacentHTML("beforeend", `<h3 class="cat-h">${esc(tx("places"))}</h3><div id="places" class="flights-list"></div>`
       + `<form id="place-form" class="flight-form"><input id="place-name" maxlength="20" autocomplete="off" placeholder="${esc(tx("placeName"))}" aria-label="${esc(tx("placeName"))}" aria-describedby="place-status"><button type="submit">${esc(tx("placeSave"))}</button></form>`
       + `<p class="hint" id="place-status" role="status"></p><button class="wide" id="place-pick">${esc(tx("placePick"))}</button>`);
-    loc.insertAdjacentHTML("afterend", `<div class="group" id="ideas-set"><h2>${esc(tx("group"))}</h2>`
+    loc.insertAdjacentHTML("afterend", `<details class="group" id="ideas-set"><summary><h2>${esc(tx("group"))}</h2></summary>`
       + `<label class="line"><span>${esc(tx("kid"))}</span><input type="checkbox" class="sw" id="kid-sw"${IS().kid ? " checked" : ""}></label><p class="hint">${esc(tx("kidHint"))}</p>`
-      + `<label class="line"><span>${esc(tx("digest"))}</span><input type="checkbox" class="sw" id="digest-sw"${IS().digest ? " checked" : ""}></label><p class="hint">${esc(tx("digestHint"))}</p></div>`);
+      + `<label class="line"><span>${esc(tx("digest"))}</span><input type="checkbox" class="sw" id="digest-sw"${IS().digest ? " checked" : ""}></label><p class="hint">${esc(tx("digestHint"))}</p></details>`);
     drawPlaces();
     $("kid-sw").addEventListener("change", e => { setIS("kid", e.target.checked); if (e.target.checked) { location.hash = "#home"; openKid(); } });
     $("digest-sw").addEventListener("change", e => { setIS("digest", e.target.checked); pushSync(true); });
