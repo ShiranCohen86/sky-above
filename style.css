@@ -55,7 +55,7 @@ button:active,.fab:active{background:var(--acc-soft)}
 .whatsnew{z-index:1004}
 .whatsnew ul{margin:10px 0;padding-inline-start:20px;display:grid;gap:6px;font-size:15px}
 .whatsnew .ver{color:var(--muted);font-size:13px;margin:12px 0 0}
-.updatebar{bottom:calc(116px + var(--sb));background:var(--acc)}
+.updatebar{position:fixed;bottom:calc(116px + var(--sb));background:var(--acc);z-index:2001}
 .sheet h2{margin:0;font-size:24px;font-weight:800;color:var(--ink)}
 .sheet .model{margin:0 0 8px;color:var(--muted);font-weight:500}
 .alert-status{background:var(--hot-soft);border:1px solid #fda4af;color:var(--ink);border-radius:var(--r-sm);padding:10px 12px;font-size:15px;line-height:1.55;margin:8px 0}

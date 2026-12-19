@@ -2,106 +2,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
-// רישום SW ראשון: שגיאה בהמשך לא הורגת עדכון
-// updateViaCache:"none" — סקריפט ה-SW תמיד נבדק מול הרשת, לא מ-HTTP cache.
-let swReg = null;
-const swReady = "serviceWorker" in navigator
-  ? navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
-      .then(r => { swReg = r; r.update().catch(() => {}); return r; }).catch(() => null)
-  : Promise.resolve(null);
-
-// ---------- עדכון גרסה: מוקדם, לפני כל חיווט UI (ממצא 2) ----------
-// בדיקת גרסה מוקדמת, עצמאית; בכניסה/חזרה/5 דקות
-const bootHe = () => document.documentElement.lang === "he";
-const bootDemo = () => new URLSearchParams(location.search).has("demo");
-function versionNewer(a, b) {
-  const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
-  }
-  return false;
-}
-function whatsNewEntries(seen) {
-  return (typeof CHANGELOG !== "undefined" ? CHANGELOG : [])
-    .filter(e => versionNewer(e.version, seen || "0") && !versionNewer(e.version, APP_VERSION));
-}
-let pendingVersion = null;
-function uiBusy() {
-  return bootDemo() || ["sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "alerts-sheet", "settings"].some(id => $(id) && !$(id).hidden);
-}
-function showUpdateBar(v) {
-  if (v) $("update-text").textContent = bootHe() ? `גרסה חדשה ${v} זמינה` : `New version ${v} is available`;
-  $("update-bar").hidden = false;
-}
-let applyingUpdate = false;
-async function applyUpdate() {
-  if (applyingUpdate) return;
-  applyingUpdate = true;
-  // מחכים ל-SW החדש ורק אז טוענים מהמטמון החדש
-  let activated = false;
-  try {
-    const reg = swReg || await swReady;
-    if (reg) {
-      await Promise.race([reg.update().catch(() => {}), new Promise(r => setTimeout(r, 4000))]); // update תקוע לא חוסם רענון
-      const worker = reg.installing || reg.waiting;
-      if (worker) activated = await new Promise(res => {
-        const done = v => { clearTimeout(to); res(v); };
-        const to = setTimeout(() => done(false), 4000);
-        worker.addEventListener("statechange", () => {
-          if (worker.state === "activated") done(true);
-          else if (worker.state === "redundant") done(false);
-        });
-      });
-    }
-  } catch {}
-  if (!activated) {
-    try { const ks = await caches.keys(); await Promise.all(ks.filter(k => k !== "sky-recent" && k !== "sky-static").map(k => caches.delete(k))); } catch {}
-  }
-  location.reload();
-}
-function reloadOnceFor(v) {
-// מגן לולאת רענון: לא שוב לאותה גרסה תוך שתי דקות
-  try {
-    const prev = JSON.parse(sessionStorage.getItem("sky-updated-to") || "null");
-    if (prev && prev.v === v && Date.now() - prev.at < 2 * 60 * 1000) { showUpdateBar(v); return; }
-    sessionStorage.setItem("sky-updated-to", JSON.stringify({ v, at: Date.now() }));
-  } catch {}
-  applyUpdate();
-}
-let lastUpdateCheck = 0;
-async function checkForUpdate(force) {
-  if (bootDemo() || typeof APP_VERSION === "undefined") return;
-  if (!force && Date.now() - lastUpdateCheck < 60000) return; // כמה אירועי פתיחה = בדיקה אחת
-  lastUpdateCheck = Date.now();
-  (async () => { try { await (swReg || await swReady)?.update(); } catch {} })();
-  try {
-    // timeout לבדיקת גרסה תקועה (ממצא 15)
-    const r = await fetch("changelog.js?nocache=" + Date.now(), { cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
-    if (!r.ok) return;
-    const m = (await r.text()).match(/APP_VERSION\s*=\s*"([\d.]+)"/);
-    if (!m || !versionNewer(m[1], APP_VERSION)) return;
-    pendingVersion = m[1];
-    if (uiBusy() || document.hidden) showUpdateBar(pendingVersion);
-    else reloadOnceFor(pendingVersion);
-  } catch {}
-}
-$("update-refresh").addEventListener("click", applyUpdate);
-$("update-dismiss").addEventListener("click", () => { $("update-bar").hidden = true; });
-if ("serviceWorker" in navigator) {
-  const hadController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    // SW חדש השתלט: הקוד בדף ישן מהמטמון החדש, טוענים מחדש פעם אחת.
-    if (!hadController) return;
-    if (!uiBusy() && !document.hidden) reloadOnceFor(pendingVersion || "sw");
-    else showUpdateBar(pendingVersion);
-  });
-}
-checkForUpdate(true); // מיד בכניסה
-swReady.then(() => checkForUpdate());
-setInterval(() => { if (!document.hidden) checkForUpdate(); }, 5 * 60 * 1000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) checkForUpdate(); });
-for (const ev of ["pageshow", "focus", "online"]) addEventListener(ev, () => checkForUpdate());
-// מונה/סטטוס "טוען" מהרגע הראשון (ממצא 4)
+// סטטוס ראשוני (עדכון גרסה כבר רץ מ-lang.js)
 $("count").textContent = bootHe() ? "טוען…" : "Loading…";
 $("status").textContent = bootHe() ? "מחכה לנתוני טיסות…" : "Waiting for flight data…";
 
@@ -359,7 +260,7 @@ const SOURCES = [
 ];
 let fails = 0, lastDataAt = 0, dataPartial = false;
 // מצב נתונים אחד לממשק (ממצא 4)
-const dataState = () => DEMO ? "demo" : lastDataAt ? "ready" : fails ? "error" : "loading";
+const dataState = () => DEMO ? "demo" : lastDataAt ? "ready" : fails && !applyingUpdate ? "error" : "loading";
 const planes = new Map(); // hex -> מטוס
 
 // אותה ולידציה כמו בשרת (lib/flights.mjs cleanRecord)
@@ -529,8 +430,12 @@ function ingest(list, extraAge = 0) {
 }
 
 // טעינה חדשה מבטלת קודמת; backoff בכשל
-let loadSeq = 0, loadCtl = null, loadInFlight = false, nextLoadAt = 0;
+let loadSeq = 0, loadCtl = null, loadInFlight = false, nextLoadAt = 0, updGate = null;
 async function load(force) {
+  // מטוסים רק אחרי בדיקת גרסה ראשונה
+  if (!updGate) updGate = Promise.race([typeof updFirst !== "undefined" ? updFirst : 0, new Promise(r => setTimeout(r, 4500))]);
+  await updGate;
+  if (applyingUpdate) return;
   if (loadInFlight && !force) return;
   if (loadCtl) loadCtl.abort();
   const ctl = loadCtl = new AbortController(), seq = ++loadSeq;
@@ -547,7 +452,7 @@ async function load(force) {
     if (seq !== loadSeq || ctl.signal.aborted) return;
     fails++;
     nextLoadAt = Date.now() + Math.min(8000 * 2 ** (fails - 1), 60000);
-    note(t("noData"), true); // מהכשל הראשון, עם "נסה שוב"
+    if (!applyingUpdate) note(t("noData"), true);
   } finally { if (seq === loadSeq) loadInFlight = false; }
 }
 
