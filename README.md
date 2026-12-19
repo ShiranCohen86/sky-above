@@ -15,8 +15,9 @@ python3 -m http.server 8000
 # open http://localhost:8000/?demo=1   (demo planes, no network data needed)
 ```
 
-Flight data comes from the Vercel API in `config.js`; push needs the
-Cloudflare Worker. Demo mode works fully offline except map tiles.
+Flight data comes from the same Cloudflare Worker (`/api/*`, see `config.js`);
+locally without the worker the app falls back to asking the flight sources
+directly. Demo mode works fully offline except map tiles.
 
 ## Test and check
 
@@ -40,31 +41,38 @@ CI (`.github/workflows/ci.yml`) syntax-checks every JS/MJS file and runs the tes
   (`pushhub.mjs`, `webpush.mjs`), feedback + admin lockout/audit
   (`feedback.mjs`), photo lookup (`photo.mjs`), OpenSky trail history
   (`track.mjs`), CORS allowlist and rate limits.
-- `api/*.mjs` — Vercel functions `/api/planes`, `/api/route`, `/api/track`.
-  Flight sources block Cloudflare's servers, so flight data is fetched from Vercel.
+- `lib/api.mjs` — the flight-data API (`/api/planes`, `/api/route`,
+  `/api/track`, `/api/tlv`), served by the same Worker: per-IP rate limits,
+  location-cell cache + Cache API so upstream sources are not flooded.
 - `worker/src/index.js` + `wrangler.jsonc` — Cloudflare Worker: static assets,
-  one Durable Object (`Hub`) for subscriptions/VAPID/feedback/rate limits,
-  per-minute cron, `/admin/*` behind the `ADMIN_KEY` secret, `/health`.
+  the API above, one Durable Object (`Hub`) for subscriptions/VAPID/feedback,
+  per-minute cron that reads the flight sources directly, `/admin/*` behind
+  the `ADMIN_KEY` secret, `/health`.
+- `vercel.json` + `legacy/sw-cleanup.js` — redirect-only shim for the old
+  Vercel address (everything, including `/api/*`, redirects to the Worker;
+  `/sw.js` serves a cleanup worker for PWAs installed from there). It serves
+  no app and no API, and can be deleted once the old Vercel project is gone.
   Push subscriptions are protected by a per-device registration token
   (only its hash is stored server-side).
 
 ## Deploy and rollback
 
-Merging to `main` deploys: Cloudflare Workers Builds serves the app/push/cron,
-Vercel serves the flight APIs. Both deploy from this repo.
+Merging to `main` deploys one thing: Cloudflare Workers Builds serves the
+app, the flight-data API, push and cron.
 Rollback = revert the merge commit on `main` (or redeploy a previous commit in
-the Cloudflare/Vercel dashboards). The service worker cache name is derived
+the Cloudflare dashboard). The service worker cache name is derived
 from shell content (`scripts/bump-cache.mjs`), so a rollback also rolls the cache.
 VAPID backup/rotation procedure: `.claude/OPS.md`.
 
-Secrets live only in Cloudflare/Vercel settings (`ADMIN_KEY`, optional
-`OPENSKY_CLIENT_ID`/`OPENSKY_CLIENT_SECRET`, optional `ADSB_LOL_API_KEY`) — never in this public repo.
+Secrets live only in the Cloudflare Worker settings (`ADMIN_KEY`, optional
+`ADSB_LOL_API_KEY`) — never in this public repo.
 
-Optional data-source keys (Vercel → project → Settings → Environment Variables, then redeploy):
+Optional data-source key (Cloudflare Dashboard → Workers & Pages → `sky-above`
+→ Settings → Variables and Secrets → add secret, then it applies on the next
+deploy/request):
 - **adsb.lol**: request a free API key at https://www.adsb.lol (doubles the daily quota
-  from 500 to 1,000 requests/day) and set it as `ADSB_LOL_API_KEY`. Sent as `x-api-key`.
-- **OpenSky**: register free at https://opensky-network.org, create an OAuth client in
-  your account, and set `OPENSKY_CLIENT_ID` + `OPENSKY_CLIENT_SECRET` (4,000 credits/day).
+  from 500 to 1,000 requests/day) and set it as `ADSB_LOL_API_KEY`. Sent as `x-api-key`
+  by the Worker only; it never reaches the client.
 
 ## Data sources, terms, attribution
 
@@ -74,7 +82,7 @@ paid features or large scale requires re-checking each source's terms first.
 | Source | Used for | Notes |
 |---|---|---|
 | [adsb.fi](https://adsb.fi), [adsb.lol](https://adsb.lol) | live ADS-B positions | free community feeds; credited in-app; ~1 req/s per source, cached per location cell |
-| [OpenSky Network](https://opensky-network.org) | optional extra positions + trail history | non-commercial use; sparse experimental tracks |
+| [OpenSky Network](https://opensky-network.org) | trail history only (anonymous) | non-commercial use; sparse experimental tracks; not a live-position source |
 | [adsbdb](https://www.adsbdb.com) | flight route (from/to) | free API |
 | [Planespotters](https://www.planespotters.net) | plane photos | hotlinked, photographer credit + link shown, never re-hosted |
 | [Esri](https://www.esri.com) / [OpenStreetMap](https://www.openstreetmap.org/copyright) / [OpenTopoMap](https://opentopomap.org) | map tiles | full attribution shown on the map at all times |
@@ -95,6 +103,7 @@ Third-party data and tiles remain under their own terms above.
 
 - `ADMIN_KEY`: password for the admin page.
 - `ANTHROPIC_API_KEY` (optional): lets Claude sort new feedback and tell the admin which notes need a fix. Without it the admin still gets every note.
-- `CALL_BUDGET`, `VERCEL_DAILY` (optional): raise the per-call and daily limits on a paid plan.
+- `CALL_BUDGET`, `SOURCE_DAILY` (optional): raise the per-call and daily source-fetch limits on a paid plan.
+- `ADSB_LOL_API_KEY` (optional secret): see the adsb.lol key above.
 
 The admin page has a "backup" button that downloads the push keys and subscriptions; keep that file somewhere private.

@@ -61,7 +61,7 @@ test("A2-13 trail gradient is mirrored in RTL", async () => {
 test("every shipped JS file parses (CI syntax gate, locally too)", async () => {
   const { readdir } = await import("node:fs/promises");
   const files = ["app.js", "cats.js", "data.js", "lang.js", "config.js", "changelog.js", "privacy.js", "admin.js", "sw.js"];
-  for (const d of ["lib", "api", "worker/src", "scripts"]) {
+  for (const d of ["lib", "worker/src", "scripts"]) {
     for (const f of await readdir(new URL("../" + d, import.meta.url))) if (/\.m?js$/.test(f)) files.push(d + "/" + f);
   }
   const { execFileSync } = await import("node:child_process");

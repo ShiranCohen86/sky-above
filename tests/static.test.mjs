@@ -40,7 +40,7 @@ test("every service worker shell file exists", async () => {
 
 test(".assetsignore keeps non-app files out of the static assets", async () => {
   const ignored = new Set((await read(".assetsignore")).split("\n").map(s => s.trim()).filter(Boolean));
-  for (const p of ["tests", "lib", "api", "worker", ".claude", ".github", "package.json", "wrangler.jsonc"]) {
+  for (const p of ["tests", "lib", "worker", ".claude", ".github", "package.json", "wrangler.jsonc"]) {
     assert.ok(ignored.has(p), `${p} missing from .assetsignore`);
   }
 });
@@ -385,34 +385,34 @@ test("feedback opens in one modal from a sticky round button, not a settings for
   assert.match(css, /body\.sheet-open \.feedback-fab\{display:none\}/);
 });
 
-test("Vercel serves only the API and redirects the app to Workers", async () => {
-  // שורש בעיית העדכון: ה-PWA הותקן מהכתובת של Vercel, שמגישה גם את האתר הסטטי
-  // ונתקעה על גרסה ישנה. Vercel לנתוני טיסות בלבד; האפליקציה רק ב-Workers.
+test("old Vercel address is a redirect-only shim, API lives on the Worker", async () => {
+  // ה-API עבר ל-Cloudflare Worker (lib/api.mjs, אותו origin). הכתובת הישנה ב-Vercel
+  // רק מפנה הכול - כולל /api/* - לכתובת הראשית, ולא מגישה אפליקציה או API.
   const cfg = JSON.parse(await read("vercel.json"));
   assert.equal(cfg.redirects.length, 1);
   const [r] = cfg.redirects;
   assert.equal(r.destination, "https://sky-above.shiranc86.workers.dev/$1");
   const re = new RegExp("^" + r.source + "$");
-  for (const p of ["/", "/index.html", "/app.js", "/privacy.html", "/admin.html", "/.claude/agents/x.md"])
+  for (const p of ["/", "/index.html", "/app.js", "/privacy.html", "/admin.html", "/api/planes", "/api/route", "/api/track", "/api/tlv"])
     assert.ok(re.test(p), `${p} must redirect to Workers`);
-  for (const p of ["/api/planes", "/api/route", "/api/track", "/sw.js"])
-    assert.ok(!re.test(p), `${p} must stay on Vercel`);
+  assert.ok(!re.test("/sw.js"), "/sw.js stays for the cleanup worker");
   const ignored = new Set((await read(".assetsignore")).split("\n").map(s => s.trim()).filter(Boolean));
   assert.ok(ignored.has("vercel.json"), "vercel.json stays out of the Workers assets");
   assert.ok(ignored.has("legacy"), "the cleanup worker stays out of the Workers assets");
+  assert.ok(ignored.has("lib"), "server lib (incl. lib/api.mjs) stays out of the Workers assets");
 });
 
-test("PWAs installed from Vercel get a cleanup service worker, not a redirect", async () => {
-  // דפדפן לא מעדכן SW שמחזיר הפניה, אז מי שהתקין מ-Vercel היה נשאר תקוע לתמיד.
+test("PWAs installed from the old address get a cleanup service worker, not a redirect", async () => {
+  // דפדפן לא מעדכן SW שמחזיר הפניה, אז מי שהתקין מהכתובת הישנה היה נשאר תקוע לתמיד.
   const cfg = JSON.parse(await read("vercel.json"));
   assert.deepEqual(cfg.rewrites, [{ source: "/sw.js", destination: "/legacy/sw-cleanup.js" }]);
   const vi = (await read(".vercelignore")).split("\n").map(s => s.trim());
-  assert.ok(vi.includes("/sw.js"), "real sw.js must not reach Vercel, or the rewrite never applies");
+  assert.ok(vi.includes("/sw.js"), "real sw.js must not reach the shim, or the rewrite never applies");
   const sw = await read("legacy/sw-cleanup.js");
   assert.match(sw, /caches\.delete/);
   assert.match(sw, /registration\.unregister\(\)/);
   assert.match(sw, /navigate\("?.*workers\.dev|navigate\(NEW_HOME\)/);
-  assert.deepEqual(cfg.git.deploymentEnabled, { "*": false, main: true }, "only main deploys, previews used up the quota");
+  assert.deepEqual(cfg.git.deploymentEnabled, { "*": false, main: true }, "only main deploys the shim, previews used up the quota");
 });
 
 test("sticky bottom navigation, alerts history out of settings", async () => {
