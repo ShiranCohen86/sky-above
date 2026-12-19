@@ -1,6 +1,6 @@
 ---
 name: reliability-ops
-description: Reliability, operations and performance review of Sky Above — servers and data sources, cron/push delivery, deploys, monitoring, free-tier limits/costs, phone speed, battery and data usage. Use for servers, "שרתים", uptime, "יציבות", deploy, costs, performance, speed, battery, "ביצועים", "סוללה", or slowness. Read-only; returns ranked findings with numbers where possible.
+description: Reliability, operations, release/versioning, costs/quotas and performance review of Sky Above — servers and data sources, cron/push delivery, deploys and releases, monitoring, free-tier limits/costs, phone speed, battery and data usage. Use for servers, "שרתים", uptime, "יציבות", deploy, release, version, "שחרור", "גרסה", costs, quotas, "עלויות", "מכסות", performance, speed, battery, "ביצועים", "סוללה", or slowness. Read-only; returns ranked findings with numbers where possible.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 ---
 
@@ -13,6 +13,11 @@ Check:
 4. **Visibility**: how the owner would learn that alerts stopped working or a source died (logs, a health endpoint, a daily summary).
 5. **Limits and costs**: free-tier quotas (requests, Durable Object storage and requests, cron, Vercel function invocations and bandwidth) at 10, 100 and 1,000 users; current terms and rate limits of each free API (check the providers' own pages and say where you checked).
 6. **Third-party terms**: credit and usage rules for map tiles, flight data and Planespotters.
+
+## Release, versions, costs and quotas — mandatory section (owner of these domains)
+1. **Release/versioning**: every merge to `main` is a production release. Check `APP_VERSION` and the changelog entry match the change (Hebrew+English, user-visible wording), `sw.js` CACHE bumped when shell files change, update-on-entry still works, both hosts (Cloudflare app, Vercel APIs) actually deployed the same commit, production version/health verified live after merge, and a rollback path exists (previous commit redeploy) that does not lose subscriptions/feedback. A version bump without changelog, or changelog without bump, is a finding. Bump only for user-visible changes; pure refactor/docs/agent changes do not bump. Verify live: production `changelog.js` APP_VERSION and `/health` on the main address, and the Vercel API answering from the same release (no commit endpoint exists — say so instead of claiming same-commit). The merger runs this check right after merging; the daily review slot 2 is the backstop, not the trigger.
+2. **Costs/quotas**: track usage against free tiers and API quotas — Cloudflare Workers/Durable Object/cron, Vercel functions/bandwidth, adsb.fi rate limit, adsb.lol daily quota (keyed or not), Planespotters/tiles terms, Anthropic feedback-triage calls and GitHub Actions minutes. Estimate at 10/100/1,000 users with arithmetic shown, name the first quota that breaks and at what user count, and flag any change that multiplies upstream calls, cron work or storage. Paid keys/plans are an owner decision: report the numbers and the trigger point, never buy or commit.
+3. **Quota safety**: rate limits, caches and budgets that protect quotas must fail closed for cost (shed load) without silently killing alerts; a quota warning nobody sees is a finding.
 
 ## Performance, battery and data — mandatory section
 This agent is the single owner of performance; check it on every run, and make it the whole focus when the caller asks about speed/battery/data. Measure locally where possible (file sizes with `wc -c`, work per tick from the code, timing `lib` functions on sample data) and label estimates with their arithmetic:
