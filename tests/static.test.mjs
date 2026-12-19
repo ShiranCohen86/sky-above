@@ -180,6 +180,20 @@ test("merged agents keep coverage and familiar commands point at the new owners"
   }
 });
 
+test("source-owning agents and daily review must check data sources live", async () => {
+  // airplanes.live returned 403 from Aug 2026 and no agent caught it:
+  // tests mock responses, so only a live per-source call sees a dead source.
+  for (const f of ["alert-data-specialist.md", "reliability-ops.md", "company-audit.md"]) {
+    const text = await read(`.claude/agents/${f}`);
+    assert.match(text, /lib\/flights\.mjs/, `${f} must enumerate sources from lib/flights.mjs`);
+    assert.match(text, /401\/403/, `${f} must treat 401/403 as a dead source`);
+    assert.match(text, /aircraft count/, `${f} must report per-source status/time/count`);
+  }
+  const daily = await read(".claude/commands/daily-review.md");
+  assert.match(daily, /Live source health check, every run/);
+  assert.match(daily, /401\/403 is a dead source/);
+});
+
 test("audit 17-21/36-38: status, credit, zoom, settings order, early lang, QTR not cargo", async () => {
   const html = await read("index.html"), app = await read("app.js"), cats = await read("cats.js");
   for (const id of ["status", "credit", "zoom-in", "zoom-out", "area-note", "recent", "version"]) {
