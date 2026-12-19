@@ -1,4 +1,7 @@
 // השמיים מעלינו - חלקים שלא צריך בפתיחה הראשונה: משוב, מה חדש, נתוני דוגמה, שיתוף, היסטוריית התראות ואלבום.
+// מחרוזות שרק הקובץ הזה צריך (משוב, היסטוריה, שיתוף ואלבום), כדי שלא יכבידו על הפתיחה
+Object.assign(TXT.he, { fbSent: "תודה! התגובה נשלחה.", fbFail: "לא הצלחתי לשלוח את התגובה. נסה שוב בעוד רגע.", fbMany: "שלחת הרבה תגובות. אפשר לשלוח עוד בעוד שעה.", fbShort: "כתוב קודם מה היית רוצה לשפר.", recentEmpty: "עוד לא היו התראות.", shareCopied: "הקישור הועתק", shareHead: "✈️ {name} בשמיים עכשיו", albumProg: "אספת {n} מתוך {total} סוגי מטוסים", albumEmpty: "האלבום עוד ריק. לחצו על מטוס במפה כדי לקבל את המדבקה הראשונה.", albumOnce: "ראית פעם אחת", albumTimes: "ראית {n} פעמים" });
+Object.assign(TXT.en, { fbSent: "Thanks! Your feedback was sent.", fbFail: "I couldn't send your feedback. Try again in a moment.", fbMany: "You've sent a lot of feedback. You can send more in an hour.", fbShort: "Write what you'd like improved first.", recentEmpty: "No alerts yet.", shareCopied: "Link copied", shareHead: "✈️ {name} in the sky right now", albumProg: "You collected {n} of {total} plane types", albumEmpty: "The album is empty. Tap a plane on the map to get your first sticker.", albumOnce: "Seen once", albumTimes: "Seen {n} times" });
 // נטען מ-app.js דרך more() רק כשפותחים אחד מהם, כדי שהקובץ הראשי יישאר קטן. משתמש בפונקציות של app.js.
 // מודל משוב אחד, נפתח מהכפתור העגול במסך הראשי וגם מההגדרות
 // var ולא let/const, ומאזינים רק פעם אחת: אם loadJs ניסה שוב אחרי timeout

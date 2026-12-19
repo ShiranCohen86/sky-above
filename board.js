@@ -19,7 +19,8 @@
     "CANCELLED": { he: "בוטלה", en: "Cancelled", tone: "bad" },
     "DIVERTED": { he: "הוסטה לשדה אחר", en: "Diverted", tone: "bad" }
   };
-  const CSS = `.tlvboard{position:fixed;inset:0;z-index:1006;background:var(--bg,#f4f7fb);color:var(--ink,#16233f);display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 12px 0}
+  const CSS = `.tb-rwy{margin:0 2px 8px;font-weight:700;font-size:14px;color:var(--acc,#2563eb)}
+.tlvboard{position:fixed;inset:0;z-index:1006;background:var(--bg,#f4f7fb);color:var(--ink,#16233f);display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 12px 0}
 .tlvboard .tb-head{display:flex;align-items:center;gap:8px}
 .tlvboard .tb-head h2{flex:1;margin:0;font-size:22px;line-height:1.2}
 .tlvboard .tb-sub{display:block;font-size:12px;font-weight:400;color:var(--muted,#5b6b8c)}
@@ -81,6 +82,7 @@
     el.innerHTML = `<style>${CSS}</style><div class="tb-head"><h2>${esc(tx.title)}<span class="tb-sub"></span></h2>`
       + `<button class="tb-icon tb-refresh" aria-label="${esc(tx.refresh)}">↻</button><button class="tb-icon tb-x" aria-label="${esc(tx.close)}">✕</button></div>`
       + `<div class="tb-tabs" role="tablist"><button role="tab" class="tb-tab" data-d="A">🛬 ${esc(tx.arr)}</button><button role="tab" class="tb-tab" data-d="D">🛫 ${esc(tx.dep)}</button></div>`
+      + (opts.runway ? `<p class="tb-rwy">${esc(opts.runway)}</p>` : "") // המסלול הפעיל לפי המטוסים שעל המפה (ideas.js)
       + `<input class="tb-q" type="search" enterkeyhint="search" placeholder="${esc(tx.search)}" aria-label="${esc(tx.search)}">`
       + `<div class="tb-list" role="tabpanel"></div>`;
     document.body.appendChild(el);

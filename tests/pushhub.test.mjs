@@ -182,11 +182,11 @@ test("run survives malformed plane records and reports counters", async () => {
   assert.ok(r.pushed >= 0 && r.errors >= 0);
 });
 
-test("a server-side key error pauses subscribers for an hour, not a week", async () => {
+test("a server-side key error pauses subscribers for ten minutes, not a week", async () => {
   const s = memStorage({ "sub:test1": sub, "sub:test2": { ...sub, endpoint: sub.endpoint + "x" } });
   const r = await run(s, async () => plane, async () => 403, NOW);
   assert.equal(r.authFault, true);
-  for (const k of ["sub:test1", "sub:test2"]) assert.equal((await s.get(k)).disabledUntil, NOW + 3600000);
+  for (const k of ["sub:test1", "sub:test2"]) assert.equal((await s.get(k)).disabledUntil, NOW + 600000);
 });
 
 test("one subscriber's own key error still pauses only that subscriber for a week", async () => {
@@ -323,4 +323,19 @@ test("2.11.1: server load limits", async () => {
   assert.match(hub, /GROUP_CONCURRENCY = 2/);
   assert.match(fl, /const SOURCE_MS = 3500/);
   assert.doesNotMatch(w, /cellCache/);
+});
+
+test("health is red when subscribers exist but none is scanned (paused or no categories)", async () => {
+  const { healthOf } = await import("../lib/pushhub.mjs");
+  const paused = memStorage({ "sub:a": { ...sub, disabledUntil: NOW + 3600000 } });
+  const r = await run(paused, async () => plane, async () => 201, NOW);
+  assert.equal(r.live, 0);
+  assert.equal(r.skip.disabled, 1);
+  const h = healthOf(await paused.get("metrics"), NOW + 1000);
+  assert.equal(h.ok, false);
+  assert.equal(h.live, 0);
+  assert.equal(h.skip.disabled, 1);
+  const noWatch = memStorage({ "sub:a": { ...sub, alerts: [], flights: [], hexes: [] } });
+  await run(noWatch, async () => plane, async () => 201, NOW);
+  assert.equal(healthOf(await noWatch.get("metrics"), NOW + 1000).ok, false);
 });
