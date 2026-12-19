@@ -29,7 +29,7 @@ button:active,.fab:active{background:var(--acc-soft)}
 .menu button[aria-checked=true]{background:var(--acc-soft);color:var(--acc);font-weight:700}
 .demobar{position:absolute;z-index:1002;bottom:calc(64px + var(--sb));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;font-weight:700;border-radius:999px;padding:4px 6px 4px 16px;box-shadow:var(--shadow-lg);white-space:nowrap}
 .demobar[hidden]{display:none}
-.demobar button{background:#fff;color:var(--ink);border:0;border-radius:999px;min-height:36px;font-weight:700}
+.demobar button{background:#fff;color:var(--ink);border:0;border-radius:999px;min-height:44px;padding:0 14px;font-weight:700}
 .alerts{position:fixed;z-index:1600;top:calc(176px + var(--st));inset-inline-start:12px;display:grid;gap:6px;width:min(340px,calc(100vw - 24px))} /* מתחת לעמודת הכפתורים, כדי לא לכסות אותם */
 .alert{display:flex;align-items:center;background:var(--panel);border:1px solid var(--hot);border-radius:18px;padding:2px 4px 2px 14px;font-size:14px;min-height:44px;animation:in .25s ease-out;box-shadow:var(--shadow-lg)}
 [dir=ltr] .alert{padding:2px 14px 2px 4px}

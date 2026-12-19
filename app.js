@@ -1160,12 +1160,14 @@ $("install-btn").addEventListener("click", async () => { if (!installEvt) return
 
 // ---------- דף הגדרות ----------
 function drawCats() {
+  const focusCat = document.activeElement?.dataset?.cat; // ציור מחדש לא גונב פוקוס מהמתג שנלחץ
   $("cats-warn").hidden = S.alerts.length > 0 || S.flights.length > 0 || S.watchHex.length > 0;
   const row = c => `<label class="cat"><span aria-hidden="true">${c.icon}</span><span class="nm">${esc(catName(c))}</span><input type="checkbox" class="sw" data-cat="${c.id}"${S.alerts.includes(c.id) ? " checked" : ""}></label>`;
   const cond = ["sos", "low", "over"];
   $("cats").innerHTML = `<p class="hint">${esc(t("catsOverlap"))}</p><h3 class="cat-h">${esc(t("catsTypes"))}</h3>`
     + CATS.filter(c => !cond.includes(c.id)).map(row).join("")
     + `<h3 class="cat-h">${esc(t("catsCond"))}</h3>` + CATS.filter(c => cond.includes(c.id)).map(row).join("");
+  if (focusCat) document.querySelector(`#cats input[data-cat="${focusCat}"]`)?.focus();
   more().then(drawRecent); drawFlights();
   $("version").textContent = t("version", { v: typeof APP_VERSION !== "undefined" ? APP_VERSION : "" });
 }
