@@ -54,3 +54,15 @@ test("the board loads only on tap, from the Closest list", async () => {
   vm.runInNewContext(board, { window: win, document: {} });
   assert.equal(typeof win.openTlvBoard, "function");
 });
+
+test("codeshares show once, with the partner numbers; only real final statuses are green", async () => {
+  const { mergeCodeshares } = await import("../lib/tlv.mjs");
+  const a = slimFlight(rec({ CHOPER: "DL", CHFLTN: "248" })), b = slimFlight(rec({ CHOPER: "VS", CHFLTN: "3905" })), c = slimFlight(rec({ CHOPER: "LY", CHFLTN: "4007", CHLOC1T: "PARIS" }));
+  const m = mergeCodeshares([a, b, c]);
+  assert.deepEqual(m.map(f => [f.flight, f.also]), [["DL248", ["VS3905"]], ["LY4007", []]]);
+  const board = await readFile(new URL("../board.js", import.meta.url), "utf8");
+  const color = vm.runInNewContext(board.match(/const statusColor = [^;]+;/)[0] + "\nstatusColor;");
+  assert.equal(color("NOT FINAL"), "inherit");
+  assert.equal(color("FINAL"), "#047857");
+  assert.equal(color("DELAYED"), "#b45309");
+});
