@@ -201,12 +201,12 @@ test("2.11.1: planes are placed by the real age of a cached server answer", () =
   const cacheAgeSec = extractFn("cacheAgeSec", {});
   const now = 1_700_000_000_000;
   assert.equal(cacheAgeSec("25", now - 999999, now), 25); // כותרת Age קודמת לשעון
-  assert.equal(cacheAgeSec("500", now, now), 60);
+  assert.equal(cacheAgeSec("500", now, now), 180);
   assert.equal(cacheAgeSec(null, now - 20000, now), 20);
   assert.equal(cacheAgeSec(null, now - 300000, now), 0); // שעון מכשיר לא מדויק: לא מתקנים
   assert.equal(cacheAgeSec(null, now + 5000, now), 0);
   assert.equal(cacheAgeSec(null, undefined, now), 0);
-  assert.match(app, /ingest\(res\.ac, res\.age \|\| 0\)/);
+  assert.match(app, /ingest\(res\.ac, res\.age \|\| 0, !res\.stale\)/);
   assert.match(app, /\(\(a\.seen_pos \|\| 0\) \+ extraAge\) \* 1000/);
 });
 
