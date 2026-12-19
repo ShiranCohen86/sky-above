@@ -167,7 +167,7 @@ const TXT = {
     from: "יוצא מ", to: "נוחת ב", photoBy: "צילום: {n}", alt: "גובה", speed: "מהירות", dist: "מרחק ממך", heading: "טס לכיוון", m: "מ'", kmh: "קמ\"ש", km: "ק\"מ",
     dirs: ["צפון", "צפון-מזרח", "מזרח", "דרום-מזרח", "דרום", "דרום-מערב", "מערב", "צפון-מערב"],
     lt1: "פחות מדקה", m1: "דקה", mN: "{n} דקות", in: "בעוד {t}", now: "עכשיו",
-    alertLine: "{name} יעבור מעליך <b>{when}</b>", alertNear: "{name} יעבור במרחק כ-{d} ק\"מ ממך <b>{when}</b>", pnOverIn: "{call} יעבור מעליך {when}", pnNearIn: "{call} יעבור כ-{d} ק\"מ ממך {when}", pnOverNow: "{call} מעליך ממש עכשיו", pnNearNow: "{call} עובר עכשיו כ-{d} ק\"מ ממך", pnDist: "עכשיו במרחק {km} ק\"מ", pnAlt: "גובה {m} מ' · {kmh} קמ\"ש", pnChose: "בחרת: {c}", pnRoute: "{a} ← {b}", infoLabel: "מקורות הנתונים וקרדיט למפה", zoomIn: "הגדלת מפה", zoomOut: "הקטנת מפה", areaNote: "המפה מחוץ לאזור הנתונים שלך.", areaBack: "חזרה אליי", statusWait: "מחכה לנתוני טיסות…", statusDemo: "נתוני דוגמה", statusFresh: "עודכן לפני {s} שניות", statusStale: "הנתונים ישנים ({s} שניות) — בודק שוב", statusPartial: "חלק מהמקורות לא עונים", help: "איך זה עובד", helpText: "המטוסים מגיעים ממקורות ADS-B פתוחים (adsb.fi, adsb.lol ולפעמים OpenSky) ומתעדכנים כל כמה שניות. התראה נשלחת כשהמטוס צפוי לעבור קרוב אליך במסלול הישר שלו; מטוסים בלי משדר, או שמשדרים בלי מיקום, לא יופיעו.", disclaimer: "הנתונים אינם מלאים ואינם לניווט או לבטיחות טיסה.", recent: "התראות אחרונות", version: "גרסה {v}", share: "שיתוף המטוס", catsTypes: "סוגי מטוסים", catsCond: "תנאים", catsOverlap: "מטוס אחד יכול להתאים לכמה סוגים — מספיק שסוג אחד שבחרת מתאים כדי להתריע.", pushFull: "ההתראות לטלפון מלאות כרגע (הגעת למכסת המנויים). ההתראות במפה ממשיכות לעבוד; נסה שוב בעוד כמה ימים.",
+    alertLine: "{name} יעבור מעליך <b>{when}</b>", alertNear: "{name} יעבור במרחק כ-{d} ק\"מ ממך <b>{when}</b>", pnOverIn: "{call} יעבור מעליך {when}", pnNearIn: "{call} יעבור כ-{d} ק\"מ ממך {when}", pnOverNow: "{call} מעליך ממש עכשיו", pnNearNow: "{call} עובר עכשיו כ-{d} ק\"מ ממך", pnDist: "עכשיו במרחק {km} ק\"מ", pnAlt: "גובה {m} מ' · {kmh} קמ\"ש", pnChose: "בחרת: {c}", pnRoute: "\u2068{a}\u2069 ← \u2068{b}\u2069", infoLabel: "מקורות הנתונים וקרדיט למפה", zoomIn: "הגדלת מפה", zoomOut: "הקטנת מפה", areaNote: "המפה מחוץ לאזור הנתונים שלך.", areaBack: "חזרה אליי", statusWait: "מחכה לנתוני טיסות…", statusDemo: "נתוני דוגמה", statusFresh: "עודכן לפני {s} שניות", statusStale: "הנתונים ישנים ({s} שניות) — בודק שוב", statusPartial: "חלק מהמקורות לא עונים", help: "איך זה עובד", helpText: "המטוסים מגיעים ממקורות ADS-B פתוחים (adsb.fi, adsb.lol ולפעמים OpenSky) ומתעדכנים כל כמה שניות. התראה נשלחת כשהמטוס צפוי לעבור קרוב אליך במסלול הישר שלו; מטוסים בלי משדר, או שמשדרים בלי מיקום, לא יופיעו.", disclaimer: "הנתונים אינם מלאים ואינם לניווט או לבטיחות טיסה.", recent: "התראות אחרונות", version: "גרסה {v}", share: "שיתוף המטוס", catsTypes: "סוגי מטוסים", catsCond: "תנאים", catsOverlap: "מטוס אחד יכול להתאים לכמה סוגים — מספיק שסוג אחד שבחרת מתאים כדי להתריע.", pushFull: "ההתראות לטלפון מלאות כרגע (הגעת למכסת המנויים). ההתראות במפה ממשיכות לעבוד; נסה שוב בעוד כמה ימים.",
     mil: "צבאי", priv: "פרטי", aircraft: "מטוס", nearOpt: "עד {n} ק\"מ", legend: "מקרא", lgPlane: "מטוס", lgSel: "נבחר", lgSos: "🆘 משדר מצב חירום", follow: "📍 להשאיר את המטוס במרכז", following: "המטוס במרכז המפה", vspeed: "קצב טיפוס", reg: "Registration", remaining: "נשארו {km} ק\"מ", etaDest: "נחיתה בעוד {t} בערך", trailHist: "עקבות מההמראה · OpenSky", trailSession: "עקבות מאז פתיחת האפליקציה", ft: "ft", mpm: "מ'/דקה", lowAlt: "נמוך", highAlt: "גבוה", welcomeTitle: "השמיים מעלינו", welcomeSub: "רואים את המטוסים מעליך על מפה חיה, ומקבלים התראה לפני שמטוס מעניין עובר מעליך. על אילו מטוסים להתריע?", welcomeGo: "להפעיל התראות", welcomeSkip: "רק להסתכל במפה", catsWarn: "לא נבחר אף סוג מטוס — לא יגיעו התראות.", noLoc: "המיקום שלך לא נקבע, אז מוצג אזור תל אביב לדוגמה.", nearest: "הכי קרוב אליי", countArea: "{n} מטוסים באזור תל אביב", areaPlanes: "מטוסים באזור תל אביב", rare: "נדיר", welcomeLoc: "קודם המיקום שלך", welcomePush: "עכשיו התראות לטלפון", inactiveLoc: "ההתראות לא פעילות — לא נקבע מיקום", inactiveCats: "ההתראות לא פעילות — לא נבחרו סוגי מטוסים", focusGone: "המטוס ששותף כבר לא באזור. ככה נראים המטוסים עכשיו:", deleteSure: "בטוח? ללחוץ שוב למחיקה", deleteFail: "המחיקה מהשרת לא אושרה — נסו שוב כשיש חיבור.", city: "או לבחור עיר", useCenter: "לקבוע מיקום במרכז המפה", quiet: "שעות שקט בלילה (23:00–07:00)", dismiss: "סגירת ההתראה", alertWhy: "למה קיבלת התראה", alertCat: "קטגוריה: {c}", alertNow: "עכשיו במרחק {km} ק\"מ ממך", alertPass: "יעבור במרחק כ-{d} ק\"מ ממך {when}", alertPassed: "כבר עבר את הנקודה הקרובה אליך", alertGone: "המטוס כבר לא באזור", alertAt: "התראה ב-{t}", alertLast: "בזמן ההתראה: במרחק {km} ק\"מ, מעבר צפוי כ-{d} ק\"מ", listEmpty: "אין מטוסים באזור כרגע.", privacy: "פרטיות", privacyLink: "מה נשמר עליך ואיפה", adminLink: "מנהל / ביקורות", deleteData: "למחוק את הנתונים שלי", retry: "נסה שוב", listLoading: "טוען מטוסים…", statusError: "אין חיבור לנתוני טיסות", dataBack: "החיבור לנתוני הטיסות חזר.", lazyFail: "לא הצלחנו לטעון. בדוק חיבור ונסה שוב.",
     sos_general: "🆘 משדר קוד חירום (7700)", sos_radio: "🆘 משדר שאין לו קשר רדיו (7600)", sos_hijack: "🆘 משדר קוד מצב חירום (7500)",
     sosWhat_general: "הטייס דיווח על מצב חירום, למשל תקלה או נוסע שצריך עזרה רפואית. ברוב המקרים המטוס נוחת בשלום.", sosWhat_radio: "למטוס אין קשר רדיו עם הפיקוח. לרוב זו תקלה טכנית בלבד, והוא ממשיך לפי תוכנית הטיסה.", sosWhat_hijack: "זה קוד חירום מיוחד, ולפעמים הוא משודר בטעות. אל תסיקו מסקנות מהמפה.",
@@ -565,7 +565,7 @@ function pos(p) {
   const o = pathOf(p.kmh, p.track, rate, dt, 5).at(-1);
   return [p.lat0 + o[1] / kyAt(p.lat0), p.lon0 + o[0] / kxAt(p.lat0)];
 }
-// מיקום הסמן: המחושב, ועוד שארית התיקון מהעדכון האחרון שדועכת תוך כשנייה וחצי
+// מיקום הסמן: המחושב + שארית תיקון שדועכת תוך כשנייה וחצי
 function shown(p) { const f = p.eAt && !REDUCED ? Math.exp((p.eAt - Date.now()) / 600) : 0; return f > .01 ? [p.lat + p.eLat * f, p.lon + p.eLon * f] : [p.lat, p.lon]; }
 function enrich(p) {
   [p.lat, p.lon] = pos(p);
@@ -1096,8 +1096,7 @@ function alertWording(p, when, soon) {
   const d = soon ? p.cpaKm : p.km;
   return d <= OVER_KM ? t("alertLine", { name: esc(typeName(p)), when }) : t("alertNear", { name: esc(typeName(p)), d: Math.max(1, Math.round(d)), when });
 }
-// התראה לטלפון בכל מצב, גם כשהאפליקציה פתוחה וגלויה (באנר לבד לא מספיק): כותרת אחת שאומרת מה קורה ושורות קצרות, כמו ההתראה מהשרת.
-// הסמל הוא צורת כלי הטיס, וסמל שורת המצב צללית לבנה שלו (אייקון מלא נראה שם כריבוע לבן).
+// התראה לטלפון בכל מצב, גם כשהאפליקציה גלויה, כמו מהשרת. הסמל צללית סוג הכלי.
 const RLM = "\u200F";
 const dirLine = s => S.lang === "en" || !s ? s : RLM + s; // שורה עברית שמתחילה בשם באנגלית נשארת מימין לשמאל
 // למה התראה: טיסה שעוקבים אחריה, קוד חירום, או הקטגוריה שנבחרה
@@ -1109,15 +1108,16 @@ function pushNote(p, cat, when, photo, credit, soon) {
   const n = x => Math.round(x).toLocaleString("en-US");
   const r = EXTRA.get(p.hex)?.route, pl = a => a?.city || a?.name || a?.iata || "";
   const look = lookLine(p);
+  // סדר כמו בשרת: מרחק, דגם/גובה, מסלול, סיבה
   const body = [
-    r && pl(r.from) && pl(r.to) ? t("pnRoute", { a: pl(r.from), b: pl(r.to) }) : "",
     soon && p.km >= 2 ? [t("pnDist", { km: Math.round(p.km) }), look].join(" · ") : look,
     typeName(p) + (p.altM > 0 && p.gsKnown ? " · " + t("pnAlt", { m: n(p.altM), kmh: n(p.kmh) }) : ""),
+    r && pl(r.from) && pl(r.to) ? t("pnRoute", { a: pl(r.from), b: pl(r.to) }) : "",
     ...reasonLine(p, cat).split("\n"),
     credit ? t("photoBy", { n: credit }) : ""
   ].filter(Boolean).map(dirLine).join("\n");
-  const k = alertShape(p); // אותו סמל כמו בפוש מהשרת
-  return [dirLine(head), { body, tag: p.hex, renotify: true, vibrate: [300, 150, 300], icon: `icons/n-${k}.png`, ...(photo ? { image: photo } : {}), badge: `icons/b-${k}.png`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
+  const k = alertShape(p); // צללית סוג הכלי; תמונה רק כ-image
+  return [dirLine(head), { body, tag: p.hex, renotify: true, vibrate: [300, 150, 300], dir: S.lang === "en" ? "ltr" : "rtl", lang: S.lang === "en" ? "en" : "he", icon: `icons/n-${k}.png`, ...(photo ? { image: photo } : {}), badge: `icons/b-${k}.png`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
 }
 function showAlert(p, cat, when, soon, stage) {
   const b = document.createElement("div");
@@ -1175,11 +1175,11 @@ function pushStatus() {
   el.textContent = pushFull ? t("pushFull") : pushErr && p === "granted" && !S.pushOff ? t("pushRetry") : p === "granted" && S.pushOff ? t("pushAsk") : p === "granted" ? (pushLive ? t("pushClosed") : S.me ? t("pushOn") : t("pushNeedLoc")) : p === "denied" ? t("pushDenied") : t("pushAsk");
 }
 
-// פוש מהשרת: נרשמים פעם אחת, ומעדכנים את השרת במיקום ובהגדרות, כדי שיתריע גם כשהאפליקציה סגורה
+// פוש מהשרת: רישום ועדכון מיקום/הגדרות, כדי שיתריע גם כשהאפליקציה סגורה
 let pushLive = false, pushTimer = 0, pushForce = false, pushRetryMs = 60000, pushFull = false, pushErr = false;
 // טוקן רישום מקומי: בלי הטוקן אי אפשר לשנות/למחוק את המנוי גם אם ה-endpoint דלף
 // עותק סנכרון לרישום פוש מחדש ב-SW
-// מה שנשלח לשרת ההתראות (גם מהעתק הסנכרון ב-SW). סיכום ערב נשמר בהגדרות של ideas.js
+// מה שנשלח לשרת ההתראות (גם מעותק הסנכרון ב-SW)
 const syncBody = () => ({ token: pushToken(), lat: +S.me[0].toFixed(6), lon: +S.me[1].toFixed(6), acc: S.meAcc ?? null, locAt: S.meAt || Date.now(), alerts: S.alerts, flights: S.flights, hexes: S.watchHex.map(w => w.h), lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, sound: S.sound, voice: S.voice, ver: APP_VERSION, tz: -new Date().getTimezoneOffset(), zone: zoneName(), ...(({ digest, pickup, dx }) => ({ digest: !!digest, pickup, dx }))(store.get("sky-ideas", {}) || {}) });
 async function savePushSync(key) {
   try {
