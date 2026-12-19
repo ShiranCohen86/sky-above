@@ -1,4 +1,3 @@
-{
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
@@ -1160,15 +1159,13 @@ $("install-btn").addEventListener("click", async () => { if (!installEvt) return
 
 // ---------- דף הגדרות ----------
 function drawCats() {
-  const focusCat = document.activeElement?.dataset?.cat; // ציור מחדש לא גונב פוקוס מהמתג שנלחץ
   $("cats-warn").hidden = S.alerts.length > 0 || S.flights.length > 0 || S.watchHex.length > 0;
   const row = c => `<label class="cat"><span aria-hidden="true">${c.icon}</span><span class="nm">${esc(catName(c))}</span><input type="checkbox" class="sw" data-cat="${c.id}"${S.alerts.includes(c.id) ? " checked" : ""}></label>`;
   const cond = ["sos", "low", "over"];
   $("cats").innerHTML = `<p class="hint">${esc(t("catsOverlap"))}</p><h3 class="cat-h">${esc(t("catsTypes"))}</h3>`
     + CATS.filter(c => !cond.includes(c.id)).map(row).join("")
     + `<h3 class="cat-h">${esc(t("catsCond"))}</h3>` + CATS.filter(c => cond.includes(c.id)).map(row).join("");
-  if (focusCat) document.querySelector(`#cats input[data-cat="${focusCat}"]`)?.focus();
-  more().then(drawRecent); drawFlights();
+  more().then(() => drawRecent()); drawFlights();
   $("version").textContent = t("version", { v: typeof APP_VERSION !== "undefined" ? APP_VERSION : "" });
 }
 $("cats").addEventListener("change", e => {
@@ -1209,7 +1206,7 @@ function openList(id) {
   if (location.hash === "#settings") location.hash = "#home";
   if (!$("sheet").hidden) unpick();
   for (const other of LISTS) if (other !== id) $(other).hidden = true;
-  if (id === "nearlist") drawNearList(); else more().then(id === "album-sheet" ? drawAlbum : drawRecent);
+  if (id === "nearlist") drawNearList(); else more().then(() => id === "album-sheet" ? drawAlbum() : drawRecent());
   $(id).classList.remove("min"); $(id).hidden = false;
   setNav(id === "nearlist" ? "nav-closest" : id === "alerts-sheet" ? "nav-alerts" : "nav-map");
   $(id === "nearlist" ? "nearlist-x" : id === "album-sheet" ? "album-x" : "alerts-x").focus();
@@ -1551,7 +1548,7 @@ setLayer(S.layer);
 moveMe(me);
 $("count").textContent = t("loading");
 route();
-if (!DEMO && typeof APP_VERSION !== "undefined" && whatsNewEntries(store.get("sky-seen-version", null)).length) more().then(showWhatsNew);
+if (!DEMO && typeof APP_VERSION !== "undefined" && whatsNewEntries(store.get("sky-seen-version", null)).length) more().then(() => showWhatsNew()).catch(() => {}); // מה חדש לעולם לא חוסם טעינת מטוסים
 if (DEMO) { $("demo-bar").hidden = false; $("demo-exit").addEventListener("click", () => { location.search = ""; }); }
 if (S.me && !S.meManual) locate(false); // מיקום ידני לא נדרס ב-GPS בפתיחה
 else if (S.me) { /* מיקום ידני: נשאר כמו שנבחר */ }
@@ -1567,4 +1564,3 @@ setInterval(tick, 1000);
 if (!REDUCED) setInterval(moveMarkers, 200);
 // חזרה לאפליקציה מרעננת מיד, בלי לחכות לסבב הבא
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (Date.now() >= nextLoadAt) load(true); tick(); } });
-}
