@@ -10,7 +10,7 @@ import { corsHeaders } from "../lib/cors.mjs";
 import vm from "node:vm";
 
 const dlon = (a, b) => ((a - b + 540) % 360) - 180;
-const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+const app = (await readFile(new URL("../app.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../more.js", import.meta.url), "utf8"));
 const extractFn = (name, sandbox) => {
   const start = app.indexOf(`function ${name}(`);
   assert.notEqual(start, -1, `${name} not found`);
@@ -82,7 +82,7 @@ test("A2-04/20/21 ingest: jump needs confirmation, stale flagged, missing vs unk
   const kyAt = () => 111, kxAt = () => 94;
   const ingest = extractFn("ingest", { planes, cleanRecord: extractFn("cleanRecord", {}), dlon,
     infoFor: () => ({ name: "x", cats: [] }), title: s => s || "", tracked: null, DEMO: false,
-    map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "" });
+    map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "", sosSeen: () => "" });
   const base = { hex: "abc123", flight: "ELY1", lat: 32, lon: 34.8, gs: 400, track: 90, alt_baro: 10000, seen_pos: 0 };
   ingest([base, { hex: "bad", lat: "x" }, null]);
   const p = planes.get("abc123");

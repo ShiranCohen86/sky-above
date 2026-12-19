@@ -26,7 +26,7 @@ test("track returns null on 404/429 instead of throwing", async () => {
 });
 
 test("mergeTrail and routeProgress on the client", async () => {
-  const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+  const app = (await readFile(new URL("../app.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../more.js", import.meta.url), "utf8"));
 const kyAt = lat => 111.13292 - 0.55982 * Math.cos(2 * lat * Math.PI / 180) + 0.00117 * Math.cos(4 * lat * Math.PI / 180);
 const kxAt = lat => Math.max(5, 111.32 * Math.cos(lat * Math.PI / 180));
   const extractFn = (name, sandbox = {}) => {

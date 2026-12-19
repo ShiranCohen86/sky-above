@@ -17,7 +17,7 @@ test("IPv6 addresses in the same /64 share one rate limit, IPv4 stays per addres
 });
 
 test("service worker re-subscribes on its own when the browser replaces the push subscription", async () => {
-  const sw = await read("sw.js"), app = await read("app.js");
+  const sw = await read("sw.js"), app = (await read("app.js")) + "\n" + (await read("more.js"));
   assert.match(sw, /addEventListener\("pushsubscriptionchange"/);
   assert.match(sw, /match\("push-sync"\)/);
   assert.match(app, /savePushSync\(key\)/);
@@ -26,7 +26,7 @@ test("service worker re-subscribes on its own when the browser replaces the push
 });
 
 test("small fixes: no demo button after 'just look at the map', shared link from afar shows a note, sheet is a labelled dialog", async () => {
-  const app = await read("app.js"), html = await read("index.html"), css = await read("style.css");
+  const app = (await read("app.js")) + "\n" + (await read("more.js")), html = await read("index.html"), css = await read("style.css");
   assert.doesNotMatch(app, /note\(t\("noLoc"\), true/);
   assert.match(app, /else note\(t\("focusGone"\)/);
   assert.doesNotMatch(app, /pick\(hex, ctx \|\| \{ hex, at: Date\.now\(\) \}\)/);

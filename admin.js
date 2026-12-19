@@ -19,7 +19,11 @@ async function load() {
   if (!r.ok) { $("msg").textContent = "משהו השתבש. נסה שוב בעוד רגע."; return; }
   sessionStorage.setItem("sky-admin", key);
   $("login").hidden = true; $("bar").hidden = false;
-  const { notes, audit, ai } = await r.json();
+  const { notes, audit, ai, stats } = await r.json();
+  if (stats) { // כמה מנויים בחרו כל סוג התראה, בלי מיקום או זהות
+    const top = Object.entries(stats.byCat || {}).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c}: ${n}`).join(" · ");
+    $("stats").textContent = `${stats.subs} מנויים להתראות${top ? " · " + top : ""}${stats.flights ? ` · ${stats.flights} עוקבים אחרי טיסה` : ""}${stats.hexes ? ` · ${stats.hexes} אחרי מטוס` : ""}`;
+  }
   const fails = (audit || []).filter(a => !a.ok).length;
   $("msg").textContent = (notes.length ? `${notes.length} תגובות, החדשות למעלה` : "עוד אין תגובות.") + (fails ? ` · ${fails} ניסיונות כניסה כושלים אחרונים` : "")
     + (ai ? "" : " · הבדיקה האוטומטית כבויה: עוד לא הוגדר ANTHROPIC_API_KEY ב-Cloudflare");
@@ -115,5 +119,22 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 
 $("login").addEventListener("submit", e => { e.preventDefault(); key = $("key").value.trim(); $("key").value = ""; if (key) load(); });
 $("reload").addEventListener("click", load);
+// גיבוי: קובץ עם מפתחות הפוש וכל המנויים. כדאי לשמור אותו במקום בטוח, הוא מאפשר לשלוח התראות בשם האפליקציה
+$("backup").addEventListener("click", async () => {
+  const r = await call("/admin/backup").catch(() => null);
+  if (!r || !r.ok) { $("msg").textContent = "הגיבוי לא הצליח. נסה שוב."; return; }
+  const url = URL.createObjectURL(new Blob([await r.text()], { type: "application/json" }));
+  const a = document.createElement("a"); a.href = url; a.download = `sky-above-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  $("msg").textContent = "הקובץ ירד. כדאי לשמור אותו במקום בטוח ופרטי: הוא מאפשר לשלוח התראות בשם האפליקציה.";
+});
+$("restore").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  if (!confirm("לשחזר את מפתחות הפוש מהקובץ? אם המפתחות שונים מהנוכחיים, מי שנרשם מאז הגיבוי יצטרך להפעיל התראות מחדש.")) return;
+  const r = await call("/admin/restore", { method: "POST", body: await f.text() }).catch(() => null);
+  const j = r ? await r.json().catch(() => ({})) : {};
+  $("msg").textContent = j.ok ? `שוחזר. נוספו ${j.added} מנויים שחסרו.` : "הקובץ לא נראה כמו גיבוי של האפליקציה.";
+});
 $("out").addEventListener("click", () => { key = ""; sessionStorage.removeItem("sky-admin"); $("list").textContent = ""; $("msg").textContent = ""; $("bar").hidden = true; $("fb-push").hidden = true; $("login").hidden = false; });
 if (key) load();
