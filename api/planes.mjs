@@ -2,7 +2,7 @@
 // חוסמים את יציאת Cloudflare. האפליקציה עצמה פונה ל-/api באותו origin של ה-Worker.
 import { planes } from "../lib/flights.mjs";
 
-import { allow, clientIp } from "../lib/ratelimit.mjs";
+import { allow, vercelIp, ipKey } from "../lib/ratelimit.mjs";
 import { corsHeaders } from "../lib/cors.mjs";
 
 const json = (req, body, status = 200, extra = {}) =>
@@ -11,7 +11,10 @@ const json = (req, body, status = 200, extra = {}) =>
 export function OPTIONS(request) { return new Response(null, { headers: corsHeaders(request) }); }
 
 export async function GET(request) {
-  if (!allow("planes:" + clientIp(request), 60)) return json(request, { error: "too many requests" }, 429, { "Retry-After": "60" });
+  // מפתח משותף עם ה-Worker (PLANES_API_KEY בשני הצדדים): בלעדיו הגיבוי פתוח לכל אחד, ואפשר לשרוף לו מכסה
+  const want = globalThis.process?.env?.PLANES_API_KEY || "";
+  if (want && request.headers.get("x-sky-key") !== want) return json(request, { error: "forbidden" }, 403);
+  if (!allow("planes:" + ipKey(vercelIp(request)), 60)) return json(request, { error: "too many requests" }, 429, { "Retry-After": "60" });
   const u = new URL(request.url);
   const la = Number(u.searchParams.get("lat")), lo = Number(u.searchParams.get("lon"));
   if (!u.searchParams.get("lat") || !u.searchParams.get("lon") || !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180)
@@ -21,6 +24,6 @@ export async function GET(request) {
   const snap = v => (Math.round(v * 20) / 20).toFixed(2);
   const data = await planes(snap(la), snap(lo), { key: (globalThis.process?.env?.ADSB_LOL_API_KEY) || "" });
   if (!data.sources.length) return json(request, { error: "no source", failed: data.failed }, 502);
-  // מטמון CDN של 30 שניות לתא מיקום, כדי לא להציף את המקורות
-  return json(request, data, 200, { "Cache-Control": "public, max-age=10", "CDN-Cache-Control": "max-age=30" });
+  // מטמון CDN של 8 שניות לתא מיקום (כמו המטמון ב-Worker). עם מפתח: פרטי, כדי שה-CDN לא יגיש בלי בדיקה
+  return json(request, data, 200, want ? { "Cache-Control": "private, no-store" } : { "Cache-Control": "public, max-age=8", "CDN-Cache-Control": "max-age=8" });
 }

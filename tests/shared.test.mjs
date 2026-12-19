@@ -24,14 +24,14 @@ const { CATS, ACINFO, TYPES, sosOf, matchFlight, SOS_KM, FLIGHT_CAT } = globalTh
 function clientDecision(a, alerts, flights = []) {
   const planes = new Map();
   const infoFor = extractFn("infoFor", { ACINFO, TYPES, title: s => s || "" });
-  const ingest = extractFn("ingest", { planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf, sosSeen: a => sosOf(a), kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
+  const ingest = extractFn("ingest", { alertedAt: new Map(), planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf, sosSeen: a => sosOf(a), kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
   ingest([a]);
   const p = planes.get(a.hex);
   if (!p || p.suspect) return null;
   const pos = extractFn("pos", { pathOf: globalThis.pathOf, kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
   const S = { alerts, flights, me: ME, near: 5, lead: 3 };
   const nearFor = extractFn("nearFor", { S, SOS_KM });
-  const enrich = extractFn("enrich", { cpaOf: globalThis.cpaOf, dlon, pos, me: ME, CATS, S, matchFlight, nearFor, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), kyAt, kxAt, KY: () => kyAt(ME[0]) });
+  const enrich = extractFn("enrich", { PREDICT_MAX_S: 60, cpaOf: globalThis.cpaOf, dlon, pos, me: ME, CATS, S, matchFlight, nearFor, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), kyAt, kxAt, KY: () => kyAt(ME[0]) });
   enrich(p);
   if (!p.hot) return null;
   return extractFn("alertDecision", { alertDecide: globalThis.alertDecide })(p, 180, nearFor(p));

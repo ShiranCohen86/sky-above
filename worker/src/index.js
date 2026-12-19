@@ -10,6 +10,7 @@ import { route } from "../../lib/route.mjs";
 import { tlvBoard } from "../../lib/tlv.mjs";
 import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
+import { allow, clientIp, ipKey } from "../../lib/ratelimit.mjs";
 import { enqueue, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
 import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
@@ -121,16 +122,17 @@ export class Hub extends DurableObject {
     const daily = Number(env.SOURCE_DAILY) > 0 ? Number(env.SOURCE_DAILY) : SOURCE_DAILY;
     const cap = await groupCap(this.ctx.storage, Date.now(), daily);
     return run(this.ctx.storage, async (la, lo) => {
-      // ישירות מהמקורות, עם מטמון תא של 25 שניות שמשותף גם ל-API של הלקוח:
-      // נתונים טריים מספיק להתראה, בלי לשרוף מכסת מקור על כל דקה וכל לקוח
-      const data = await planesCached(la, lo, { key: env.ADSB_LOL_API_KEY || "", fallback: env.PLANES_API || "" });
+      // ישירות מהמקורות (או מהגיבוי כשהם חוסמים), עם מטמון תא קצר באותו isolate
+      const data = await planesCached(la, lo, { key: env.ADSB_LOL_API_KEY || "", fallback: env.PLANES_API || "", fallbackKey: env.PLANES_API_KEY || "" });
       if (!data.sources.length) throw new Error("no source: " + data.failed.join(","));
-      // תשובה ממטמון התא (עד 25 שניות): הגיל נוסף למיקום, כדי שהחיזוי יתחיל מהזמן הנכון
+      // תשובה ממטמון התא: הגיל נוסף למיקום, כדי שהחיזוי יתחיל מהזמן הנכון (גיל הגיבוי כבר בתוך seen_pos)
       const age = Math.max(0, Math.min(60, Number(data.age) || 0)), ac = data.ac || [];
-      return age ? ac.map(a => a && typeof a === "object" ? { ...a, seen_pos: (Number(a.seen_pos) || 0) + age } : a) : ac;
+      const out = age ? ac.map(a => a && typeof a === "object" ? { ...a, seen_pos: (Number(a.seen_pos) || 0) + age } : a) : [...ac];
+      out.via = data.via || "direct"; // נספר במדדים: כמה מהמשיכות עברו דרך הגיבוי
+      return out;
     }, undefined, Date.now(), async call => {
       try { return await route(call); } catch { return null; } // מסלול הוא תוספת, כשל לא עוצר התראה
-    }, hex => photoFor(hex), budget, { ...opts, groupCap: cap, fetchBoard: async () => {
+    }, hex => photoFor(hex), budget, { ...opts, groupCap: cap, perGroup: env.PLANES_API ? 3 : 2, fetchBoard: async () => {
       // "אוספים מהשדה": לוח הנחיתות של נתב"ג ישירות מ-data.gov.il
       return (await tlvBoard("A")).flights;
     } });
@@ -150,11 +152,13 @@ export default {
     // כתיבות רק מהאפליקציה הרשמית: preview או אתר זר לא כותבים ל-production
     if (req.method === "POST" && !writeAllowed(req)) return json(req, { error: "origin not allowed" }, 403);
     const u = new URL(req.url);
+    // מגבלת קצב לפני השרת המשותף (Durable Object): הצפה מכתובת אחת נעצרת כאן ולא עולה בקריאות ובכתיבות שלו
+    if (/^\/(push|admin|feedback)\b/.test(u.pathname) && !allow("hub:" + ipKey(clientIp(req)), 40)) return json(req, { error: "too many" }, 429);
     if (u.pathname === "/push/key" && req.method === "GET") return json(req, { key: await hub(env).key() });
     if (u.pathname === "/push/sub" && req.method === "POST") {
       const body = await readJson(req);
       if (!body) return json(req, { error: "bad request" }, 400);
-      const r = await hub(env).subscribe(body, await hashIp(req.headers.get("CF-Connecting-IP")));
+      const r = await hub(env).subscribe(body, await hashIp(req.headers.get("CF-Connecting-IP"), env.IP_HASH_SECRET));
       return json(req, r, r.error === "too many" ? 429 : r.error === "bad token" ? 403 : r.error === "full" ? 503 : r.error === "push rejected" ? 409 : r.error ? 400 : 200);
     }
     if (u.pathname === "/push/unsub" && req.method === "POST") {
@@ -178,7 +182,7 @@ export default {
       const body = await readJson(req);
       const text = cleanText(body && body.text);
       if (!text) return json(req, { error: "empty" }, 400);
-      const r = await hub(env).feedback(await hashIp(req.headers.get("CF-Connecting-IP")), text, body.lang);
+      const r = await hub(env).feedback(await hashIp(req.headers.get("CF-Connecting-IP"), env.IP_HASH_SECRET), text, body.lang);
       return json(req, r, r.ok ? 200 : 429);
     }
     // דף המנהל: הסיסמה ADMIN_KEY מוגדרת ב-Cloudflare בלבד, אף פעם לא בקוד
@@ -186,7 +190,7 @@ export default {
       if (!env.ADMIN_KEY) return json(req, { error: "not configured" }, 503);
       // אחרי 5 ניסיונות שגויים בשעה הכתובת נעולה, גם לסיסמה הנכונה, כדי שאי אפשר יהיה לנחש בלי סוף
       const key = (req.headers.get("Authorization") || "").replace(/^Bearer /, "");
-      const who = await hashIp(req.headers.get("CF-Connecting-IP"));
+      const who = await hashIp(req.headers.get("CF-Connecting-IP"), env.IP_HASH_SECRET);
       const auth = await hub(env).adminAuth(who, key, env.ADMIN_KEY);
       if (auth === "blocked") return json(req, { error: "too many" }, 429);
       if (auth !== "ok") return json(req, { error: "wrong key" }, 401);

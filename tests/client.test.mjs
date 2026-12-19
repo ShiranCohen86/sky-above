@@ -90,7 +90,7 @@ test("infoFor does not default unknown types to narrow; ingest rejects position 
   assert.equal(infoFor({ t: "ZZZZ", category: "A3" }).c, "narrow");
 
   const planes = new Map();
-  const ingest = extractFn("ingest", { planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "", sosSeen: () => "" });
+  const ingest = extractFn("ingest", { alertedAt: new Map(), planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "", sosSeen: () => "" });
   const base = { hex: "abc123", flight: "", t: "NG5", lat: 32.3, lon: 34.85, track: 180, gs: 107, seen_pos: 0 };
   ingest([base]);
   assert.equal(planes.get("abc123").altM, null); // גובה חסר אינו 0
@@ -156,14 +156,14 @@ test("planeGroup maps types to distinct map groups; labelDetail shows altitude t
 test("client: missing track/speed means no invented motion or CPA", () => {
   const planes = new Map();
   const infoFor = extractFn("infoFor", { ACINFO: { B738: { c: "narrow" } }, TYPES: {}, title: s => s || "" });
-  const ingest = extractFn("ingest", { planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "", sosSeen: () => "" });
+  const ingest = extractFn("ingest", { alertedAt: new Map(), planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "", sosSeen: () => "" });
   ingest([{ hex: "abc123", flight: "ELY1", t: "B738", lat: 31.9, lon: 34.78, seen_pos: 0 }]);
   const p = planes.get("abc123");
   assert.equal(p.trackKnown, false);
   assert.equal(p.gsKnown, false);
   const pos = extractFn("pos", { kyAt, kxAt });
   assert.deepEqual([...pos(p)], [31.9, 34.78]); // לא זז צפונה
-  const enrich = extractFn("enrich", { dlon, pos, me: [32.0853, 34.7818], CATS: [], S: { alerts: [], flights: [] }, KX: () => 94, kyAt, kxAt, KY: () => kyAt(32.0853), matchFlight: () => "", nearFor: () => 5 });
+  const enrich = extractFn("enrich", { PREDICT_MAX_S: 60, dlon, pos, me: [32.0853, 34.7818], CATS: [], S: { alerts: [], flights: [] }, KX: () => 94, kyAt, kxAt, KY: () => kyAt(32.0853), matchFlight: () => "", nearFor: () => 5 });
   enrich(p);
   assert.equal(p.motionKnown, false);
   assert.equal(p.cpaT, -1);
@@ -214,7 +214,7 @@ test("2.11.1: a short message closes by itself or on a tap, and sits above the p
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const css = await readFile(new URL("../style.css", import.meta.url), "utf8");
   assert.match(html, /id="note" role="status" aria-live="polite"/);
-  assert.match(app, /noteTimer = setTimeout\(\(\) => \{ if \(!\$\("note"\)\.querySelector\("button"\)\) \$\("note"\)\.hidden = true; \}, 5000\)/);
+  assert.match(app, /noteTimer = setTimeout\(\(\) => \{ if \(!\$\("note"\)\.querySelector\("button"\)\) \$\("note"\)\.hidden = true; \}, Math\.min\(12000, 4000 \+ String\(text\)\.length \* 60\)\)/);
   assert.match(app, /if \(!e\.target\.closest\("button"\)\) \{ \$\("note"\)\.hidden = true; return; \}/);
   const z = sel => Number(css.match(new RegExp("\\." + sel + "\\{[^}]*z-index:(\\d+)"))[1]);
   assert.ok(z("note") > z("sheet"));

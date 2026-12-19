@@ -57,6 +57,6 @@ test("admin success resets the failure counter; audit log keeps failures only", 
   for (let i = 0; i < 4; i++) assert.equal(await adminAttempt(s, "ip9", false, 1700000000000), "wrong");
   assert.equal(await adminAttempt(s, "ip9", true, 1700000000000), "ok");
   for (let i = 0; i < 4; i++) assert.equal(await adminAttempt(s, "ip9", false, 1700000000000), "wrong"); // המונה אופס
-  const audit = await listAudit(s);
+  const audit = await listAudit(s, 1700000000000);
   assert.ok(audit.length === 8 && audit[0].who === "ip9" && audit.every(a => !a.ok)); // הצלחה לא דוחקת ראיות כשל
 });

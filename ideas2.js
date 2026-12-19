@@ -28,7 +28,7 @@
       pkBar: "🛬 {f} · {t} · {s}", pkBarLanded: "✅ {f} נחתה · {t}",
       share: "📤 לשתף את האפליקציה", shareText: "כל מטוס שעובר מעליך, בזמן אמת, והתראה רגע לפני שהוא מגיע", shareCopied: "הקישור הועתק. אפשר להדביק אותו בכל מקום.",
       dxRec: "🏆 השבוע: הכי גבוה {h}, הכי מהיר {f}", dxDone: "🏅 מצאתם היום את האתגר: {x}", dxTodo: "🏅 האתגר של היום עוד מחכה: {x}",
-      camCal: "🎯 לכייל", camCalPick: "נגעו בשם של מטוס שאתם רואים, ואז במקום שבו הוא באמת נמצא בתמונה.", camCalWhere: "עכשיו נגעו במקום שבו {n} באמת נמצא.", camCalDone: "כויל. השמות יושבים עכשיו במקום.", camCalReset: "איפוס כיול"
+      camCal: "🎯 לכייל", camCalPick: "נגעו בשם של מטוס שאתם רואים, ואז במקום שבו הוא באמת נמצא בתמונה.", camCalWhere: "עכשיו נגעו במקום שבו {n} באמת נמצא.", camCalDone: "כויל. השמות יושבים עכשיו במקום.", camCalReset: "איפוס כיול", camCalStop: "ביטול", camCalCancel: "הכיול בוטל. הכיול השמור נשאר.", camCalCleared: "הכיול אופס.", camDist: "{k} ק\"מ · {a} מ'"
     },
     en: {
       noise: "What's that noise?", noiseIs: "Probably {n}: {d} km from you, {a} m up", noiseNone: "No plane is close enough to hear right now.",
@@ -55,7 +55,7 @@
       pkBar: "🛬 {f} · {t} · {s}", pkBarLanded: "✅ {f} has landed · {t}",
       share: "📤 Share the app", shareText: "Every plane passing over you, live, with an alert just before it arrives", shareCopied: "Link copied. You can paste it anywhere.",
       dxRec: "🏆 This week: highest {h}, fastest {f}", dxDone: "🏅 Today's challenge found: {x}", dxTodo: "🏅 Today's challenge is still waiting: {x}",
-      camCal: "🎯 Calibrate", camCalPick: "Tap the name of a plane you can see, then tap where it really is in the picture.", camCalWhere: "Now tap where {n} really is.", camCalDone: "Calibrated. The names now sit in place.", camCalReset: "Reset calibration"
+      camCal: "🎯 Calibrate", camCalPick: "Tap the name of a plane you can see, then tap where it really is in the picture.", camCalWhere: "Now tap where {n} really is.", camCalDone: "Calibrated. The names now sit in place.", camCalReset: "Reset calibration", camCalStop: "Cancel", camCalCancel: "Calibration cancelled. The saved one is kept.", camCalCleared: "Calibration reset.", camDist: "{k} km · {a} m"
     }
   };
   const L = () => TX[S.lang] || TX.he;
@@ -77,10 +77,15 @@
     box.className = "modal-backdrop i2"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
     const id = "i2h" + Date.now(); box.setAttribute("aria-labelledby", id);
     box.innerHTML = `<div class="modal-card"><h2 id="${id}">${esc(title)}</h2><div class="i2-body">${body}</div><button class="i2-x wide">${esc(tx("close"))}</button></div>`;
-    const close = () => { box.remove(); stack.splice(stack.indexOf(close), 1); box.onClose?.(); if (back?.isConnected) back.focus(); };
+    // הרקע לא נגיש בזמן שהחלון פתוח: Tab נשאר בתוך החלון
+    const bg = [...document.body.children].filter(el => el !== box && !el.inert && el.tagName !== "SCRIPT" && el.tagName !== "STYLE");
+    const close = () => { box.remove(); stack.splice(stack.indexOf(close), 1); bg.forEach(el => { el.inert = false; }); box.onClose?.(); if (back?.isConnected) back.focus(); };
     box.addEventListener("click", e => { if (e.target === box || e.target.closest(".i2-x")) return close(); onClick?.(e, box, close); });
-    document.body.appendChild(box); stack.push(close);
-    (box.querySelector(".i2-body button, .i2-body input") || box.querySelector(".i2-x")).focus();
+    document.body.appendChild(box); stack.push(close); bg.forEach(el => { el.inert = true; });
+    // הפוקוס על הכותרת ולא על שדה, כדי שהמקלדת לא תקפוץ מיד, וקורא מסך מתחיל מהכותרת
+    const h = box.querySelector("h2"); h.tabIndex = -1; h.focus();
+    // אחרי שמירה או מחיקה שמוחקות את הכפתור שהיה בפוקוס, הפוקוס חוזר לחלון ולא הולך לאיבוד
+    box.addEventListener("click", () => setTimeout(() => { if (box.isConnected && !box.contains(document.activeElement)) h.focus(); }, 0));
     return box;
   }
   document.addEventListener("keydown", e => { if (e.key === "Escape" && stack.length) { e.stopImmediatePropagation(); stack[stack.length - 1](); } }, true);
@@ -240,8 +245,10 @@
     // כיול: נוגעים בשם של מטוס, ואז במקום שבו הוא באמת נראה. ההפרש נשמר למצפן ולהטיה
     box.querySelector(".i2-cam-cal").addEventListener("click", e => {
       e.stopPropagation();
-      if (cal) { setIS("camOff", undefined); cal = 0; sel = null; say(tx("camCalReset")); e.currentTarget.textContent = tx("camCal"); return; }
-      cal = 1; sel = null; say(tx("camCalPick"), 15000); e.currentTarget.textContent = tx("camCalReset");
+      // באמצע כיול הכפתור מבטל רק את הכיול הנוכחי; הכיול השמור נמחק רק בכפתור "לאפס" כשלא מכיילים
+      if (cal) { cal = 0; sel = null; say(tx("camCalCancel")); e.currentTarget.textContent = off().h || off().p ? tx("camCalReset") : tx("camCal"); return; }
+      if (off().h || off().p) { if (e.currentTarget.textContent === tx("camCalReset")) { setIS("camOff", undefined); say(tx("camCalCleared")); e.currentTarget.textContent = tx("camCal"); return; } }
+      cal = 1; sel = null; say(tx("camCalPick"), 15000); e.currentTarget.textContent = tx("camCalStop");
     });
     box.addEventListener("click", e => {
       if (!cal || e.target.closest(".i2-cam-b")) return;
@@ -253,7 +260,7 @@
       const el = Math.atan2(sel.altM, sel.km * 1000) / R;
       // השמות מצוירים לפי heading+o.h; מחפשים את התיקון שמביא את המטוס לנקודה שנגעו בה
       setIS("camOff", { h: norm(sel.bearing - ax - heading), p: el - ay - pitch });
-      cal = 0; sel = null; say(tx("camCalDone")); box.querySelector(".i2-cam-cal").textContent = tx("camCal");
+      cal = 0; sel = null; say(tx("camCalDone")); box.querySelector(".i2-cam-cal").textContent = tx("camCalReset");
     });
     box.querySelector(".i2-cam-x").focus();
     try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }); video.srcObject = stream; }
@@ -285,7 +292,7 @@
         if (Math.abs(da) > 80 || Math.abs(de) > 80) { out++; continue; }
         const x = W / 2 + Math.tan(da * R) / tH * W / 2, y = H / 2 - Math.tan(de * R) / tV * H / 2;
         if (x < 0 || x > W || y < 0 || y > H) { out++; continue; }
-        html += `<span class="i2-tag${sel && sel.hex === p.hex ? " sel" : ""}" data-hex="${esc(p.hex)}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px"><b>✈️ <bdi>${esc(nameOf(p))}</bdi></b><small>${p.km.toFixed(1)} km · ${fmt(p.altM)} m</small></span>`;
+        html += `<span class="i2-tag${sel && sel.hex === p.hex ? " sel" : ""}" data-hex="${esc(p.hex)}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px"><b>✈️ <bdi>${esc(nameOf(p))}</bdi></b><small>${esc(tx("camDist", { k: p.km.toFixed(1), a: fmt(p.altM) }))}</small></span>`;
       }
       layer.innerHTML = html;
       if (got && Date.now() > msgUntil) hint.textContent = out && !html ? tx("camOff", { n: out }) : tx("camHint");
@@ -367,13 +374,21 @@
   }
 
   // ---------- כפתורים: שורה אחת במסך "הכי קרוב" (רשימת המטוסים נשארת למעלה), וכפתור רמקול על המפה ----------
+  // האמוג'י בתחילת הכפתור מוסתר מקורא המסך, שיקרא רק את המילים
+  const lab = s => esc(s).replace(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u, '<span aria-hidden="true">$1</span> ');
+  function relabel() {
+    for (const b of document.querySelectorAll("[data-i2]")) b.innerHTML = lab(tx(b.dataset.i2));
+    $("i2-row")?.setAttribute("aria-label", tx("more"));
+    const nb = $("noise-btn"); if (nb) { nb.setAttribute("aria-label", tx("noise")); nb.title = tx("noise"); }
+  }
+  if (typeof addEventListener === "function") addEventListener("skylang", relabel);
   function buildButtons() {
     const tlv = $("tlv-open"), alb = $("album-open2");
     if (tlv && !$("i2-row")) {
       tlv.insertAdjacentHTML("beforebegin", `<div id="i2-row" class="i2-row" role="group" aria-label="${esc(tx("more"))}"></div>`);
       const row = $("i2-row");
       for (const b of [tlv, alb]) if (b) { b.classList.remove("wide"); row.appendChild(b); } // אותם כפתורים, רק במקום אחר
-      row.insertAdjacentHTML("beforeend", ["departs", "pickup", "camera", "records", "challenge"].map(k => `<button data-i2="${k}">${esc(tx(k))}</button>`).join(""));
+      row.insertAdjacentHTML("beforeend", ["departs", "pickup", "camera", "records", "challenge"].map(k => `<button data-i2="${k}">${lab(tx(k))}</button>`).join(""));
       row.addEventListener("click", e => { const b = e.target.closest("[data-i2]"); if (b) ACT[b.dataset.i2](); });
     }
     const loc = $("locate");
@@ -432,7 +447,7 @@
   }
 
   const css = document.createElement("style");
-  css.textContent = `.i2-row{display:flex;gap:8px;overflow-x:auto;margin:6px -4px 10px;padding:2px 4px 6px;scrollbar-width:none}.i2-row::-webkit-scrollbar{display:none}.i2-row button{flex:none;white-space:nowrap;min-height:44px;border-radius:999px;font-weight:700;padding:0 14px}
+  css.textContent = `.i2-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px;padding:2px 0 6px}.i2-row button{flex:none;white-space:nowrap;min-height:44px;border-radius:999px;font-weight:700;padding:0 14px}
 #nav-closest.i2-new{position:relative}#nav-closest.i2-new::after{content:"";position:absolute;top:6px;inset-inline-end:calc(50% - 20px);width:10px;height:10px;border-radius:50%;background:#ef4444;border:2px solid var(--panel)}
 .i2-pkbar{position:absolute;z-index:1001;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--sb));max-width:90%;min-height:44px;border-radius:999px;background:var(--panel);box-shadow:var(--shadow);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body:has(.sheet:not([hidden])) .i2-pkbar{display:none}

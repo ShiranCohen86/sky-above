@@ -52,6 +52,8 @@ CI (`.github/workflows/ci.yml`) syntax-checks every JS/MJS file and runs the tes
   Measured live on 2026-12-19 (2.17.1): adsb.fi/adsb.lol block or rate-limit
   Cloudflare egress on most requests, so when both sources fail from the
   Worker it fetches planes through the old Vercel address (`PLANES_API` var).
+  Only `api/planes.mjs` is left there; with the optional `PLANES_API_KEY`
+  secret set on both sides it answers only the Worker.
   The client never calls it; the app itself redirects to the Worker, and
   `/sw.js` serves a cleanup worker for old PWAs. Delete all of this once the
   sources allow Cloudflare egress (an adsb.lol key may help) — until then
