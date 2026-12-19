@@ -8,7 +8,7 @@
   };
   let el = null, timer = 0, lastFocus = null, onKey = null;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const statusColor = s => /CANCEL/i.test(s) ? "#b91c1c" : /DELAY/i.test(s) ? "#b45309" : /LANDED|DEPARTED|FINAL/i.test(s) ? "#047857" : "inherit";
+  const statusColor = s => /CANCEL/i.test(s) ? "#b91c1c" : /DELAY/i.test(s) ? "#b45309" : /^(LANDED|DEPARTED|FINAL)$/i.test(String(s || "").trim()) ? "#047857" : "inherit";
 
   window.openTlvBoard = function (opts) {
     closeTlvBoard();
@@ -42,7 +42,7 @@
           const late = f.est && f.est !== f.sched, time = (f.est || f.sched).slice(11, 16);
           const st = (f.status && (f.status[lang] || f.status.en)) || "", city = (f.city && (f.city[lang] || f.city.en)) || "";
           return `<div style="display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;padding:10px 2px;border-bottom:1px solid var(--line,#ddd)">`
-            + `<b style="font-size:18px">${esc(time)}</b><span><bdi>${esc(f.flight)}</bdi> · ${esc(f.airline)}</span><span style="color:${statusColor(f.status && f.status.en)};font-weight:700">${esc(st)}</span>`
+            + `<b style="font-size:18px">${esc(time)}</b><span><bdi>${esc(f.flight)}</bdi> · ${esc(f.airline)}${Array.isArray(f.also) && f.also.length ? ` <small style="opacity:.75">(+<bdi>${esc(f.also.join(", "))}</bdi>)</small>` : ""}</span><span style="color:${statusColor(f.status && f.status.en)};font-weight:700">${esc(st)}</span>`
             + `<span style="font-size:12px;opacity:.75">${late ? `<s>${esc(f.sched.slice(11, 16))}</s>` : ""}</span><span>${esc(dir === "A" ? tx.from : tx.to)} ${esc(city)}</span><span style="font-size:12px;opacity:.75">${f.terminal ? esc(tx.term.replace("{t}", f.terminal)) : ""}</span></div>`;
         }).join("") : esc(tx.none);
         src.textContent = tx.src + " · " + tx.at.replace("{t}", new Date(j.now || Date.now()).toLocaleTimeString(lang === "he" ? "he-IL" : "en-US", { hour: "2-digit", minute: "2-digit" }));
