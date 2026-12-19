@@ -172,7 +172,7 @@ test("client fixes: GPS, updates, labels, sheets, voice, IAF chip", async () => 
   assert.match(cats, /ISRAELI\.has\(p\.pre\) && p\.pre !== "IAF" && !p\.mil/);
   assert.match(cats, /fltCache = new WeakMap/);
   // הכפתור במצב "מסומן" נשאר עם אותו טקסט, והמצב רק ב-aria-pressed
-  assert.match(app, /wb\.textContent = t\("watchBtn"\); wb\.setAttribute\("aria-pressed", on\)/);
+  assert.match(app, /btn\("\.watch", t\("watchShort"\), t\("watchBtn"\), !!\(p && isWatched\(p\)\)/); // 2.18.1: תווית קצרה, שם נגיש מלא
 });
 
 test("matchFlight cache does not mix up two lists", () => {
