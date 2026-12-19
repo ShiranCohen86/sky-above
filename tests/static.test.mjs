@@ -194,6 +194,31 @@ test("source-owning agents and daily review must check data sources live", async
   assert.match(daily, /401\/403 is a dead source/);
 });
 
+test("every code change needs a relevant-agent review before merge", async () => {
+  const quality = await read(".claude/QUALITY.md"), ctx = await read(".claude/APP_CONTEXT.md");
+  const mapping = [
+    [/התראות ונתוני טיסה: `alert-data-specialist`/, /alerts\/flight data: `alert-data-specialist`/],
+    [/ממשק ו-QA: `qa-tester`/, /UI\/QA: `qa-tester`/],
+    [/UX, נגישות ושפות: `ui-ux-reviewer`/, /UX\/accessibility\/i18n: `ui-ux-reviewer`/],
+    [/אבטחה ופרטיות: `security-auditor`/, /security\/privacy: `security-auditor`/],
+    [/שרת, push, cron, פריסה וביצועים: `reliability-ops`/, /server\/push\/cron\/deploy\/performance: `reliability-ops`/],
+    [/שינוי כללי או חוצה תחומים: `code-reviewer`/, /general\/cross-domain: `code-reviewer`/],
+  ];
+  for (const [he, en] of mapping) { assert.match(quality, he); assert.match(ctx, en); }
+  assert.match(quality, /הסוקר אינו המחבר/);
+  assert.match(quality, /אינם תחליף/);
+  assert.match(quality, /כל תחום רשום שהשינוי נוגע בו מקבל את הסוקר שלו/);
+  assert.match(quality, /הממזג אחראי להריץ את הסקירה/);
+  assert.match(quality, /ה-commit שנסקר/);
+  assert.match(quality, /סקירה חוזרת/);
+  assert.match(quality, /ממצא קריטי\/גבוה פתוח חוסם מיזוג/);
+  assert.match(quality, /אם אי אפשר להריץ סוקר, לא ממזגים/);
+  assert.match(ctx, /never the author/);
+  assert.match(ctx, /Document|documents it in the PR body/);
+  assert.match(ctx, /reviewed commit/);
+  assert.match(ctx, /blocks merge/);
+});
+
 test("audit 17-21/36-38: status, credit, zoom, settings order, early lang, QTR not cargo", async () => {
   const html = await read("index.html"), app = (await read("app.js")) + "\n" + (await read("more.js")), cats = await read("cats.js");
   for (const id of ["status", "credit", "zoom-in", "zoom-out", "area-note", "recent", "version"]) {
