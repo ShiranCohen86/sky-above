@@ -130,10 +130,14 @@ test("install precaches the core atomically and migrates Leaflet/lazy/icons to t
   await fire("install");
   const shell = stores.get(CACHE), stat = stores.get("sky-static");
   assert.ok(shell.has("index.html") && shell.has("app.js"), "core shell precached");
-  assert.ok(!shell.has("more.js") && !shell.has(LEAFLET_JS), "lazy/Leaflet do not live in the version cache");
+  assert.ok(!shell.has(LEAFLET_JS), "Leaflet does not live in the version cache");
+  // קבצי lazy נשמרים גם במטמון הגרסה (ברקע), כדי ש-app.js מהמטמון לא ירוץ עם lazy חדש מהרשת
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(shell.get("more.js")?.body, "net:more.js", "lazy of this version in the version cache");
   assert.equal(stat.get("more.js").body, "more-old", "lazy migrated, not re-downloaded");
   assert.equal(stat.get(LEAFLET_JS).body, "leaflet-old", "Leaflet migrated, not re-downloaded");
-  assert.ok(!fetched.some(([u]) => u.includes("more.js") || u.includes("unpkg")), "no lazy/Leaflet download on update");
+  assert.ok(!fetched.some(([u]) => u.includes("unpkg")), "no Leaflet download on update");
+  assert.deepEqual(fetched.filter(([u]) => u === "more.js").map(([, m]) => m), ["reload"], "lazy fetched once per version, fresh");
   const iconFetches = fetched.filter(([u]) => String(u).startsWith("icons/"));
   assert.ok(iconFetches.length && iconFetches.every(([, mode]) => mode === "no-cache"), "icons revalidate instead of full re-download");
   assert.ok(fetched.filter(([u]) => u === "app.js").every(([, mode]) => mode === "reload"), "core bypasses HTTP cache");

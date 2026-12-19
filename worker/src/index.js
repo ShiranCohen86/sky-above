@@ -97,6 +97,12 @@ export class Hub extends DurableObject {
     if (res && res.failStreak === FAIL_ALERT_RUNS) {
       await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "src-down", title: "⚠️ השרת לא מצליח להביא מטוסים", body: "כבר 10 דקות כל המשיכות ממקורות הטיסות נכשלות, ולכן לא נשלחות התראות. כדאי לבדוק את מקורות הטיסות (adsb.fi / adsb.lol)." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
     }
+    // הסריקה הואטה בגלל המכסה היומית של מקורות הטיסות: הודעה אחת ביום למנהל, כדי שזה לא יקרה בשקט
+    const day = new Date().toISOString().slice(0, 10);
+    if (res && res.capHit && (await this.ctx.storage.get("capAlertDay")) !== day) {
+      await this.ctx.storage.put("capAlertDay", day);
+      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "source-cap", title: "⚠️ המכסה היומית של מקורות הטיסות מגבילה את הסריקה", body: "היום יש יותר משיכות ממה שהמכסה מאפשרת, אז חלק מהאזורים נבדקים לאט יותר וההתראות עלולות להתאחר." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
+    }
     let n = await nextDue(this.ctx.storage);
     if (res && res.more) { const due = Date.now() + 1000; await this.ctx.storage.put("scanMore", { at: Date.now(), n: 0, due }); n = n == null ? due : Math.min(n, due); }
     const cur = await this.ctx.storage.getAlarm();
@@ -118,7 +124,9 @@ export class Hub extends DurableObject {
       // נתונים טריים מספיק להתראה, בלי לשרוף מכסת מקור על כל דקה וכל לקוח
       const data = await planesCached(la, lo, { key: env.ADSB_LOL_API_KEY || "" });
       if (!data.sources.length) throw new Error("no source: " + data.failed.join(","));
-      return data.ac || [];
+      // תשובה ממטמון התא (עד 25 שניות): הגיל נוסף למיקום, כדי שהחיזוי יתחיל מהזמן הנכון
+      const age = Math.max(0, Math.min(60, Number(data.age) || 0)), ac = data.ac || [];
+      return age ? ac.map(a => a && typeof a === "object" ? { ...a, seen_pos: (Number(a.seen_pos) || 0) + age } : a) : ac;
     }, undefined, Date.now(), async call => {
       try { return await route(call); } catch { return null; } // מסלול הוא תוספת, כשל לא עוצר התראה
     }, hex => photoFor(hex), budget, { ...opts, groupCap: cap, fetchBoard: async () => {

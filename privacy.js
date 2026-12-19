@@ -7,7 +7,7 @@ const HE = {
   <p><b>כתובת IP:</b> כדי למנוע שימוש לרעה, השרת שלנו שומר גרסה מוצפנת חד-כיוונית (hash) של כתובת ה-IP שלך עד שעה, בלי הכתובת עצמה. ספק האירוח שלנו (Cloudflare) רואה את כתובת ה-IP ביומני הבקשות הרגילים שלהם.</p>
   <p><b>תגובות:</b> מה שכתבת בתיבת התגובות נשמר עד 180 יום ורק מנהל האפליקציה קורא אותו. כדי למיין תגובות, הטקסט נשלח גם לבדיקה אוטומטית אצל Anthropic (Claude). אל תכתוב פרטים אישיים.</p>
   <p><b>צדדים שלישיים:</b> אריחי מפה (Esri, OpenStreetMap, OpenTopoMap), פונט (Google Fonts), ספריית מפה (Leaflet מ-unpkg) ותמונות מטוסים (Planespotters) נטענים מהשרתים שלהם ורואים את כתובת ה-IP שלך, כמו בכל אתר. שרתי המפה רואים גם איזה אזור מוצג על המסך. כדי לומר אם מטוס מאחורי עננים, נשלח ל-Open-Meteo מיקום מעוגל לכ-10 ק"מ.</p>
-  <p><b>מצלמה ואוספים מהשדה:</b> במצב מצלמה התמונה מוצגת רק במכשיר ולא נשלחת. מספר טיסה שבחרת לאסוף נשמר בשרת ההתראות עד 30 שעות, כדי לשלוח פוש לפני הנחיתה.</p>
+  <p><b>מצלמה ואוספים מהשדה:</b> במצב מצלמה התמונה מוצגת רק במכשיר ולא נשלחת. מספר טיסה שבחרת לאסוף נשמר בשרת ההתראות עד 30 שעות, כדי לשלוח פוש לפני הנחיתה. אם הפעלת סיכום ערב, השרת שומר עד 3 ימים כמה מטוסים עברו לידך היום ואת שמות הדגמים, ואת שורת השיאים והאתגר של היום, שמתחלפת כל יום.</p>
   <p><b>מה אין:</b> אין חשבון, אין מעקב פרסומי, אין מכירת מידע. נתוני הטיסות אינם לניווט.</p>`
 };
 const EN = {
@@ -18,7 +18,7 @@ const EN = {
   <p><b>IP address:</b> to prevent abuse, our server keeps a one-way scrambled version (hash) of your IP address for up to an hour, not the address itself. Our host (Cloudflare) sees your IP address in their standard request logs.</p>
   <p><b>Feedback:</b> what you write in the feedback box is kept up to 180 days and read only by the app admin. To sort feedback, the text is also sent for an automatic check by Anthropic (Claude). Don't write personal details.</p>
   <p><b>Third parties:</b> map tiles (Esri, OpenStreetMap, OpenTopoMap), the font (Google Fonts), the map library (Leaflet from unpkg) and plane photos (Planespotters) load from their servers and see your IP address, as on any website. The map servers also see which area is on screen. To tell if a plane is behind clouds, a location rounded to about 10 km is sent to Open-Meteo.</p>
-  <p><b>Camera and airport pickup:</b> in camera mode the picture stays on your device and is never sent. A flight you chose to pick up is kept on the alert server for up to 30 hours, to send a push before it lands.</p>
+  <p><b>Camera and airport pickup:</b> in camera mode the picture stays on your device and is never sent. A flight you chose to pick up is kept on the alert server for up to 30 hours, to send a push before it lands. If you turned on the evening summary, the server keeps for up to 3 days how many planes passed near you today with their model names, plus today's records and challenge line, which is replaced every day.</p>
   <p><b>What there isn't:</b> no account, no ad tracking, no selling data. Flight data is not for navigation.</p>`
 };
 let lang = "en"; // חדש: אנגלית; קיים בלי שפה שמורה: לפי המכשיר

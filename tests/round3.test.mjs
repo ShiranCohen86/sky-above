@@ -92,7 +92,7 @@ test("alert stages: over a minute of lead means 3 min, 1 min, overhead; a minute
   assert.equal(alertStageDue(p(), 180, 5, []), "t180");
   assert.equal(alertStageDue(p({ cpaT: 55 }), 180, 5, ["t180"]), "t60");
   assert.equal(alertStageDue(p({ cpaT: 5, km: 2 }), 180, 5, ["t180", "t60"]), "over");
-  assert.equal(alertStageDue(p({ cpaT: 170 }), 480, 5, []), "t180"); // ביקשו 8 דקות: עדיין מתחילים ב-3
+  assert.equal(alertStageDue(p({ cpaT: 170 }), 480, 5, []), "t480"); // ביקשו 8 דקות: השלב הראשון לפי הבחירה
   assert.equal(alertStageDue(p({ cpaT: 110 }), 120, 5, []), "t120");
   assert.equal(alertStageDue(p({ cpaT: 55 }), 60, 5, []), "once");
   assert.equal(alertStageDue(p({ cpaT: 5, km: 2 }), 60, 5, ["once"]), null); // בלי כפילות
@@ -104,7 +104,7 @@ test("alert stages: over a minute of lead means 3 min, 1 min, overhead; a minute
   const [a] = pick(sub(), [base], () => 0);
   assert.equal(a.stage, "t180");
   assert.deepEqual(a.queue.map(q => q.stage), ["t60", "over"]);
-  assert.equal(alertStageDue(p({ km: 15, cpaT: 400 }), 180, 20, []), null); // מהיר בתוך near אבל רחוק: מחכים לשלב
+  assert.equal(alertStageDue(p({ km: 15, cpaT: 400 }), 180, 20, []), "t180"); // כבר בתוך הרדיוס: מתריעים עכשיו, לא מחכים
   assert.equal(alertStageDue(p({ cpaT: 55 }), 180, 5, ["over"]), null); // over סופי
   assert.equal(alertStageDue(p({ cpaT: 75 }), 180, 5, []), "t60"); // בלי פרץ t180+t60
   const [slow] = pick(sub(), [{ ...base, gs: 22, lat: ME[0] + 0.04 }], () => 0);

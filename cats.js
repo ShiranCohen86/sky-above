@@ -58,10 +58,13 @@ window.alertCooldownMin = (kmh, motionKnown) => !motionKnown || kmh < 200 ? 120 
 // soon: יעבור בקרוב לפי התנועה; overhead: כבר בתוך רדיוס ההתראה, גם אם נקודת המעבר רחוקה מה-lead
 window.alertDecide = (p, leadSec, nearKm) => p.motionKnown && p.cpaT > 0 && p.cpaT <= leadSec && p.cpaKm <= nearKm ? "soon" : p.km <= nearKm ? "overhead" : null;
 window.alertStageDue=(p,lead,near,done=[])=>{
-  if (done.includes("over") || done.includes("once")) return null;   if (lead > 60 && p.km <= 3 && p.cpaKm <= near && (!done.length || p.motionKnown && p.kmh >= 50)) return "over";
+  if (done.includes("over") || done.includes("once")) return null; const tDone = t => done.some(d => d[0] === "t" && +d.slice(1) <= t);
+  if (lead > 60 && p.km <= 3 && p.cpaKm <= near && (!done.length || p.motionKnown && p.kmh >= 50)) return "over";
   if (!p.motionKnown || p.cpaT <= 0 || p.cpaKm > near || !done.length && p.km <= near && p.cpaT > lead && p.kmh < 50) return !done.length && p.km <= near ? "over" : null;
-  if (lead <= 60) return !done.length && p.cpaT <= lead ? "once" : null;
-  if (!done.length && p.cpaT > 60 && p.cpaT <= 90) return "t60";   const due = [Math.min(lead, 180), 60].filter(t => p.cpaT <= t && !done.includes("t" + t));
+  if (lead <= 60) return !done.length && (p.cpaT <= lead || p.km <= near) ? "once" : null;
+  if (!done.length && p.cpaT > 60 && p.cpaT <= 90) return "t60";
+  if (!done.length && p.km <= near && p.cpaT > lead) return "t" + lead; // כבר בתוך הרדיוס: שלב ראשון עכשיו, גם כשהמעבר רחוק מה-lead
+  const due = [lead, 60].filter(t => p.cpaT <= t && !tDone(t)); // lead כפי שנבחר (5/8 דק'), לא תקרה של 3
   return due.length && !(done.length && p.kmh < 50) ? "t" + Math.min(...due) : null;
 };
 // חיזוי מתעקם: קצב פנייה דועך x0.94/ש', clamp ±3, היסטים [מזרח,צפון] ק"מ
@@ -112,7 +115,7 @@ window.CATS = [
   {id:"heli", icon:"🚁", en:"Helicopters", name:"מסוקים", t:p => p.info.c === "heli"},
   {id:"il", icon:"🇮🇱", en:"Israeli airlines", name:"חברות ישראליות", t:p => ISRAELI.has(p.pre) && p.pre !== "IAF" && !p.mil}, // חיל האוויר אינו חברת תעופה
   {id:"low", icon:"⬇️", en:"Flying low (under 1,000 m)", name:"טסים נמוך (מתחת ל-1,000 מ')", t:p => p.altM != null && p.altM < 1000},
-  {id:"over", icon:"🎯", en:"Right over me (within 3 km)", name:"עוברים ממש מעליי (עד 3 ק\"מ)", t:p => p.km <= 3},
+  {id:"over", icon:"🎯", en:"Right over me (within 3 km)", name:"עוברים ממש מעליי (עד 3 ק\"מ)", t:p => p.km <= 3 || p.motionKnown && p.cpaT > 0 && p.cpaT <= 480 && p.cpaKm <= 3},
   {id:"land", icon:"🛬", en:"Landing soon", name:"נוחת בקרוב", t:p => phaseOf(p) === "land"},
   {id:"up", icon:"↗️", en:"Taking off", name:"ממריא", t:p => phaseOf(p) === "up"},
   {id:"special", icon:"🚒", en:"Special flights (firefighting, rescue, flypast)", name:"טיסות מיוחדות (כיבוי, חילוץ, מטס)", t:p => FIRE.has(p.t) || !!(p.mil || p.info.mil) && (p.info.c === "heli" && p.altM != null && p.altM < 1000 || flyoverDay())},
