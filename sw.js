@@ -1,5 +1,10 @@
 // שירות רקע: שומר את קבצי האפליקציה לפתיחה מהירה, ומטפל בהתראות
-const CACHE = "sky-57631500bd";
+// CACHE הוא גרסה אחת שלמה (hash תוכן ה-shell): נכתב רק בהתקנה, אטומית,
+// ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
+// STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
+// כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
+const CACHE = "sky-8aabe8ad8f";
+const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
 // כדי שתגובות פרטיות או שגיאות לא יישמרו במכשיר.
@@ -15,55 +20,82 @@ async function clean(r) {
   headers.delete("content-encoding"); headers.delete("content-length");
   return new Response(await r.clone().arrayBuffer(), { status: r.status, headers });
 }
-async function precache(c, p) {
-  const r = await fetch(new Request(p, { cache: "reload" })); // לא shell מעורב מגרסאות
-  if (!r.ok) throw new Error(p + " " + r.status);
-  await c.put(p, await clean(r));
-}
-self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(async c => {
-  // ליבה אטומית כמו addAll: קודם מורידים הכל, ורק אז שומרים
-  const core = await Promise.all(CORE.map(async p => [p, await fetch(new Request(p, { cache: "reload" }))])); 
-  for (const [p, r] of core) if (!r.ok) throw new Error(p + " " + r.status);
-  for (const [p, r] of core) await c.put(p, await clean(r));
-  await Promise.allSettled(ICONS.map(p => precache(c, p)));
-}).then(() => self.skipWaiting())); });
-self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== "sky-recent").map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 // ספריית המפה (Leaflet) מגיעה מ-unpkg בכתובת עם גרסה קבועה, ולכן נשמרת אחרי הטעינה הראשונה:
 // בלי זה האפליקציה לא עולה בלי רשת גם כשכל שאר הקבצים במטמון
 const LEAFLET = /^https:\/\/unpkg\.com\/leaflet@1\.9\.4\/dist\/[\w./-]+$/;
 // קבצים שנטענים רק כשצריך (אלבום, משוב, מצפן, לוח נתב"ג): לא בהורדה הראשונה,
-// אבל אחרי פעם אחת נשמרים, כדי שיעבדו גם בלי רשת. קודם רשת, כדי שגרסה חדשה תגיע מיד
+// אבל אחרי פעם אחת נשמרים ב-STATIC, כדי שיעבדו גם בלי רשת וישרדו עדכון.
+// קודם רשת, כדי שגרסה חדשה תגיע מיד כשהיא זמינה
 const LAZY = new Set(["more.js", "ideas.js", "pointer.js", "board.js"]);
-async function keep(key, r) { if (r.ok) { const c = await caches.open(CACHE); await c.put(key, r.clone()); } return r; }
+const relOf = url => { const scope = new URL(self.registration.scope).pathname, p = new URL(url).pathname; return p.startsWith(scope) ? p.slice(scope.length) : p.replace(/^\//, ""); };
+// מעבר מגרסה ישנה: Leaflet/lazy/אייקונים שישבו במטמון הגרסה הישן עוברים ל-STATIC
+// לפני שה-activate מוחק אותו, כדי שהעדכון הראשון עם המבנה החדש לא יאבד אותם.
+async function migrateStatic(st) {
+  for (const name of await caches.keys()) {
+    if (name === CACHE || name === STATIC || name === RECENT) continue;
+    const old = await caches.open(name);
+    for (const req of await old.keys()) {
+      const url = typeof req === "string" ? req : req.url, rel = relOf(url);
+      const key = LEAFLET.test(url) ? url : LAZY.has(rel) || ICONS.includes(rel) ? rel : null;
+      if (!key || await st.match(key)) continue;
+      const hit = await old.match(req);
+      if (hit) await st.put(key, hit);
+    }
+  }
+}
+self.addEventListener("install", e => { e.waitUntil((async () => {
+  const c = await caches.open(CACHE);
+  // ליבה אטומית כמו addAll: קודם מורידים הכל (reload, לא shell מעורב מגרסאות), ורק אז שומרים
+  const core = await Promise.all(CORE.map(async p => [p, await fetch(new Request(p, { cache: "reload" }))]));
+  for (const [p, r] of core) if (!r.ok) throw new Error(p + " " + r.status);
+  for (const [p, r] of core) await c.put(p, await clean(r));
+  const st = await caches.open(STATIC);
+  await migrateStatic(st).catch(() => {}); // מקומי ומהיר, וחייב להסתיים לפני ש-activate מוחק מטמון ישן
+  // Leaflet/אייקונים ל-STATIC ברקע עם timeout, בלי לחסום skipWaiting: רשת
+  // איטית לא מעכבת הפעלת גרסה חדשה. Leaflet חסר נטען כאן כי בטעינה הראשונה
+  // הוא עובר דרך הדף ולא דרך ה-SW; אייקונים עם revalidation (304, לא 124KB).
+  // אם הרקע נקטע, ה-fetch handler ישלים אותם בבקשה הבאה.
+  const fetchT = (u, opts) => fetch(u, { ...opts, signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
+  Promise.allSettled([
+    ...["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"].map(async u => {
+      if (await st.match(u)) return;
+      const r = await fetchT(u);
+      if (r.ok) await st.put(u, r);
+    }),
+    ...ICONS.map(async p => {
+      const r = await fetchT(p, { cache: "no-cache" });
+      if (r.ok) await st.put(p, await clean(r));
+    })
+  ]).catch(() => {});
+})().then(() => self.skipWaiting())); });
+self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== STATIC && k !== RECENT).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+async function keep(key, r) { if (r.ok) { const c = await caches.open(STATIC); await c.put(key, r.clone()); } return r; }
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET") return;
   if (LEAFLET.test(u.href)) {
-    e.respondWith(caches.open(CACHE).then(c => c.match(u.href)).then(hit => hit || fetch(e.request).then(r => keep(u.href, r))));
+    e.respondWith(caches.open(STATIC).then(c => c.match(u.href)).then(hit => hit || fetch(e.request).then(r => keep(u.href, r))));
     return;
   }
   if (u.origin !== location.origin) return;
-  const scope = new URL(self.registration.scope).pathname;
-  const rel = u.pathname.startsWith(scope) ? u.pathname.slice(scope.length) : u.pathname.replace(/^\//, "");
-  if (LAZY.has(rel)) {
-    e.respondWith(fetch(e.request).then(r => r.ok ? keep(rel, r) : r).catch(() => caches.open(CACHE).then(c => c.match(rel)).then(hit => hit || Response.error())));
+  const rel = relOf(u.href);
+  if (LAZY.has(rel) || ICONS.includes(rel)) {
+    // lazy: קודם רשת (גרסה חדשה מיד), נפילה ל-STATIC בלי רשת. אייקון: קודם מטמון.
+    e.respondWith(LAZY.has(rel)
+      ? fetch(e.request).then(r => r.ok ? keep(rel, r) : r).catch(() => caches.open(STATIC).then(c => c.match(rel)).then(hit => hit || Response.error()))
+      : caches.open(STATIC).then(c => c.match(rel)).then(hit => hit || fetch(e.request).then(r => keep(rel, r))));
     return;
   }
   const page = rel === "" || rel === "index.html";
   if (!page && !SHELL_PATHS.has(rel)) return;
   // בדיקת גרסה חייבת להגיע לרשת, לא למטמון הישן
   if (u.searchParams.has("nocache") || e.request.cache === "no-store" || e.request.cache === "reload") return;
-  // ניווט לאפליקציה (גם עם ?focus= או ?demo=) נשמר תמיד כ-index.html, בלי וריאציות query במטמון
+  // ניווט לאפליקציה (גם עם ?focus= או ?demo=) מוגש תמיד כ-index.html, בלי וריאציות query במטמון
   const key = page ? "index.html" : rel;
-  // פתיחה מהירה: מהמטמון קודם אם יש, ובמקביל מרעננים מהרשת לפעם הבאה.
-  // תשובות שגיאה לא נשמרות אף פעם.
-  // רענון רקע עם revalidation כפוי (no-cache), לא לפי כותרות שאולי חסרות
-  const fresh = fetch(e.request.url, { cache: "no-cache", credentials: "same-origin" }).then(async r => {
-    if (r.ok) { const x = await caches.open(CACHE); await x.put(key, await clean(r.clone())); }
-    return clean(r);
-  });
-  e.waitUntil(fresh.catch(() => {}));
-  e.respondWith(caches.open(CACHE).then(c => c.match(key)).then(async cached => cached ? clean(cached) : fresh)); // רק המטמון הנוכחי
+  // גרסה אחת שלמה מהמטמון, בלי רענון רקע קובץ-קובץ שמערבב גרסאות (ממצא 3):
+  // עדכון מגיע כ-SW חדש עם cache חדש שנבנה אטומית בהתקנה. חסר במטמון
+  // (פינוי חלקי) = רשת בלי לשמור, כדי לא לכתוב גרסה אחרת לתוך ה-cache הזה.
+  e.respondWith(caches.open(CACHE).then(c => c.match(key)).then(async cached => cached ? clean(cached) : fetch(e.request).then(r => clean(r))));
 });
 // פוש מהשרת: {title, body, hex, icon?, badge?, image?} — image היא תמונת המטוס עצמו כשיש
 self.addEventListener("push", e => {
@@ -71,7 +103,7 @@ self.addEventListener("push", e => {
   // היסטוריית התראות גם מהפוש כשהאפליקציה סגורה: נשמר ב-cache, האפליקציה ממזגת בפתיחה
   if (d.hex) e.waitUntil((async () => {
     try {
-      const c = await caches.open("sky-recent");
+      const c = await caches.open(RECENT);
       const old = await c.match("recent").then(r => r ? r.json() : []).catch(() => []);
       const list = [{ hex: d.hex, name: d.ctx?.name || d.title || "", type: d.ctx?.type || "", cat: d.ctx?.cat || "", at: d.ctx?.at || Date.now(), km: d.ctx?.km, cpaKm: d.ctx?.cpaKm, bearing: d.ctx?.bearing }, ...old].slice(0, 10);
       await c.put("recent", new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json" } }));
@@ -87,7 +119,7 @@ self.addEventListener("push", e => {
 // כדי שההתראות ימשיכו להגיע גם אם לא פותחים את האפליקציה. בלי העתק שמור (כיבוי/מחיקה) לא עושים כלום.
 self.addEventListener("pushsubscriptionchange", e => {
   e.waitUntil((async () => {
-    const saved = await (await caches.open("sky-recent")).match("push-sync").then(r => r ? r.json() : null).catch(() => null);
+    const saved = await (await caches.open(RECENT)).match("push-sync").then(r => r ? r.json() : null).catch(() => null);
     if (!saved || typeof saved.url !== "string" || !/^https:\/\//.test(saved.url) || !saved.key || !saved.body) return;
     const raw = atob(saved.key.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - saved.key.length % 4) % 4));
     const sub = e.newSubscription || await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) });

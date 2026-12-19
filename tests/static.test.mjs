@@ -264,7 +264,7 @@ test("first-load shell stays within budget and icons cannot break SW install", a
   }
   assert.ok(total < 200 * 1024, `shell is ${total} bytes, budget 200KB`);
   const sw = await read("sw.js"), html = await read("index.html");
-  assert.match(sw, /Promise\.allSettled\(ICONS/);
+  assert.match(sw, /Promise\.allSettled\(\[[\s\S]*\.\.\.ICONS\.map/, "icons precache in background, allSettled so one icon cannot break install");
   assert.match(html, /rel="preconnect" href="https:\/\/unpkg\.com"/);
   assert.doesNotMatch(html, /Rubik:wght@400;500;700;800/);
 });
