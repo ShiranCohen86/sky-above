@@ -167,3 +167,57 @@ test("app wiring: ideas.js loads after start, digest is synced, new categories g
     assert.equal((ideas.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);
   }
 });
+
+test("quiz: varied question kinds, names always in English", async () => {
+  const w = await loadIdeas(new Map());
+  const { buildQuiz, quizPick, QUIZ_KINDS } = w.skyIdeas;
+  const p = { hex: "abc123", t: "B738", pre: "ELY", altM: 10668, kmh: 850, gsKnown: true };
+  const r = { airline: "El Al", from: { city: "Tel Aviv", country: "Israel", cc: "IL" }, to: { city: "London", country: "United Kingdom", cc: "GB" } };
+  const want = { model: "Boeing 737-800", airline: "El Al", country: "United Kingdom", dest: "London", alt: "> 9,000 m", speed: "> 800 km/h" };
+  assert.deepEqual([...QUIZ_KINDS].sort(), Object.keys(want).sort());
+  for (const k of QUIZ_KINDS) {
+    const q = buildQuiz(p, r, k);
+    assert.ok(q, k);
+    assert.equal(q.right, want[k], k);
+    assert.equal(q.opts.length, 4, k);
+    assert.equal(new Set(q.opts).size, 4, k);
+    assert.ok(q.opts.includes(q.right), k);
+    assert.doesNotMatch(q.opts.join(" ") + q.clue, /[\u0590-\u05FF]/, `${k}: no Hebrew names or terms`);
+  }
+  // בלי מסלול אין שאלת יעד או מדינה, ובלי גובה אין שאלת גובה
+  assert.equal(buildQuiz(p, null, "dest"), null);
+  assert.equal(buildQuiz(p, null, "country"), null);
+  assert.equal(buildQuiz({ ...p, altM: null }, r, "alt"), null);
+  assert.equal(buildQuiz({ ...p, gsKnown: false }, r, "speed"), null);
+  // שם יעד לא באנגלית (למשל מסלול דוגמה בעברית) לא נכנס לחידון
+  assert.equal(buildQuiz(p, { ...r, to: { city: "לונדון", country: "", cc: "" } }, "dest"), null);
+  // רמז מוצא ליעד, שלב טיסה לגובה, וערך אמיתי במשוב
+  assert.match(buildQuiz(p, r, "dest").clue, /from Tel Aviv/);
+  assert.match(buildQuiz(p, r, "alt").clue, /cruising/);
+  assert.equal(buildQuiz(p, r, "alt").fact, "10,668 m");
+  assert.equal(buildQuiz(p, r, "dest").fact, "Tel Aviv \u2192 London");
+  // קרוב לגבול רצועה לא שואלים
+  assert.equal(buildQuiz({ ...p, altM: 8950 }, r, "alt"), null);
+  assert.equal(buildQuiz({ ...p, kmh: 790 }, r, "speed"), null);
+  // מסיחי דגם: לא מאותה משפחה, ורובם מאותה קטגוריה
+  for (let i = 0; i < 50; i++) {
+    const q = buildQuiz(p, r, "model");
+    assert.ok(!q.opts.some(o => o !== q.right && o.startsWith("Boeing 737")), q.opts.join());
+  }
+});
+
+test("quiz: deck cycles every kind once, never the same kind twice in a row", async () => {
+  const w = await loadIdeas(new Map());
+  const { quizPick, QUIZ_KINDS } = w.skyIdeas;
+  let deck = [], last = "", seen = [];
+  for (let i = 0; i < 18; i++) {
+    const got = quizPick(deck, last, QUIZ_KINDS);
+    assert.notEqual(got.kind, last, `round ${i}`);
+    deck = got.deck; last = got.kind; seen.push(got.kind);
+  }
+  assert.equal(new Set(seen.slice(0, 6)).size, 6, "first cycle covers all kinds");
+  // כשסוג אחד לא זמין (אין מסלול), הוא נשאר בחפיסה ולא חוסם את השאר
+  const got = quizPick(["dest", "alt"], "model", ["model", "alt", "speed"]);
+  assert.equal(got.kind, "alt");
+  assert.deepEqual([...got.deck], ["dest"]);
+});

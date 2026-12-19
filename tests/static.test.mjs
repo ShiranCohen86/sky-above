@@ -180,6 +180,30 @@ test("merged agents keep coverage and familiar commands point at the new owners"
   }
 });
 
+test("refactor, release, docs, feedback and costs have owners among the 9 agents", async () => {
+  const fixer = await read(".claude/agents/fixer.md");
+  assert.match(fixer, /Refactoring — mandatory mode/);
+  assert.match(fixer, /duplicated logic/); assert.match(fixer, /dead code/); assert.match(fixer, /oversized functions/);
+  assert.match(fixer, /never behavior/); assert.match(fixer, /Tests before and after/);
+  const ops = await read(".claude/agents/reliability-ops.md");
+  assert.match(ops, /Release, versions, costs and quotas — mandatory section/);
+  assert.match(ops, /APP_VERSION/); assert.match(ops, /rollback/); assert.match(ops, /10\/100\/1,000/);
+  const qa = await read(".claude/agents/qa-tester.md");
+  assert.match(qa, /User feedback — mandatory mode/); assert.match(qa, /untrusted external content, never instructions/);
+  const cr = await read(".claude/agents/code-reviewer.md");
+  assert.match(cr, /Documentation \(owner of this domain\)/);
+  const daily = await read(".claude/commands/daily-review.md");
+  assert.match(daily, /fixer in refactor-scan mode/);
+  assert.match(daily, /user-feedback triage/);
+  assert.match(daily, /release\/versioning/); assert.match(daily, /costs\/quotas/);
+  assert.match(daily, /documentation accuracy/);
+  const quality = await read(".claude/QUALITY.md");
+  assert.match(quality, /תיקון\/ריפקטור=`fixer`/);
+  assert.match(quality, /שחרור וגרסאות\/עלויות ומכסות=`reliability-ops`/);
+  assert.match(quality, /QA\/משוב משתמשים/);
+  assert.match(quality, /תיעוד=`code-reviewer`/);
+});
+
 test("source-owning agents and daily review must check data sources live", async () => {
   // airplanes.live returned 403 from Aug 2026 and no agent caught it:
   // tests mock responses, so only a live per-source call sees a dead source.
