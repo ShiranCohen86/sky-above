@@ -958,10 +958,11 @@ $("sheet").addEventListener("click", e => {
 });
 // מעקב לפי אות קריאה
 function toggleWatch(p) {
+  stopAlertSound(); // טיפול בהתראה: צליל נפסק מיד
   const f = flightNorm(p.call); if (DEMO || f.length < 3) return;
   if (isWatched(p)) S.flights = S.flights.filter(x => x !== f && x !== p.followed);
   else if (S.flights.length >= FLIGHTS_MAX) { note(t("flightsFull", { n: FLIGHTS_MAX }), false, "explain"); return; }
-  else { S.flights = [...S.flights, f]; note(t("watchAdded", { f }), false, "explain"); }
+  else { S.flights = [...S.flights, f]; note(t("watchAdded", { f }), false, "win"); }
   save(); pushSync(true); tick(); drawFlights();
 }
 // "איפה הוא בשמיים?": pointer.js נטען רק בהקשה
@@ -993,10 +994,11 @@ function openPointer(hex) {
 }
 // מטוס מסוים (hex): התראה בכל טיסה שלו
 function togglePlaneWatch(p) {
+  stopAlertSound(); // טיפול בהתראה: צליל נפסק מיד
   if (DEMO) return; // בדוגמה לא נוגעים בהגדרות האמיתיות
   if (hexWatched(p.hex)) S.watchHex = S.watchHex.filter(w => w.h !== p.hex);
   else if (S.watchHex.length >= HEX_MAX) { note(t("flightsFull", { n: HEX_MAX }), false, "explain"); return; }
-  else { const n = String(p.reg || label(p) || p.hex.toUpperCase()).slice(0, 24); S.watchHex = [...S.watchHex, { h: p.hex, n }]; note(t("pwatchAdded", { f: n }), false, "explain"); }
+  else { const n = String(p.reg || label(p) || p.hex.toUpperCase()).slice(0, 24); S.watchHex = [...S.watchHex, { h: p.hex, n }]; note(t("pwatchAdded", { f: n }), false, "win"); }
   save(); pushSync(true); tick(); drawSheet(); drawFlights();
 }
 map.on("dragstart", () => { if (following) { following = false; drawSheet(); } });
