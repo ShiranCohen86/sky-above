@@ -128,7 +128,10 @@ test("every agent is bound by the quality standard, with evidence rules", async 
   const design = await read(".claude/DESIGN.md");
   assert.match(design, /QUALITY\.md/);
   const files = (await readdir(new URL(".claude/agents/", root))).filter(f => f.endsWith(".md"));
-  assert.equal(files.length, 13);
+  assert.deepEqual(files.sort(), [
+    "alert-data-specialist.md", "code-reviewer.md", "company-audit.md", "designer.md",
+    "fixer.md", "qa-tester.md", "reliability-ops.md", "security-auditor.md", "ui-ux-reviewer.md",
+  ]);
   for (const f of files) {
     const text = await read(`.claude/agents/${f}`);
     assert.match(text, /QUALITY\.md/, `${f} does not reference the quality standard`);
@@ -136,8 +139,44 @@ test("every agent is bound by the quality standard, with evidence rules", async 
   }
   const ctx = await read(".claude/APP_CONTEXT.md");
   assert.match(ctx, /QUALITY\.md/);
-  for (const f of ["checkup.md", "daily-review.md", "design.md", "fix.md", "ux.md", "company-audit.md"]) {
+  for (const f of ["checkup.md", "daily-review.md", "design.md", "fix.md", "ux.md", "company-audit.md", "alerts.md", "a11y.md", "ideas.md", "improve.md", "perf.md", "users.md"]) {
     assert.match(await read(`.claude/commands/${f}`), /QUALITY\.md/, `${f} does not reference the quality standard`);
+  }
+});
+
+test("merged agents keep coverage and familiar commands point at the new owners", async () => {
+  const company = await read(".claude/agents/company-audit.md");
+  assert.match(company, /Improvements mode/);
+  assert.match(company, /Features mode/);
+  assert.match(company, /IDEA-/);
+  const ux = await read(".claude/agents/ui-ux-reviewer.md");
+  assert.match(ux, /Accessibility and languages — mandatory/);
+  assert.match(ux, /WCAG 2\.2 AA/);
+  assert.match(ux, /TXT\.he.*TXT\.en/);
+  const ops = await read(".claude/agents/reliability-ops.md");
+  assert.match(ops, /Performance, battery and data — mandatory/);
+  assert.match(ops, /requests\/minute|DOM work per tick/);
+  const qa = await read(".claude/agents/qa-tester.md");
+  assert.match(qa, /Simulated users and devices — mandatory/);
+  assert.match(qa, /android-s20fe/);
+  assert.match(qa, /tv-1080/);
+  const alerts = await read(".claude/agents/alert-data-specialist.md");
+  for (const k of ["4X-HZB", "NG5", "Missed overhead alert", "quiet hours", "MLAT", "identical crafted inputs"]) {
+    assert.ok(alerts.includes(k), `alert specialist missing ${k}`);
+  }
+  const aliases = {
+    "a11y.md": "ui-ux-reviewer", "ideas.md": "company-audit", "improve.md": "company-audit",
+    "perf.md": "reliability-ops", "users.md": "qa-tester", "alerts.md": "alert-data-specialist",
+  };
+  for (const [f, agent] of Object.entries(aliases)) {
+    assert.ok((await read(`.claude/commands/${f}`)).includes(agent), `${f} must use ${agent}`);
+  }
+  const rosterDocs = [
+    await read(".claude/README.md"), await read(".claude/QUALITY.md"), await read(".claude/APP_CONTEXT.md"),
+    await read(".claude/commands/checkup.md"), await read(".claude/commands/daily-review.md"),
+  ].join("\n");
+  for (const old of ["improvement-advisor", "feature-scout", "accessibility-i18n", "performance-auditor", "user-simulator"]) {
+    assert.ok(!rosterDocs.includes(old), `stale agent reference: ${old}`);
   }
 });
 
