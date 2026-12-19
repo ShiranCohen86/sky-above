@@ -65,6 +65,8 @@ window.lookUpOf = (altM, km) => {
 };
 // רדיוס ההתראה למטוס במצוקה: נדיר וחשוב, אז מתריעים גם כשהוא רחוק יותר
 window.SOS_KM = 30;
+// שלב טיסה: מתחת ל-3 ק"מ ויורד = נוחת, עולה = ממריא
+window.phaseOf = p => p && p.altM > 0 && p.altM < 3000 && p.vs != null ? p.vs < -2.5 ? "land" : p.vs > 2.5 ? "up" : "" : "";
 // קוד חירום נחשב רק כשהוא מופיע בשני דיווחים, בהפרש של לפחות 20 שניות (נגד קוד שהוקש בטעות לרגע),
 // ומתריעים עליו פעם אחת ביממה לכל מטוס, גם כשהוא מסתובב באזור
 window.SOS_CONFIRM_MS = 20000;
@@ -88,7 +90,10 @@ window.CATS = [
   {id:"heli", icon:"🚁", en:"Helicopters", name:"מסוקים", t:p => p.info.c === "heli"},
   {id:"il", icon:"🇮🇱", en:"Israeli airlines", name:"חברות ישראליות", t:p => ISRAELI.has(p.pre) && p.pre !== "IAF" && !p.mil}, // חיל האוויר אינו חברת תעופה
   {id:"low", icon:"⬇️", en:"Flying low (under 1,000 m)", name:"טסים נמוך (מתחת ל-1,000 מ')", t:p => p.altM != null && p.altM < 1000},
-  {id:"over", icon:"🎯", en:"Right over me (within 3 km)", name:"עוברים ממש מעליי (עד 3 ק\"מ)", t:p => p.km <= 3}
+  {id:"over", icon:"🎯", en:"Right over me (within 3 km)", name:"עוברים ממש מעליי (עד 3 ק\"מ)", t:p => p.km <= 3},
+  {id:"land", icon:"🛬", en:"Landing soon", name:"נוחת בקרוב", t:p => phaseOf(p) === "land"},
+  {id:"up", icon:"↗️", en:"Taking off", name:"ממריא", t:p => phaseOf(p) === "up"},
+  {id:"rare", icon:"🦄", en:"Rare visitor (type or airline not seen for 30 days)", name:"אורח נדיר (דגם או חברה שלא נראו 30 יום)", t:p => !!p.rare || !!(globalThis.rareOf && rareOf(p))}
 ];
 // התראה לפי מספר טיסה: "LY315", "ELY315", "ly 315" כולם אותה טיסה
 window.flightNorm = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");

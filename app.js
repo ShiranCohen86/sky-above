@@ -785,7 +785,7 @@ function drawSheet() {
   const vsTxt = p.vsKnown ? `${p.vs > 0 ? "+" : ""}${fmt(p.vs * 60)} ${t("mpm")}` : "—";
   const hist = !!EXTRA.get(p.hex)?.track;
   const sosHtml = p.sos ? `<div class="sos-banner"><b>${esc(t("sos_" + p.sos))}</b><br>${esc(t("sosWhat_" + p.sos))}</div>` : "";
-  const liveHtml = `${sosHtml}${alertStatusHtml(p)}<div class="tags">${tags}</div>${routeHtml}${eta}
+  const liveHtml = `${sosHtml}${alertStatusHtml(p)}${window.seeLine ? seeLine(p) : ""}<div class="tags">${tags}</div>${routeHtml}${eta}
   <div class="grid3">
     <div><span>${t("alt")}</span>${altTxt}</div>
     <div><span>${t("speed")}</span>${p.gsKnown ? fmt(p.kmh) + " " + t("kmh") : "—"}</div>
@@ -1048,9 +1048,11 @@ let pushLive = false, pushTimer = 0, pushForce = false, pushRetryMs = 60000, pus
 // טוקן רישום מקומי: בלי הטוקן אי אפשר לשנות/למחוק את המנוי גם אם ה-endpoint דלף
 // העתק של הגדרות הסנכרון האחרון, כדי ששירות הרקע ירשום מחדש לבד אם הדפדפן מחליף את מינוי הפוש
 // (pushsubscriptionchange), גם לפני שפותחים את האפליקציה. נמחק כשמכבים התראות או מוחקים נתונים.
+// מה שנשלח לשרת ההתראות (גם מהעתק הסנכרון ב-SW). סיכום ערב נשמר בהגדרות של ideas.js
+const syncBody = () => ({ token: pushToken(), lat: +S.me[0].toFixed(3), lon: +S.me[1].toFixed(3), alerts: S.alerts, flights: S.flights, hexes: S.watchHex.map(w => w.h), lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, tz: -new Date().getTimezoneOffset(), zone: zoneName(), digest: !!store.get("sky-ideas", {}).digest });
 async function savePushSync(key) {
   try {
-    const body = { token: pushToken(), lat: +S.me[0].toFixed(3), lon: +S.me[1].toFixed(3), alerts: S.alerts, flights: S.flights, hexes: S.watchHex.map(w => w.h), lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, tz: -new Date().getTimezoneOffset(), zone: zoneName() };
+    const body = syncBody();
     await (await caches.open("sky-recent")).put("push-sync", new Response(JSON.stringify({ url: pushApi() + "/push/sub", key, body }), { headers: { "Content-Type": "application/json" } }));
   } catch {}
 }
@@ -1089,7 +1091,7 @@ async function pushSend(force) {
   }
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
   const sendSub = s2 => fetch(pushApi() + "/push/sub", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ sub: s2.toJSON(), token: pushToken(), lat: +S.me[0].toFixed(3), lon: +S.me[1].toFixed(3), alerts: S.alerts, flights: S.flights, hexes: S.watchHex.map(w => w.h), lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, tz: -new Date().getTimezoneOffset(), zone: zoneName() }) });
+    body: JSON.stringify({ sub: s2.toJSON(), ...syncBody() }) });
   let r = await sendSub(sub);
   if (r.status === 403) { // הטוקן אבד/השתנה: מנוי חדש עם endpoint חדש, בלי לאבד התראות
     await sub.unsubscribe();
@@ -1161,7 +1163,7 @@ $("install-btn").addEventListener("click", async () => { if (!installEvt) return
 function drawCats() {
   $("cats-warn").hidden = S.alerts.length > 0 || S.flights.length > 0 || S.watchHex.length > 0;
   const row = c => `<label class="cat"><span aria-hidden="true">${c.icon}</span><span class="nm">${esc(catName(c))}</span><input type="checkbox" class="sw" data-cat="${c.id}"${S.alerts.includes(c.id) ? " checked" : ""}></label>`;
-  const cond = ["sos", "low", "over"];
+  const cond = ["sos", "low", "over", "land", "up", "rare"];
   $("cats").innerHTML = `<p class="hint">${esc(t("catsOverlap"))}</p><h3 class="cat-h">${esc(t("catsTypes"))}</h3>`
     + CATS.filter(c => !cond.includes(c.id)).map(row).join("")
     + `<h3 class="cat-h">${esc(t("catsCond"))}</h3>` + CATS.filter(c => cond.includes(c.id)).map(row).join("");
@@ -1480,7 +1482,7 @@ function albumAdd(p) {
   store.set("sky-album", album);
   return !cur;
 }
-$("tlv-open").addEventListener("click", () => loadJs("board.js").then(() => window.openTlvBoard({ api: API_URL.replace(/\/$/, ""), lang: S.lang })).catch(() => note(t("noData"), false, "explain")));
+$("tlv-open").addEventListener("click", () => loadJs("board.js").then(() => window.openTlvBoard({ api: API_URL.replace(/\/$/, ""), lang: S.lang, runway: window.runwayNow?.() })).catch(() => note(t("noData"), false, "explain")));
 $("album-open").addEventListener("click", () => { lastFocus = $("nav-map"); openList("album-sheet"); });
 $("album-open2").addEventListener("click", () => { lastFocus = $("count"); openList("album-sheet"); }); // האלבום גם מרשימת "הכי קרוב", לא רק מעומק ההגדרות
 $("album-x").addEventListener("click", () => { $("album-sheet").hidden = true; setNav("nav-map"); $("nav-map").focus(); });
@@ -1558,7 +1560,7 @@ else showLocExplain();
 pushSync();
 const focus = new URLSearchParams(location.search).get("focus");
 if (focus) enterFromAlert(focus);
-load().then(() => { tick(); retryFocus(); });
+load().then(() => { tick(); retryFocus(); setTimeout(() => loadJs("ideas.js").catch(() => {}), 1500); }); // מצב ילדים, חידון, דרכון, מקומות ועוד: אחרי הפתיחה
 setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); }, 8000); // ברקע סומכים על פוש השרת, לא שורפים סוללה
 setInterval(tick, 1000);
 if (!REDUCED) setInterval(moveMarkers, 200);

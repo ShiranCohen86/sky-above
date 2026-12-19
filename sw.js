@@ -1,5 +1,5 @@
 // שירות רקע: שומר את קבצי האפליקציה לפתיחה מהירה, ומטפל בהתראות
-const CACHE = "sky-3765496c9f";
+const CACHE = "sky-57631500bd";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
 // כדי שתגובות פרטיות או שגיאות לא יישמרו במכשיר.
@@ -33,7 +33,7 @@ self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Pr
 const LEAFLET = /^https:\/\/unpkg\.com\/leaflet@1\.9\.4\/dist\/[\w./-]+$/;
 // קבצים שנטענים רק כשצריך (אלבום, משוב, מצפן, לוח נתב"ג): לא בהורדה הראשונה,
 // אבל אחרי פעם אחת נשמרים, כדי שיעבדו גם בלי רשת. קודם רשת, כדי שגרסה חדשה תגיע מיד
-const LAZY = new Set(["more.js", "pointer.js", "board.js"]);
+const LAZY = new Set(["more.js", "ideas.js", "pointer.js", "board.js"]);
 async function keep(key, r) { if (r.ok) { const c = await caches.open(CACHE); await c.put(key, r.clone()); } return r; }
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
