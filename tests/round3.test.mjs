@@ -8,7 +8,7 @@ import { pick } from "../lib/alerts.mjs";
 const app = (await readFile(new URL("../app.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../more.js", import.meta.url), "utf8"));
 globalThis.window ??= globalThis;
 await import("../cats.js");
-const { alertCooldownMin, alertDecide, lookUpOf } = globalThis;
+const { alertCooldownMin, alertDecide, alertStageDue, lookUpOf } = globalThis;
 const extractFn = (name, sandbox = {}) => {
   const start = app.indexOf(`function ${name}(`);
   assert.notEqual(start, -1, name);
@@ -44,7 +44,7 @@ test("app and server use one shared alert rule, not two copies", async () => {
   assert.match(app, /return alertCooldownMin\(kmh, motionKnown\) \* 60000/);
   assert.match(app, /return alertDecide\(p, leadSec, nearKm\)/);
   assert.match(alerts, /alertCooldownMin\(p\.kmh, p\.motionKnown\)/);
-  assert.match(alerts, /alertDecide\(p, lead, near\)/);
+  assert.match(alerts, /alertStageDue\(p, lead, near, \[\]\)/);
   assert.doesNotMatch(alerts, /p\.kmh < 200 \? 120 : 20/);
   assert.equal(alertCooldownMin(50, true), 120);
   assert.equal(alertCooldownMin(700, true), 20);
@@ -85,4 +85,30 @@ test("compass: loaded only on tap, turns toward the plane and asks for iOS permi
   vm.runInNewContext(ptr, { window: win });
   assert.equal(typeof win.openSkyPointer, "function");
   assert.equal(typeof win.closeSkyPointer, "function");
+});
+
+test("alert stages: over a minute of lead means 3 min, 1 min, overhead; a minute or less means once", () => {
+  const p = over => ({ motionKnown: true, kmh: 700, km: 30, cpaT: 170, cpaKm: 1, ...over });
+  assert.equal(alertStageDue(p(), 180, 5, []), "t180");
+  assert.equal(alertStageDue(p({ cpaT: 55 }), 180, 5, ["t180"]), "t60");
+  assert.equal(alertStageDue(p({ cpaT: 5, km: 2 }), 180, 5, ["t180", "t60"]), "over");
+  assert.equal(alertStageDue(p({ cpaT: 170 }), 480, 5, []), "t180"); // ביקשו 8 דקות: עדיין מתחילים ב-3
+  assert.equal(alertStageDue(p({ cpaT: 110 }), 120, 5, []), "t120");
+  assert.equal(alertStageDue(p({ cpaT: 55 }), 60, 5, []), "once");
+  assert.equal(alertStageDue(p({ cpaT: 5, km: 2 }), 60, 5, ["once"]), null); // בלי כפילות
+  assert.equal(alertStageDue(p({ cpaT: 5, km: 4, cpaKm: 4 }), 180, 5, ["t180", "t60"]), null); // 4 ק"מ זה לא ממש מעליך
+  // מרחף: בלי שלבים נוספים, שעתיים השקט נשמרות
+  assert.equal(alertStageDue(p({ kmh: 30, cpaT: 55 }), 180, 5, ["t180"]), null);
+  assert.equal(alertStageDue({ motionKnown: false, kmh: 0, km: 2, cpaT: -1, cpaKm: 2 }, 180, 5, ["t180"]), null);
+  // שרת: שלבים מתוזמנים בתור
+  const [a] = pick(sub(), [base], () => 0);
+  assert.equal(a.stage, "t180");
+  assert.deepEqual(a.queue.map(q => q.stage), ["t60", "over"]);
+  assert.equal(alertStageDue(p({ km: 15, cpaT: 400 }), 180, 20, []), null); // מהיר בתוך near אבל רחוק: מחכים לשלב
+  assert.equal(alertStageDue(p({ cpaT: 55 }), 180, 5, ["over"]), null); // over סופי
+  assert.equal(alertStageDue(p({ cpaT: 75 }), 180, 5, []), "t60"); // בלי פרץ t180+t60
+  const [slow] = pick(sub(), [{ ...base, gs: 22, lat: ME[0] + 0.04 }], () => 0);
+  assert.deepEqual(slow.queue, []); // איטי: שרת כמו לקוח, בלי שלבים
+  const [b] = pick(sub({ lead: 1 }), [{ ...base, lat: ME[0] + 0.07 }], () => 0);
+  assert.equal(b.stage, "once"); assert.deepEqual(b.queue, []);
 });

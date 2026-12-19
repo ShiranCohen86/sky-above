@@ -58,6 +58,13 @@ window.sosOf = a => (a && (ownKey(SOS, a.squawk) || ownKey(SOS_EMERG, a.emergenc
 window.alertCooldownMin = (kmh, motionKnown) => !motionKnown || kmh < 200 ? 120 : 20;
 // soon: יעבור בקרוב לפי התנועה; overhead: כבר בתוך רדיוס ההתראה, גם אם נקודת המעבר רחוקה מה-lead
 window.alertDecide = (p, leadSec, nearKm) => p.motionKnown && p.cpaT > 0 && p.cpaT <= leadSec && p.cpaKm <= nearKm ? "soon" : p.km <= nearKm ? "overhead" : null;
+window.alertStageDue=(p,lead,near,done=[])=>{
+  if (done.includes("over") || done.includes("once")) return null;   if (lead > 60 && p.km <= 3 && p.cpaKm <= near && (!done.length || p.motionKnown && p.kmh >= 50)) return "over";
+  if (!p.motionKnown || p.cpaT <= 0 || p.cpaKm > near || !done.length && p.km <= near && p.cpaT > lead && p.kmh < 50) return !done.length && p.km <= near ? "over" : null;
+  if (lead <= 60) return !done.length && p.cpaT <= lead ? "once" : null;
+  if (!done.length && p.cpaT > 60 && p.cpaT <= 90) return "t60";   const due = [Math.min(lead, 180), 60].filter(t => p.cpaT <= t && !done.includes("t" + t));
+  return due.length && !(done.length && p.kmh < 50) ? "t" + Math.min(...due) : null;
+};
 // כמה גבוה להסתכל: זווית מעל האופק לפי הגובה והמרחק
 window.lookUpOf = (altM, km) => {
   if (!(altM > 0) || !(km > 0)) return "";
