@@ -1,7 +1,7 @@
 // טסטים לסינון שדות נתוני הטיסות. הרצה: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { slim, fromOpenSkyStates, bestReport } from "../lib/flights.mjs";
+import { slim, fromOpenSkyStates, bestReport, fromSource } from "../lib/flights.mjs";
 
 test("slim keeps only the fields the app and server read", () => {
   const raw = {
@@ -68,4 +68,21 @@ test("cleanRecord drops malformed records and wrong-typed fields", async () => {
   assert.equal(cleanRecord({ hex: "abc123", lat: 999, lon: 34 }), null);
   const out = cleanRecord({ hex: "ABC123", lat: 32, lon: 34, gs: "fast", flight: 7, alt_baro: "ground", evil: "<script>" });
   assert.deepEqual(out, { hex: "abc123", lat: 32, lon: 34, alt_baro: "ground" });
+});
+
+// airplanes.live סגר את ה-API החינמי (403 בלי מפתח) והוסר; adsb.lol מקבל x-api-key רק כשמוגדר
+test("no airplanes.live source anywhere, adsb.lol key header only when configured", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const f of ["lib/flights.mjs", "app.js", "privacy.js", "_headers"])
+    assert.ok(!readFileSync(f, "utf8").includes("api.airplanes.live"), f);
+  const seen = [];
+  const fetcher = async (url, opt) => { seen.push(opt.headers); return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ ac: [] }), text: async () => "" }; };
+  const lol = { name: "adsb.lol", url: () => "https://api.adsb.lol/v2/point/32/34/50" };
+  delete process.env.ADSB_LOL_API_KEY;
+  await fromSource(lol, 32, 34, fetcher);
+  assert.ok(!("x-api-key" in seen[0]));
+  process.env.ADSB_LOL_API_KEY = "test-key";
+  await fromSource(lol, 32, 34, fetcher);
+  assert.equal(seen[1]["x-api-key"], "test-key");
+  delete process.env.ADSB_LOL_API_KEY;
 });

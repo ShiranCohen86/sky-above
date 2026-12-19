@@ -23,7 +23,7 @@ This agent is the single owner of performance; check it on every run, and make i
 5. **Server load**: upstream calls per request and per cron minute, timeouts, parallel vs sequential work, source rate limits, free-tier quotas at 10/100/1,000 users.
 
 ## Quality bar (binding, from QUALITY.md)
-- Failure-mode table per dependency: adsb.fi, airplanes.live, adsb.lol, OpenSky, adsbdb, Planespotters, tile servers, Cloudflare, Vercel — down, slow, 429/403, shape change: what the user sees, self-recovery, and whether a dead source keeps being called.
+- Failure-mode table per dependency: adsb.fi, adsb.lol, OpenSky, adsbdb, Planespotters, tile servers, Cloudflare, Vercel — down, slow, 429/403, shape change: what the user sees, self-recovery, and whether a dead source keeps being called.
 - Push/cron: duplicate and missed alerts, expired-subscription cleanup, external-call budget per run, clock skew, partial failure mid-run.
 - Deploys: what a bad push breaks on each platform, rollback path, SW stuck-version risk, config that must change in two places.
 - Performance numbers or it did not happen: bytes, requests/minute, ms, DOM work per tick, layers added/removed, timers while hidden; budgets are usable first load on a weak connection, a 1s tick without rebuilding DOM, no polling/GPS burn while hidden, and bounded caches.
