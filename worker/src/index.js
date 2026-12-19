@@ -86,6 +86,10 @@ export class Hub extends DurableObject {
   async health() { return metrics(this.ctx.storage); }
   async check(api) {
     const res = await this.scan(api);
+    if (res && res.authFault && Date.now() - ((await this.ctx.storage.get("authAlertAt")) || 0) > 3600000) {
+      await this.ctx.storage.put("authAlertAt", Date.now());
+      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "push-auth", title: "⚠️ שליחת ההתראות נכשלת", body: "שירות הפוש דחה את כל השליחות (מפתח/הרשאה). המנויים מושהים ל-10 דקות ואז ננסה שוב." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
+    }
     if (res && res.failStreak === FAIL_ALERT_RUNS) {
       await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "src-down", title: "⚠️ השרת לא מצליח להביא מטוסים", body: "כבר 10 דקות כל המשיכות ממקורות הטיסות נכשלות, ולכן לא נשלחות התראות. כדאי לבדוק את Vercel ואת המקורות." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
     }
