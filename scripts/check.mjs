@@ -30,13 +30,13 @@ async function main() {
   }
   // 4) קבצי root: רק רשימה מותרת; קובץ חדש חייב החלטה מפורשת
   const ALLOWED_ROOT = new Set([".assetsignore", ".gitignore", ".vercelignore", "_headers", "admin.html", "admin.js", "app.js", "board.js",
-    "cats.js", "changelog.js", "config.js", "data.js", "ideas.js", "index.html", "lang.js", "manifest.webmanifest", "more.js",
+    "cats.js", "changelog.js", "config.js", "data.js", "ideas.js", "ideas2.js", "index.html", "lang.js", "manifest.webmanifest", "more.js",
     "package.json", "package-lock.json", "pointer.js", "privacy.html", "privacy.js", "README.md", "style.css", "sw.js", "vercel.json", "wrangler.jsonc"]);
   for (const e of await readdir(root, { withFileTypes: true })) {
     if (e.isFile() && !ALLOWED_ROOT.has(e.name)) fail(`unexpected root file ${e.name} — decide allowlist + .assetsignore`);
   }
   // 4ב) תת־תיקיות שמתפרסמות: icons רק PNG מוכרים, legacy רק קובץ הניקוי
-  const ALLOWED_DIRS = { icons: /^icon(-maskable)?-\d+\.png$|^apple-touch-icon\.png$|^[bn]-(fighter|heli|jet|prop|wide)\.png$/, legacy: /^sw-cleanup\.js$/ };
+  const ALLOWED_DIRS = { icons: /^icon(-maskable)?-\d+\.png$|^apple-touch-icon\.png$|^og\.png$|^[bn]-(fighter|heli|jet|prop|wide)\.png$/, legacy: /^sw-cleanup\.js$/ };
   for (const [dir, re] of Object.entries(ALLOWED_DIRS)) {
     for (const e of await readdir(new URL(dir + "/", root), { withFileTypes: true })) {
       if (!e.isFile() || !re.test(e.name)) fail(`unexpected published file ${dir}/${e.name}`);

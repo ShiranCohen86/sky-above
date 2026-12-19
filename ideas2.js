@@ -1,0 +1,361 @@
+// השמיים מעלינו - רעיונות שנבחרו ב-19.12.2026 (סבב שני): מה רועש עכשיו, שיאי השמיים, אוספים מהשדה,
+// קיצורים מהאייקון, מצב מצלמה, אתגר יומי לילדים, ומי ימריא מעליי. טיסות מיוחדות הן קטגוריה ב-cats.js.
+// נטען אחרי ideas.js, ולא בפתיחה הראשונה. משתמש בפונקציות ובמשתנים של app.js.
+(function () {
+  const TX = {
+    he: {
+      noise: "מה רועש עכשיו?", noiseIs: "כנראה זה {n}: {d} ק\"מ ממך, בגובה {a} מ'", noiseNone: "אין כרגע מטוס קרוב מספיק כדי שתשמע אותו.",
+      needLoc: "צריך את המיקום שלך בשביל זה. אפשר להפעיל אותו בהגדרות.",
+      more: "עוד בשמיים", records: "🏆 השיאים שלי", pickup: "🛬 אוספים מהשדה", camera: "📷 מצב מצלמה", challenge: "🏅 האתגר של היום", departs: "🛫 מי ימריא מעליי",
+      close: "סגירה",
+      recTitle: "🏆 השיאים שלי השבוע", recHint: "נספרים מטוסים שעברו עד 10 ק\"מ ממך כשהאפליקציה פתוחה. מתחיל מחדש בכל יום שני.",
+      recHigh: "🏔️ הכי גבוה", recFast: "🚀 הכי מהיר", recBig: "🐋 הכי גדול", recNone: "עוד אין שיא השבוע", recLast: "בשבוע שעבר: {h}, {f}, {b}",
+      m: "{v} מ'", kmh: "{v} קמ\"ש",
+      pkTitle: "🛬 אוספים מהשדה", pkHint: "מספר הטיסה שנוחתת בנתב\"ג, למשל LY316.", pkSave: "לעקוב", pkRemove: "להפסיק לעקוב", pkPh: "מספר טיסה",
+      pkBad: "זה לא נראה כמו מספר טיסה. נסה למשל LY316.", pkLoading: "בודק בלוח של נתב\"ג…", pkFail: "לא הצלחתי לקרוא את הלוח של נתב\"ג. אנסה שוב בעוד כמה דקות.",
+      pkNotYet: "הטיסה עוד לא מופיעה בלוח הנחיתות (הוא מראה עד 6 שעות קדימה). אמשיך לבדוק.",
+      pkRow: "{f} מ{c}", pkTimes: "מתוכננת {s} · מעודכנת {e}", pkTerm: "טרמינל {t}",
+      pkPush: "תקבל פוש כחצי שעה לפני הנחיתה וכשהיא נוחתת, גם כשהאפליקציה סגורה.", pkNoPush: "כדי לקבל התראה גם כשהאפליקציה סגורה, צריך להפעיל התראות לטלפון בהגדרות.",
+      pkLanded: "✅ {f} נחתה", st: { LANDED: "נחתה", "ON TIME": "בזמן", EARLY: "מקדימה", FINAL: "שעה סופית", "NOT FINAL": "שעה משוערת", DELAYED: "מתעכבת", CANCELED: "בוטלה", CANCELLED: "בוטלה", DIVERTED: "הוסטה לשדה אחר" },
+      camHint: "כוונו את הטלפון לשמיים. השמות מופיעים ליד המטוסים.", camNo: "לא קיבלתי גישה למצלמה, אז מוצגים רק השמות. אפשר לאשר מצלמה בהגדרות הדפדפן.",
+      camSensor: "אין בטלפון חיישן כיוון זמין, אז אי אפשר להצמיד שמות לשמיים.", camOff: "{n} מטוסים קרובים מחוץ לתמונה. סובבו את הטלפון לאט.",
+      chTitle: "🏅 האתגר של היום", chFind: "מצאו: {x}", chDone: "✅ מצאתם! {n}", chBadges: "{n} תגים עד עכשיו", chHint: "נחשב כשמטוס כזה נמצא עד 25 ק\"מ ממכם כשהאפליקציה פתוחה. אתגר חדש בכל יום.",
+      chWin: "🏅 כל הכבוד! מצאתם {x}: {n}",
+      dpTitle: "🛫 מי ימריא מעליי", dpHint: "הערכה לפי הכיוון מנתב\"ג ליעד. המסלול בפועל תלוי בבקרת הטיסה ובמסלול הפעיל.",
+      dpNow: "עכשיו בדרך: {n}, יעבור כ-{d} ק\"מ ממך בעוד {m} דק'", dpRow: "{t} · {f} ל{c}: כ-{d} ק\"מ ממך", dpNone: "בשעה הקרובה לא נראה שהמראה מנתב\"ג תעבור קרוב אליך.",
+      dpLoading: "בודק את ההמראות של השעה הקרובה…", dpFail: "לא הצלחתי לקרוא את לוח ההמראות. אפשר לנסות שוב בעוד כמה דקות.", dpFar: "הבית שלך רחוק מנתב\"ג, אז המראות עוברות כבר גבוה מאוד מעליך."
+    },
+    en: {
+      noise: "What's that noise?", noiseIs: "Probably {n}: {d} km from you, {a} m up", noiseNone: "No plane is close enough to hear right now.",
+      needLoc: "This needs your location. You can turn it on in Settings.",
+      more: "More in the sky", records: "🏆 My records", pickup: "🛬 Airport pickup", camera: "📷 Camera mode", challenge: "🏅 Today's challenge", departs: "🛫 Who takes off over me",
+      close: "Close",
+      recTitle: "🏆 My records this week", recHint: "Counts planes that passed within 10 km of you while the app was open. Starts over every Monday.",
+      recHigh: "🏔️ Highest", recFast: "🚀 Fastest", recBig: "🐋 Biggest", recNone: "No record yet this week", recLast: "Last week: {h}, {f}, {b}",
+      m: "{v} m", kmh: "{v} km/h",
+      pkTitle: "🛬 Airport pickup", pkHint: "The flight number landing at Ben Gurion, for example LY316.", pkSave: "Follow", pkRemove: "Stop following", pkPh: "Flight number",
+      pkBad: "That doesn't look like a flight number. Try for example LY316.", pkLoading: "Checking the Ben Gurion board…", pkFail: "I couldn't read the Ben Gurion board. I'll try again in a few minutes.",
+      pkNotYet: "The flight isn't on the arrivals board yet (it shows up to 6 hours ahead). I'll keep checking.",
+      pkRow: "{f} from {c}", pkTimes: "Scheduled {s} · Updated {e}", pkTerm: "Terminal {t}",
+      pkPush: "You'll get a notification about half an hour before landing and when it lands, even with the app closed.", pkNoPush: "To get alerts with the app closed, turn on phone notifications in Settings.",
+      pkLanded: "✅ {f} has landed", st: { LANDED: "Landed", "ON TIME": "On time", EARLY: "Early", FINAL: "Final time", "NOT FINAL": "Estimated", DELAYED: "Delayed", CANCELED: "Cancelled", CANCELLED: "Cancelled", DIVERTED: "Diverted" },
+      camHint: "Point the phone at the sky. Names show up next to the planes.", camNo: "I didn't get camera access, so only the names show. You can allow the camera in the browser settings.",
+      camSensor: "This phone has no direction sensor available, so names can't be placed in the sky.", camOff: "{n} nearby planes are outside the picture. Turn the phone slowly.",
+      chTitle: "🏅 Today's challenge", chFind: "Find: {x}", chDone: "✅ Found it! {n}", chBadges: "{n} badges so far", chHint: "Counts when such a plane is within 25 km while the app is open. A new challenge every day.",
+      chWin: "🏅 Well done! You found {x}: {n}",
+      dpTitle: "🛫 Who takes off over me", dpHint: "An estimate from the direction between Ben Gurion and the destination. The real path depends on air traffic control and the runway in use.",
+      dpNow: "On its way now: {n}, will pass about {d} km from you in {m} min", dpRow: "{t} · {f} to {c}: about {d} km from you", dpNone: "No departure from Ben Gurion in the next hour seems to pass close to you.",
+      dpLoading: "Checking the next hour's departures…", dpFail: "I couldn't read the departures board. Try again in a few minutes.", dpFar: "Your home is far from Ben Gurion, so departures are already very high over you."
+    }
+  };
+  const L = () => TX[S.lang] || TX.he;
+  const tx = (k, v = {}) => String(L()[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
+  const IS = () => { const o = store.get("sky-ideas", {}); return o && typeof o === "object" ? o : {}; };
+  const setIS = (k, v) => { const o = { ...IS() }; if (v === undefined) delete o[k]; else o[k] = v; store.set("sky-ideas", o); };
+  const R = Math.PI / 180, TLV = [32.0114, 34.8867], API = () => (typeof API_URL === "string" ? API_URL : "").replace(/\/$/, "");
+  const kmBetween = (a, b) => { const dLa = (b[0] - a[0]) * R, dLo = (b[1] - a[1]) * R, h = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * R) * Math.cos(b[0] * R) * Math.sin(dLo / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+  const bearing = (a, b) => { const y = Math.sin((b[1] - a[1]) * R) * Math.cos(b[0] * R), x = Math.cos(a[0] * R) * Math.sin(b[0] * R) - Math.sin(a[0] * R) * Math.cos(b[0] * R) * Math.cos((b[1] - a[1]) * R); return (Math.atan2(y, x) / R + 360) % 360; };
+  const nameOf = p => (typeof label === "function" ? label(p) : p.call || p.hex) || "";
+  const typeOf = p => (typeof typeName === "function" && p.info ? typeName(p) : p.t) || "";
+  const fmt = n => Math.round(n).toLocaleString(S.lang === "en" ? "en-US" : "he-IL");
+  const live = () => [...planes.values()].filter(p => !p.stale);
+
+  // ---------- חלון כללי ----------
+  const stack = [];
+  function modal(title, body, onClick) {
+    const back = document.activeElement, box = document.createElement("div");
+    box.className = "modal-backdrop i2"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
+    const id = "i2h" + Date.now(); box.setAttribute("aria-labelledby", id);
+    box.innerHTML = `<div class="modal-card"><h2 id="${id}">${esc(title)}</h2><div class="i2-body">${body}</div><button class="i2-x wide">${esc(tx("close"))}</button></div>`;
+    const close = () => { box.remove(); stack.splice(stack.indexOf(close), 1); box.onClose?.(); if (back?.isConnected) back.focus(); };
+    box.addEventListener("click", e => { if (e.target === box || e.target.closest(".i2-x")) return close(); onClick?.(e, box, close); });
+    document.body.appendChild(box); stack.push(close);
+    (box.querySelector(".i2-body button, .i2-body input") || box.querySelector(".i2-x")).focus();
+    return box;
+  }
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && stack.length) { e.stopImmediatePropagation(); stack[stack.length - 1](); } }, true);
+
+  // ---------- 1. מה רועש עכשיו? ----------
+  const LOUD = { giant: 5, wide: 4, fighter: 6, narrow: 3, heli: 3, biz: 2, prop: 1.5, small: 1 };
+  function loudest(list) {
+    let best = null, bs = 0;
+    for (const p of list) {
+      if (p.altM == null || !(p.km >= 0)) continue;
+      const d = Math.hypot(p.km, Math.max(0, p.altM) / 1000);
+      if (d > 12) continue;
+      const s = (LOUD[p.info?.c] || 2) / Math.max(d, 0.3) ** 2;
+      if (s > bs) { bs = s; best = { p, d }; }
+    }
+    return best;
+  }
+  function noise() {
+    if (!S.me && !DEMO) { note(tx("needLoc"), false, "explain"); return; }
+    const b = loudest(live());
+    if (!b) { note(tx("noiseNone"), false, "explain"); return; }
+    pick(b.p.hex);
+    note(tx("noiseIs", { n: nameOf(b.p), d: b.d.toFixed(1), a: fmt(b.p.altM) }), false, "explain");
+  }
+
+  // ---------- 2. שיאי השמיים שלי ----------
+  const SIZE = { giant: 6, wide: 5, narrow: 3, fighter: 2.5, biz: 2, prop: 1.5, heli: 1.2, small: 1 };
+  const sizeOf = p => (SIZE[p.info?.c] || 0) + (p.info?.e >= 4 ? 0.5 : 0);
+  const weekOf = (d = new Date()) => { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7); return `${m.getFullYear()}-${m.getMonth() + 1}-${m.getDate()}`; };
+  function recs() {
+    const r = store.get("sky-records", null), w = weekOf();
+    const ok = r && typeof r === "object" && r.cur && typeof r.cur === "object";
+    if (ok && r.week === w) return r;
+    return { week: w, cur: {}, last: ok ? r.cur : (r?.last || {}) };
+  }
+  function scanRecords(list = live()) {
+    if (DEMO || !S.me) return;
+    const r = recs(); let dirty = !store.get("sky-records", null) || store.get("sky-records").week !== r.week;
+    for (const p of list) {
+      if (!(p.km <= 10)) continue;
+      const cand = { high: p.altM, fast: p.gsKnown === false ? null : p.kmh, big: sizeOf(p) };
+      for (const k of ["high", "fast", "big"]) {
+        const v = cand[k];
+        if (!Number.isFinite(v) || v <= 0 || (r.cur[k] && r.cur[k].v >= v)) continue;
+        r.cur[k] = { v: Math.round(v * 10) / 10, n: nameOf(p), t: typeOf(p), at: Date.now() }; dirty = true;
+      }
+    }
+    if (dirty) store.set("sky-records", r);
+  }
+  const recVal = (k, x) => !x ? tx("recNone") : `${x.n}${x.t && x.t !== x.n ? " · " + x.t : ""}${k === "high" ? " · " + tx("m", { v: fmt(x.v) }) : k === "fast" ? " · " + tx("kmh", { v: fmt(x.v) }) : ""}`;
+  function recordsHtml() {
+    const r = recs(), rows = [["high", "recHigh"], ["fast", "recFast"], ["big", "recBig"]];
+    const last = r.last && (r.last.high || r.last.fast || r.last.big) ? `<p class="hint">${esc(tx("recLast", { h: r.last.high?.n || "-", f: r.last.fast?.n || "-", b: r.last.big?.n || "-" }))}</p>` : "";
+    return rows.map(([k, l]) => `<div class="i2-rec"><b>${esc(tx(l))}</b><span><bdi>${esc(recVal(k, r.cur[k]))}</bdi></span></div>`).join("") + `<p class="hint">${esc(tx("recHint"))}</p>` + last;
+  }
+  const records = () => modal(tx("recTitle"), recordsHtml());
+
+  // ---------- 3. אוספים מהשדה ----------
+  // "YYYY-MM-DDTHH:MM" בשעון ישראל -> ms
+  const ilParts = ms => Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(ms).map(x => [x.type, x.value]));
+  const ilStr = ms => { const p = ilParts(ms); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; };
+  const ilMs = (v, now = Date.now()) => { const m0 = now - now % 60000; return Date.parse(v + ":00Z") - (Date.parse(ilStr(m0) + ":00Z") - m0); };
+  const boards = {};
+  async function board(dir) {
+    const c = boards[dir];
+    if (c && Date.now() - c.at < 120000) return c.rows;
+    const r = await fetch(`${API()}/tlv?dir=${dir}`, { signal: AbortSignal.timeout(10000) });
+    if (!r.ok) throw new Error("board " + r.status);
+    const rows = (await r.json())?.flights;
+    if (!Array.isArray(rows)) throw new Error("board");
+    boards[dir] = { at: Date.now(), rows };
+    return rows;
+  }
+  const pickupNow = () => { const p = IS().pickup; return p && typeof p.f === "string" && Number.isFinite(p.at) && Date.now() - p.at < 30 * 3600000 ? p : null; };
+  const findRow = (rows, f) => rows.find(r => r && [r.flight, ...(Array.isArray(r.also) ? r.also : [])].some(x => matchFlight(x, [f])));
+  const stName = r => { const en = String(r.status?.en || "").toUpperCase(); return L().st[en] || (S.lang === "en" ? r.status?.en : r.status?.he) || ""; };
+  const pushOn = () => typeof Notification !== "undefined" && Notification.permission === "granted" && !S.pushOff;
+  function pickupHtml() {
+    const p = pickupNow();
+    return `<p class="hint">${esc(tx("pkHint"))}</p><form class="flight-form i2-pk"><input class="i2-pk-in" maxlength="8" autocomplete="off" value="${esc(p?.f || "")}" placeholder="${esc(tx("pkPh"))}" aria-label="${esc(tx("pkPh"))}"><button type="submit">${esc(tx("pkSave"))}</button></form>`
+      + `<div class="i2-pk-st" role="status"></div>` + (p ? `<button class="wide i2-pk-rm">${esc(tx("pkRemove"))}</button>` : "")
+      + `<p class="hint">${esc(tx(pushOn() ? "pkPush" : "pkNoPush"))}</p>`;
+  }
+  async function drawPickup(box) {
+    const st = box.querySelector(".i2-pk-st"), p = pickupNow(); if (!st || !p) return;
+    st.textContent = tx("pkLoading");
+    try {
+      const row = findRow(await board("A"), p.f);
+      if (!row) { st.textContent = tx("pkNotYet"); return; }
+      const city = S.lang === "en" ? row.city?.en : row.city?.he || row.city?.en;
+      st.innerHTML = `<div class="i2-rec"><b><bdi>${esc(tx("pkRow", { f: row.flight, c: city || "" }))}</bdi></b><span>${esc(tx("pkTimes", { s: String(row.sched).slice(11, 16), e: String(row.est).slice(11, 16) }))}</span>`
+        + `<span>${esc(stName(row))}${row.terminal ? " · " + esc(tx("pkTerm", { t: row.terminal })) : ""}</span></div>`;
+    } catch { st.textContent = tx("pkFail"); }
+  }
+  function pickup() {
+    const box = modal(tx("pkTitle"), pickupHtml(), (e, b, close) => {
+      if (e.target.closest(".i2-pk-rm")) { setIS("pickup", undefined); setIS("pickupSeen", undefined); pushSync(true); close(); }
+    });
+    box.addEventListener("submit", e => {
+      e.preventDefault();
+      const f = flightNorm(box.querySelector(".i2-pk-in")?.value);
+      if (!/^[A-Z0-9]{3,8}$/.test(f) || !/\d/.test(f)) { box.querySelector(".i2-pk-st").textContent = tx("pkBad"); return; }
+      setIS("pickup", { f, at: Date.now() }); setIS("pickupSeen", undefined); pushSync(true);
+      box.querySelector(".i2-body").innerHTML = pickupHtml();
+      drawPickup(box);
+    });
+    drawPickup(box);
+  }
+  // כשהאפליקציה פתוחה: הודעה קצרה כשהטיסה נחתה (הפוש מהשרת מכסה את הזמן שהיא סגורה)
+  let pkCheck = 0;
+  async function watchPickup() {
+    const p = pickupNow();
+    if (!p) { if (IS().pickup) setIS("pickup", undefined); return; }
+    if (IS().pickupSeen === p.f + p.at || Date.now() - pkCheck < 180000) return;
+    pkCheck = Date.now();
+    try {
+      const row = findRow(await board("A"), p.f);
+      if (row && /LANDED/i.test(row.status?.en || "")) { setIS("pickupSeen", p.f + p.at); note(tx("pkLanded", { f: row.flight }), false, "explain"); }
+    } catch {}
+  }
+
+  // ---------- 5. מצב מצלמה ----------
+  const norm = d => ((d % 360) + 540) % 360 - 180;
+  async function camera() {
+    if (!S.me && !DEMO) { note(tx("needLoc"), false, "explain"); return; }
+    const box = document.createElement("div");
+    box.className = "i2-cam"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", tx("camera"));
+    box.innerHTML = `<video playsinline muted autoplay></video><div class="i2-cam-l" aria-hidden="true"></div><p class="i2-cam-h" aria-live="polite">${esc(tx("camHint"))}</p><button class="i2-cam-x">${esc(tx("close"))}</button>`;
+    document.body.appendChild(box);
+    const video = box.querySelector("video"), layer = box.querySelector(".i2-cam-l"), hint = box.querySelector(".i2-cam-h");
+    let stream = null, heading = null, pitch = 0, raf = 0, last = 0, got = false;
+    const evName = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
+    const close = () => { cancelAnimationFrame(raf); stream?.getTracks().forEach(t => t.stop()); removeEventListener(evName, onOri); box.remove(); stack.splice(stack.indexOf(close), 1); };
+    stack.push(close);
+    box.querySelector(".i2-cam-x").addEventListener("click", close);
+    box.querySelector(".i2-cam-x").focus();
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }); video.srcObject = stream; }
+    catch { hint.textContent = tx("camNo"); }
+    try {
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") await DeviceOrientationEvent.requestPermission();
+    } catch {}
+    function onOri(e) {
+      let h = null;
+      if (typeof e.webkitCompassHeading === "number") h = e.webkitCompassHeading; // iOS: מעלות מהצפון
+      else if (e.absolute && typeof e.alpha === "number") h = (360 - e.alpha) % 360;
+      if (h == null) return;
+      got = true;
+      const so = screen.orientation && typeof screen.orientation.angle === "number" ? screen.orientation.angle : 0;
+      heading = (h + so) % 360;
+      if (typeof e.beta === "number") pitch = e.beta - 90; // גב הטלפון מכוון beta-90 מעלות מעל האופק
+    }
+    addEventListener(evName, onOri);
+    setTimeout(() => { if (box.isConnected && !got) hint.textContent = tx("camSensor"); }, 2500);
+    const HF = 55, tH = Math.tan(HF / 2 * R);
+    const frame = ts => {
+      raf = requestAnimationFrame(frame);
+      if (ts - last < 100 || heading == null) return;
+      last = ts;
+      const W = box.clientWidth, H = box.clientHeight, tV = tH * H / W;
+      let out = 0, html = "";
+      const near = live().filter(p => p.altM > 0 && p.km > 0 && p.km <= 50).sort((a, b) => a.km - b.km).slice(0, 12);
+      for (const p of near) {
+        const el = Math.atan2(p.altM, p.km * 1000) / R, da = norm(p.bearing - heading), de = el - pitch;
+        if (Math.abs(da) > 80 || Math.abs(de) > 80) { out++; continue; }
+        const x = W / 2 + Math.tan(da * R) / tH * W / 2, y = H / 2 - Math.tan(de * R) / tV * H / 2;
+        if (x < 0 || x > W || y < 0 || y > H) { out++; continue; }
+        html += `<span class="i2-tag" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px"><b>✈️ <bdi>${esc(nameOf(p))}</bdi></b><small>${p.km.toFixed(1)} km · ${fmt(p.altM)} m</small></span>`;
+      }
+      layer.innerHTML = html;
+      if (got) hint.textContent = out && !html ? tx("camOff", { n: out }) : tx("camHint");
+    };
+    raf = requestAnimationFrame(frame);
+  }
+
+  // ---------- 6. אתגר יומי לילדים ----------
+  const CH = [
+    { he: "מטוס עם 4 מנועים", en: "a plane with 4 engines", t: p => p.info?.e >= 4 },
+    { he: "מסוק", en: "a helicopter", t: p => p.info?.c === "heli" },
+    { he: "מטוס מטען", en: "a cargo plane", t: p => !!p.cats?.includes("cargo") },
+    { he: "מטוס שנוחת", en: "a plane that's landing", t: p => phaseOf(p) === "land" },
+    { he: "מטוס שממריא", en: "a plane taking off", t: p => phaseOf(p) === "up" },
+    { he: "מטוס עם מדחפים", en: "a propeller plane", t: p => !!p.info?.prop },
+    { he: "מטוס בגובה של יותר מ-11 ק\"מ", en: "a plane higher than 11 km", t: p => p.altM > 11000 },
+    { he: "מטוס ענק או רחב גוף", en: "a big wide-body plane", t: p => p.info?.c === "wide" || p.info?.c === "giant" },
+    { he: "מטוס של חברה מחו\"ל", en: "a plane from a foreign airline", t: p => !!AIRLINES_EN[p.pre] && !ISRAELI.has(p.pre) },
+    { he: "מטוס של חברה ישראלית", en: "a plane from an Israeli airline", t: p => !!p.cats?.includes("il") },
+    { he: "מטוס קטן", en: "a small plane", t: p => p.info?.c === "small" }
+  ];
+  const localDay = (ms = Date.now()) => Math.floor((ms - new Date(ms).getTimezoneOffset() * 60000) / 86400000);
+  const today = (ms = Date.now()) => CH[localDay(ms) % CH.length];
+  const chState = () => { const s = store.get("sky-ch", null), d = localDay(); return s && typeof s === "object" && Number.isFinite(s.n) ? (s.day === d ? s : { day: d, done: false, n: s.n }) : { day: d, done: false, n: 0 }; };
+  const chName = c => S.lang === "en" ? c.en : c.he;
+  function checkChallenge(list = live()) {
+    if (DEMO || !S.me) return;
+    const s = chState(); if (s.done) return;
+    const c = today(), p = list.find(x => x.km <= 25 && c.t(x));
+    if (!p) { if (store.get("sky-ch", null)?.day !== s.day) store.set("sky-ch", s); return; }
+    store.set("sky-ch", { day: s.day, done: true, by: nameOf(p), n: s.n + 1 });
+    note(tx("chWin", { x: chName(c), n: nameOf(p) }), false, "explain");
+  }
+  window.challengeHtml = () => {
+    const s = chState(), c = today();
+    return `<div class="i2-ch"><b>${esc(tx("chTitle"))}</b><span>${esc(tx("chFind", { x: chName(c) }))}</span><small>${esc(s.done ? tx("chDone", { n: s.by || "" }) : "")}${s.done ? " · " : ""}${esc(tx("chBadges", { n: s.n }))}</small></div>`;
+  };
+  const challenge = () => modal(tx("chTitle"), challengeHtml() + `<p class="hint">${esc(tx("chHint"))}</p>`);
+
+  // ---------- 8. מי ימריא מעליי ----------
+  // מרחק הבית מהקו הגדול בין נתב"ג ליעד, ורק בקטע הראשון (עד 250 ק"מ מהשדה)
+  function passKm(home, dest) {
+    const d13 = kmBetween(TLV, home) / 6371, t13 = bearing(TLV, home) * R, t12 = bearing(TLV, dest) * R;
+    const xt = Math.asin(Math.sin(d13) * Math.sin(t13 - t12)), at = Math.acos(Math.cos(d13) / Math.cos(xt)) * (Math.cos(t13 - t12) < 0 ? -1 : 1);
+    const atKm = at * 6371;
+    return atKm < 0 || atKm > 250 ? null : Math.abs(xt * 6371);
+  }
+  const icaoCall = f => { const m = /^([A-Z][0-9]|[0-9][A-Z]|[A-Z]{2})(\d{1,4}[A-Z]?)$/.exec(f); const ic = m && window.IATA_ICAO?.[m[1]]; return ic ? [].concat(ic)[0] + m[2] : f; };
+  const routes = new Map();
+  async function routeOf(f) {
+    if (!routes.has(f)) routes.set(f, fetch(`${API()}/route?call=${encodeURIComponent(icaoCall(f))}`, { signal: AbortSignal.timeout(8000) }).then(r => r.ok ? r.json() : null).then(j => j?.route || null).catch(() => null));
+    return routes.get(f);
+  }
+  function nowOver(list = live()) {
+    return list.filter(p => phaseOf(p) === "up" && p.motionKnown && p.cpaT > 0 && p.cpaT <= 1200 && p.cpaKm <= 15 && kmBetween(TLV, [p.lat, p.lon]) <= 60)
+      .sort((a, b) => a.cpaT - b.cpaT).slice(0, 3);
+  }
+  async function departures() {
+    if (!S.me && !DEMO) { note(tx("needLoc"), false, "explain"); return; }
+    const box = modal(tx("dpTitle"), `<div class="i2-dp" role="status">${esc(tx("dpLoading"))}</div><p class="hint">${esc(tx("dpHint"))}</p>`);
+    const out = box.querySelector(".i2-dp"), home = S.me || me;
+    const nowLines = nowOver().map(p => `<p class="i2-rec"><b>${esc(tx("dpNow", { n: nameOf(p), d: p.cpaKm.toFixed(0), m: Math.max(1, Math.round(p.cpaT / 60)) }))}</b></p>`);
+    if (kmBetween(TLV, home) > 120) { out.innerHTML = nowLines.join("") + `<p>${esc(tx("dpFar"))}</p>`; return; }
+    let rows;
+    try { rows = await board("D"); } catch { out.innerHTML = nowLines.join("") + `<p>${esc(tx("dpFail"))}</p>`; return; }
+    const now = Date.now();
+    const soon = rows.filter(r => r && !/CANCEL|DEPARTED/i.test(r.status?.en || "") && ilMs(r.est, now) >= now - 300000 && ilMs(r.est, now) <= now + 3600000).slice(0, 12);
+    const found = [];
+    await Promise.all(soon.map(async r => {
+      const rt = await routeOf(r.flight), to = rt?.to;
+      if (!Number.isFinite(to?.lat) || !Number.isFinite(to?.lon)) return;
+      const d = passKm(home, [to.lat, to.lon]);
+      if (d != null && d <= 25) found.push({ r, d });
+    }));
+    if (!box.isConnected) return;
+    found.sort((a, b) => a.r.est < b.r.est ? -1 : 1);
+    const lines = found.map(({ r, d }) => `<p class="i2-rec"><bdi>${esc(tx("dpRow", { t: String(r.est).slice(11, 16), f: r.flight, c: S.lang === "en" ? r.city?.en : r.city?.he || r.city?.en, d: Math.max(1, Math.round(d)) }))}</bdi></p>`);
+    out.innerHTML = nowLines.join("") + (lines.join("") || (nowLines.length ? "" : `<p>${esc(tx("dpNone"))}</p>`));
+  }
+
+  // ---------- כפתורים: במסך "הכי קרוב", וכפתור רמקול על המפה ----------
+  function buildButtons() {
+    const tlv = $("tlv-open");
+    if (tlv && !$("i2-grid")) {
+      tlv.insertAdjacentHTML("afterend", `<div id="i2-grid" class="i2-grid">${["departs", "pickup", "camera", "records", "challenge"].map(k => `<button data-i2="${k}">${esc(tx(k))}</button>`).join("")}</div>`);
+      $("i2-grid").addEventListener("click", e => { const b = e.target.closest("[data-i2]"); if (b) ACT[b.dataset.i2](); });
+    }
+    const loc = $("locate");
+    if (loc && !$("noise-btn")) {
+      loc.insertAdjacentHTML("afterend", `<button class="fab i2-noise" id="noise-btn" aria-label="${esc(tx("noise"))}" title="${esc(tx("noise"))}"><span aria-hidden="true">🔊</span></button>`);
+      $("noise-btn").addEventListener("click", noise);
+    }
+  }
+  const ACT = { departs: departures, pickup, camera, records, challenge, noise };
+
+  // ---------- 4. קיצורים מהאייקון (manifest shortcuts): ./#noise, ./#near, ./#tlv, ./#kid ----------
+  function shortcut() {
+    const h = location.hash.slice(1);
+    const run = { noise, near: () => openList("nearlist"), tlv: () => $("tlv-open")?.click(), kid: () => window.skyIdeas?.openKid(), camera, pickup, departs: departures }[h];
+    if (!run) return;
+    history.replaceState(null, "", "#home");
+    run();
+  }
+
+  const css = document.createElement("style");
+  css.textContent = `.i2-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.i2-grid button{min-height:48px;font-weight:700;border-radius:14px;text-align:start;padding:8px 12px}
+.i2-noise span{font-size:20px;line-height:1}
+.i2 .i2-rec{display:flex;flex-direction:column;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}.i2 .i2-rec b{font-size:16px}
+.i2-ch{display:flex;flex-direction:column;gap:4px;background:var(--solid);border:2px dashed var(--line);border-radius:20px;padding:12px 14px}.i2-ch b{font-size:18px}.i2-ch span{font-size:20px;font-weight:800}.i2-ch small{color:var(--muted);font-size:15px}
+.i2-cam{position:fixed;inset:0;z-index:1600;background:#000;color:#fff;overflow:hidden}.i2-cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.i2-cam-l{position:absolute;inset:0;pointer-events:none}.i2-tag{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;background:rgba(10,18,32,.72);border:1px solid rgba(255,255,255,.5);border-radius:12px;padding:4px 8px;white-space:nowrap}.i2-tag small{opacity:.85}
+.i2-cam-h{position:absolute;inset-inline:16px;top:calc(16px + var(--st));margin:0;text-align:center;font-weight:700;background:rgba(10,18,32,.6);border-radius:12px;padding:8px}
+.i2-cam-x{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(20px + var(--sb));min-height:52px;min-width:150px;border-radius:26px;font-size:17px;font-weight:800}`;
+  document.head.appendChild(css);
+
+  buildButtons();
+  shortcut();
+  addEventListener("hashchange", shortcut);
+  setInterval(() => { if (document.hidden) return; const l = live(); scanRecords(l); checkChallenge(l); watchPickup(); }, 3000);
+  window.skyIdeas2 = { noise, loudest, records, recordsHtml, scanRecords, recs, weekOf, pickup, camera, challenge, checkChallenge, today, CH, departures, passKm, icaoCall, ilMs, nowOver };
+})();

@@ -117,7 +117,12 @@ export class Hub extends DurableObject {
     }, undefined, Date.now(), async call => {
       const r = await fetch(`${api.replace(/\/planes$/, "/route")}?call=${encodeURIComponent(call)}`, { signal: AbortSignal.timeout(4000) });
       return r.ok ? (await r.json()).route : null;
-    }, hex => photoFor(hex), budget, { ...opts, groupCap: cap });
+    }, hex => photoFor(hex), budget, { ...opts, groupCap: cap, fetchBoard: async () => {
+      // "אוספים מהשדה": לוח הנחיתות של נתב"ג דרך Vercel (המטמון שם 5 דקות)
+      const r = await fetch(`${api.replace(/\/planes$/, "/tlv")}?dir=A`, { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw new Error("tlv " + r.status);
+      return (await r.json()).flights;
+    } });
   }
 }
 const hub = env => env.HUB.get(env.HUB.idFromName("hub"));
