@@ -1092,7 +1092,7 @@ function alertWording(p, when, soon) {
   const d = soon ? p.cpaKm : p.km;
   return d <= OVER_KM ? t("alertLine", { name: esc(typeName(p)), when }) : t("alertNear", { name: esc(typeName(p)), d: Math.max(1, Math.round(d)), when });
 }
-// התראה לטלפון כשהאפליקציה ברקע: כותרת אחת שאומרת מה קורה ושורות קצרות, כמו ההתראה מהשרת.
+// התראה לטלפון בכל מצב, גם כשהאפליקציה פתוחה וגלויה (באנר לבד לא מספיק): כותרת אחת שאומרת מה קורה ושורות קצרות, כמו ההתראה מהשרת.
 // הסמל הוא צורת כלי הטיס, וסמל שורת המצב צללית לבנה שלו (אייקון מלא נראה שם כריבוע לבן).
 const RLM = "\u200F";
 const dirLine = s => S.lang === "en" || !s ? s : RLM + s; // שורה עברית שמתחילה בשם באנגלית נשארת מימין לשמאל
@@ -1113,7 +1113,7 @@ function pushNote(p, cat, when, photo, credit, soon) {
     credit ? t("photoBy", { n: credit }) : ""
   ].filter(Boolean).map(dirLine).join("\n");
   const k = alertShape(p); // אותו סמל כמו בפוש מהשרת
-  return [dirLine(head), { body, tag: p.hex, icon: `icons/n-${k}.png`, ...(photo ? { image: photo } : {}), badge: `icons/b-${k}.png`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
+  return [dirLine(head), { body, tag: p.hex, renotify: true, vibrate: [300, 150, 300], icon: `icons/n-${k}.png`, ...(photo ? { image: photo } : {}), badge: `icons/b-${k}.png`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
 }
 function showAlert(p, cat, when, soon) {
   const b = document.createElement("div");
@@ -1125,7 +1125,7 @@ function showAlert(p, cat, when, soon) {
   while ($("alerts").children.length > 2) $("alerts").lastChild.remove();
   setTimeout(() => { if (!b.contains(document.activeElement)) b.remove(); }, 15000); // לא מסירים באנר ממוקד מתחת למקלדת
   if (!DEMO) { beep(); speak(p, when, soon); }
-  if (!DEMO && document.hidden && swReg && canNotify()) {
+  if (!DEMO && !S.pushOff && swReg && canNotify()) { // גם כשהאפליקציה גלויה, אבל כיבוי ידני של התראות לטלפון מכובד: התראת מכשיר, לא רק באנר. אותו tag כמו פוש השרת, אז לא נערמות שתיים במגירה
     const photo = EXTRA.get(p.hex)?.photo?.src, credit = EXTRA.get(p.hex)?.photo?.by; // תמונת המטוס עצמו, אם כבר נטענה לגיליון
     swReg.showNotification(...pushNote(p, cat, when, photo, credit, soon));
   }
