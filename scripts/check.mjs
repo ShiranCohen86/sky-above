@@ -30,7 +30,7 @@ async function main() {
   }
   // 4) קבצי root: רק רשימה מותרת; קובץ חדש חייב החלטה מפורשת
   const ALLOWED_ROOT = new Set([".assetsignore", ".gitignore", ".vercelignore", "_headers", "admin.html", "admin.js", "app.js", "board.js",
-    "cats.js", "changelog.js", "config.js", "data.js", "index.html", "lang.js", "manifest.webmanifest",
+    "cats.js", "changelog.js", "config.js", "data.js", "index.html", "lang.js", "manifest.webmanifest", "more.js",
     "package.json", "package-lock.json", "pointer.js", "privacy.html", "privacy.js", "README.md", "style.css", "sw.js", "vercel.json", "wrangler.jsonc"]);
   for (const e of await readdir(root, { withFileTypes: true })) {
     if (e.isFile() && !ALLOWED_ROOT.has(e.name)) fail(`unexpected root file ${e.name} — decide allowlist + .assetsignore`);

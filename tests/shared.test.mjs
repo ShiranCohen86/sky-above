@@ -7,7 +7,7 @@ import vm from "node:vm";
 import { pick } from "../lib/alerts.mjs";
 
 const ME = [32.0853, 34.7818];
-const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+const app = (await readFile(new URL("../app.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../more.js", import.meta.url), "utf8"));
 const kyAt = lat => 111.13292 - 0.55982 * Math.cos(2 * lat * Math.PI / 180) + 0.00117 * Math.cos(4 * lat * Math.PI / 180);
 const kxAt = lat => Math.max(5, 111.32 * Math.cos(lat * Math.PI / 180));
 const dlon = (a, b) => ((a - b + 540) % 360) - 180;
@@ -24,7 +24,7 @@ const { CATS, ACINFO, TYPES, sosOf, matchFlight, SOS_KM, FLIGHT_CAT } = globalTh
 function clientDecision(a, alerts, flights = []) {
   const planes = new Map();
   const infoFor = extractFn("infoFor", { ACINFO, TYPES, title: s => s || "" });
-  const ingest = extractFn("ingest", { planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf, kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
+  const ingest = extractFn("ingest", { planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf, sosSeen: a => sosOf(a), kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
   ingest([a]);
   const p = planes.get(a.hex);
   if (!p || p.suspect) return null;

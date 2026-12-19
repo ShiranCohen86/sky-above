@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { pick } from "../lib/alerts.mjs";
 
-const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+const app = (await readFile(new URL("../app.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../more.js", import.meta.url), "utf8"));
 globalThis.window ??= globalThis;
 await import("../cats.js");
 const { alertCooldownMin, alertDecide, lookUpOf } = globalThis;

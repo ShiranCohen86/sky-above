@@ -5,14 +5,15 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const read = p => readFile(new URL("../" + p, import.meta.url), "utf8");
-const app = await read("app.js"), sw = await read("sw.js"), headers = await read("_headers");
+const app = (await read("app.js")) + "\n" + (await read("more.js")), sw = await read("sw.js"), headers = await read("_headers");
 
 test("version check bypasses the SW cache and runs on open/foreground/interval", () => {
   assert.match(app, /fetch\("changelog\.js\?nocache=" \+ Date\.now\(\), \{ cache: "no-store" \}\)/);
   assert.match(app, /\(swReg \|\| await swReady\)\?\.update\(\)/);
   assert.match(app, /visibilitychange/);
   assert.match(app, /pageshow/);
-  assert.match(app, /setInterval\(checkForUpdate, 5 \* 60 \* 1000\)/);
+  assert.match(app, /setInterval\(\(\) => \{ if \(!document\.hidden\) checkForUpdate\(\); \}, 5 \* 60 \* 1000\)/);
+  assert.match(app, /Date\.now\(\) - lastUpdateCheck < 60000/);
   assert.match(sw, /searchParams\.has\("nocache"\)/);
   assert.match(sw, /skipWaiting/);
   assert.match(sw, /clients\.claim/);
@@ -46,7 +47,7 @@ test("old client + newer server version is detected in one open", async () => {
 });
 
 test("update check runs immediately on entry, not after a delay", () => {
-  assert.match(app, /\ncheckForUpdate\(\); \/\/ מיד בכניסה/);
+  assert.match(app, /\ncheckForUpdate\(true\); \/\/ מיד בכניסה/);
   assert.doesNotMatch(app, /setTimeout\(checkForUpdate/);
   assert.match(app, /addEventListener\("pageshow", \(\) => checkForUpdate\(\)\)/);
   assert.match(app, /addEventListener\("online", \(\) => checkForUpdate\(\)\)/);
