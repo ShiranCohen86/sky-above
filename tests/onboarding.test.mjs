@@ -109,7 +109,7 @@ test("step 1 shows the first plane honestly, step 3 picks categories and lead ti
 test("focus: enters the dialog on open, survives chips, returns to the map on close", () => {
   const focused = [];
   const el = () => ({ hidden: false, focus: () => focused.push(1), classList: { add() {}, remove() {} } });
-  const els = { "welcome-go": el(), welcome: el(), count: el(), note: { insertAdjacentHTML() {} } };
+  const els = { "welcome-go": el(), "welcome-title": el(), welcome: el(), count: el(), note: { insertAdjacentHTML() {} } };
   const sandbox = {
     $: id => els[id], document: { body: { classList: { add() {}, remove() {} } } },
     store: { set() {} }, localStorage: { removeItem() {} }, S: { me: [32, 34] },
@@ -118,7 +118,7 @@ test("focus: enters the dialog on open, survives chips, returns to the map on cl
   vm.runInNewContext("var welcomeStep = 0, welcomeStepAt = 0;", sandbox);
   const open = extractFn("openWelcome", sandbox);
   open(0);
-  assert.equal(focused.length, 1); // welcome-go קיבל פוקוס בפתיחה
+  assert.equal(focused.length, 1); // הכותרת קיבלה פוקוס בפתיחה, לפני כפתור הפעולה
   const close = extractFn("closeWelcome", sandbox);
   close();
   assert.equal(focused.length, 2); // count קיבל פוקוס בסגירה
@@ -148,4 +148,13 @@ test("late location callback cannot reopen a closed sheet; chips meet 44px", () 
   assert.match(app, /welcomePushInApp/);
   assert.match(app, /!S\.alerts\.length \? "catsWarn"/);
   assert.doesNotMatch(app, /Alerts are on\./);
+});
+
+test("review fixes: first plane updates on visible map, banners yield, whatsnew not stacked", () => {
+  const tick = app.slice(app.indexOf("function tick()"), app.indexOf("const view = map.getBounds()"));
+  assert.ok(tick.indexOf("drawWelcomePlane") < tick.indexOf("document.hidden"), "drawWelcomePlane לפני הסתעפות hidden/settings");
+  assert.match(app, /body\.welcome-open \.alerts \.alert:not\(:has\(\.alert-sos\)\)\{display:none\}/);
+  assert.match(app, /\$\("welcome-title"\)\.focus\(\)/);
+  assert.match(app, /const welcomeShown = showWelcome\(\);/);
+  assert.match(app, /if \(!welcomeShown && !DEMO/);
 });

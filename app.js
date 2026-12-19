@@ -625,13 +625,13 @@ let picked = null, tracked = null; // tracked: המטוס שהעקבות שלו 
 let tickN = 0;
 function tick() {
   tickN++;
+  if (welcomeStep === 0 && !$("welcome").hidden) window.drawWelcomePlane?.(); // המטוס הראשון מתעדכן גם כשהמפה גלויה
   // ברקע או בהגדרות לא מציירים מפה: רק מחשבים ומתריעים.
   // ברקע בלי הרשאת התראות אין מה להתריע, ועם הרשאה מספיק לחשב כל 5 שניות
   if (document.hidden || !$("settings").hidden) {
     if (document.hidden && (!canNotify() || tickN % 5)) return;
     for (const p of planes.values()) enrich(p);
     checkAlerts();
-  if (welcomeStep === 0 && !$("welcome").hidden) window.drawWelcomePlane?.();
     return;
   }
   const view = map.getBounds().pad(.25); // סמנים מחוץ למסך לא מתעדכנים ב-DOM
@@ -1550,9 +1550,10 @@ setLayer(S.layer);
 moveMe(me);
 $("count").textContent = t("loading");
 route();
-if (!DEMO && typeof APP_VERSION !== "undefined" && whatsNewEntries(store.get("sky-seen-version", null)).length) more().then(() => showWhatsNew()).catch(() => {}); // מה חדש לעולם לא חוסם טעינת מטוסים
 if (DEMO) { $("demo-bar").hidden = false; $("demo-exit").addEventListener("click", () => { location.search = ""; }); }
-if (showWelcome()) { if (S.me && !S.meManual) locate(false); }
+const welcomeShown = showWelcome(); // onboarding קודם: מה חדש לא נערם מעליו באותה כניסה
+if (!welcomeShown && !DEMO && typeof APP_VERSION !== "undefined" && whatsNewEntries(store.get("sky-seen-version", null)).length) more().then(() => showWhatsNew()).catch(() => {}); // מה חדש לעולם לא חוסם טעינת מטוסים
+if (welcomeShown) { if (S.me && !S.meManual) locate(false); }
 else if (S.me && !S.meManual) locate(false); // מיקום ידני לא נדרס ב-GPS בפתיחה
 else if (S.me) { /* מיקום ידני: נשאר כמו שנבחר */ }
 else if (permAnswers().loc) { /* ענה: לא שואלים שוב, שינוי מהגדרות */ }
