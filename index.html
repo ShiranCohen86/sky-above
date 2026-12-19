@@ -67,12 +67,19 @@
     <div id="album-body"></div>
   </section>
   <section class="sheet welcome" id="welcome" hidden role="dialog" aria-modal="false" aria-labelledby="welcome-title">
-    <h2 id="welcome-title" data-i18n="welcomeTitle"></h2>
+    <p class="welcome-step"><span id="welcome-step"></span><span class="welcome-dots" id="welcome-dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
+    <h2 id="welcome-title" tabindex="-1"></h2>
     <button class="welcome-lang" id="welcome-lang"></button>
-    <p class="welcome-sub" id="welcome-sub" data-i18n="welcomeSub"></p><p class="hint warn" id="welcome-warn" hidden data-i18n="catsWarn"></p>
-    <div class="welcome-cats" id="welcome-cats"></div>
-    <button class="wide welcome-go" id="welcome-go" data-i18n="welcomeGo"></button>
-    <button class="wide welcome-skip" id="welcome-skip" data-i18n="welcomeSkip"></button>
+    <p class="welcome-sub" id="welcome-sub"></p>
+    <div class="welcome-plane" id="welcome-plane" hidden></div>
+    <p class="hint warn" id="welcome-warn" hidden role="status"></p>
+    <label class="welcome-city" id="welcome-city-wrap" hidden><span data-i18n="city"></span><select id="welcome-city"></select></label>
+    <h3 class="welcome-h" id="welcome-cats-h" hidden></h3>
+    <div class="welcome-cats" id="welcome-cats" hidden role="group" aria-labelledby="welcome-cats-h"></div>
+    <h3 class="welcome-h" id="welcome-lead-h" hidden></h3>
+    <div class="welcome-cats" id="welcome-lead" hidden role="group" aria-labelledby="welcome-lead-h"></div>
+    <button class="wide welcome-go" id="welcome-go"></button>
+    <button class="wide welcome-skip" id="welcome-skip"></button>
   </section>
   <section class="sheet whatsnew" id="whatsnew" hidden role="dialog" aria-modal="false" aria-labelledby="whatsnew-title">
     <h2 id="whatsnew-title" data-i18n="whatsNew"></h2>
@@ -140,7 +147,7 @@
     </details>
     <details class="group">
       <summary><h2 data-i18n="location"></h2></summary>
-      <p class="hint" id="where"></p>
+      <p class="hint" id="where"></p><p class="hint warn" id="loc-hint" hidden></p>
       <button class="wide" id="use-gps" data-i18n="useGps"></button>
       <label class="line"><span data-i18n="city"></span><select id="city"></select></label>
       <button class="wide" id="use-center" data-i18n="useCenter"></button>
