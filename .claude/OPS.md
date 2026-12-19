@@ -19,3 +19,8 @@
 
 ## יומן גיבויים
 - (עוד לא בוצע גיבוי מתועד — משימת בעלים ראשונה)
+
+## מפתחות מקורות נתונים (אופציונלי, Vercel)
+- `ADSB_LOL_API_KEY`: בקשת מפתח חינמי באתר adsb.lol, מכפיל מכסה יומית 500→1,000. מוגדר ב-Vercel → Settings → Environment Variables, ואז redeploy. נשלח כ-`x-api-key` רק אם מוגדר.
+- `OPENSKY_CLIENT_ID`/`OPENSKY_CLIENT_SECRET`: חשבון חינמי ב-opensky-network.org + OAuth client, 4,000 קרדיטים/יום. מפעיל את OpenSky כמקור נוסף.
+- airplanes.live הוסר ב-2026-12-19: ה-API החינמי נסגר באוגוסט 2026 ומחזיר 403 בלי מפתח.

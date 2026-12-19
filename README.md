@@ -58,16 +58,22 @@ from shell content (`scripts/bump-cache.mjs`), so a rollback also rolls the cach
 VAPID backup/rotation procedure: `.claude/OPS.md`.
 
 Secrets live only in Cloudflare/Vercel settings (`ADMIN_KEY`, optional
-`OPENSKY_CLIENT_ID`/`OPENSKY_CLIENT_SECRET`) — never in this public repo.
+`OPENSKY_CLIENT_ID`/`OPENSKY_CLIENT_SECRET`, optional `ADSB_LOL_API_KEY`) — never in this public repo.
+
+Optional data-source keys (Vercel → project → Settings → Environment Variables, then redeploy):
+- **adsb.lol**: request a free API key at https://www.adsb.lol (doubles the daily quota
+  from 500 to 1,000 requests/day) and set it as `ADSB_LOL_API_KEY`. Sent as `x-api-key`.
+- **OpenSky**: register free at https://opensky-network.org, create an OAuth client in
+  your account, and set `OPENSKY_CLIENT_ID` + `OPENSKY_CLIENT_SECRET` (4,000 credits/day).
 
 ## Data sources, terms, attribution
 
-Terms checked 2026-12-18. All sources are free/non-commercial tier; adding
+Terms checked 2026-12-19 (airplanes.live closed its free API in Aug 2026 and was removed). All sources are free/non-commercial tier; adding
 paid features or large scale requires re-checking each source's terms first.
 
 | Source | Used for | Notes |
 |---|---|---|
-| [adsb.fi](https://adsb.fi), [airplanes.live](https://airplanes.live), [adsb.lol](https://adsb.lol) | live ADS-B positions | free community feeds; credited in-app; ~1 req/s per source, cached per location cell |
+| [adsb.fi](https://adsb.fi), [adsb.lol](https://adsb.lol) | live ADS-B positions | free community feeds; credited in-app; ~1 req/s per source, cached per location cell |
 | [OpenSky Network](https://opensky-network.org) | optional extra positions + trail history | non-commercial use; sparse experimental tracks |
 | [adsbdb](https://www.adsbdb.com) | flight route (from/to) | free API |
 | [Planespotters](https://www.planespotters.net) | plane photos | hotlinked, photographer credit + link shown, never re-hosted |
