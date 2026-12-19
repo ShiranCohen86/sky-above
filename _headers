@@ -28,3 +28,5 @@
   Cache-Control: no-cache
 /privacy.js
   Cache-Control: no-cache
+/pointer.js
+  Cache-Control: no-cache

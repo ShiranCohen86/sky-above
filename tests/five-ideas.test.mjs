@@ -89,7 +89,8 @@ test("client: emergency default for new and existing users, flights cleaned", ()
 
 test("client: spoken alert is a full sentence and share sends text with the link", () => {
   const sandbox = { t: (k, v = {}) => `${k}(${Object.values(v).join(",")})`, label: () => "El Al", typeName: () => "Boeing 737-800", dir: () => "north" };
-  const say = extractFn("spokenAlert", sandbox);
+  const lookLine = extractFn("lookLine", { ...sandbox, lookUpOf: globalThis.lookUpOf });
+  const say = extractFn("spokenAlert", { ...sandbox, lookLine });
   const s = say({ cpaT: 120, cpaKm: 1, km: 20, bearing: 0, sos: "" }, "in 2 minutes", true);
   assert.equal(s, "pnOverIn(El Al,1,in 2 minutes). Boeing 737-800. look(north)");
   assert.match(say({ cpaT: -1, km: 1, sos: "general" }, "now", false), /^sosSay\(\)\. pnOverNow/);
@@ -119,7 +120,7 @@ test("album: a new type is a new sticker, the same plane counts once", () => {
 test("settings and sheet wire the flight list, the watch button and the emergency look", () => {
   assert.match(html, /<form id="flight-form"[^>]*><input id="flight-in"[^>]*data-i18n-aria="flightsAdd"/);
   assert.match(app, /class="watch" aria-pressed="false"/);
-  assert.match(app, /flights: S\.flights, lead: S\.lead/);
+  assert.match(app, /flights: S\.flights, hexes: S\.watchHex\.map\(w => w\.h\), lead: S\.lead/);
   assert.match(css, /\.ac\.sos svg\{animation:sos-pulse/);
   assert.match(css, /prefers-reduced-motion:reduce\)\{\.ac\.sos svg\{animation:none\}/);
   assert.match(app, /class="sos-banner"/);

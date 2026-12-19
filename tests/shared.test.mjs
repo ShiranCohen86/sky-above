@@ -34,7 +34,7 @@ function clientDecision(a, alerts, flights = []) {
   const enrich = extractFn("enrich", { dlon, pos, me: ME, CATS, S, matchFlight, nearFor, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), kyAt, kxAt, KY: () => kyAt(ME[0]) });
   enrich(p);
   if (!p.hot) return null;
-  return extractFn("alertDecision", {})(p, 180, nearFor(p));
+  return extractFn("alertDecision", { alertDecide: globalThis.alertDecide })(p, 180, nearFor(p));
 }
 const serverDecision = (a, alerts, flights = []) =>
   pick({ lat: ME[0], lon: ME[1], lead: 3, near: 5, alerts, flights, lang: "he" }, [a], () => 0).length ? "alert" : null;
@@ -87,7 +87,7 @@ test("sosOf only returns known codes, never prototype keys", () => {
 });
 
 test("client and server wait the same time before alerting on the same plane again", () => {
-  const alertCooldown = extractFn("alertCooldown", {});
+  const alertCooldown = extractFn("alertCooldown", { alertCooldownMin: globalThis.alertCooldownMin });
   const sub = { lat: ME[0], lon: ME[1], lead: 3, near: 5, alerts: ["heli"], flights: [], lang: "he" };
   const now = 1_700_000_000_000;
   const cases = [

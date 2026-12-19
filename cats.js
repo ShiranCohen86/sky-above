@@ -52,6 +52,17 @@ window.SOS = {"7700":"general","7600":"radio","7500":"hijack"};
 window.SOS_EMERG = {general:"general",lifeguard:"general",minfuel:"general",nordo:"radio",unlawful:"hijack",downed:"general"};
 const ownKey = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : "";
 window.sosOf = a => (a && (ownKey(SOS, a.squawk) || ownKey(SOS_EMERG, a.emergency))) || "";
+// כללי התראה משותפים לאפליקציה (app.js) ולשרת (lib/alerts.mjs), במקום אחד כדי שלא יסטו זה מזה.
+// כמה דקות שקט לפני התראה חוזרת על אותו מטוס: איטי, מרחף או בלי תנועה ידועה מקבל שעתיים
+window.alertCooldownMin = (kmh, motionKnown) => !motionKnown || kmh < 200 ? 120 : 20;
+// soon: יעבור בקרוב לפי התנועה; overhead: כבר בתוך רדיוס ההתראה, גם אם נקודת המעבר רחוקה מה-lead
+window.alertDecide = (p, leadSec, nearKm) => p.motionKnown && p.cpaT > 0 && p.cpaT <= leadSec && p.cpaKm <= nearKm ? "soon" : p.km <= nearKm ? "overhead" : null;
+// כמה גבוה להסתכל: זווית מעל האופק לפי הגובה והמרחק
+window.lookUpOf = (altM, km) => {
+  if (!(altM > 0) || !(km > 0)) return "";
+  const deg = Math.atan2(altM, km * 1000) * 180 / Math.PI;
+  return deg < 15 ? "low" : deg < 50 ? "mid" : "high";
+};
 // רדיוס ההתראה למטוס במצוקה: נדיר וחשוב, אז מתריעים גם כשהוא רחוק יותר
 window.SOS_KM = 30;
 window.CATS = [
@@ -97,6 +108,9 @@ window.matchFlight = (call, list) => {
 };
 window.FLIGHT_CAT = {id:"flight", icon:"🔔", en:"A flight you follow", name:"טיסה שעקבת אחריה"};
 window.FLIGHTS_MAX = 10;
+// מטוסים מסוימים שעוקבים אחריהם (לפי קוד המטוס, hex), לא לפי מספר טיסה
+window.HEX_MAX = 10;
+window.cleanHexes = v => Array.isArray(v) ? [...new Set(v.map(x => String(x || "").toLowerCase()).filter(x => /^[0-9a-f]{6}$/.test(x)))].slice(0, HEX_MAX) : [];
 // עובדה לילדים לפי סוג
 window.KIDFACT_EN = {
   fighter:"A fighter jet can fly faster than sound, over 1,200 km/h!",
