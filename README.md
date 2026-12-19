@@ -48,10 +48,14 @@ CI (`.github/workflows/ci.yml`) syntax-checks every JS/MJS file and runs the tes
   the API above, one Durable Object (`Hub`) for subscriptions/VAPID/feedback,
   per-minute cron that reads the flight sources directly, `/admin/*` behind
   the `ADMIN_KEY` secret, `/health`.
-- `vercel.json` + `legacy/sw-cleanup.js` — redirect-only shim for the old
-  Vercel address (everything, including `/api/*`, redirects to the Worker;
-  `/sw.js` serves a cleanup worker for PWAs installed from there). It serves
-  no app and no API, and can be deleted once the old Vercel project is gone.
+- `api/*.mjs` + `vercel.json` + `legacy/sw-cleanup.js` — fallback egress only.
+  Measured live on 2026-12-19 (2.17.1): adsb.fi/adsb.lol block or rate-limit
+  Cloudflare egress on most requests, so when both sources fail from the
+  Worker it fetches planes through the old Vercel address (`PLANES_API` var).
+  The client never calls it; the app itself redirects to the Worker, and
+  `/sw.js` serves a cleanup worker for old PWAs. Delete all of this once the
+  sources allow Cloudflare egress (an adsb.lol key may help) — until then
+  deleting the Vercel project would kill push alerts.
   Push subscriptions are protected by a per-device registration token
   (only its hash is stored server-side).
 
