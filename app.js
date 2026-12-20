@@ -404,7 +404,8 @@ async function fetchServer(la, lo, signal) {
 }
 async function fetchLive(signal) {
   if (typeof API_URL !== "string" || !API_URL) throw new Error("no api");
-  const cells = [...new Set(alertLocs().map(l => (Math.round(l.ll[0] * 20) / 20).toFixed(2) + "," + (Math.round(l.ll[1] * 20) / 20).toFixed(2)))];
+  // בלי מיקומי התראה: תא תצוגה (me/TLV) למשיכה בלבד
+  const locs = alertLocs(), cells = [...new Set((locs.length ? locs : [{ ll: me }]).map(l => (Math.round(l.ll[0] * 20) / 20).toFixed(2) + "," + (Math.round(l.ll[1] * 20) / 20).toFixed(2)))];
   const rs = await Promise.allSettled(cells.map(c => fetchServer(...c.split(","), signal))), ok = rs.flatMap(r => r.status === "fulfilled" ? [r.value] : []);
   if (!ok.length) throw new Error("no data");
   const byHex = new Map();
@@ -524,12 +525,14 @@ function pos(p) {
 // מיקום סמן: מחושב + תיקון דועך ~1.5 שניות
 function shown(p) { const f = p.eAt && !REDUCED ? Math.exp((p.eAt - Date.now()) / 600) : 0; return f > .01 ? [p.lat + p.eLat * f, p.lon + p.eLon * f] : [p.lat, p.lon]; }
 let placesCache = null, placesAt = 0;
-function alertLocs() { // חי + עד 3 מקומות מופעלים במקביל
-  if (!placesCache || Date.now() - placesAt >= 2000) {
+// מזהה מקום זהה לשרת (גם tag)
+const placeId = (n, ll) => { let h = 5381; for (const c of String(n).replace(/[\0-\x1f\x7f\u202a-\u202e\u2066-\u2069<>]/g, "").trim().slice(0, 20) + "|" + (+ll[0].toFixed(4)) + "|" + (+ll[1].toFixed(4))) h = ((h << 5) + h + c.codePointAt(0)) >>> 0; return "p" + h.toString(16); };
+function alertLocs(fresh) { // חי + עד 3 מקומות; fresh = בלי cache
+  if (fresh || !placesCache || Date.now() - placesAt >= 2000) {
     placesAt = Date.now();
     const pl = store.get("sky-ideas", {})?.places;
     placesCache = (Array.isArray(pl) ? pl : []).filter(x => x?.on && x.n && Array.isArray(x.ll) && x.ll.every(Number.isFinite) && Math.abs(x.ll[0]) <= 90 && Math.abs(x.ll[1]) <= 180)
-      .slice(0, 3).map(x => ({ id: "p:" + x.n, name: String(x.n).slice(0, 20), ll: x.ll }));
+      .slice(0, 3).map(x => ({ id: placeId(x.n, x.ll), name: String(x.n).slice(0, 20), ll: x.ll }));
   }
   return [...(S.me || DEMO ? [{ id: "me", name: t("myLoc"), ll: S.me || me }] : []), ...placesCache];
 }
@@ -1035,7 +1038,7 @@ function sayText(text, preview) { // preview=true רק לדוגמה/שינוי �
     voiceTimers.add(tm);
   } catch {}
 }
-// soon מהחלטת alertDecision, כמו בשרת
+// soon מהחלטת alertDecide, כמו בשרת
 function spokenAlert(p, when, soon, g = p, loc = null) {
   const d = Math.max(1, Math.round(soon ? g.cpaKm : g.km)), over = d <= OVER_KM, call = label(p);
   const head = soon ? t(over ? "pnOverIn" : "pnNearIn", { call, d, when }) : t(over ? "pnOverNow" : "pnNearNow", { call, d });
@@ -1046,10 +1049,6 @@ if ("speechSynthesis" in window) try { speechSynthesis.getVoices(); speechSynthe
 function speak(p, when, soon, g, loc) { if (S.voice && !document.hidden) { if (p.sos) stopAlertSound(); sayText(spokenAlert(p, when, soon, g, loc)); } } // SOS עוקף תור דיבור
 const canNotify = () => "Notification" in window && Notification.permission === "granted";
 function alertCooldown(kmh, motionKnown) { return alertCooldownMin(kmh, motionKnown) * 60000; }
-// החלטת התראה אחת, זהה לשרת
-function alertDecision(p, leadSec, nearKm) {
-  return alertDecide(p, leadSec, nearKm);
-}
 function alertStage(p,l,n,d){return alertStageDue(p,l,n,d)}
 function lookLine(p, g = p) {
   if (!(g.km >= 2)) return "";
@@ -1079,10 +1078,12 @@ function checkAlerts() {
     due.sort((a, b) => (a.g.cpaKm - b.g.cpaKm) || (a.loc.id === "me" ? -1 : 1));
     const cat = (p.followed && FLIGHT_CAT) || CATS.find(c => p.cats.includes(c.id) && S.alerts.includes(c.id) && c.id !== "over") || CATS.find(c => c.id === "over");
 
-    const fired = [];
+    const fired = [], sosBlocked = [], nearAny = (list, d) => list.some(f => movedKm(f.loc.ll, d.loc.ll) <= 12);
+    // מצוקה מדוכאת לקרובים מסמנת sos1 גם שם
+    const markSos1 = loc => { const once = store.get("sky-sos1", {}); once[p.hex + "|" + loc.id] = now; for (const h in once) if (now - once[h] > SOS_ONCE_MS) delete once[h]; store.set("sky-sos1", once); };
     for (const d of due) {
-      if (fired.some(f => movedKm(f.loc.ll, d.loc.ll) <= 12)) { d.st.alerted = now; d.st.stages = [...new Set([...d.st.stages, d.stage])]; continue; }
-      if (cat.id === "sos") { const once = store.get("sky-sos1", {}), k = p.hex + "|" + d.loc.id; if (now - (once[k] || once[p.hex] || 0) < SOS_ONCE_MS) continue; once[k] = now; for (const h in once) if (now - once[h] > SOS_ONCE_MS) delete once[h]; store.set("sky-sos1", once); }
+      if (nearAny(fired, d) || nearAny(sosBlocked, d)) { d.st.alerted = now; d.st.stages = [...new Set([...d.st.stages, d.stage])]; if (cat.id === "sos") markSos1(d.loc); continue; }
+      if (cat.id === "sos") { const once = store.get("sky-sos1", {}), k = p.hex + "|" + d.loc.id; if (now - (once[k] || once[p.hex] || 0) < SOS_ONCE_MS) { sosBlocked.push(d); continue; } markSos1(d.loc); }
       d.st.alerted = now; d.st.stages = [...new Set([...d.st.stages, d.stage])];
       if (d.loc.id === "me") { p.alerted = now; p.alertStages = d.st.stages; }
       fired.push(d);
@@ -1135,7 +1136,7 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null) {
     const [h, o] = pushNote(p, cat, when, photo, credit, soon, g, loc); o.data.st = stage === "over" || stage === "t60" ? stage : "a";
     // שלב שכבר הגיע בפוש
     const go = () => swReg.showNotification(h, o);
-    swReg.getNotifications({ tag: p.hex }).then(ns => { if (ns.some(n => n.data?.st === o.data.st && Date.now() - n.timestamp < 3e5)) { o.renotify = false; o.silent = true; delete o.vibrate; } return go(); }).catch(go);
+    swReg.getNotifications({ tag: o.tag }).then(ns => { if (ns.some(n => n.data?.st === o.data.st && Date.now() - n.timestamp < 3e5)) { o.renotify = false; o.silent = true; delete o.vibrate; } return go(); }).catch(go);
   }
 }
 $("alerts").addEventListener("click", e => {
@@ -1184,7 +1185,8 @@ let pushLive = false, pushTimer = 0, pushForce = false, pushRetryMs = 60000, pus
 // טוקן מקומי: בלי זה אי אפשר לשנות מנוי גם אם endpoint דלף
 // עותק סנכרון לרישום פוש מחדש ב-SW
 // נשלח לשרת ההתראות (גם מעותק SW)
-const syncBody = () => ({ places: alertLocs().slice(1).map(({ name: n, ll }) => ({ n, lat: +ll[0].toFixed(4), lon: +ll[1].toFixed(4) })), token: pushToken(), lat: +S.me[0].toFixed(6), lon: +S.me[1].toFixed(6), acc: S.meAcc ?? null, locAt: S.meAt || Date.now(), alerts: S.alerts, flights: S.flights, hexes: S.watchHex.map(w => w.h), lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, sound: S.sound, voice: S.voice, ver: APP_VERSION, tz: -new Date().getTimezoneOffset(), zone: zoneName(), ...(({ digest, pickup, dx }) => ({ digest: !!digest, pickup, dx }))(store.get("sky-ideas", {}) || {}) });
+const syncPlaces = () => alertLocs(true).filter(l => l.id !== "me").map(({ name: n, ll }) => ({ n, lat: +ll[0].toFixed(4), lon: +ll[1].toFixed(4) })); // תמיד טרי
+const syncBody = () => ({ places: syncPlaces(), token: pushToken(), lat: +S.me[0].toFixed(6), lon: +S.me[1].toFixed(6), acc: S.meAcc ?? null, locAt: S.meAt || Date.now(), alerts: S.alerts, flights: S.flights, hexes: S.watchHex.map(w => w.h), lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, sound: S.sound, voice: S.voice, ver: APP_VERSION, tz: -new Date().getTimezoneOffset(), zone: zoneName(), ...(({ digest, pickup, dx }) => ({ digest: !!digest, pickup, dx }))(store.get("sky-ideas", {}) || {}) });
 async function savePushSync(key) {
   try {
     const body = syncBody();

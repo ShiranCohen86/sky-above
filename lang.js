@@ -1,5 +1,4 @@
-// שפה וכיוון לפני הציור הראשון, כדי שלא יהיה הבזק עברית למשתמש אנגלית.
-// נקרא ב-head לפני style.css; app.js קורא את אותה הגדרה אחר כך.
+// שפה/כיוון לפני הציור הראשון (head)
 (function () {
   var lang = null, had = false;
   try { var raw = localStorage.getItem("sky-settings"); had = !!raw; lang = (JSON.parse(raw || "{}") || {}).lang; } catch (e) {}

@@ -1,5 +1,4 @@
-// מידע על דגמי מטוסים וקטגוריות לסינון ולהתראות.
-// n=שם, e=מנועים, c=סוג, mil/cargo/prop
+// דגמים וקטגוריות (n=שם, e=מנועים, c=סוג)
 window.ACINFO = {
   A319:{en:"Airbus A319",n:"איירבוס A319",e:2,c:"narrow"}, A320:{en:"Airbus A320",n:"איירבוס A320",e:2,c:"narrow"}, A20N:{en:"Airbus A320neo",n:"איירבוס A320neo",e:2,c:"narrow"},
   A321:{en:"Airbus A321",n:"איירבוס A321",e:2,c:"narrow"}, A21N:{en:"Airbus A321neo",n:"איירבוס A321neo",e:2,c:"narrow"}, BCS3:{en:"Airbus A220",n:"איירבוס A220",e:2,c:"narrow"},
@@ -44,7 +43,7 @@ window.ACINFO = {
   K46:{en:"KC-46 tanker",n:"KC-46 מטוס תדלוק",e:2,c:"wide",mil:1}, E3TF:{en:"E-3 AWACS (flying radar)",n:"E-3 אוואקס (מכ\"ם מעופף)",e:4,c:"wide",mil:1},
   P8:{en:"P-8 Poseidon",n:"P-8 פוסידון",e:2,c:"narrow",mil:1}, G550:{en:"Gulfstream G550 (military)",n:"גלפסטרים איתן (מודיעין)",e:2,c:"biz",mil:1}
 };
-// קידומות אות קריאה של חברות מטען
+// חברות מטען
 window.CARGO = new Set(["FDX","UPS","GTI","CLX","ABW","CKS","BOX","GEC","MPH","ICL","BCS","DHK","DHX","NCA","ADB","CAO","SQC"]);
 window.ISRAELI = new Set(["ELY","ISR","AIZ","ICL","IAF"]);
 // squawk חירום: 7700 כללי, 7600 קשר, 7500 חטיפה
@@ -121,7 +120,7 @@ window.CATS = [
   {id:"special", icon:"🚒", en:"Special flights (firefighting, rescue, flypast)", name:"טיסות מיוחדות (כיבוי, חילוץ, מטס)", t:p => FIRE.has(p.t) || !!(p.mil || p.info.mil) && (p.info.c === "heli" && p.altM != null && p.altM < 1000 || flyoverDay())},
   {id:"rare", icon:"🦄", en:"Rare visitor (type or airline not seen for 30 days)", name:"אורח נדיר (דגם או חברה שלא נראו 30 יום)", t:p => !!p.rare || !!(globalThis.rareOf && rareOf(p))}
 ];
-// מספר טיסה: LY315/ELY315/ly 315 = אותה טיסה
+// מספר טיסה מנורמל
 window.flightNorm = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const FLT_RE = /^([A-Z]{3}|[A-Z][0-9]|[0-9][A-Z]|[A-Z]{2})(\d{1,4})([A-Z]{0,2})$/;
 function fltParts(s) {

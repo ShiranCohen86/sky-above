@@ -42,7 +42,7 @@ test("how high to look: angle above the horizon from altitude and distance", () 
 test("app and server use one shared alert rule, not two copies", async () => {
   const alerts = await readFile(new URL("../lib/alerts.mjs", import.meta.url), "utf8");
   assert.match(app, /return alertCooldownMin\(kmh, motionKnown\) \* 60000/);
-  assert.match(app, /return alertDecide\(p, leadSec, nearKm\)/);
+  assert.doesNotMatch(app, /function alertDecision/); // בלי עטיפה מתה: ההחלטה המשותפת ב-cats.js
   assert.match(alerts, /alertCooldownMin\(p\.kmh, p\.motionKnown\)/);
   assert.match(alerts, /alertStageDue\(p, lead, near, \[\]\)/);
   assert.doesNotMatch(alerts, /p\.kmh < 200 \? 120 : 20/);

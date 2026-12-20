@@ -385,6 +385,19 @@
   }, true);
 
   // ---------- הגדרות: מצב ילדים, סיכום ערב ומקומות שמורים ----------
+  // שינוי מקומות מעדכן מיד את עותק הסנכרון של ה-SW (או מוחק כשהפוש כבוי), בלי לחכות לסנכרון הבא:
+  // אחרת רישום מחדש ברקע היה מחזיר לשרת מקום שכובה/נמחק
+  const refreshPushSyncPlaces = async () => {
+    try {
+      if (S.pushOff) { await dropPushSync(); return; }
+      const c = await caches.open("sky-recent");
+      const saved = await c.match("push-sync").then(r => r ? r.json() : null).catch(() => null);
+      if (!saved?.body) return; // אין עותק: לא רשומים לפוש
+      saved.body.places = syncPlaces();
+      await c.put("push-sync", new Response(JSON.stringify(saved), { headers: { "Content-Type": "application/json" } }));
+    } catch {}
+  };
+  const placesChanged = () => { placesCache = null; placesAt = 0; return refreshPushSyncPlaces(); }; // cache בטל, עותק SW מעודכן מיד
   const places = () => (Array.isArray(IS().places) ? IS().places : []).filter(x => x && typeof x.n === "string" && x.n && Array.isArray(x.ll) && x.ll.every(Number.isFinite) && Math.abs(x.ll[0]) <= 90 && Math.abs(x.ll[1]) <= 180);
   function drawPlaces() {
     const box = $("places"); if (!box) return;
@@ -410,19 +423,19 @@
       if (!n) { $("place-name").focus(); return; }
       if (list.length >= 6 && !list.some(x => x.n === n)) { st.textContent = tx("placeFull"); return; }
       const others = list.filter(x => x.n !== n), on = others.filter(x => x.on).length < 3;
-      setIS("places", [...others, { n, ll: [+S.me[0].toFixed(4), +S.me[1].toFixed(4)], on }]);
+      setIS("places", [...others, { n, ll: [+S.me[0].toFixed(4), +S.me[1].toFixed(4)], on }]); placesChanged();
       $("place-name").value = ""; st.textContent = tx(on ? "placeSavedOn" : "placeSavedOff", { n }); drawPlaces(); pushSync(true); load(true);
     });
     $("places").addEventListener("click", e => {
       const list = places(), u = e.target.closest(".place-use"), d = e.target.closest("[data-del]");
-      if (d) { setIS("places", list.filter((_, i) => i !== +d.dataset.del)); drawPlaces(); pushSync(true); return; }
+      if (d) { setIS("places", list.filter((_, i) => i !== +d.dataset.del)); placesChanged(); drawPlaces(); pushSync(true); return; }
       if (u) { const x = list[+u.dataset.i]; if (x) { setManual(x.ll); $("place-status").textContent = tx("placeSet", { n: x.n }); } }
     });
     $("places").addEventListener("change", e => {
       const i = e.target.dataset?.on; if (i == null) return;
       const list = places(), x = list[+i]; if (!x) return;
       if (e.target.checked && list.filter(y => y.on).length >= 3) { e.target.checked = false; $("place-status").textContent = tx("placeMaxOn"); return; }
-      x.on = e.target.checked; setIS("places", list);
+      x.on = e.target.checked; setIS("places", list); placesChanged();
       $("place-status").textContent = "";
       pushSync(true); load(true); // מקום מופעל/כבוי מגיע לשרת מיד, ומטוסים סביבו נמשכים עכשיו
     });
