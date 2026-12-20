@@ -68,12 +68,13 @@ test("run releases the claim when sending fails, so the next run retries", async
 });
 
 test("scheduled overhead alert retries once after a transient failure", async () => {
-  const s = memStorage({ "sub:test1": sub, "q:test1:abc123": { at: NOW, p: { title: "t", body: "b", hex: "abc123" } } });
+  const s = memStorage({ "sub:test1": sub, "q:test1:abc123": { at: NOW, p: { title: "t", body: "b", hex: "abc123" } }, "pos:abc123": { at: NOW } });
   let calls = 0;
   const send = async () => (++calls === 1 ? 500 : 201);
   const next = await flushTests(s, send, NOW);
   assert.equal(next, NOW + 60000);
   assert.equal((await s.get("q:test1:abc123")).tries, 1);
+  await s.put("pos:abc123", { at: NOW + 50000 }); // המטוס עדיין בסריקות
   await flushTests(s, send, NOW + 60000);
   assert.equal(calls, 2);
   assert.equal(await s.get("q:test1:abc123"), undefined);
@@ -263,7 +264,7 @@ test("2.10.8: the second push is dropped when the subscriber paused, went quiet,
   const { localTime } = await import("../lib/pushhub.mjs");
   // התקרה כבר נספרה בשלב הראשון של אותו מטוס: השלב השני לא נחסם ולא נספר שוב
   const ck = `cap:test1:${localTime(sub, NOW).day}`;
-  const s = memStorage({ "sub:test1": sub, "q:test1:abc123": q, [ck]: DAILY_CAP });
+  const s = memStorage({ "sub:test1": sub, "q:test1:abc123": q, [ck]: DAILY_CAP, "pos:abc123": { at: NOW } });
   let sends = 0;
   await flushTests(s, async () => { sends++; return 201; }, NOW);
   assert.equal(sends, 1);
