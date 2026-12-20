@@ -484,6 +484,7 @@
   // ההגדרות כבר עובדות דרך #settings. צעד שנשאר אחרי סגירה בכפתור מדולג לבד.
   const BACK_OVERLAYS = "#sheet,#nearlist,#alerts-sheet,#album-sheet,#feedback-modal,#welcome,#whatsnew,#legend,#layers,#infobox,.kid,#kids-panel,#search-panel,.tlvboard,.skyptr";
   const openOverlays = () => [...document.querySelectorAll(BACK_OVERLAYS)].filter(el => !el.hidden).length + document.querySelectorAll(".modal-backdrop:not([hidden]),.i2-cam").length;
+  window.skyBusy = () => openOverlays() > 0; // עדכון גרסה לא טוען מחדש באמצע חלון מהקבצים הנוספים (ממצא 86)
   let backOpen = openOverlays(), backDepth = history.state?.skyBack || 0, backHref = location.href;
   // חלון שכבר פתוח כשהקובץ נטען (למשל מסך הפתיחה) מקבל גם הוא צעד, כדי ש"חזור" יסגור אותו ולא יצא מהאפליקציה
   if (backOpen) { backDepth++; history.pushState({ ...(history.state || {}), skyBack: backDepth }, ""); }

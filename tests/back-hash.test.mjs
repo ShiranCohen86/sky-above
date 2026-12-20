@@ -25,7 +25,7 @@ function setup({ welcomeOpen }) {
     dispatchEvent: e => calls.push("key:" + e.key),
   };
   const ctx = {
-    history, location, document,
+    history, location, document, window: {},
     MutationObserver: class { constructor(f) { observe = f; } observe() {} },
     KeyboardEvent: class { constructor(t, o) { this.key = o.key; } },
     addEventListener: (t, f) => { listeners[t] = f; },

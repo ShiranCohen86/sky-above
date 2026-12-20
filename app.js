@@ -26,7 +26,7 @@ function whatsNewEntries(seen) {
 }
 let pendingVersion = null;
 function uiBusy() {
-  return bootDemo() || ["sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "alerts-sheet", "settings"].some(id => $(id) && !$(id).hidden);
+  return bootDemo() || window.skyBusy?.() || ["sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "alerts-sheet", "settings"].some(id => $(id) && !$(id).hidden);
 }
 function showUpdateBar(v) {
   if (v) $("update-text").textContent = bootHe() ? `גרסה חדשה ${v} זמינה` : `New version ${v} is available`;
@@ -54,11 +54,9 @@ async function applyUpdate() {
       });
     }
   } catch {}
-  // לא מוחקים מטמוני shell (11): מחיקה הורסת offline
   location.reload();
 }
 function reloadOnceFor(v) {
-// מגן לולאת רענון (2 דקות)
   try {
     const prev = JSON.parse(sessionStorage.getItem("sky-updated-to") || "null");
     if (prev && prev.v === v && Date.now() - prev.at < 2 * 60 * 1000) { showUpdateBar(v); return; }
