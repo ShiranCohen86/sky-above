@@ -80,7 +80,7 @@ body:has(:is(.sheet,#settings):not([hidden])) .alert:not(:has(.alert-sos)){displ
 .ac{position:relative;width:0;height:0;cursor:pointer;--c:var(--acc)}
 .ac::before{content:"";position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%}
 .ac svg{position:absolute;left:-15px;top:-15px;width:30px;height:30px;filter:drop-shadow(0 1px 1px #16233f59);transition:transform .3s linear}
-.ac svg path,.ac svg .eng{fill:var(--c);stroke:rgba(22,35,63,.9);stroke-width:1.05;stroke-linejoin:round;paint-order:stroke}
+.ac svg path,.ac svg .eng{fill:var(--c);stroke:#16233fe6;stroke-width:1.05;stroke-linejoin:round;paint-order:stroke}
 .ac svg .rotor{fill:none;stroke:var(--c);stroke-width:1.1;stroke-linecap:round}
 .ac.near .cs{font-weight:700}
 .ac.sel .cs{border-color:#f04e23;border-inline-start-color:#f04e23;background:#fff4ec}
@@ -133,7 +133,7 @@ input.sw:checked::after{inset-inline-start:23px}
 .apt{position:absolute;transform:translate(-50%,-50%);font:700 11px Rubik,sans-serif;color:var(--ink);background:#fff;border:1.5px solid var(--acc);border-radius:6px;padding:1px 5px;white-space:nowrap;box-shadow:var(--shadow)}
 #fb-text{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:12px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--bg);color:inherit;resize:vertical;margin-bottom:8px}
 .sheet{max-height:70dvh;overflow-y:auto}
-.gdot{width:15px;height:15px;border-radius:50%;background:var(--c);border:2px solid rgba(22,35,63,.7);flex:none}
+.gdot{width:15px;height:15px;border-radius:50%;background:var(--c);border:2px solid #16233fb3;flex:none}
 .route2{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;margin:14px 0 0}
 .apt2{display:flex;flex-direction:column;line-height:1.2}
 .apt2 b{font-size:19px;font-weight:800;color:var(--ink)}
