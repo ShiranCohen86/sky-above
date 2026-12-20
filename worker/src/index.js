@@ -2,7 +2,7 @@
 // הרשמה להתראות פוש, ובדיקה של השמיים כל דקה. הכול באותו Worker ובאותו origin.
 
 import { DurableObject } from "cloudflare:workers";
-import { vapid, upsert, remove, run, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, CALL_BUDGET, sourceDailyFor } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, muteHex, CALL_BUDGET, sourceDailyFor } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
 import { handleApi } from "../../lib/api.mjs";
 import { planesCached } from "../../lib/flights.mjs";
@@ -26,6 +26,7 @@ export class Hub extends DurableObject {
   // מכשיר חדש מקבל מיד התראת "ההתראות פעילות". מינוי מזויף נדחה כבר בשליחה הזו
   async subscribe(body, who, meta) { return upsert(this.ctx.storage, body, Date.now(), who, welcome(this.ctx.storage, sendPush), meta); }
   async unsubscribe(endpoint, token) { return remove(this.ctx.storage, endpoint, token); }
+  async mute(endpoint, token, hex) { return muteHex(this.ctx.storage, endpoint, token, hex); }
   async busy(endpoint, token) { return busyOf(this.ctx.storage, endpoint, token); }
   async test(endpoint, token) {
     const r = await queueTest(this.ctx.storage, endpoint, Date.now(), undefined, token);
@@ -221,6 +222,11 @@ export default {
       const body = await readJson(req);
       const r = await hub(env).unsubscribe(body && body.endpoint, body && body.token);
       return json(req, r, r.error === "bad token" ? 403 : 200);
+    }
+    if (u.pathname === "/push/mute" && req.method === "POST") {
+      const body = await readJson(req);
+      const r = await hub(env).mute(body && body.endpoint, body && body.token, body && body.hex);
+      return json(req, r, r.ok ? 200 : r.error === "not subscribed" ? 404 : r.error === "bad token" ? 403 : 400);
     }
     // "מתי הכי עמוס מעליך": נתוני השעות של המנוי, רק עם הטוקן שלו
     if (u.pathname === "/push/busy" && req.method === "POST") {

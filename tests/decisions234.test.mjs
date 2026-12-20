@@ -36,7 +36,7 @@ test("159: client sends and keeps quiet hours, settings have from/until pickers"
   assert.match(app, /quietFrom: 23, quietTo: 7/);
   assert.match(html, /id="qf"/); assert.match(html, /id="qt"/);
   assert.match(hub, /quietFrom/);
-  assert.match(app, /quietNow && !p\.followed && !p\.sos\) continue/);
+  assert.match(app, /quietNow && !p\.followed && !p\.sos /);
 });
 
 test("49: a turning plane says it may pass near you, server and client", async () => {

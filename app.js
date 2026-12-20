@@ -1127,7 +1127,7 @@ function checkAlerts() {
     if (!due.length) continue;
     due.sort((a, b) => (a.g.cpaKm - b.g.cpaKm) || (a.loc.id === "me" ? -1 : 1));
     const cat = (p.followed && FLIGHT_CAT) || CATS.find(c => p.cats.includes(c.id) && S.alerts.includes(c.id) && c.id !== "over") || CATS.find(c => c.id === "over");
-    if (quietNow && !p.followed && !p.sos) continue;
+    if (quietNow && !p.followed && !p.sos || globalThis.skyMute?.[p.hex] > now && !p.sos) continue;
 
     const fired = [], sosBlocked = [], nearAny = (list, d) => list.some(f => movedKm(f.loc.ll, d.loc.ll) <= 12);
     // sky-sos1 לשלב SOS בלבד
@@ -1345,7 +1345,8 @@ $("delete-data").addEventListener("click", async e => {
 });
 $("feedback-fab").addEventListener("click", e => more().then(() => openFeedback(e.currentTarget)).catch(lazyFail));
 $("fb-open-settings").addEventListener("click", e => more().then(() => openFeedback(e.currentTarget)).catch(lazyFail));
-navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.hex) enterFromAlert(e.data.hex, e.data.ctx); });
+navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.hex) enterFromAlert(e.data.hex, e.data.ctx); if (e.data?.mute) skyMute[e.data.mute] = Date.now() + 864e5; });
+var skyMute = {}; caches?.open("sky-recent").then(c => c.match("mute")).then(r => r && r.json()).then(m => { if (m) skyMute = { ...m, ...skyMute }; }).catch(() => {});
 let installEvt = null;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("install-box").hidden = false; });
 $("install-btn").addEventListener("click", async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $("install-box").hidden = true; });
