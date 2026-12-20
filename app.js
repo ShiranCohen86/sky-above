@@ -105,7 +105,6 @@ $("status").textContent = bootHe() ? "מחכה לנתוני טיסות…" : "Wa
 // ---------- הגדרות ----------
 const HAD_SETTINGS_EARLY = (() => { try { return !!localStorage.getItem("sky-settings"); } catch { return false; } })();
 const DEF = { alerts: ["sos", "fighter", "giant", "wide", "heli", "over"], overAdded: true, sosAdded: true, flights: [], watchHex: [], lead: 3, near: 5, sound: true, voice: false, voiceStyle: "tower", layer: "terrain", labels: true, only: false, colorByType: false, quiet: true, me: null, meManual: false, lang: HAD_SETTINGS_EARLY && /^he|^iw/i.test(navigator.language || "") ? "he" : "en" }; // חדש: אנגלית
-// הגדרות פגומות לא מפילות
 function cleanSettings(raw) {
   const s = { ...DEF };
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return s;
@@ -237,7 +236,6 @@ const LAYERS = {
   street: { url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attr: "© OpenStreetMap contributors", max: 19 },
   sat: { url: ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}", attr: "Tiles © Esri — Esri, Maxar, Earthstar Geographics", max: 19, labels: ESRI + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}" },
   topo: { url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", attr: "© OpenTopoMap (CC-BY-SA) © OpenStreetMap contributors", max: 17 },
-  // CARTO דורש מפתח; אריחים עם כיתוב
   dark: { url: ESRI + "Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", attr: "Tiles © Esri — Esri, HERE, Garmin", max: 16, labels: ESRI + "Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}" }
 };
 // Leaflet לא נטען
@@ -336,7 +334,6 @@ function startWatch() {
   }, err => { if (err.code === 1) { navigator.geolocation.clearWatch(watchId); watchId = null; } },
   { enableHighAccuracy: false, maximumAge: 30000, timeout: 20000 }); // דיוק רגיל מספיק
 }
-// שינוי הרשאה: מעקב בלי reload
 // כשהאפליקציה ברקע ל
 document.addEventListener("visibilitychange", () => { if (document.hidden) { if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } } else startWatch(); });
 function restartWatch() { if (watchId != null && navigator.geolocation) { navigator.geolocation.clearWatch(watchId); watchId = null; } startWatch(); }
@@ -558,7 +555,6 @@ function catById(id) {
 const dir = deg => tx("dirs")[Math.round(deg / 45) % 8];
 const airline = p => AIRLINES_EN[p.pre] || (p.mil ? t("mil") : p.owner) || "";
 const code = p => p.call || p.reg || p.hex.toUpperCase();
-// כותרת: חברה, אחרת מספר טיסה
 const label = p => airline(p) || EXTRA.get(p.hex)?.route?.airline || code(p);
 
 // צבע = מצב (צהוב אחד
@@ -993,7 +989,6 @@ function beep() {
   if (!S.sound || !actx) return;
   try { const o = actx.createOscillator(), g = actx.createGain(), n = { o, g }; o.frequency.value = 880; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .35); o.connect(g).connect(actx.destination); beepNodes.add(n); o.onended = () => beepNodes.delete(n); o.start(); o.stop(actx.currentTime + .35); } catch {}
 }
-// קול: תור יחיד; cancel בולע הבא; SOS>התראה>דוגמה
 let voiceQ = [], voiceCur = null, voiceActive = false, voiceCancelledAt = 0, voiceU = null, noiseBuf = null;
 const voiceTimers = new Set(), later = (fn, ms) => { const tm = setTimeout(() => { voiceTimers.delete(tm); fn(); }, ms); voiceTimers.add(tm); return tm; };
 const voiceFail = j => { if (j.pv && typeof note === "function") note(t("voiceFail"), false, "explain"); };
@@ -1029,7 +1024,6 @@ function noiseSrc() {
 // אין קול בשפה? רשימה ריקה=לא נטענה
 function voiceMissing(lang) { try { const vs = speechSynthesis.getVoices() || []; return vs.length > 0 && !pickVoice(vs, lang, "normal"); } catch { return false; } }
 function drawVoiceHint() { const el = document.getElementById?.("voice-nolang"); if (!el) return; el.hidden = !(S.voice && voiceMissing(S.lang)); if (!el.hidden) el.textContent = t("voiceNoLang"); }
-// squelch קשש ~110ms לפני/אחרי + רחש עדין
 function radioNoise(preview, hiss) {
   if (!preview && !S.sound) return () => {};
   try {
@@ -1403,7 +1397,6 @@ function setNav(id) {
   }
   $("count").setAttribute("aria-expanded", id === "nav-closest");
 }
-// סגירת רשימות, חזרה למפה
 const closeLists = () => { for (const id of LISTS) $(id).hidden = true; setNav("nav-map"); globalThis.onAlbumDismiss?.(); };
 const listOpen = id => !$(id).hidden && $("settings").hidden;
 const shutToMap = btn => { closeLists(); $(btn).focus(); };
@@ -1670,8 +1663,8 @@ else showLocExplain();
 pushSync();
 const focus = new URLSearchParams(location.search).get("focus");
 if (focus) enterFromAlert(focus);
-load().then(() => { tick(); retryFocus(); setTimeout(() => loadJs("ideas.js").then(() => loadJs("ideas2.js")).then(() => loadJs("ideas3.js")).catch(() => {}), 1500); }); // ילדים, חידון, דרכון, מקומות
-setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); }, 8000); // ברקע סומכים על פוש השרת
+load().then(() => { tick(); retryFocus(); setTimeout(() => loadJs("ideas.js").then(() => loadJs("ideas2.js")).then(() => loadJs("ideas3.js")).then(() => loadJs("usage.js")).catch(() => {}), 1500); });
+setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); }, 8000);
 setInterval(tick, 1000);
 if (!REDUCED) setInterval(moveMarkers, 100);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (fails || Date.now() >= nextLoadAt) load(true); tick(); } });

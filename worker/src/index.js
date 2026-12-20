@@ -12,6 +12,7 @@ import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, 
 import { requestMeta, adminUsers } from "../../lib/adminusers.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
 import { allow, clientIp, ipKey } from "../../lib/ratelimit.mjs";
+import { addUsage, dailyUsageReport, usageView } from "../../lib/usage.mjs";
 import { enqueue, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
 import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
@@ -57,6 +58,9 @@ export class Hub extends DurableObject {
   }
   async adminPushOff(endpoint) { return removeAdminSub(this.ctx.storage, endpoint); }
   async adminPushState(endpoint) { return { on: await hasAdminSub(this.ctx.storage, endpoint) }; }
+  // מעקב שימוש לשיפור (57): מנות מהאפליקציה, דוח יומי ותצוגה למנהל
+  async usage(batch) { return addUsage(this.ctx.storage, batch); }
+  async usageView() { return usageView(this.ctx.storage); }
   async notes() { return { notes: await listNotes(this.ctx.storage), audit: await listAudit(this.ctx.storage), stats: await stats(this.ctx.storage) }; }
   // מסך משתמשים: גישה נרשמת ביומן הביקורת (פעם ב-5 דקות לאותה כתובת, כדי לא לדחוק ראיות כשל)
   async users(who) {
@@ -122,6 +126,8 @@ export class Hub extends DurableObject {
       await this.ctx.storage.put("badAlertAt", Date.now());
       await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "push-bad", title: "⚠️ שירות הפוש דוחה התראות (400)", body: "חלק מההתראות נדחות על ידי שירות הפוש. המנויים מושהים עד 30 דקות לכל היותר (תקרה לדחיית 400) ויירשמו מחדש בפתיחה הבאה אם צריך; /health מראה push-rejected כשרוב השליחות נדחות." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
     }
+    // פעם ביום: דוח השימוש של אתמול, עם התראה למנהל כשיש הצעות
+    await dailyUsageReport(this.ctx.storage, Date.now(), async p => notifyAdmins(this.ctx.storage, p, sendPush, await vapid(this.ctx.storage))).catch(() => null);
     let n = await nextDue(this.ctx.storage);
     if (res && res.more) { const due = Date.now() + 1000; await this.ctx.storage.put("scanMore", { at: Date.now(), n: 0, due }); n = n == null ? due : Math.min(n, due); }
     const cur = await this.ctx.storage.getAlarm();
@@ -186,7 +192,7 @@ export default {
     if (req.method === "POST" && !writeAllowed(req)) return json(req, { error: "origin not allowed" }, 403);
     const u = new URL(req.url);
     // מגבלת קצב לפני השרת המשותף (Durable Object): הצפה מכתובת אחת נעצרת כאן ולא עולה בקריאות ובכתיבות שלו
-    if (/^\/(push|admin|feedback)\b/.test(u.pathname) && !allow("hub:" + ipKey(clientIp(req)), 40)) return json(req, { error: "too many" }, 429);
+    if (/^\/(push|admin|feedback|usage)\b/.test(u.pathname) && !allow("hub:" + ipKey(clientIp(req)), 40)) return json(req, { error: "too many" }, 429);
     if (u.pathname === "/push/key" && req.method === "GET") return json(req, { key: await hub(env).key() });
     // כתיבות push מוגבלות ל-IP (30/דקה): הצפת כתיבות DO לא שורפת מכסה (ממצא 33).
     // לקוח לגיטימי מסונכרן ב-debounce של 1.5ש׳ ו-retry עם backoff, אז התקרה לא חונקת אותו;
@@ -216,6 +222,12 @@ export default {
       return json(req, r, r.ok ? 200 : r.error === "not subscribed" ? 404 : r.error === "bad token" ? 403 : r.error === "too soon" ? 429 : 502);
     }
     // תיבת תגובות: נשמר בשרת, ורק המנהל קורא
+    if (u.pathname === "/usage" && req.method === "POST") {
+      const body = await readJson(req, 16000);
+      if (!body) return json(req, { error: "bad request" }, 400);
+      const r = await hub(env).usage(body);
+      return json(req, r, r.ok ? 200 : 400);
+    }
     if (u.pathname === "/feedback" && req.method === "POST") {
       const body = await readJson(req);
       const text = cleanText(body && body.text);
@@ -232,6 +244,7 @@ export default {
       const auth = await hub(env).adminAuth(who, key, env.ADMIN_KEY);
       if (auth === "blocked") return json(req, { error: "too many" }, 429);
       if (auth !== "ok") return json(req, { error: "wrong key" }, 401);
+      if (u.pathname === "/admin/usage" && req.method === "GET") return json(req, await hub(env).usageView(), 200, { "Cache-Control": "no-store" });
       if (u.pathname === "/admin/notes" && req.method === "GET") return json(req, { ...(await hub(env).notes()), ai: !!env.ANTHROPIC_API_KEY }, 200, { "Cache-Control": "no-store" });
       // משתמשים: מיקום אחרון מדויק, הגדרות, מכשיר ופעילות. רק אחרי אימות מנהל, בלי מטמון
       if (u.pathname === "/admin/users" && req.method === "GET") return json(req, await hub(env).users(who), 200, { "Cache-Control": "no-store" });

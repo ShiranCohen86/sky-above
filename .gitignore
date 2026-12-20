@@ -11,3 +11,6 @@ credentials*
 .DS_Store
 demo-check-390.png
 user-sim-report/
+
+explorer-report/
+explorer-memory.json

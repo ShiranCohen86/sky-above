@@ -1,0 +1,89 @@
+name: Explorer agent
+
+# הסוכן החוקר (רעיון 58): משתמש מדומה שמשתמש באפליקציה כל פעם אחרת, בכרום, ספארי ופיירפוקס.
+# על PR שנוגע במסכים: 12 ריצות. פעם ביום: 40 ריצות, ודוח ממוספר בתקלה (issue) "ממצאי הסוכן החוקר".
+# הזיכרון שלו (אילו פעולות מוצאות בעיות) נשמר בין ריצות. לא חוסם מיזוג.
+on:
+  workflow_dispatch:
+    inputs:
+      sessions:
+        description: "כמה ריצות"
+        required: false
+        default: "20"
+      seed:
+        description: "seed לשחזור (ריק = חדש)"
+        required: false
+        default: ""
+  schedule:
+    - cron: "30 2 * * *"
+  pull_request:
+    paths:
+      - "index.html"
+      - "app.js"
+      - "more.js"
+      - "ideas.js"
+      - "ideas2.js"
+      - "ideas3.js"
+      - "usage.js"
+      - "style.css"
+      - "lang.js"
+      - "cats.js"
+      - "scripts/explorer.mjs"
+      - ".github/workflows/explorer.yml"
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: explorer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  explore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Restore the agent's memory
+        uses: actions/cache/restore@v4
+        with:
+          path: explorer-memory.json
+          key: explorer-memory-${{ github.run_id }}
+          restore-keys: explorer-memory-
+      - name: Install Playwright and browsers
+        run: |
+          npm install --no-save --no-package-lock playwright@1.66.1 axe-core@4
+          npx playwright install --with-deps chromium webkit firefox
+      - name: Explore
+        env:
+          SESSIONS: ${{ github.event.inputs.sessions || (github.event_name == 'schedule' && '40') || '12' }}
+          SEED: ${{ github.event.inputs.seed }}
+          STEPS: ${{ github.event_name == 'schedule' && '60' || '40' }}
+        run: node scripts/explorer.mjs --sessions=$SESSIONS --steps=$STEPS --memory=explorer-memory.json --out=explorer-report ${SEED:+--seed=$SEED}
+      - name: Save the agent's memory
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: explorer-memory.json
+          key: explorer-memory-${{ github.run_id }}
+      - name: Summary
+        if: always()
+        run: cat explorer-report/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: explorer-report
+          path: explorer-report
+          retention-days: 14
+      - name: Daily report as an issue
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh issue list --label explorer --state open --json number --jq '.[0].number' || true)
+          gh label create explorer --color 5319e7 --description "Explorer agent findings" 2>/dev/null || true
+          if [ -n "$n" ]; then gh issue comment "$n" --body-file explorer-report/report.md; else gh issue create --label explorer --title "ממצאי הסוכן החוקר" --body-file explorer-report/report.md; fi
