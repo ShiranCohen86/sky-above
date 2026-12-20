@@ -171,7 +171,7 @@ const TXT = {
     sosWhat_general: "הטייס דיווח על מצב חירום, למשל תקלה או נוסע שצריך עזרה רפואית. ברוב המקרים המטוס נוחת בשלום.", sosWhat_radio: "למטוס אין קשר רדיו עם הפיקוח. לרוב זו תקלה טכנית בלבד, והוא ממשיך לפי תוכנית הטיסה.", sosWhat_hijack: "זה קוד חירום מיוחד, ולפעמים הוא משודר בטעות. אל תסיקו מסקנות מהמפה.",
     sosSay: "שימו לב, מטוס במצוקה", followedFlight: "עקבת אחרי טיסה {f}", followedPlane: "ביקשת התראה על המטוס הזה", ptrBtn: "🧭 איפה הוא בשמיים?", tlvOpen: "🛬 לוח נחיתות והמראות בנתב\"ג", ptrNoSensor: "המכשיר לא נותן גישה למצפן", pwatchBtn: "✈ התראה על המטוס הזה", pwatchAdded: "נקבל התראה כש-{f} יעבור שוב לידך, בכל טיסה.", followTag: "טיסה שעקבת אחריה", watchBtn: "🔔 התראה על הטיסה הזו", watchAdded: "נקבל התראה כשטיסה {f} תתקרב אליך.", followShort: "📍 במרכז", ptrShort: "🧭 בשמיים?", watchShort: "🔔 התראה", sheetMore: "עוד פעולות ופרטים", pwatchHint: "בכל טיסה של המטוס הזה, גם במספר אחר",
     flightsTitle: "טיסות שאני עוקב אחריהן", flightsHint: "תקבל התראה כשהטיסה עוברת עד 30 ק\"מ ממך, גם אם הסוג שלה לא נבחר. אפשר לכתוב מספר טיסה כמו LY315. אצל חלק מהחברות המספר ברדיו שונה מהכרטיס, אז הכי בטוח להוסיף מתוך פרטי המטוס במפה.", flightsPh: "למשל LY315", flightsAdd: "מספר טיסה להוספה", flightsAddBtn: "להוסיף", flightsRemove: "להסיר את {f}", flightsBad: "כתוב מספר טיסה של 3 עד 8 אותיות וספרות, למשל LY315.", flightsHave: "טיסה {f} כבר ברשימה.", flightsFull: "אפשר לעקוב אחרי עד {n} טיסות. הסר אחת כדי להוסיף.",
-    voiceHint: "רק כשהאפליקציה פתוחה על המסך. מגדל פיקוח: קול גברי מהמכשיר אם זמין + קליק רדיו; הכרזת אפליקציה, לא שידור אמיתי.", voiceSample: "ככה תישמע ההכרזה כשמטוס יתקרב אליך", voiceStyle: "סגנון קול", voiceNormal: "רגיל", voiceTower: "מגדל פיקוח", voiceSampleBtn: "האזנה לדוגמה", voiceSampleTower: "הכרזת מגדל פיקוח: מטוס מתקרב, הסתכל צפון-מזרח", towerHead: "הכרזת מגדל פיקוח",
+    voiceHint: "רק כשהאפליקציה פתוחה על המסך. מגדל פיקוח: קול גברי אם זמין (בעברית באנדרואיד לרוב אין — אותו קול בטון נמוך) + קליק רדיו; הכרזת אפליקציה, לא שידור אמיתי.", voiceSample: "ככה תישמע ההכרזה כשמטוס יתקרב אליך", voiceStyle: "סגנון קול", voiceNormal: "רגיל", voiceTower: "מגדל פיקוח", voiceSampleBtn: "האזנה לדוגמה", voiceSampleTower: "הכרזת מגדל פיקוח: מטוס מתקרב, הסתכל צפון-מזרח", towerHead: "הכרזת מגדל פיקוח",
     
     album: "אלבום המטוסים שלי", albumHint: "כל סוג מטוס שתפתחו עליו פרטים במפה נכנס לאלבום כמדבקה. האלבום נשמר רק במכשיר.", albumOpen: "📒 לפתוח את האלבום", albumNew: "מדבקה חדשה באלבום: {name}",
     layers: { terrain: "שטח ומדינות", street: "רגילה", sat: "לוויין", topo: "טופוגרפית", dark: "לילה" }
@@ -201,7 +201,7 @@ const TXT = {
     sosWhat_general: "The pilot declared an emergency, such as a fault or a passenger who needs medical help. Most of the time the plane lands safely.", sosWhat_radio: "The plane has no radio contact with air traffic control. It's usually just a technical fault, and it keeps to its flight plan.", sosWhat_hijack: "This is a special emergency code, and it's sometimes set by mistake. Don't draw conclusions from the map.",
     sosSay: "Heads up, a plane in an emergency", followedFlight: "You follow flight {f}", followedPlane: "You asked for alerts on this plane", ptrBtn: "🧭 Where is it in the sky?", tlvOpen: "🛬 Ben Gurion arrivals and departures", ptrNoSensor: "This device doesn't share its compass", pwatchBtn: "✈ Alert me about this plane", pwatchAdded: "You'll get an alert when {f} passes near you again, on any flight.", followTag: "A flight you follow", watchBtn: "🔔 Alert me about this flight", watchAdded: "You'll get an alert when flight {f} comes near you.", followShort: "📍 Center", ptrShort: "🧭 In the sky?", watchShort: "🔔 Alert me", sheetMore: "More actions & details", pwatchHint: "Every flight of this plane, any flight number",
     flightsTitle: "Flights I follow", flightsHint: "You get an alert when the flight passes within 30 km of you, even if its type isn't picked. You can type a flight number like LY315. Some airlines use a different number on the radio than on the ticket, so adding it from the plane's details on the map is safest.", flightsPh: "For example LY315", flightsAdd: "Flight number to add", flightsAddBtn: "Add", flightsRemove: "Remove {f}", flightsBad: "Type a flight number of 3 to 8 letters and digits, like LY315.", flightsHave: "Flight {f} is already on the list.", flightsFull: "You can follow up to {n} flights. Remove one to add another.",
-    voiceHint: "Only while the app is open on screen. Tower: a male device voice if available + radio click; an app announcement, not a real transmission.", voiceSample: "This is how an alert sounds when a plane comes near you", voiceStyle: "Voice style", voiceNormal: "Normal", voiceTower: "Tower", voiceSampleBtn: "Listen to a sample", voiceSampleTower: "Tower announcement: plane approaching, look northeast", towerHead: "Tower announcement",
+    voiceHint: "Only while the app is open on screen. Tower: male voice if available (often none for Hebrew on Android — same voice, low pitch) + radio click; app announcement, not a real transmission.", voiceSample: "This is how an alert sounds when a plane comes near you", voiceStyle: "Voice style", voiceNormal: "Normal", voiceTower: "Tower", voiceSampleBtn: "Listen to a sample", voiceSampleTower: "Tower announcement: plane approaching, look northeast", towerHead: "Tower announcement",
     
     album: "My plane album", albumHint: "Every plane type you open on the map goes into the album as a sticker. The album stays on this device only.", albumOpen: "📒 Open the album", albumNew: "New sticker in your album: {name}",
     layers: { terrain: "Terrain", street: "Streets", sat: "Satellite", topo: "Topographic", dark: "Night" }
@@ -999,25 +999,22 @@ function radioClick(preview) { // קליק רדיו קצר ועדין מ-WebAudi
   try {
     actx = actx || new AudioContext(); actx.resume?.();
     const t0 = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(), n = { o, g };
-    o.type = "square"; o.frequency.value = 1400;
-    g.gain.setValueAtTime(.045, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + .05);
-    o.connect(g).connect(actx.destination); beepNodes.add(n); o.onended = () => beepNodes.delete(n); o.start(t0); o.stop(t0 + .06);
+    o.type = "square"; o.frequency.value = 1900;
+    g.gain.setValueAtTime(.14, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + .09);
+    o.connect(g).connect(actx.destination); beepNodes.add(n); o.onended = () => beepNodes.delete(n); o.start(t0); o.stop(t0 + .1);
   } catch {}
 }
 // הקראה קולית, כבויה כברירת מחדל
 function sayText(text, preview) { // preview=true רק לדוגמה/שינוי סגנון מההגדרות; התראה (speak) בלי דגל
   if (!("speechSynthesis" in window)) return;
   try {
-    const tower = S.voiceStyle === "tower", u = new SpeechSynthesisUtterance(text);
-    u.lang = S.lang === "he" ? "he-IL" : "en-US";
-    const v = pickVoice(speechSynthesis.getVoices(), S.lang, S.voiceStyle);
-    if (v) u.voice = v;
-    u.pitch = tower ? .8 : 1; u.rate = tower ? 1.05 : 1; // טון גברי נמוך וקצב ATC קצר
-    if (!tower) { speechSynthesis.speak(u); return; } // בלי cancel בהתחלה; cancel רק בטיפול (stopAlertSound)
+    const tower = S.voiceStyle === "tower", lang = S.lang, u = new SpeechSynthesisUtterance(text);
+    u.lang = lang === "he" ? "he-IL" : "en-US";
+    u.pitch = tower ? .6 : 1; u.rate = tower ? 1.12 : 1; // מגדל: טון נמוך במובהק, גם בלי קול גברי חשוף
     const gen = voiceGen; let ended = false;
-    u.onend = u.onerror = () => { if (!ended && gen === voiceGen) { ended = true; radioClick(preview); } }; // טיפול באמצע: אין קליק סיום
-    radioClick(preview);
-    const tm = setTimeout(() => { voiceTimers.delete(tm); if (gen === voiceGen) speechSynthesis.speak(u); }, 130);
+    if (tower) { u.onend = u.onerror = () => { if (!ended && gen === voiceGen) { ended = true; radioClick(preview); } }; radioClick(preview); } // טיפול באמצע: אין קליק סיום
+    // speak בטיק הבא: באותו tick אחרי cancel Chrome בולע אותו. בחירת קול כאן (voiceschanged)
+    const tm = setTimeout(() => { voiceTimers.delete(tm); if (gen !== voiceGen) return; const v = pickVoice(speechSynthesis.getVoices(), lang, tower ? "tower" : "normal"); if (v) u.voice = v; try { speechSynthesis.resume(); } catch {} speechSynthesis.speak(u); }, tower ? 180 : 80);
     voiceTimers.add(tm);
   } catch {}
 }
@@ -1281,8 +1278,8 @@ $("cats").addEventListener("change", e => {
   save(); pushSync(true); drawCats();
 });
 for (const id of ["lead", "near"]) $(id).addEventListener("change", e => { S[id] = +e.target.value; save(); pushSync(true); if (id === "near") ring.setRadius(S.near * 1000); });
-for (const id of ["sound", "voice", "labels", "only", "colorByType", "quiet"]) { $(id).checked = S[id]; $(id).addEventListener("change", e => { S[id] = e.target.checked; save(); if (id === "quiet" || id === "sound" || id === "voice") pushSync(true); if (id === "voice" && S.voice) sayText(t("voiceSample"), true); if ((id === "sound" && !S.sound) || (id === "voice" && !S.voice)) stopAlertSound(); if (id === "colorByType") { drawLegend(); tick(); } document.body.classList.toggle("nolabels", !S.labels); }); }
-$("voice-style").addEventListener("change", e => { S.voiceStyle = e.target.value; save(); if (S.voice) { stopAlertSound(); sayText(t(S.voiceStyle === "tower" ? "voiceSampleTower" : "voiceSample"), true); } }); // כמו כפתור דוגמה: עוצר דיבור נוכחי לפני הדוגמה
+for (const id of ["sound", "voice", "labels", "only", "colorByType", "quiet"]) { $(id).checked = S[id]; $(id).addEventListener("change", e => { S[id] = e.target.checked; save(); if (id === "quiet" || id === "sound" || id === "voice") pushSync(true); if (id === "voice" && S.voice) { stopAlertSound(); sayText(t(S.voiceStyle === "tower" ? "voiceSampleTower" : "voiceSample"), true); } if ((id === "sound" && !S.sound) || (id === "voice" && !S.voice)) stopAlertSound(); if (id === "colorByType") { drawLegend(); tick(); } document.body.classList.toggle("nolabels", !S.labels); }); }
+$("voice-style").addEventListener("change", e => { S.voiceStyle = e.target.value; save(); if (S.voice) { stopAlertSound(); sayText(t(S.voiceStyle === "tower" ? "voiceSampleTower" : "voiceSample"), true); } }); // עוצר דיבור נוכחי לפני הדוגמה
 $("voice-sample").addEventListener("click", () => { stopAlertSound(); sayText(t(S.voiceStyle === "tower" ? "voiceSampleTower" : "voiceSample"), true); });
 $("lang").addEventListener("change", e => { S.lang = e.target.value; save(); pushSync(true); applyLang(); drawCats(); pushStatus(); drawWhere(); drawExtra(); drawInactive();
   $("alerts").innerHTML = ""; $("note").hidden = true; // באנרים והודעות חולפות לא נשארים בשפה הקודמת
