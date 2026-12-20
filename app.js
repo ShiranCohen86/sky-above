@@ -515,7 +515,7 @@ async function load(force) {
 const KX = () => kxAt(me[0]), KY = () => kyAt(me[0]);
 function pos(p) {
   if (!p.trackKnown || !p.gsKnown) { p.hdg = p.track; p.rateNow = 0; return [p.lat0, p.lon0]; }
-  const dt = Math.max(0, Math.min((Date.now() - p.t0) / 1000, 90)), rate = p.rate || 0; // עד 90 ש' בלי עדכון המטוס ממשיך לזוז ולא נעצר
+  const dt = Math.max(0, Math.min((Date.now() - p.t0) / 1000, 90)), rate = p.rate || 0; // עד 90ש' בלי עדכון: ממשיך לזוז
   p.hdg = p.track + rate * (1 - .94 ** dt) / .061875; p.rateNow = rate * .94 ** dt;
   const o = pathOf(p.kmh, p.track, rate, dt, 5).at(-1);
   return [p.lat0 + o[1] / kyAt(p.lat0), p.lon0 + o[0] / kxAt(p.lat0)];
@@ -551,7 +551,7 @@ function enrich(p) {
   p.approaching = p.hot && alertLocs().some(l => { const g = l.id === "me" ? p : geom(p, l.ll); return g.km <= nk || (g.cpaT > 0 && g.cpaT <= S.lead * 60 + 120 && g.cpaKm <= nk); });
   return p;
 }
-// מצוקה/מעקב מתריעים מרחוק יותר, כמו בשרת
+// מצוקה/מעקב: רדיוס מורחב כשרת
 function nearFor(p) {
   return p.followed || (p.sos && S.alerts.includes("sos")) ? Math.max(S.near, SOS_KM) : S.near;
 }
@@ -996,8 +996,7 @@ function beep() {
   if (!S.sound || !actx) return;
   try { const o = actx.createOscillator(), g = actx.createGain(), n = { o, g }; o.frequency.value = 880; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .35); o.connect(g).connect(actx.destination); beepNodes.add(n); o.onended = () => beepNodes.delete(n); o.start(); o.stop(actx.currentTime + .35); } catch {}
 }
-// נתיב קול אחד (2.30.4): תור יחיד, בלי cancel על מנוע פנוי/ממתין
-// (בולע את הבא באנדרואיד), SOS>התראה>דוגמה, watchdog+retry+אבחון.
+// קול: תור יחיד; cancel על ממתין בולע הבא; SOS>התראה>דוגמה
 let voiceQ = [], voiceCur = null, voiceActive = false, voiceCancelledAt = 0, voiceU = null, noiseBuf = null;
 const voiceTimers = new Set(), later = (fn, ms) => { const tm = setTimeout(() => { voiceTimers.delete(tm); fn(); }, ms); voiceTimers.add(tm); return tm; };
 const voiceFail = j => { if (j.pv && typeof note === "function") note(t("voiceFail"), false, "explain"); };
@@ -1011,7 +1010,7 @@ function dropVoice(j) {
 }
 function endVoice(j, click) { const was = voiceCur === j; dropVoice(j); if (was && click && j.tower) radioClick(j.pv); pumpVoice(); }
 function preemptVoice() { const j = voiceCur; if (j) { dropVoice(j); killVoice(j.sent); } }
-function stopAlertSound() { // טיפול: צליל+קול נפסקים מיד; ממתין נזרק בלי cancel
+function stopAlertSound() { // טיפול: צליל+קול נפסקים מיד
   try { const t = actx.currentTime; for (const n of beepNodes) { n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(0, t + .01); n.o.stop(t + .02); } beepNodes.clear(); } catch {}
   voiceQ = []; preemptVoice();
 }
@@ -1030,7 +1029,7 @@ function noiseSrc() {
   if (!noiseBuf) { noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   const s = actx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; return s;
 }
-// PTT: קליק לפני/אחרי + רחש עדין. TTS לא נדחס, מובנות קודמת.
+// PTT: קליק+רחש עדין; TTS לא נדחס
 function radioNoise(preview, hiss) {
   if (!preview && !S.sound) return () => {};
   try {
@@ -1089,8 +1088,7 @@ function sayText(text, preview, sos) {
   else { voiceQ = voiceQ.filter(q => !q.pv); if (voiceCur?.pv) preemptVoice(); if (voiceQ.length >= 2) voiceQ.shift(); }
   voiceQ.push(j); pumpVoice();
 }
-// soon: מלל חברה+מספר (ספרות מופרדות), סוג, מקור→יעד, זמן/כיוון.
-// שמות באנגלית גם בעברית; חסר מדולג. דוגמה=התראה.
+// soon: מלל חברה+מספר, סוג, מסלול, זמן/כיוון; חסר מדולג, דוגמה=התראה
 function spokenAlert(p, when, soon, g = p, loc = null) {
   const d = Math.max(1, Math.round(soon ? g.cpaKm : g.km)), over = d <= OVER_KM;
   const r = p.route || (typeof EXTRA !== "undefined" ? EXTRA.get(p.hex)?.route : null);
@@ -1128,27 +1126,32 @@ function checkAlerts() {
     p.ls = p.ls || {};
     for (const loc of locs) {
       const g = loc.id === "me" ? p : geom(p, loc.ll), st = p.ls[loc.id] ||= { alerted: loc.id === "me" ? p.alerted || 0 : 0, stages: loc.id === "me" ? p.alertStages || [] : [] };
-      if (st.alerted && g.km > nk + 10 && g.cpaT <= 0) { st.alerted = 0; st.stages = []; }
+      if (st.alerted && g.km > nk + 10 && g.cpaT <= 0) { st.alerted = 0; st.stages = []; st.sosAlerted = false; }
       if (p.motionKnown && g.cpaT > 0 && g.cpaT <= lead + 120 && g.cpaKm <= nk) loadPhoto(p.hex);
-      const stage = alertStage({ ...p, ...g }, lead, nk, st.stages);
-      if (!stage || p.sos && st.stages.length) continue;
-      if (!st.stages.length && now - st.alerted < alertCooldown(p.kmh, p.motionKnown)) continue;
-      due.push({ loc, g, st, stage });
+      if (nk > S.near && g.km > S.near && p.motionKnown && g.cpaT <= 0) continue; // מתרחק ברדיוס מורחב: בלי שלב (17)
+      // SOS עוקף שלבים/cooldown פעם למיקום (5)
+      const sosDue = p.sos && !st.sosAlerted && (S.alerts.includes("sos") || p.followed) && g.km <= nk;
+      const stage = alertStage({ ...p, ...g }, lead, nk, st.stages) || (sosDue ? "sos" : null);
+      if (!stage) continue;
+      if (!sosDue && !st.stages.length && now - st.alerted < alertCooldown(p.kmh, p.motionKnown)) continue;
+      due.push({ loc, g, st, stage, sosDue });
     }
     if (!due.length) continue;
     due.sort((a, b) => (a.g.cpaKm - b.g.cpaKm) || (a.loc.id === "me" ? -1 : 1));
     const cat = (p.followed && FLIGHT_CAT) || CATS.find(c => p.cats.includes(c.id) && S.alerts.includes(c.id) && c.id !== "over") || CATS.find(c => c.id === "over");
 
     const fired = [], sosBlocked = [], nearAny = (list, d) => list.some(f => movedKm(f.loc.ll, d.loc.ll) <= 12);
-    // מצוקה מדוכאת לקרובים מסמנת sos1 גם שם
+    // sky-sos1 לשלב SOS (גם flight), לא לשלבים רגילים
     const markSos1 = loc => { const once = store.get("sky-sos1", {}); once[p.hex + "|" + loc.id] = now; for (const h in once) if (now - once[h] > SOS_ONCE_MS) delete once[h]; store.set("sky-sos1", once); };
+    const sos1Due = d => d.sosDue || cat.id === "sos";
     for (const d of due) {
-      if (nearAny(fired, d) || nearAny(sosBlocked, d)) { d.st.alerted = now; d.st.stages = [...new Set([...d.st.stages, d.stage])]; if (cat.id === "sos") markSos1(d.loc); continue; }
-      if (cat.id === "sos") { const once = store.get("sky-sos1", {}), k = p.hex + "|" + d.loc.id; if (now - (once[k] || once[p.hex] || 0) < SOS_ONCE_MS) { sosBlocked.push(d); continue; } markSos1(d.loc); }
-      d.st.alerted = now; d.st.stages = [...new Set([...d.st.stages, d.stage])];
+      if (nearAny(fired, d) || nearAny(sosBlocked, d)) { d.st.alerted = now; if (p.sos) d.st.sosAlerted = true; d.st.stages = [...new Set([...d.st.stages, d.stage])]; if (sos1Due(d)) markSos1(d.loc); continue; }
+      if (sos1Due(d)) { const once = store.get("sky-sos1", {}), k = p.hex + "|" + d.loc.id; if (now - (once[k] || once[p.hex] || 0) < SOS_ONCE_MS) { d.st.sosAlerted = true; sosBlocked.push(d); continue; } markSos1(d.loc); }
+      d.st.alerted = now; if (p.sos) d.st.sosAlerted = true; d.st.stages = [...new Set([...d.st.stages, d.stage])];
       if (d.loc.id === "me") { p.alerted = now; p.alertStages = d.st.stages; }
       fired.push(d);
-      showAlert(p, cat, d.stage !== "over" ? t("in", { t: mins(d.g.cpaT) }) : t("now"), d.stage !== "over", d.stage, d.g, d.loc);
+      const soon = d.stage !== "over" && d.stage !== "sos";
+      showAlert(p, cat, soon ? t("in", { t: mins(d.g.cpaT) }) : t("now"), soon, d.stage, d.g, d.loc);
     }
   }
 }
