@@ -146,6 +146,7 @@
   };
   window.seeLine = p => {
     const k = seeKind(p, sunAlt(me[0], me[1], Date.now()), clouds());
+    if (k === "cloud" && window.skyCloud4?.(p)) return ""; // ideas4 אומר את זה מדויק יותר לפי שכבות — לא כפילות
     return k && k !== "easy" ? `<p class="eta seeit">${esc(tx("see_" + k, { d: Math.round(Math.atan2(p.altM, p.km * 1000) / R) }))}</p>` : "";
   };
 

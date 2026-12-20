@@ -71,15 +71,22 @@
   const live = () => [...planes.values()].filter(p => !p.stale);
 
   // ---------- חלון כללי ----------
-  const stack = [];
+  const stack = [], inertN = new Map(); // refcount: חלון מקונן לא משחרר את הרקע של החלון שמתחתיו
   function modal(title, body, onClick) {
     const back = document.activeElement, box = document.createElement("div");
     box.className = "modal-backdrop i2"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
     const id = "i2h" + Date.now(); box.setAttribute("aria-labelledby", id);
     box.innerHTML = `<div class="modal-card"><h2 id="${id}">${esc(title)}</h2><div class="i2-body">${body}</div><button class="i2-x wide">${esc(tx("close"))}</button></div>`;
-    const close = () => { box.remove(); stack.splice(stack.indexOf(close), 1); box.onClose?.(); if (back?.isConnected && !back.closest("[hidden]")) back.focus(); else $("count")?.focus(); };
+    const bg = [...document.body.children].filter(el => el !== box); // רקע אינרטי בזמן חלון, משוחזר בסגירה
+    let closed = false;
+    const close = () => { if (closed) return; closed = true; box.remove();
+      const i = stack.indexOf(close); if (i >= 0) stack.splice(i, 1);
+      bg.forEach(el => { const r = inertN.get(el); if (!r) return;
+        if (--r.n > 0) return; inertN.delete(el); el.inert = r.was; }); // משוחזר למצב שלפני החלון הראשון
+      box.onClose?.(); if (back?.isConnected && !back.closest("[hidden]")) back.focus(); else $("count")?.focus(); };
     box.addEventListener("click", e => { if (e.target === box || e.target.closest(".i2-x")) return close(); onClick?.(e, box, close); });
-    document.body.appendChild(box); stack.push(close); bg.forEach(el => { el.inert = true; });
+    document.body.appendChild(box); stack.push(close);
+    bg.forEach(el => { const r = inertN.get(el) || { n: 0, was: !!el.inert }; r.n++; inertN.set(el, r); el.inert = true; });
     // הפוקוס על הכותרת ולא על שדה, כדי שהמקלדת לא תקפוץ מיד, וקורא מסך מתחיל מהכותרת
     const h = box.querySelector("h2"); h.tabIndex = -1; h.focus();
     // אחרי שמירה או מחיקה שמוחקות את הכפתור שהיה בפוקוס, הפוקוס חוזר לחלון ולא הולך לאיבוד

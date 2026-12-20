@@ -35,7 +35,7 @@ async function applyUpdate() {
   try {
     const reg = swReg || await swReady;
     if (reg) {
-      await Promise.race([reg.update().catch(() => {}), new Promise(r => setTimeout(r, 4000))]); // update תקוע לא חוסם
+      await Promise.race([reg.update().catch(() => {}), new Promise(r => setTimeout(r, 4000))]); // לא חוסם
       const worker = reg.installing || reg.waiting;
       if (worker) worker.postMessage("SKIP_WAITING");
       if (worker) activated = await new Promise(res => {
@@ -128,7 +128,7 @@ const DEMO = new URLSearchParams(location.search).has("demo");
 const LISTS = ["nearlist", "alerts-sheet", "album-sheet"];
 const isWatched = p => !!matchFlight(p.call, S.flights) || S.flights.includes(flightNorm(p.call));
 const hexWatched = hex => S.watchHex.some(w => w.h === hex);
-const albumSeen = new Set(); // נספרו בפתיחה זו
+const albumSeen = new Set();
 const TXT = {
   he: {
     title: "השמיים מעלינו", mapLabel: "מפת המטוסים ברדיוס 90 ק״מ", settings: "הגדרות", mapType: "סוג מפה", myLocation: "חזרה למיקום שלי", back: "חזרה למפה", close: "סגירה",
@@ -380,7 +380,7 @@ async function fetchServer(la, lo, signal) {
 }
 async function fetchLive(signal) {
   if (typeof API_URL !== "string" || !API_URL) throw new Error("no api");
-  // בלי S.me התצוגה נמשכת
+  // בלי S.me ממשיכים
   const locs = alertLocs(), cells = [...new Set([...(S.me ? [] : [{ ll: me }]), ...locs].map(l => (Math.round(l.ll[0] * 20) / 20).toFixed(2) + "," + (Math.round(l.ll[1] * 20) / 20).toFixed(2)))];
   const rs = await Promise.allSettled(cells.map(c => fetchServer(...c.split(","), signal))), ok = rs.flatMap(r => r.status === "fulfilled" ? [r.value] : []);
   if (!ok.length) throw new Error("no data");
@@ -389,7 +389,6 @@ async function fetchLive(signal) {
     if (!cur || (a.seen_pos || 0) + (a._age || 0) < (cur.seen_pos || 0) + (cur._age || 0)) byHex.set(a.hex, a); }
   return { ac: [...byHex.values()], now: Math.max(...ok.map(r => r.now || 0)), partial: ok.length < rs.length || ok.some(r => r.partial), stale: ok.some(r => r.stale), age: Math.max(...ok.map(r => r.age || 0)) };
 }
-// "PILATUS PC-12/47E" -> "Pilatus PC-12/47E"
 const title = s => s ? s.split(" ").map(w => /[\d\-/]/.test(w) ? w.toUpperCase() : w.toLowerCase().replace(/^\w/, c => c.toUpperCase())).join(" ") : "";
 function infoFor(a) {
   const i = ACINFO[a.t];
@@ -416,7 +415,7 @@ function ingest(list, extraAge = 0, fresh = true) {
     let p = planes.get(a.hex);
     if (!p) { p = { hex: a.hex, alerted: 0 }; planes.set(a.hex, p); }
     const t0 = now - ((a.seen_pos || 0) + recAge) * 1000;
-// קפיצת מיקום לא סבירה נדחית
+// קפיצת מיקום נדחית
     if (p.lat0 != null) {
       const dt = Math.max(0, (t0 - p.t0) / 1000);
       const dist = Math.hypot((a.lat - p.lat0) * kyAt(a.lat), dlon(a.lon, p.lon0) * kxAt(a.lat));
@@ -482,7 +481,7 @@ async function load(force) {
     const delay = Math.min(2000 * 2 ** (fails - 1), 30000); // retry: 2,4,8
     nextLoadAt = Date.now() + delay;
     loadTimer = globalThis.setTimeout?.(() => { if (typeof document === "undefined" || !document.hidden) load(); }, delay);
-    // באנר רק בכשל מתמשך
+    // באנר בכשל מתמשך
     if (!lastDataAt || fails >= 3) note(t("noData"), true);
   } finally { if (seq === loadSeq) loadInFlight = false; }
 }
@@ -496,7 +495,6 @@ function pos(p, cap = 90) {
 }
 function shown(p) { const f = p.eAt && !REDUCED ? Math.exp((p.eAt - Date.now()) / 600) : 0; return f > .01 ? [p.lat + p.eLat * f, p.lon + p.eLon * f] : [p.lat, p.lon]; }
 let placesCache = null, placesAt = 0;
-// מזהה מקום כשרת (גם tag)
 const placeId = (n, ll) => { let h = 5381; for (const c of String(n).replace(/[\0-\x1f\x7f\u202a-\u202e\u2066-\u2069<>]/g, "").trim().slice(0, 20) + "|" + (+ll[0].toFixed(4)) + "|" + (+ll[1].toFixed(4))) h = ((h << 5) + h + c.codePointAt(0)) >>> 0; return "p" + h.toString(16); };
 function alertLocs(fresh) {
   if (fresh || !placesCache || Date.now() - placesAt >= 2000) {
@@ -761,7 +759,7 @@ function pick(hex, ctx) {
   shutPanels();$("sheet").hidden=false; $("sheet").classList.remove("min"); document.body.classList.add("sheet-open");
   const ae = document.activeElement;
   if(ae&&ae!==document.body&&!$("sheet").contains(ae)&&!ae.closest("[hidden]"))lastFocus=ae;
-  $("sheet").innerHTML = `<button class="x" aria-label="${t("close")}">✕</button><div class="top"><div class="extra"></div><div class="thead" id="sheet-t"></div></div><div class="live"></div><div class="sheet-btns"><button class="follow" aria-pressed="false"></button><button class="skyptr-btn" aria-pressed="false"></button><button class="watch" aria-pressed="false"></button><button class="share"></button></div><button class="smore" aria-expanded="false" aria-controls="smbox"></button><div class="smbox" id="smbox" hidden><button class="pwatch" aria-pressed="false"></button><p class="smhint"></p><div class="sdet"></div></div>`;
+  $("sheet").innerHTML = `<button class="x" aria-label="${t("close")}">✕</button><div class="top"><div class="extra"></div><div class="thead" id="sheet-t"></div></div><div class="live"></div><div class="sheet-btns"><button class="follow" aria-pressed="false"></button><button class="skyptr-btn" aria-pressed="false"></button><button class="watch" aria-pressed="false"></button><button class="share"></button></div><button class="smore" aria-expanded="false" aria-controls="smbox"></button><div class="smbox" id="smbox" hidden><button class="pwatch" aria-pressed="false"></button><button class="ics"></button><p class="smhint"></p><div class="sdet"></div></div>`;
   drawSheet(); drawExtra(); loadExtra(hex); trailDirty = true; tick();
   const p = planes.get(hex);
   $("sheet").setAttribute("role", "dialog"); $("sheet").setAttribute("aria-label", p ? typeName(p) : t("aircraft"));
@@ -787,6 +785,7 @@ function drawSheet() {
   btn(".watch", t("watchShort"), t("watchBtn"), !!(p && isWatched(p)), DEMO || !p || flightNorm(p.call).length < 3); // לא נשמר
   btn(".skyptr-btn", t("ptrShort"), t("ptrBtn"), ptrOpen, !p);
   btn(".pwatch", t("pwatchBtn"), null, !!(p && hexWatched(p.hex)), DEMO || !p);
+  btn(".ics", TXT[S.lang].icsShort || "📅", 0, 0, !p);
   sh.querySelector(".sheet-btns").hidden = !p; put(sh.querySelector(".smhint"), t("pwatchHint"));
   const mb = sh.querySelector(".smore"), mbox = sh.querySelector(".smbox");
   if (mb && mbox) { put(mb, t("sheetMore")); mb.setAttribute("aria-expanded", smOpen); mb.hidden = !p; mbox.hidden = !p || !smOpen; }
@@ -816,7 +815,7 @@ function drawSheet() {
   const hist = !!EXTRA.get(p.hex)?.track;
   const sosHtml = p.sos ? `<div class="sos-banner"><b>${esc(t("sos_" + p.sos))}</b><br>${esc(t("sosWhat_" + p.sos))}</div>` : "";
   const sky = [lookLine(p), eta].filter(Boolean).join(" · ");
-  const liveHtml = `${sosHtml}${alertStatusHtml(p)}${routeHtml}${sky ? `<p class="skyline">👀 ${esc(sky)}</p>` : ""}${window.seeLine ? seeLine(p) : ""}
+  const liveHtml = `${sosHtml}${alertStatusHtml(p)}${routeHtml}${sky ? `<p class="skyline">👀 ${esc(sky)}</p>` : ""}${window.seeLine ? seeLine(p) : ""}${window.skyLine4?.(p)||""}
   <div class="stats">
     <div><span>${t("dist")}</span>${p.km.toFixed(1)} ${t("km")}</div>
     <div><span>${t("heading")}</span>${p.trackKnown ? Math.round(p.track) + "°" : "—"}</div>
@@ -866,7 +865,7 @@ function loadExtra(hex) {
       .then(j => { if (j?.track?.points?.length > 1) { x.track = j.track; redraw(); } }).catch(() => {});
   }
   const call = (p.call || "").toUpperCase();
-  if (x.routeCall && x.routeCall !== call) { x.route = null; x.routeAt = 0; } // אותה כתובת, טיסה אחרת
+  if (x.routeCall && x.routeCall !== call) { x.route = null; x.routeAt = 0; } // טיסה אחרת
   x.routeCall = call;
   if (!x.route && now - x.routeAt > retryMs && typeof API_URL === "string" && API_URL && /^[A-Z0-9]{3,8}$/.test(call)) {
     x.routeAt = now;
@@ -890,6 +889,7 @@ $("sheet").addEventListener("click", e => {
   if (e.target.closest(".watch") && picked) { const p = planes.get(picked); if (p) toggleWatch(p); }
   if (e.target.closest(".skyptr-btn") && picked) openPointer(picked);
   if (e.target.closest(".pwatch") && picked) { const p = planes.get(picked); if (p) togglePlaneWatch(p); }
+  if (e.target.closest(".ics")&&picked) loadJs("ideas4.js").then(()=>skyIdeas4.icsPicked()).catch(lazyFail);
 });
 function toggleWatch(p) {
   stopAlertSound();
@@ -906,8 +906,8 @@ function loadJs(f) {
   // timeout (15)
   if (!lazyJs[f]) lazyJs[f] = new Promise((ok, bad) => {
     const sc = document.createElement("script"); sc.src = f; lazyJs[f + "#el"] = sc;
-    sc.onload = () => { const w = { more: "__skyMore", ideas: "skyIdeas", ideas2: "skyIdeas2", ideas3: "skyIdeas3", pointer: "openSkyPointer", board: "openTlvBoard", voice: "__skyTowerSay" }[f.slice(0, -3)];
-      if (w && !window[w]) { delete lazyJs[f]; sc.remove(); bad(new Error(f)); return; } // ריק לא נשמר כהצלחה (25)
+    sc.onload = () => { const w = { more: "__skyMore", ideas: "skyIdeas", ideas2: "skyIdeas2", ideas3: "skyIdeas3", ideas4: "skyIdeas4", pointer: "openSkyPointer", board: "openTlvBoard", voice: "__skyTowerSay" }[f.slice(0, -3)];
+      if (w && !window[w]) { delete lazyJs[f]; sc.remove(); bad(new Error(f)); return; } // ריק ≠ הצלחה (25)
       sc.dataset.loaded = "1"; ok(); };
     sc.onerror = () => { delete lazyJs[f]; bad(new Error(f)); };
     document.head.appendChild(sc);
@@ -1001,7 +1001,7 @@ function launchVoice(j, retry) {
       if (!j.retried && u.voice) { j.retried = true; launchVoice(j, true); } else { endVoice(j, false); voiceFail(j); } return; }
     if (Date.now() - j.at > 8000 + j.parts[j.i].length * 120) { killVoice(true); endVoice(j, false); if (!j.began) voiceFail(j); return; }
     arm(3000); }, ms); j.tm.add(tm); };
-  arm(1800); // watchdog גם להתראה אמיתית
+  arm(1800); // watchdog
   try { speechSynthesis.speak(u); } catch { endVoice(j, false); voiceFail(j); }
 }
 function nextPart(j){ // קשש בין כל משפט
@@ -1036,7 +1036,7 @@ function sayText(text, preview, sos, lang = voiceLangOf(), alt = null) {
   if (!("speechSynthesis" in window) && !tower) { voiceFail(j); return; }
   if (preview) { drawVoiceHint(); if (voiceMissing(lang)) note(t("voiceNoLang", { lang: VOICE_LANG_NAMES[lang] || lang }), false, "explain"); }
   if (sos) { voiceQ = []; preemptVoice(); }
-  else if (preview) { voiceQ = voiceQ.filter(q => !q.pv); if (voiceCur?.pv) preemptVoice(); } // מעבר סגנון: האחרון מנצח
+  else if (preview) { voiceQ = voiceQ.filter(q => !q.pv); if (voiceCur?.pv) preemptVoice(); } // האחרון מנצח
   else { voiceQ = voiceQ.filter(q => !q.pv); if (voiceCur?.pv) preemptVoice(); if (voiceQ.length >= 2) voiceQ.shift(); }
   voiceQ.push(j); pumpVoice();
 }
@@ -1094,7 +1094,7 @@ function checkAlerts() {
       const g = loc.id === "me" ? p : geom(p, loc.ll), st = p.ls[loc.id] ||= { alerted: loc.id === "me" ? p.alerted || 0 : 0, stages: loc.id === "me" ? p.alertStages || [] : [] };
       if (st.alerted && g.km > nk + 10 && g.cpaT <= 0) { st.alerted = 0; st.stages = []; st.sosAlerted = false; }
       if (p.motionKnown && g.cpaT > 0 && g.cpaT <= lead + 120 && g.cpaKm <= nk) loadPhoto(p.hex);
-      if (nk > S.near && g.km > S.near && p.motionKnown && g.cpaT <= 0) continue; // מתרחק ברדיוס מורחב: בלי שלב (17)
+      if (nk > S.near && g.km > S.near && p.motionKnown && g.cpaT <= 0) continue; // מתרחק: בלי שלב (17)
       // SOS עוקף שלבים/cooldown (5)
       const sosDue = p.sos && !st.sosAlerted && (S.alerts.includes("sos") || p.followed) && g.km <= nk;
       const stage = alertStageDue({ ...p, ...g }, lead, nk, st.stages) || (sosDue ? "sos" : null);
@@ -1627,7 +1627,7 @@ else showLocExplain();
 pushSync();
 const focus = new URLSearchParams(location.search).get("focus");
 if (focus) enterFromAlert(focus);
-load().then(() => { tick(); retryFocus(); setTimeout(() => loadJs("ideas.js").then(() => loadJs("ideas2.js")).then(() => loadJs("ideas3.js")).then(() => loadJs("usage.js")).catch(() => {}), 1500); });
+load().then(() => { tick(); retryFocus(); setTimeout(() => loadJs("ideas.js").then(() => loadJs("ideas2.js")).then(() => loadJs("ideas3.js")).then(() => loadJs("ideas4.js")).then(() => loadJs("usage.js")).catch(() => {}), 1500); });
 setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); }, 8000);
 setInterval(tick, 1000);
 if (!REDUCED) setInterval(moveMarkers, 100);
