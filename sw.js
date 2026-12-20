@@ -165,9 +165,22 @@ self.addEventListener("push", e => {
   // כיוון מפורש מהשרת; מטען ישן בלי dir נגזר מהשפה, ורק בלי שניהם auto
   const dir = d.dir === "rtl" || d.dir === "ltr" ? d.dir : d.lang === "he" ? "rtl" : d.lang === "en" ? "ltr" : "auto";
   const o = { body: d.body || "", tag, renotify: true, vibrate: [300, 150, 300], timestamp: Date.now(), dir, ...(d.lang === "he" || d.lang === "en" ? { lang: d.lang } : {}), icon, ...(imgOk(d.image) ? { image: d.image } : {}), badge, data: { hex: d.hex, st, ctx: d.ctx, url: d.url === "admin.html" ? "admin.html" : "" } };
-  // האפליקציה הפתוחה כבר הציגה את אותו שלב: מחליפים בשקט, בלי רטט שני
-  e.waitUntil(self.registration.getNotifications({ tag }).then(ns => { if (st && ns.some(n => n.data?.st === st && Date.now() - n.timestamp < 3e5)) { o.renotify = false; o.silent = true; delete o.vibrate; } }).catch(() => {})
-    .then(() => self.registration.showNotification(d.title || "מטוס מתקרב", o)));
+  // האפליקציה הפתוחה כבר הציגה את אותו שלב: מחליפים בשקט, בלי רטט שני.
+  // גם כשסגרת אותו כבר (ממצא 60): סגירות מ-5 הדקות האחרונות נשמרות
+  const quiet = () => { o.renotify = false; o.silent = true; delete o.vibrate; };
+  e.waitUntil(Promise.all([self.registration.getNotifications({ tag }).catch(() => []), closedRecently()]).then(([ns, closed]) => {
+    if (st && (ns.some(n => n.data?.st === st && Date.now() - n.timestamp < 3e5) || Date.now() - (closed[tag + "|" + st] || 0) < 3e5)) quiet();
+  }).catch(() => {}).then(() => self.registration.showNotification(d.title || "מטוס מתקרב", o)));
+});
+const closedRecently = () => caches.open(RECENT).then(c => c.match("closed")).then(r => r ? r.json() : {}).catch(() => ({}));
+self.addEventListener("notificationclose", e => {
+  const { tag } = e.notification, st = e.notification.data?.st;
+  if (!tag || !st) return;
+  e.waitUntil(closedRecently().then(async m => {
+    const now = Date.now(), out = { [tag + "|" + st]: now };
+    for (const k in m) if (now - m[k] < 3e5 && Object.keys(out).length < 30) out[k] = m[k];
+    await (await caches.open(RECENT)).put("closed", new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json" } }));
+  }).catch(() => {}));
 });
 // הדפדפן החליף את מינוי הפוש (פג תוקף/סובב): נרשמים מחדש לבד עם ההגדרות של הסנכרון האחרון,
 // כדי שההתראות ימשיכו להגיע גם אם לא פותחים את האפליקציה. בלי העתק שמור (כיבוי/מחיקה) לא עושים כלום.
