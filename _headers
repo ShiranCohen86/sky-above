@@ -48,3 +48,5 @@
   Cache-Control: no-cache
 /usage.js
   Cache-Control: no-cache
+/voice.js
+  Cache-Control: no-cache

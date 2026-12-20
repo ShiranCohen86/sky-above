@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
-const [app, html, cl, more] = await Promise.all(["app.js", "index.html", "changelog.js", "more.js"].map(read));
+const [app, html, cl, more, voiceJs] = await Promise.all(["app.js", "index.html", "changelog.js", "more.js", "voice.js"].map(read));
 
 function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buffer = false, extra = new Map(), actxFail = false } = {}) {
   const rec = { osc: [], gains: [], spoken: [], dropped: [], cancels: 0, resumes: 0, notes: [], timers: new Map(), now: 1000000, voices, hint: { hidden: true, textContent: "" }, vcHandler: null, lazy: [] };
@@ -68,7 +68,9 @@ function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buff
     seg('if ("speechSynthesis" in window) try', "function speak(") +
     seg("function speak(", "const canNotify") +
     "\n({ beep, stopAlertSound, speak, sayText, pickVoice, voiceMissing, drawVoiceHint, spokenAlert, sampleSay });";
-  const api = vm.runInNewContext(code, sb);
+  const ctx = vm.createContext(sb);
+  const api = vm.runInContext(code, ctx);
+  vm.runInContext(voiceJs, ctx); // ספריית קול עצלה (pickVoice/radioNoise/תבניות) כמו loadJs
   const fireTimers = () => { const fns = [...rec.timers.values()].sort((a, b) => a.ms - b.ms); rec.timers.clear(); justCancelled = false; for (const t of fns) t.fn(); }; // לפי זמן, כמו דפדפן
   return { rec, fireTimers, S: sb.S, speechSynthesis, ...api };
 }
@@ -221,12 +223,12 @@ test("setting: default tower, saved choice survives cleanSettings, UI + sample i
   assert.match(app, /\$\("voice-sample"\)\.addEventListener\("click", \(\) => towerSample\(\)\);/);
   assert.match(app, /if \(id === "voice" && S\.voice\) towerSample\(\);/, "voice on also preloads before first sample");
   for (const k of ["voiceNormal", "voiceTower", "voiceSampleBtn", "sayFlight", "sayRoute", "towerHead", "voiceFail", "voiceNoLang"])
-    assert.equal((app.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);
+    assert.equal((app.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en (fr/ru/ar templates lazy in voice.js)`);
   assert.equal((app.match(/\bvoiceStyle: "/g) || []).length, 3, "voiceStyle label in he+en, plus DEF default");
   assert.match(more, /לא שידור אמיתי/); assert.match(more, /not a real transmission/);
   assert.match(more, /קשש לפני, בין כל משפט ובסיום/); assert.match(more, /squelch before, between every sentence and at the end/); assert.match(more, /הכרזה מלאה לדוגמה/); assert.match(more, /full example announcement/); // voiceHint עצל ב-more.js
-  assert.match(cl, /APP_VERSION = "2.35.0"/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"/, "2.31.3 moved to head of OLD_NEWS");
+  assert.match(cl, /APP_VERSION = "2.36.0"/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"/, "2.31.3 moved to head of OLD_NEWS");
   assert.match(more, /"version": "2\.26\.1"[^]*רגיל כבר לא שותק[^]*Normal no longer silent/); // תיקון הקול נשמר, רשומתו ב-OLD_NEWS (תקציב shell)
   // רשומת 2.25.0 ב-OLD_NEWS העצל (תקציב shell)
   assert.match(more, /"version": "2\.25\.0"[^]*מגדל פיקוח/);
@@ -566,6 +568,6 @@ test("2.30.6 hint UI wiring: hidden warn line under sample, refresh points, exac
   assert.match(app, /drawLegend\(\); drawVoiceHint\(\);/, "applyLang refreshes hint");
   assert.match(app, /addEventListener\("voiceschanged", \(\) => \{ speechSynthesis\.getVoices\(\); drawVoiceHint\(\); \}\)/, "voiceschanged really refreshes");
   assert.match(app, /if \(id === "voice"\) drawVoiceHint\(\);/, "voice toggle refreshes hint");
-  assert.match(app, /voiceNoLang: "לא נמצא קול בעברית במכשיר, ההכרזה עלולה להישמע שבורה\. אפשר להתקין קול עברי בהגדרות מנוע הטקסט־לדיבור"/);
-  assert.match(app, /voiceNoLang: "No English voice on this device/);
+  assert.match(app, /voiceNoLang: "לא נמצא קול ב\{lang\} במכשיר; ההכרזה תישמע בשפת האפליקציה/);
+  assert.match(app, /voiceNoLang: "No \{lang\} voice on this device; announcements will use the app language/);
 });

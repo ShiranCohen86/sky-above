@@ -107,7 +107,7 @@ async function client(plane, { alerts = ["sos"], storeSeed = {}, locs = null, ge
     S, DEMO: false, document: { hidden: false }, canNotify: () => true,
     nearFor: p => p.followed || (p.sos && S.alerts.includes("sos")) ? Math.max(S.near, 30) : S.near,
     geom: geom || (() => ({ km: plane.km, cpaKm: plane.cpaKm, cpaT: plane.cpaT, bearing: 0 })),
-    loadPhoto: () => {}, alertStage: (p, l, n, d) => globalThis.alertStageDue(p, l, n, d),
+    loadPhoto: () => {}, alertStageDue: (p, l, n, d) => globalThis.alertStageDue(p, l, n, d),
     alertCooldown: (kmh, mk) => globalThis.alertCooldownMin(kmh, mk) * 60000,
     movedKm: () => 4, CATS: [{ id: "sos" }, { id: "wide" }, { id: "over" }], FLIGHT_CAT: { id: "flight" },
     store: { get: (k, d) => storeMap.get(k) ?? d, set: (k, v) => storeMap.set(k, v) },

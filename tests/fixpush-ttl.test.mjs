@@ -150,14 +150,14 @@ test("rejections on test/admin paths are recorded too; success does not overwrit
 
 test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, CACHE/VERSION in sync", async () => {
   const cl = await read("changelog.js"), more = await read("more.js"), sw = await read("sw.js");
-  assert.match(cl, /APP_VERSION = "2\.35\.0"/);
-  assert.match(cl, /version: "2\.35\.0", date: "2026-12-20", he: \[[^\]]*מעליי[^\]]*\], en: \[[^\]]*Overhead[^\]]*\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
-  assert.match(sw, /const VERSION = "2\.35\.0"/);
+  assert.match(cl, /APP_VERSION = "2\.36\.0"/);
+  assert.match(cl, /version: "2\.36\.0", date: "2026-12-20", he: \[[^\]]*צרפתית[^\]]*\], en: \[[^\]]*French[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
+  assert.match(sw, /const VERSION = "2\.36\.0"/);
   const { shellHash, SHELL_FILES } = await import("../scripts/check.mjs");
   assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE is the shell content hash");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
   assert.equal(204800 - total, SHELL_FREE, `shell ${total}/204800`);
 });
-const SHELL_FREE = 145; // קבוצה A 2.35.0: אבחון/סימולטור ב-lazy, shell נשאר בתקציב
+const SHELL_FREE = 116; // אינטגרציה D על A 2.36.0: שפת קול fr/ru/ar, קוצץ כדי להישאר בתקציב

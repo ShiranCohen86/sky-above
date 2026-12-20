@@ -54,8 +54,7 @@ const ownKey = (o, k) => typeof k === "string" && Object.prototype.hasOwnPropert
 window.sosOf = a => (a && (ownKey(SOS, a.squawk) || ownKey(SOS_EMERG, a.emergency))) || "";
 // כללי התראה; שקט שעתיים
 window.alertCooldownMin = (kmh, motionKnown) => !motionKnown || kmh < 200 ? 120 : 20;
-// soon: בקרוב; overhead: ברדיוס
-window.alertDecide = (p, leadSec, nearKm) => p.motionKnown && p.cpaT > 0 && p.cpaT <= leadSec && p.cpaKm <= nearKm ? "soon" : p.km <= nearKm ? "overhead" : null;
+// alertStageDue היא ההחלטה היחידה (12: alertDecide המת נמחק)
 window.alertStageDue=(p,lead,near,done=[])=>{
   if (done.includes("over") || done.includes("once")) return null; const tDone = t => done.some(d => d[0] === "t" && +d.slice(1) <= t);
   if (lead > 60 && p.km <= 3 && p.cpaKm <= near && (!done.length || p.motionKnown && p.kmh >= 50)) return "over";

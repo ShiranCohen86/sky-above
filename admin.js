@@ -14,7 +14,7 @@ async function load() {
   try { r = await call("/admin/notes"); } catch { $("msg").textContent = "אין חיבור לשרת. נסה שוב בעוד רגע."; return; }
   if (r.status === 401 || r.status === 429 || r.status === 503) {
     $("msg").textContent = r.status === 401 ? "הסיסמה לא נכונה." : r.status === 429 ? "יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה." : "עוד לא הוגדרה סיסמת מנהל ב-Cloudflare (ADMIN_KEY).";
-    key = ""; sessionStorage.removeItem("sky-admin"); $("login").hidden = false; $("bar").hidden = true; $("fb-push").hidden = true; $("list").textContent = ""; clearUsers(); return;
+    key = ""; sessionStorage.removeItem("sky-admin"); $("login").hidden = false; $("bar").hidden = true; $("fb-push").hidden = true; $("list").textContent = ""; clearUsers(); clearUsage(); return;
   }
   if (!r.ok) { $("msg").textContent = "משהו השתבש. נסה שוב בעוד רגע."; return; }
   sessionStorage.setItem("sky-admin", key);
@@ -180,7 +180,14 @@ $("restore").addEventListener("change", async e => {
   else if (r.status === 429 || r.status === 503) $("msg").textContent = "השרת חסם את הבקשה לפני הביצוע. השחזור לא בוצע.";
   else $("msg").textContent = "השרת החזיר שגיאה — לא ידוע אם השחזור בוצע. בדוק את המנויים לפני ניסיון חוזר.";
 });
-$("out").addEventListener("click", () => { key = ""; sessionStorage.removeItem("sky-admin"); $("list").textContent = ""; $("msg").textContent = ""; $("stats").textContent = ""; $("bar").hidden = true; $("fb-push").hidden = true; $("login").hidden = false; clearUsers(); });
+function clearUsage() { $("usage").hidden = true; $("usage-body").textContent = ""; }
+function signOut(msg) { key = ""; sessionStorage.removeItem("sky-admin"); $("list").textContent = ""; $("msg").textContent = msg || ""; $("stats").textContent = ""; $("bar").hidden = true; $("fb-push").hidden = true; $("login").hidden = false; clearUsers(); clearUsage(); }
+$("out").addEventListener("click", () => signOut());
+// נעילת חוסר פעילות (ממצא 14): סיסמה אחת בלי MFA, אז לפחות לא נשארת פתוחה
+// לנצח בטאב שנשכח. 30 דקות בלי מגע/מקלדת = יציאה; פעילות מאפסת את השעון.
+const IDLE_MS = 30 * 60000; let lastActive = Date.now();
+for (const ev of ["pointerdown", "keydown", "wheel"]) addEventListener(ev, () => { lastActive = Date.now(); }, { passive: true }); // wheel: קריאה בגלילה היא פעילות
+setInterval(() => { if (key && Date.now() - lastActive > IDLE_MS) signOut("נותקת אחרי 30 דקות בלי פעילות. הכנס את הסיסמה שוב."); }, 30000);
 // מסך משתמשים: מיקום אחרון מדויק, הגדרות, מכשיר מה-request ופעילות. הכול textContent.
 let allUsers = [], lastPushError = null;
 const STATE = { active: "פעיל", quiet: "שעות שקט", paused: "מושהה", "no-watch": "בלי מעקב", invalid: "רשומה פגומה" };
