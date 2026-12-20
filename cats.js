@@ -1,4 +1,4 @@
-// דגמים וקטגוריות (n=שם, e=מנועים, c=סוג)
+// דגמים וקטגוריות (n,e,c)
 window.ACINFO = {
 A319:{en:"Airbus A319",n:"איירבוס A319",e:2,c:"narrow"},A320:{en:"Airbus A320",n:"איירבוס A320",e:2,c:"narrow"},A20N:{en:"Airbus A320neo",n:"איירבוס A320neo",e:2,c:"narrow"},
 A321:{en:"Airbus A321",n:"איירבוס A321",e:2,c:"narrow"},A21N:{en:"Airbus A321neo",n:"איירבוס A321neo",e:2,c:"narrow"},BCS3:{en:"Airbus A220",n:"איירבוס A220",e:2,c:"narrow"},
@@ -46,15 +46,15 @@ P8:{en:"P-8 Poseidon",n:"P-8 פוסידון",e:2,c:"narrow",mil:1},G550:{en:"Gul
 // חברות מטען
 window.CARGO = new Set(["FDX","UPS","GTI","CLX","ABW","CKS","BOX","GEC","MPH","ICL","BCS","DHK","DHX","NCA","ADB","CAO","SQC"]);
 window.ISRAELI = new Set(["ELY","ISR","AIZ","ICL","IAF"]);
-// squawk חירום: 7700 כללי, 7600 קשר, 7500 חטיפה
+// squawk: 7700/7600/7500
 window.SOS = {"7700":"general","7600":"radio","7500":"hijack"};
-// מצב חירום מדווח -> סוג, רק ערכים מוכרים
+// חירום מדווח -> סוג מוכר
 window.SOS_EMERG = {general:"general",lifeguard:"general",minfuel:"general",nordo:"radio",unlawful:"hijack",downed:"general"};
 const ownKey = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : "";
 window.sosOf = a => (a && (ownKey(SOS, a.squawk) || ownKey(SOS_EMERG, a.emergency))) || "";
-// כללי התראה משותפים; שקט חוזר שעתיים
+// כללי התראה; שקט שעתיים
 window.alertCooldownMin = (kmh, motionKnown) => !motionKnown || kmh < 200 ? 120 : 20;
-// soon: יעבור בקרוב; overhead: כבר ברדיוס ההתראה
+// soon: בקרוב; overhead: ברדיוס
 window.alertDecide = (p, leadSec, nearKm) => p.motionKnown && p.cpaT > 0 && p.cpaT <= leadSec && p.cpaKm <= nearKm ? "soon" : p.km <= nearKm ? "overhead" : null;
 window.alertStageDue=(p,lead,near,done=[])=>{
   if (done.includes("over") || done.includes("once")) return null; const tDone = t => done.some(d => d[0] === "t" && +d.slice(1) <= t);
@@ -66,7 +66,7 @@ window.alertStageDue=(p,lead,near,done=[])=>{
   const due = [lead, 60].filter(t => p.cpaT <= t && !tDone(t)); // lead כפי שנבחר
   return due.length && !(done.length && p.kmh < 50) ? "t" + Math.min(...due) : null;
 };
-// חיזוי מתעקם: דעיכה x0.94/ש'
+// חיזוי מתעקם x0.94/ש'
 window.pathOf=(k,tr,r,secs,step=5)=>{r=Math.max(-3,Math.min(3,r||0));const pts=[[0,0]];let x=0,y=0;
 for(let t=0;t<secs;t+=step){const s=Math.min(step,secs-t),a=(tr+r*(1-.94**(t+s/2))/.061875)*Math.PI/180;x+=k*s*Math.sin(a)/3600;y+=k*s*Math.cos(a)/3600;pts.push([x,y]);}return pts;};
 // CPA מתעקם [שניות,ק"מ]
@@ -87,9 +87,9 @@ window.lookUpOf = (altM, km) => {
 window.SOS_KM = 30;
 // שלב טיסה לפי גובה/כיוון
 window.phaseOf = p => p && p.altM > 0 && p.altM < 3000 && p.vs != null ? p.vs < -2.5 ? "land" : p.vs > 2.5 ? "up" : "" : "";
-// חירום: שני דיווחים בהפרש 20ש', אחת ביממה
+// חירום: 2 דיווחים/20ש', אחת ביממה
 window.SOS_CONFIRM_MS = 20000;
-// "מעליך" עד 3 ק"מ; צורת סמל (משותף לשרת)
+// "מעליך" עד 3 ק"מ; צורת סמל
 window.OVER_KM = 3;
 window.alertShape = p => { const c = p?.info?.c; // לפי סוג (19)
   return c === "heli" ? "heli" : c === "wide" || c === "giant" || p?.info?.cargo || CARGO.has(p?.pre) ? "wide" : c === "small" || c === "prop" ? "prop" : c === "fighter" || p?.mil || p?.info?.mil ? "fighter" : "jet"; };
@@ -130,7 +130,7 @@ function fltParts(s) {
   const pre = m[1].length === 3 ? [m[1]] : [].concat(map[m[1]] || []);
   return { pre, n: +m[2], suf: m[3] };
 }
-// האם אות הקריאה (ELY315) ברשימת הטיסות
+// אות קריאה ברשימת הטיסות?
 // מפוענח פעם אחת
 const fltCache = new WeakMap();
 const fltList = list => { let v = fltCache.get(list); if (!v) { v = list.map(raw => { const f = flightNorm(raw); return [f, f && fltParts(f)]; }).filter(x => x[0]); fltCache.set(list, v); } return v; };
@@ -146,7 +146,7 @@ window.matchFlight = (call, list) => {
 };
 window.FLIGHT_CAT = {id:"flight", icon:"🔔", en:"A flight you follow", name:"טיסה שעקבת אחריה"};
 window.FLIGHTS_MAX = 10;
-// מעקב לפי hex, לא מספר טיסה
+// מעקב לפי hex
 window.HEX_MAX = 10;
 window.cleanHexes = v => Array.isArray(v) ? [...new Set(v.map(x => String(x || "").toLowerCase()).filter(x => /^[0-9a-f]{6}$/.test(x)))].slice(0, HEX_MAX) : [];
 // עובדה לילדים

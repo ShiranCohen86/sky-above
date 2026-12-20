@@ -9,8 +9,8 @@ import vm from "node:vm";
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
 const [app, html, cl, more] = await Promise.all(["app.js", "index.html", "changelog.js", "more.js"].map(read));
 
-function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buffer = false, extra = new Map() } = {}) {
-  const rec = { osc: [], gains: [], spoken: [], dropped: [], cancels: 0, resumes: 0, notes: [], timers: new Map(), now: 1000000 };
+function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buffer = false, extra = new Map(), actxFail = false } = {}) {
+  const rec = { osc: [], gains: [], spoken: [], dropped: [], cancels: 0, resumes: 0, notes: [], timers: new Map(), now: 1000000, voices, hint: { hidden: true, textContent: "" }, vcHandler: null };
   let justCancelled = false; // Chrome/Android: speak באותו tick אחרי cancel נבלע בשקט
   let timerId = 0;
   const actx = {
@@ -19,7 +19,7 @@ function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buff
       const o = { frequency: {}, type: "", stops: [], connect: x => x, start() {}, stop(t) { this.stops.push(t); } };
       rec.osc.push(o); return o;
     },
-    createGain() {
+    createGain() { if (actxFail) throw new Error("AudioContext blocked");
       const g = { gain: { value: 0, ramps: [], cancels: 0,
         setValueAtTime(v, t) { this.value = v; },
         exponentialRampToValueAtTime(v, t) { this.ramps.push([v, t]); },
@@ -34,24 +34,25 @@ function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buff
     createBiquadFilter: () => ({ frequency: {}, Q: {}, connect: x => x }) });
   const speechSynthesis = {
     speaking: false, pending: false, paused: false,
-    getVoices: () => voices,
+    getVoices: () => rec.voices,
+    addEventListener: (ev, fn) => { if (ev === "voiceschanged") rec.vcHandler = fn; },
     speak: u => { if (justCancelled) { rec.dropped.push(u); return; } rec.spoken.push(u); speechSynthesis.speaking = true; u.onstart && u.onstart(); },
     cancel: () => { rec.cancels++; justCancelled = true; speechSynthesis.speaking = false; },
     resume: () => { rec.resumes++; speechSynthesis.paused = false; }
   };
   const sb = {
     S: { sound, voice: true, lang, voiceStyle: style }, actx, speechSynthesis,
-    window: { speechSynthesis }, document: { hidden: false },
+    window: { speechSynthesis }, document: { hidden: false, getElementById: id => id === "voice-nolang" ? rec.hint : null },
     SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
     addEventListener: () => {}, note: (text, retry, kind) => rec.notes.push({ text, kind }),
     setTimeout: (fn, ms) => { const id = ++timerId; rec.timers.set(id, { fn, ms }); return id; },
     clearTimeout: id => rec.timers.delete(id),
     Date: { now: () => rec.now },
     t: (k, v = {}) => (({ he: { sayFlight: "טיסה {f}", sayRoute: "מ-{a} ל-{b}", from: "יוצא מ", to: "נוחת ב", towerHead: "הכרזת מגדל פיקוח",
-        sosSay: "שימו לב, מטוס במצוקה", aircraft: "מטוס", in: "בעוד {t}",
+        sosSay: "שימו לב, מטוס במצוקה", aircraft: "מטוס", in: "בעוד {t}", voiceNoLang: "לא נמצא קול בעברית במכשיר",
         pnOverIn: "{call} יעבור מעליך {when}", pnNearIn: "{call} יעבור כ-{d} ק\"מ ממך {when}", pnOverNow: "{call} מעליך ממש עכשיו", pnNearNow: "{call} עובר עכשיו כ-{d} ק\"מ ממך" },
       en: { sayFlight: "flight {f}", sayRoute: "From {a} to {b}", from: "From", to: "To", towerHead: "Tower announcement",
-        sosSay: "Heads up, a plane in an emergency", aircraft: "Aircraft", in: "in {t}",
+        sosSay: "Heads up, a plane in an emergency", aircraft: "Aircraft", in: "in {t}", voiceNoLang: "No English voice on this device",
         pnOverIn: "{call} passes over you {when}", pnNearIn: "{call} passes about {d} km from you {when}", pnOverNow: "{call} is right above you now", pnNearNow: "{call} is passing about {d} km from you now" } }
       [lang][k] || `${k}(${Object.values(v).join(",")})`).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "")),
     airline: p => ({ ELY: "El Al", WMT: "Wizz Air" })[p.pre] || "",
@@ -63,8 +64,9 @@ function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buff
   const code = seg("const beepNodes", "// הקראה קולית") +
     seg("function sayText(", "// soon") +
     seg("function spokenAlert(", 'if ("speechSynthesis" in window) try') +
+    seg('if ("speechSynthesis" in window) try', "function speak(") +
     seg("function speak(", "const canNotify") +
-    "\n({ beep, stopAlertSound, speak, sayText, pickVoice, spokenAlert, sampleSay });";
+    "\n({ beep, stopAlertSound, speak, sayText, pickVoice, voiceMissing, drawVoiceHint, spokenAlert, sampleSay });";
   const api = vm.runInNewContext(code, sb);
   const fireTimers = () => { const fns = [...rec.timers.values()].sort((a, b) => a.ms - b.ms); rec.timers.clear(); justCancelled = false; for (const t of fns) t.fn(); }; // לפי זמן, כמו דפדפן
   return { rec, fireTimers, S: sb.S, speechSynthesis, ...api };
@@ -214,12 +216,12 @@ test("setting: default tower, saved choice survives cleanSettings, UI + sample i
   assert.ok(set.indexOf('id="voice-sample"') < set.indexOf('id="quiet"'), "still inside alert settings");
   assert.match(app, /\$\("voice-style"\)\.addEventListener\("change", e => \{ S\.voiceStyle = e\.target\.value; save\(\); sayText\(sampleSay\(\), true\); \}\);/, "style change always previews full sample, queue replaces, no stop+cancel");
   assert.match(app, /\$\("voice-sample"\)\.addEventListener\("click", \(\) => sayText\(sampleSay\(\), true\)\);/);
-  for (const k of ["voiceNormal", "voiceTower", "voiceSampleBtn", "sayFlight", "sayRoute", "towerHead", "voiceFail"])
+  for (const k of ["voiceNormal", "voiceTower", "voiceSampleBtn", "sayFlight", "sayRoute", "towerHead", "voiceFail", "voiceNoLang"])
     assert.equal((app.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);
   assert.equal((app.match(/\bvoiceStyle: "/g) || []).length, 3, "voiceStyle label in he+en, plus DEF default");
   assert.match(more, /לא שידור אמיתי/); assert.match(more, /not a real transmission/); assert.match(more, /הכרזה מלאה לדוגמה/); assert.match(more, /full example announcement/); // voiceHint עצל ב-more.js
-  assert.match(cl, /APP_VERSION = "2.30.5"/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.30\.4"/, "2.30.4 moved to head of OLD_NEWS");
+  assert.match(cl, /APP_VERSION = "2.30.6"/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.30\.5"/, "2.30.5 moved to head of OLD_NEWS");
   assert.match(more, /"version": "2\.26\.1"[^]*רגיל כבר לא שותק[^]*Normal no longer silent/); // תיקון הקול נשמר, רשומתו ב-OLD_NEWS (תקציב shell)
   // רשומת 2.25.0 ב-OLD_NEWS העצל (תקציב shell)
   assert.match(more, /"version": "2\.25\.0"[^]*מגדל פיקוח/);
@@ -302,7 +304,9 @@ test("2.30.2: tower click+hiss are filtered noise, hiss very quiet and stops at 
   const s = sandbox({ buffer: true, voices: [V("Microsoft Asaf", "he-IL")] });
   s.sayText("מגדל פיקוח, מטוס מתקרב", true);
   assert.equal(s.rec.osc.length, 1, "noise click before speech");
-  assert.ok(Math.abs(s.rec.gains[0].gain.value - .05) < 1e-9, "soft click gain, was .14 square");
+  assert.ok(s.rec.gains[0].gain.ramps.some(([v, t]) => v === .16 && Math.abs(t - 10.008) < 1e-9), "squelch burst peak .16, fast attack");
+  assert.ok(s.rec.gains[0].gain.ramps.some(([v, t]) => v === .0001 && Math.abs(t - 10.11) < 1e-9), "burst decays by 110ms");
+  assert.ok(s.rec.osc[0].stops.some(t => Math.abs(t - 10.12) < 1e-9), "burst source stops at 120ms, before the 140ms speech wait");
   s.fireTimers();
   assert.equal(s.rec.spoken.length, 1);
   assert.equal(s.rec.osc.length, 2, "background hiss starts with speech");
@@ -452,4 +456,103 @@ test("2.30.4 stuck utterance: watchdog kills it, queued alert still speaks, voic
   s.rec.spoken[1].onend(); s.speechSynthesis.speaking = false;
   s.stopAlertSound();
   assert.equal(s.rec.cancels, 1, "idle after watchdog: no further cancel, voiceActive cleared");
+});
+
+test("2.30.6 no Hebrew voice: preview warns once honestly, still speaks lang-only; real alert no toast", () => {
+  const s = sandbox({ voices: [V("Microsoft David", "en-US")] }); // רשימה לא ריקה, אין עברית
+  s.sayText(s.sampleSay(), true);
+  assert.equal(s.rec.notes.length, 1, "one honest note on sample");
+  assert.match(s.rec.notes[0].text, /לא נמצא קול בעברית/); assert.equal(s.rec.notes[0].kind, "explain");
+  assert.equal(s.rec.hint.hidden, false, "persistent hint shown while voice on and no Hebrew voice");
+  s.fireTimers();
+  assert.equal(s.rec.spoken.length, 1, "still tries to speak");
+  assert.equal(s.rec.spoken[0].voice, undefined, "no wrong-language voice forced");
+  assert.equal(s.rec.spoken[0].lang, "he-IL", "lang-only attempt");
+  const a = sandbox({ voices: [V("Microsoft David", "en-US")] });
+  a.speak({ cpaKm: 1, km: 20, sos: "" }, "בעוד 2 דקות", true); a.fireTimers();
+  assert.equal(a.rec.notes.length, 0, "real alert: no repeating toast");
+  assert.equal(a.rec.spoken.length, 1); assert.equal(a.rec.spoken[0].lang, "he-IL");
+});
+
+test("2.30.6 no English voice: symmetric warning, lang-only en-US attempt", () => {
+  const s = sandbox({ lang: "en", voices: [V("Carmit", "he-IL")] });
+  s.sayText(s.sampleSay(), true);
+  assert.equal(s.rec.notes.length, 1);
+  assert.match(s.rec.notes[0].text, /No English voice/);
+  assert.equal(s.rec.hint.hidden, false);
+  s.fireTimers();
+  assert.equal(s.rec.spoken.length, 1);
+  assert.equal(s.rec.spoken[0].voice, undefined); assert.equal(s.rec.spoken[0].lang, "en-US");
+});
+
+test("2.30.6 empty voice list: no false warning, no hint, still speaks lang-only", () => {
+  const s = sandbox({ voices: [] }); // עוד לא נטענה
+  s.sayText(s.sampleSay(), true);
+  assert.equal(s.rec.notes.length, 0, "empty list is not proof of missing voice");
+  assert.equal(s.rec.hint.hidden, true);
+  s.fireTimers();
+  assert.equal(s.rec.spoken.length, 1); assert.equal(s.rec.spoken[0].lang, "he-IL");
+  assert.equal(s.voiceMissing("he"), false);
+});
+
+test("2.30.6 hint refreshes on voiceschanged and hides when voice off", () => {
+  const s = sandbox({ voices: [V("Microsoft David", "en-US")] });
+  s.drawVoiceHint();
+  assert.equal(s.rec.hint.hidden, false); assert.match(s.rec.hint.textContent, /לא נמצא קול בעברית/);
+  s.rec.voices = [V("Microsoft David", "en-US"), V("Google עברית", "he-IL")];
+  assert.equal(typeof s.rec.vcHandler, "function", "voiceschanged handler registered");
+  s.rec.vcHandler(); // קול עברי נוסף
+  assert.equal(s.rec.hint.hidden, true, "hint disappears when a Hebrew voice appears");
+  s.rec.voices = [V("Microsoft David", "en-US")]; s.S.voice = false; s.drawVoiceHint();
+  assert.equal(s.rec.hint.hidden, true, "voice off: hint hidden even if missing");
+});
+
+test("2.30.6 pickVoice locale scoring: exact locale wins, iw is Hebrew", () => {
+  const { pickVoice } = sandbox({});
+  assert.equal(pickVoice([V("British", "en-GB", { default: true, localService: true }), V("American", "en-US")], "en", "normal").name,
+    "American", "en-US beats en-GB even when GB is default+local");
+  assert.equal(pickVoice([V("British", "en-GB"), V("American", "en_US")], "en", "normal").name, "American", "en_US underscore counts");
+  assert.equal(pickVoice([V("Old", "iw-IL"), V("David", "en-US")], "he", "normal").name, "Old", "iw-IL selected as Hebrew");
+  assert.equal(pickVoice([V("Generic", "he"), V("Israeli", "iw-IL")], "he", "normal").name, "Israeli", "iw-IL gets exact-locale bonus");
+  assert.equal(pickVoice([V("Generic", "en"), V("Israeli", "he-IL")], "he", "tower").name, "Israeli");
+});
+
+test("2.30.6 squelch timing: burst ends before speech, post-burst only after onend, no word overlap", () => {
+  const s = sandbox({ buffer: true, voices: [V("Microsoft Asaf", "he-IL")] });
+  s.sayText("הכרזת מגדל פיקוח", true);
+  assert.equal(s.rec.osc.length, 1, "pre-burst first");
+  assert.equal(s.rec.spoken.length, 0, "speech not started during burst");
+  const wait = [...s.rec.timers.values()].map(t => t.ms).sort((a, b) => a - b)[0];
+  assert.equal(wait, 140, "speech waits past the burst");
+  assert.ok(Math.max(...s.rec.osc[0].stops) <= 10 + wait / 1000, "burst fully ends before speak() is called");
+  const dur = s.rec.gains[0].gain.ramps.at(-1)[1] - 10;
+  assert.ok(dur >= .08 && dur <= .15, `burst duration ${dur}s within 80-150ms`);
+  s.fireTimers();
+  assert.equal(s.rec.spoken.length, 1, "speech starts after burst");
+  assert.equal(s.rec.osc.length, 2, "only quiet hiss during speech, no second burst over words");
+  s.rec.spoken[0].onend();
+  assert.equal(s.rec.osc.length, 3, "post-burst triggered by actual onend");
+  assert.ok(s.rec.gains[2].gain.ramps.some(([v]) => v === .16), "post-burst same clear level");
+  assert.ok(s.rec.osc[1].stops.length >= 1, "hiss stopped at end");
+});
+
+test("2.30.6 AudioContext blocked: squelch fails silently, speech still goes out", () => {
+  const s = sandbox({ actxFail: true, voices: [V("Microsoft Asaf", "he-IL")] });
+  s.sayText("הכרזת מגדל פיקוח", true); // לא זורק
+  s.fireTimers();
+  assert.equal(s.rec.spoken.length, 1, "speech independent of Web Audio");
+  s.rec.spoken[0].onend(); // גם קשש סיום נכשל בשקט
+  assert.equal(s.rec.notes.length, 0);
+});
+
+test("2.30.6 hint UI wiring: hidden warn line under sample, refresh points, exact texts", () => {
+  const set = html.slice(html.indexOf('id="settings"'), html.indexOf('id="feedback-modal"'));
+  assert.ok(set.indexOf('id="voice-sample"') < set.indexOf('id="voice-nolang"'), "hint under the sample button");
+  assert.ok(set.indexOf('id="voice-nolang"') < set.indexOf('id="quiet"'), "inside alert settings, no new warehouse row");
+  assert.match(set, /<p class="hint warn" id="voice-nolang" hidden><\/p>/, "hidden by default, existing hint styling");
+  assert.match(app, /drawLegend\(\); drawVoiceHint\(\);/, "applyLang refreshes hint");
+  assert.match(app, /addEventListener\("voiceschanged", \(\) => \{ speechSynthesis\.getVoices\(\); drawVoiceHint\(\); \}\)/, "voiceschanged really refreshes");
+  assert.match(app, /if \(id === "voice"\) drawVoiceHint\(\);/, "voice toggle refreshes hint");
+  assert.match(app, /voiceNoLang: "לא נמצא קול בעברית במכשיר, ההכרזה עלולה להישמע שבורה\. אפשר להתקין קול עברי בהגדרות מנוע הטקסט־לדיבור"/);
+  assert.match(app, /voiceNoLang: "No English voice on this device/);
 });
