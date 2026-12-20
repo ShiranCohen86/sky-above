@@ -148,23 +148,25 @@ $("restore").addEventListener("change", async e => {
 });
 $("out").addEventListener("click", () => { key = ""; sessionStorage.removeItem("sky-admin"); $("list").textContent = ""; $("msg").textContent = ""; $("stats").textContent = ""; $("bar").hidden = true; $("fb-push").hidden = true; $("login").hidden = false; clearUsers(); });
 // מסך משתמשים: מיקום אחרון מדויק, הגדרות, מכשיר מה-request ופעילות. הכול textContent.
-let allUsers = [];
+let allUsers = [], lastPushError = null;
 const STATE = { active: "פעיל", quiet: "שעות שקט", paused: "מושהה", "no-watch": "בלי מעקב", invalid: "רשומה פגומה" };
-function clearUsers() { allUsers = []; $("users").textContent = ""; $("u-msg").textContent = ""; $("users-sec").hidden = true; $("notes-sec").hidden = true; }
+function clearUsers() { allUsers = []; lastPushError = null; $("users").textContent = ""; $("u-msg").textContent = ""; $("users-sec").hidden = true; $("notes-sec").hidden = true; }
 async function loadUsers() {
   $("u-msg").textContent = "טוען משתמשים…";
   let r;
   try { r = await call("/admin/users"); } catch { $("u-msg").textContent = "אין חיבור לשרת. רשימת המשתמשים לא נטענה."; return; }
   if (!r.ok) { $("u-msg").textContent = r.status === 401 ? "הסיסמה לא נכונה." : "לא הצלחתי לטעון משתמשים. נסה רענון."; return; }
-  allUsers = (await r.json()).users || [];
+  const j = await r.json();
+  allUsers = j.users || []; lastPushError = j.lastPushError || null;
   drawUsers();
 }
 function drawUsers() {
   const q = $("u-search").value.trim().toLowerCase(), f = $("u-filter").value;
   const shown = allUsers.filter(u => (!f || u.state === f) && (!q || JSON.stringify(u).toLowerCase().includes(q)));
-  $("u-msg").textContent = allUsers.length
+  $("u-msg").textContent = (allUsers.length
     ? `${allUsers.length} משתמשים${shown.length !== allUsers.length ? ` · מוצגים ${shown.length}` : ""}`
-    : "עוד אין מנויים להתראות.";
+    : "עוד אין מנויים להתראות.")
+    + (lastPushError ? ` · דחיית פוש אחרונה: קוד ${lastPushError.status} מ-${lastPushError.host} · TTL ${lastPushError.ttl} · ${lastPushError.bytes} בתים · ${when(lastPushError.at)}` : "");
   const box = $("users"); box.textContent = "";
   for (const u of shown) box.append(userCard(u));
   if (allUsers.length && !shown.length) $("u-msg").textContent = "אין משתמשים שמתאימים לחיפוש.";
@@ -207,7 +209,7 @@ function userCard(u) {
   if (m) row(dl, "מהבקשה", [m.city, m.country, m.isp, m.acceptLang ? "שפת דפדפן " + m.acceptLang : ""].filter(Boolean).join(" · "));
   const act = u.activity || {};
   row(dl, "התראות", `${act.pushes || 0} נשלחו בסך הכול · היום ${act.today || 0}${act.lastPushAt ? " · אחרונה " + when(act.lastPushAt) : ""}${act.lastAlert ? ` · ${act.lastAlert.call || act.lastAlert.cat || ""}` : ""}`);
-  if (act.pushError || act.authStreak) row(dl, "תקלת פוש", `קוד ${act.pushError || "—"} · רצף כשלי אימות ${act.authStreak || 0}${act.pausedUntil ? " · מושהה עד " + when(act.pausedUntil) : ""}`);
+  if (act.pushError || act.authStreak) row(dl, "תקלת פוש", `קוד ${act.pushError || "—"}${act.pushErrorAt ? " · " + when(act.pushErrorAt) : ""} · רצף כשלי אימות ${act.authStreak || 0}${act.pausedUntil ? " · מושהה עד " + when(act.pausedUntil) : ""}`);
   card.append(dl);
   return card;
 }

@@ -281,9 +281,9 @@ test("worker readJson: oversize restore body rejected before overwrite, stream s
   assert.equal((await r3.json()).error, "bad endpoint");
 });
 
-test("version 2.31.1, changelog HE/EN, 2.31.0 moved to head of lazy OLD_NEWS", async () => {
+test("version 2.31.2, changelog HE/EN, 2.31.1 moved to head of lazy OLD_NEWS", async () => {
   const cl = await read("changelog.js"), more = await read("more.js");
-  assert.match(cl, /APP_VERSION = "2\.31\.1"/);
-  assert.match(cl, /version: "2\.31\.1"[^}]*he: \[[^\]]*מחיקת נתונים מוחקת הכול[^\]]*\], en: \[[^\]]*Delete-my-data wipes the device[^\]]*\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.31\.0"[^}]*פתיחת האפליקציה נבדקת באמת[^}]*Real boot check/);
+  assert.match(cl, /APP_VERSION = "2\.31\.2"/);
+  assert.match(cl, /version: "2\.31\.2"[^}]*he: \[[^\]]*כבר לא נדחות[^\]]*\], en: \[[^\]]*alerts no longer rejected[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.31\.1"[^}]*מחיקת נתונים מוחקת הכול[^}]*Delete-my-data wipes the device/);
 });
