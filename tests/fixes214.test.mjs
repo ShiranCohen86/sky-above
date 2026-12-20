@@ -166,8 +166,8 @@ test("client fixes: GPS, updates, labels, sheets, voice, IAF chip", async () => 
   assert.doesNotMatch(app, /lab\.getBoundingClientRect/);
   assert.match(app, /view\.contains\(\[p\.lat, p\.lon\]\)/);
   assert.match(app, /else if \(!\$\("album-sheet"\)\.hidden\) \{ \$\("album-x"\)\.click\(\); \}/);
-  assert.equal((app.match(/speechSynthesis\.cancel\(\)/g) || []).length, 1, "cancel only when handling an alert (stopAlertSound), never before a new utterance");
-  assert.match(app, /if \(!S\.voice \|\| document\.hidden\) return;/); // speak guard (רעיון 30)
+  assert.equal((app.match(/speechSynthesis\.cancel\(\)/g) || []).length, 2, "cancel only on handling or minimize, never before a new utterance");
+  assert.match(app, /if \(!S\.voice \|\| document\.hidden \|\| classOn\(\)\) return;/); // speak guard (רעיון 30 + כיתה)
   assert.match(html, /id="album-sheet" hidden role="dialog"/);
   assert.match(html, /id="album-open2"/);
   assert.doesNotMatch(css, /body\.sheet-open \.alerts\{display:none\}/);

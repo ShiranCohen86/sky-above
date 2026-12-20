@@ -452,7 +452,7 @@ test("urgent fixes 2.10.3: alerts outside main, manual location kept, push-off r
   assert.match(app, /S\.pushOff = true; save\(\)/);
   assert.match(app, /p === "granted" && S\.pushOff/);
   // באנר מציג עד שתי שורות (ממצא 6), וכפתור ה-i לא מוסתר מתחת לכפתור התגובות
-  assert.match(css, /\.alert-txt\{[^}]*-webkit-line-clamp:2/);
+  assert.match(css, /\.alert-txt\{[^}]*-webkit-line-clamp:4/);
   assert.doesNotMatch(css, /\.alert-txt\{[^}]*white-space:nowrap/);
   assert.match(css, /\.info\{bottom:72px/);
 });

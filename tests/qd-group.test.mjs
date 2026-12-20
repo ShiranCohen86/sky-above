@@ -203,13 +203,13 @@ test("voice only while app open with in-app alert; minimized/closed = system pus
   assert.equal(s.spoken.length, 1, "open in-app alert: voice speaks");
   // קוד: beep+speak רק כשגלוי, מזעור עוצר קול מיד (גם Azure/תור באמצע)
   assert.match(app, /if \(!DEMO && !document\.hidden\) \{ beep\(\); speak\(p, when, soon, g, loc\); \}/);
-  assert.match(app, /if \(!S\.voice \|\| document\.hidden\) return;/);
+  assert.match(app, /if \(!S\.voice \|\| document\.hidden \|\| classOn\(\)\) return;/); // + כיתה (חוסם B)
   assert.match(app, /visibilitychange", \(\) => \{ if \(!document\.hidden\) checkForUpdate\(\); else stopAlertSound\(\); \}/);
   // סגור: ה-SW מציג רק התראת מערכת, בלי שום מנגנון קול
   assert.match(sw, /addEventListener\("push"/);
   assert.match(sw, /showNotification/);
   assert.doesNotMatch(sw, /speechSynthesis|SpeechSynthesisUtterance|AudioContext|__skyTowerSay/);
   // טקסט למשתמש בהגדרות קול (he/en)
-  assert.match(more, /רק כשהאפליקציה פתוחה וקופצת התראה בתוכה\. בממוזער או סגור מגיעה רק התראת מערכת, בלי קול/);
-  assert.match(more, /Only while the app is open and an alert pops up in it\. Minimized or closed, only a system notification arrives, no voice/);
+  assert.match(more, /רק כשהאפליקציה פתוחה וקופצת התראה בתוכה\. בממוזער או סגור מגיע רק push של המערכת, בלי קול ברקע/);
+  assert.match(more, /Only while the app is open and an alert pops up in it\. Minimized or closed, only a system push arrives — no voice in the background/);
 });

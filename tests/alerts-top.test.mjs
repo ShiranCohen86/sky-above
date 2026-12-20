@@ -21,18 +21,18 @@ const contrast = (a, b) => {
 const bgOf = re => css.match(re)[1];
 
 test("alert banners and toasts sit at the top, never the bottom", () => {
-  assert.match(css, /\.alerts\{[^}]*top:calc\(66px \+ var\(--st\)\);inset-inline:10px 112px/);
+  assert.match(css, /\.alerts\{[^}]*top:calc\(160px \+ var\(--st\)\);inset-inline:10px 70px/);
   assert.doesNotMatch(css, /176px/, "banners no longer hide under the button column");
-  assert.match(css, /\.note\{[^}]*top:calc\(66px \+ var\(--st\) \+ var\(--alerth,0px\)\)/);
+  assert.match(css, /\.note\{[^}]*top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\)\)/);
   assert.doesNotMatch(css, /\.note\{[^}]*bottom:/, "toast is not at the bottom");
-  assert.match(css, /\.updatebar\{top:calc\(66px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\)\);bottom:auto;inset-inline-start:10px;max-width:calc\(100vw - 122px\)/);
+  assert.match(css, /\.updatebar\{top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\)\);bottom:auto;inset-inline-start:10px;max-width:calc\(100vw - 122px\)/);
   // 2.22.4 (משוב שירן): overlay קבוע למעלה בלי layout shift —
   // HUD/כפתורים/תפריטים לא זזים כשבאנר/טוסט מופיע, אין topoff שדוחף אותם
   assert.doesNotMatch(css, /topoff/, "nothing pushes the HUD down for an alert");
   assert.match(css, /\.hud\{[^}]*top:calc\(12px \+ var\(--st\)\)\}/, "HUD top is fixed");
   assert.match(css, /\.menu\{top:calc\(120px \+ var\(--st\)\)\}/, "menu top is fixed");
   assert.match(css, /\.legend\{top:calc\(172px \+ var\(--st\)\)\}/, "legend top is fixed");
-  assert.match(css, /\.areanote\{[^}]*top:calc\(66px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\) \+ var\(--updh,0px\)\);/, "area note below banner stack; HUD never moves");
+  assert.match(css, /\.areanote\{[^}]*top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\) \+ var\(--updh,0px\)\);/, "area note below banner stack; HUD never moves");
   assert.match(css, /\.alerts\{position:fixed;z-index:1600/, "banner stack overlays the HUD");
   assert.match(css, /\.note\{--k:#[0-9a-f]{6};position:fixed;z-index:1590/, "toast overlays the HUD and settings (outside main)");
   // הסתרה מעל כרטיס/הגדרות נשמרת, SOS תמיד נראה
@@ -89,9 +89,9 @@ test("showAlert tags severity class and SOS announces assertively", () => {
     const sandbox = {
       document: { hidden: false, createElement: () => el },
       $: () => box, esc: s => s, t: k => k,
-      alertWording: () => "plane", lookLine: () => "",
+      alertShape: () => "jet", shapeFor: () => "<path/>", dir: () => "north", alertWording: () => "plane", lookLine: () => "",
       ctxOf: () => ({}), alertCtxByHex: new Map(),
-      saveRecent: () => {}, beep: () => {}, speak: () => {},
+      saveRecent: () => {}, beep: () => {}, speak: () => {}, armTop: () => 0,
       DEMO: true, S: {}, setTimeout: () => 0
     };
     const start = app.indexOf("function showAlert(");
@@ -173,18 +173,18 @@ test("handling an alert stops beep and speech immediately, future alerts still s
 });
 
 test("every handling path stops the sound; alert tap still opens the plane with its reason", () => {
-  assert.match(app, /\$\("alerts"\)\.addEventListener\("click", e => \{\n  const b = e\.target\.closest\("\.alert"\); if \(!b\) return;\n  stopAlertSound\(\);/);
+  assert.match(app, /\$\("alerts"\)\.addEventListener\("click", e => \{\n  const b = e\.target\.closest\("\.alert"\); if \(!b \|\| !topTap\(b, e\)\) return;\n  stopAlertSound\(\);/);
   assert.match(app, /pick\(b\.dataset\.hex, alertCtxByHex\.get\(b\.dataset\.hex\)\); b\.remove\(\);/,
     "alert-main still picks the plane with the alert context (why you were alerted)");
   assert.match(app, /function pick\(hex, ctx\) \{\n  stopAlertSound\(\);/);
-  assert.match(app, /\$\("note"\)\.addEventListener\("click", e => \{ stopAlertSound\(\);/);
+  assert.match(app, /\$\("note"\)\.addEventListener\("click", e => \{ if \(!topTap\(\$\("note"\), e\)\) return; stopAlertSound\(\);/);
   assert.match(app, /else if \(\$\("alerts"\)\.firstChild\) \{ stopAlertSound\(\); dismissAlert\(\$\("alerts"\)\.firstChild\); \}/);
   assert.match(app, /else if \(!\$\("note"\)\.hidden\) \{ stopAlertSound\(\); hideNote\(\); \}/);
   assert.match(app, /\$\("update-dismiss"\)\.addEventListener\("click", \(\) => \{ stopAlertSound\(\); dropTop\(\$\("update-bar"\)/);
   assert.match(app, /\(id === "sound" && !S\.sound\) \|\| \(id === "voice" && !S\.voice\)\) stopAlertSound\(\);/);
   assert.match(more, /\$\("whatsnew-ok"\)\.addEventListener\("click", \(\) => \{\n  stopAlertSound\(\);/);
   // הקראה חדשה לא קוטעת קודמת; cancel רק בטיפול
-  assert.equal((app.match(/speechSynthesis\.cancel\(\)/g) || []).length, 1);
+  assert.equal((app.match(/speechSynthesis\.cancel\(\)/g) || []).length, 2); // טיפול + מזעור (לא קול ברקע)
 });
 
 test("celebration toasts are 'win' kind and data failures cannot override them", () => {
@@ -244,7 +244,7 @@ function watchSandbox(over = {}) {
     drawFlights: () => {}, drawSheet: () => {}
   };
   const seg = (from, to) => app.slice(app.indexOf(from), app.indexOf(to, app.indexOf(from)));
-  const code = seg("function toggleWatch(p)", "// \"איפה הוא בשמיים?\"") +
+  const code = seg("function toggleWatch(p)", "const lazyJs") +
     seg("function togglePlaneWatch(p)", "map.on(\"dragstart\"") +
     seg("const beepNodes", "// הקראה קולית") +
     seg("function sayText(", "// soon") +
@@ -259,7 +259,7 @@ test("2.22.4: watchAdded/pwatchAdded are soft green 'win' toasts, never blue exp
   assert.doesNotMatch(app, /note\(t\("p?watchAdded"[^)]*\), false, "explain"\)/);
   // win = ירוק רך עם פס/אייקון ירוקים בולטים למעלה (לא למטה/חיוור כמו ב-2.22.2, לא בלוק מלא)
   assert.match(css, /\.note\[data-kind=win\]\{--k:#166534\}/);
-  assert.match(css, /\.note\{[^}]*top:calc\(66px \+ var\(--st\) \+ var\(--alerth,0px\)\)/);
+  assert.match(css, /\.note\{[^}]*top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\)\)/);
   // עצירת צליל מפורשת ראשונה בכל מסלול, לפני כל return מוקדם
   assert.match(app, /function toggleWatch\(p\) \{\n  stopAlertSound\(\);/);
   assert.match(app, /function togglePlaneWatch\(p\) \{\n  stopAlertSound\(\);/);

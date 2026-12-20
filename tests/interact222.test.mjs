@@ -88,7 +88,7 @@ test("9: promo note never overwrites a visible location explanation", () => {
   assert.match(ideas2, /note\(tx\("newHint"\), false, "promo"\)/);
   const noteEl = { hidden: true, innerHTML: "", dataset: {} };
   const sandbox = {
-    noteKind: "", noteTimer: 0, DEMO: false, esc: s => s, t: k => k,
+    noteKind: "", noteTimer: 0, DEMO: false, esc: s => s, t: k => k, armTop: () => 1, hideNote: () => {},
     $: () => noteEl, setTimeout: () => 1, clearTimeout: () => {}
   };
   const note = vm.runInNewContext(body(app, "function note(") + "\n}\nnote;", sandbox);
@@ -120,17 +120,16 @@ test("11: camera no-sensor hint does not overwrite calibration guidance", () => 
 
 test("12: settings select is not clipped in English; version and changelog", () => {
   assert.match(css, /\.line select\{flex:none;max-width:60%\}/);
-  assert.match(cl, /APP_VERSION = "2\.36\.0"/);
-  assert.match(cl, /version: "2\.36\.0"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
+  assert.match(cl, /APP_VERSION = "2\.37\.0"/);
+  assert.match(cl, /version: "2\.37\.0"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
   // 2.30.3+2.30.2+2.30.1+2.30.0 נשמרים ב-OLD_NEWS העצל (תקציב shell), "מה חדש" עדיין מציג
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.31\.2"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.31\.1"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.31\.0"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.9"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.8"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.7"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.6"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.5"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.4"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.3"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.2"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.1"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.0"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.29\.0"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.31\.2"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.31\.1"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.31\.0"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.9"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.8"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.7"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.6"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.5"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.4"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.3"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.2"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.1"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.0"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.29\.0"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]/);
   assert.doesNotMatch(cl, /2\.24\.0/); // הרשומה הישנה עברה ל-OLD_NEWS
   assert.match(more, /\{"version": "2\.26\.0"/); assert.match(more, /\{"version": "2\.25\.0"/); assert.match(more, /\{"version": "2\.24\.0"/); assert.match(more, /\{"version": "2\.18\.3"/);
 });
 
 test("review highs: hidden banner does not expire unseen; focusBack checks isConnected", async () => {
   const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
-  assert.match(app, /const expire=\(\)=>\{if\(b\.contains\(document\.activeElement\)/);
-  assert.match(app, /setTimeout\(expire,5000\)/);
+  assert.match(app, /armTop\(b, 15000, 60000, \(\) => dismissAlert\(b\)\)/); // 15ש', השהה במסך פתוח, תקרה 60ש' 
   assert.match(app, /f&&f\.isConnected&&f!==document\.body/);
 });
