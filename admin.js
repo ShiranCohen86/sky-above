@@ -18,6 +18,7 @@ async function load() {
   }
   if (!r.ok) { $("msg").textContent = "משהו השתבש. נסה שוב בעוד רגע."; return; }
   sessionStorage.setItem("sky-admin", key);
+  localStorage.setItem("sky-admin-dev", "1"); // קישור המנהל מופיע באפליקציה רק במכשיר הזה (149)
   $("login").hidden = true; $("bar").hidden = false; $("users-sec").hidden = false; $("notes-sec").hidden = false;
   loadUsers();
   const { notes, audit, ai, stats } = await r.json();

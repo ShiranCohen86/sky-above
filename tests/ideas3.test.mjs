@@ -155,7 +155,7 @@ test("wiring: loaded after ideas2, cached per version, buttons in the Closest ro
   assert.match(ideas2, /window\.skyIdeas2 = \{ modal,/);
   assert.match(privacy, /מתי הכי עמוס/);
   assert.match(privacy, /Busiest times/);
-  assert.match(cl, /APP_VERSION = "2.33.0"/);
+  assert.match(cl, /APP_VERSION = "2.34.0"/);
   const i3 = await read("ideas3.js");
   assert.match(i3, /\["busy", "my"\]/);
   assert.match(i3, /sky-myflights/);

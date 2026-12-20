@@ -7,7 +7,7 @@
 <title>ניהול · השמיים מעלינו</title>
 <meta name="theme-color" content="#f6f8fc">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="fonts/rubik.css">
 <style>
 :root{color-scheme:light;--bg:#f6f8fc;--solid:#fff;--ink:#14213d;--muted:#5b6b8c;--line:#dbe3f2;--acc:#b97e00;--accbg:#fff3d6;--hot:#c62f47;--ok:#0d7a4a;--okbg:#e2f5ec;--warnbg:#fdecec}
 *{box-sizing:border-box}
@@ -60,6 +60,7 @@ a{color:#0b5cad}
     <button id="backup" type="button">💾 גיבוי מפתחות הפוש</button>
     <label class="restore-lbl"><input id="restore" type="file" accept="application/json,.json" hidden><span>♻️ שחזור מגיבוי</span></label>
   </div>
+  <p class="muted">קובץ הגיבוי כולל את המיקומים של כל המנויים ואת המפתח הפרטי של הפוש, בלי הצפנה. כדאי לשמור אותו במקום בטוח ולמחוק עותקים ישנים.</p>
   <p id="stats" class="muted"></p>
   <button id="fb-push" class="wide" type="button" hidden></button>
   <p id="msg" class="muted" aria-live="polite"></p>

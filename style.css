@@ -80,7 +80,7 @@ body:has(:is(.sheet,#settings):not([hidden])) .alert:not(:has(.alert-sos)){displ
 .ac{position:relative;width:0;height:0;cursor:pointer;--c:var(--acc)}
 .ac::before{content:"";position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%}
 .ac svg{position:absolute;left:-15px;top:-15px;width:30px;height:30px;filter:drop-shadow(0 1px 1px rgba(22,35,63,.35));transition:transform .3s linear}
-.ac svg path,.ac svg .eng{fill:var(--c);stroke:rgba(22,35,63,.55);stroke-width:.55;stroke-linejoin:round;paint-order:stroke}
+.ac svg path,.ac svg .eng{fill:var(--c);stroke:rgba(22,35,63,.85);stroke-width:.8;stroke-linejoin:round;paint-order:stroke}
 .ac svg .rotor{fill:none;stroke:var(--c);stroke-width:1.1;stroke-linecap:round}
 .ac.near .cs{font-weight:700}
 .ac.sel .cs{border-color:#f04e23;border-inline-start-color:#f04e23;background:#fff4ec}
@@ -100,7 +100,7 @@ body:has(:is(.sheet,#settings):not([hidden])) .alert:not(:has(.alert-sos)){displ
 .legend h2{margin:0 0 4px;font-size:15px;font-weight:800}
 .lg-row{display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:500}
 .lg-shape{width:20px;height:20px;flex:none;overflow:visible}
-.lg-shape path,.lg-shape .eng{fill:var(--c);stroke:rgba(22,35,63,.55);stroke-width:.55;stroke-linejoin:round;paint-order:stroke}
+.lg-shape path,.lg-shape .eng{fill:var(--c);stroke:rgba(22,35,63,.85);stroke-width:.8;stroke-linejoin:round;paint-order:stroke}
 .lg-shape .rotor{fill:none;stroke:var(--c);stroke-width:1.1;stroke-linecap:round}
 .me{width:16px;height:16px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 0 0 7px rgba(37,99,235,.25)}
 #settings{min-height:100%;background:var(--bg)}
