@@ -430,6 +430,7 @@
     return { k: "adsb", txt: tx("relAds") };
   }
   const nearestLive = () => [...planes.values()].filter(p => !p.stale && Number.isFinite(p.km)).sort((a, b) => a.km - b.km)[0] || null;
+  // כיוון בקול הוא אזימוט עולמי במילים ("מזרח"), לא יחסי לטלפון: כיול המצפן (camOff) לא חל ולא מזיז אותו
   function speakDirText(p) {
     if (!p) return tx("voiceNone");
     const d = typeof dir === "function" ? dir(p.bearing) : "";

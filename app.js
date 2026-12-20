@@ -923,9 +923,9 @@ function openPointer(hex) {
   ptrOpen = true; drawSheet();
   const lastFocusPtr = document.activeElement;
   // iOS לפני loadJs
-  const doe = window.DeviceOrientationEvent, permission = doe?.requestPermission ? doe.requestPermission().catch(() => "denied") : null;
+  const doe = window.DeviceOrientationEvent, permission = doe?.requestPermission?.().catch(() => "denied");
   loadJs("pointer.js").then(() => ptrOpen && window.openSkyPointer({
-    target: () => { const p = planes.get(hex); return p ? { bearing: p.bearing, elev: p.altM != null && p.km > 0 ? Math.atan2(p.altM, p.km * 1000) * 180 / Math.PI : null, km: p.km, name: [AIRLINES_EN[p.pre], code(p), typeName(p)].filter(Boolean).join(" · ") } : null; },
+    target: () => { const p = planes.get(hex); return p && Number.isFinite(p.bearing + p.km) ? { bearing: p.bearing, elev: p.altM != null && p.km > 0 ? Math.atan2(p.altM, p.km * 1000) * 180 / Math.PI : null, km: p.km, name: [AIRLINES_EN[p.pre], code(p), typeName(p)].filter(Boolean).join(" · "),calBlock:DEMO?"demo":S.meManual?"manual":!S.me||Date.now()-(S.meAt||0)>9e5?"loc":Date.now()-p.t0>3e4?"plane":null } : null; },
     lang: S.lang, close: t("close"), noSensor: t("ptrNoSensor"), permission,
     onClose: () => { ptrOpen = false; drawSheet(); const f = lastFocusPtr; (f && f.isConnected && !f.closest("[hidden]") ? f : $("count")).focus(); }
   })).catch(lazyFail);

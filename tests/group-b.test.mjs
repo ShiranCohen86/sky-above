@@ -113,6 +113,17 @@ test("idea 8: spoken direction text in Hebrew, opt-in toggle", async () => {
   assert.match(ideas3, /voiceDirHint/);
 });
 
+test("compass calibration does not shift kid arrow or spoken direction (world bearing, no sensor)", async () => {
+  // כיול מתקן קריאת כיוון של הטלפון (pointer/מצלמה/לוח שמיים); חץ הילד north-up
+  // והכיוון בקול הם אזימוט עולמי — הזזה ב-camOff.h הייתה מצביעה למקום הלא נכון
+  const { api } = await loadI3({ "sky-ideas": { camOff: { h: 40, p: 0 } } });
+  assert.match(api.speakDirText({ hex: "a1", call: "ELY001", bearing: 90, km: 4.4, altM: 3000 }), /לכיוון מזרח,/,
+    "stored +40 calibration must not turn east into south-east");
+  assert.doesNotMatch(ideas, /\.camOff/, "kid pointing reads no calibration: north-up arrow");
+  assert.doesNotMatch(ideas3, /\.camOff/, "spoken direction reads no calibration: world cardinal");
+  assert.match(ideas, /rotate\(\$\{Math\.round\(p0\.bearing\)\}\)/, "kid arrow stays on true bearing");
+});
+
 test("idea 12: reliability tag by source and age", async () => {
   const { api } = await loadI3();
   assert.equal(api.relTag({ srcType: "adsb_icao", ageS: 2 }).k, "adsb");
@@ -225,13 +236,13 @@ test("ageS uses recAge (raw._age), reliability tag is bdi + nowrap", async () =>
   assert.match(small.children[0].textContent, /ADS-B/);
 });
 
-test("version 2.38.0, shell within budget, legend lazy", async () => {
-  assert.match(cl, /APP_VERSION = "2\.38\.0"/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*\},\{"version": "2\.34\.1"/);
+test("version 2.39.0, shell within budget, legend lazy", async () => {
+  assert.match(cl, /APP_VERSION = "2\.39\.0"/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*\},\{"version": "2\.34\.1"/);
   assert.match(app, /function drawLegend\(\)\{globalThis\.__legend\?\.\(\)\}/);
   assert.match(more, /window\.__legend = function/);
   const { SHELL_FILES } = await import("../scripts/check.mjs");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
-  assert.equal(204800 - total, 117, `shell ${total}/204800`);
+  assert.equal(204800 - total, 111, `shell ${total}/204800`);
 });
