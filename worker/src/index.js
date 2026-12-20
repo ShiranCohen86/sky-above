@@ -235,6 +235,8 @@ export default {
     }
     // תיבת תגובות: נשמר בשרת, ורק המנהל קורא
     if (u.pathname === "/usage" && req.method === "POST") {
+      // האפליקציה שולחת מנה כל 5 דקות; כתובת ששולחת הרבה יותר לא ממלאת את הדוח בזבל
+      if (!allow("usage:" + ipKey(clientIp(req)), 4, 300000)) return json(req, { error: "too many" }, 429, { "Retry-After": "300" });
       const body = await readJson(req, 16000);
       if (!body) return json(req, { error: "bad request" }, 400);
       const r = await hub(env).usage(body);
