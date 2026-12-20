@@ -262,11 +262,14 @@
       cal = 0; sel = null; say(tx("camCalDone")); box.querySelector(".i2-cam-cal").textContent = tx("camCalReset");
     });
     box.querySelector(".i2-cam-x").focus();
+    // באייפון בקשת המצפן חייבת לצאת עוד בתוך הלחיצה, לפני שמחכים למצלמה (ממצא 88)
+    const oriPerm = typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function" ? DeviceOrientationEvent.requestPermission().catch(() => {}) : null;
     try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }); video.srcObject = stream; }
     catch { hint.textContent = tx("camNo"); }
-    try {
-      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") await DeviceOrientationEvent.requestPermission();
-    } catch {}
+    // נסגר בזמן שחיכינו לאישור הרשאה: המצלמה נכבית ולא נשארת דולקת ברקע (ממצא 85), ולא נרשם מאזין מצפן (ממצא 93)
+    if (!box.isConnected) { stream?.getTracks().forEach(t => t.stop()); return; }
+    await oriPerm;
+    if (!box.isConnected) return;
     function onOri(e) {
       let h = null;
       if (typeof e.webkitCompassHeading === "number") h = e.webkitCompassHeading; // iOS: מעלות מהצפון
