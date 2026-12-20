@@ -21,8 +21,8 @@ You are a product designer who also writes the CSS for "השמיים מעלינ�
 ## Quality bar (binding, from QUALITY.md and DESIGN.md)
 - Benchmark: Flightradar24/ADSBExchange for map legibility and the selected-plane sheet, adapted to a bright, clean, minimalist Hebrew/English PWA for a child and an adult. Name honestly where we are still worse, with screen-level examples.
 - Evidence: real before/after screenshots at 390px, Hebrew and English — map with planes (`?demo=1`), selected plane, settings; map changes also on dark and satellite layers. If no screenshot tool exists in your environment, build a local harness or say plainly that you could not shoot; never claim it looks good without seeing it.
-- Acceptance: no overlapping labels, no cut text in either language, nothing covering buttons or data, distinct color+shape per aircraft group with a legend, contrast AA on every map type, 44px targets, reduced motion respected.
-- Anti-patterns that fail review: one color for all planes, sparse details sheet, color-only meaning, emojis instead of icons, alerts covering controls.
+- Acceptance: no overlapping labels, no cut text in either language, nothing covering buttons or data, distinct shape per aircraft group with a legend (single yellow for all planes is the owner's explicit decision, DESIGN.md; only the selected plane differs, color-by-type is an opt-in learning mode), contrast AA on every map type, 44px targets, reduced motion respected.
+- Anti-patterns that fail review: sparse details sheet, color-only meaning, emojis instead of icons, alerts covering controls. The single yellow for all planes is an owner decision, not a finding.
 
 ## Report
 In Hebrew: the PR link, the direction taken, what changed screen by screen, screenshots, test results, and anything you deliberately left for a later pass.

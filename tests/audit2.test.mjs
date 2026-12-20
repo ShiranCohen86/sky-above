@@ -111,16 +111,17 @@ const memStore = seed => {
   return { get: async k => m.get(k), put: async (k, v) => m.set(k, v), delete: async k => m.delete(k),
     list: async ({ prefix }) => new Map([...m].filter(([k]) => k.startsWith(prefix))), _m: m };
 };
+const A2_NOW = Date.parse("2026-12-20T10:00:00Z"); // זמן קבוע: הטסט לא תלוי בשעת ההרצה (שעות שקט 23–07)
 const goodSub = { endpoint: "https://fcm.googleapis.com/x", keys: { p256dh: "k", auth: "a" },
-  lat: 32, lon: 34.8, alerts: ["wide"], lead: 3, near: 20, lang: "en", quiet: false, updated: Date.now() }; // quiet:false — הטסט לא תלוי בשעת ההרצה (שעות שקט 23–07)
+  lat: 32, lon: 34.8, alerts: ["wide"], lead: 3, near: 20, lang: "en", quiet: false, updated: A2_NOW };
 const inbound = [{ hex: "abc123", flight: "ELY1", t: "B77W", lat: 32.1, lon: 34.8, gs: 400, track: 180, alt_baro: 35000, seen_pos: 0 }];
 
 test("A2-05/10/17 corrupt record isolated, metrics recorded, permanent error disables", async () => {
   const st = memStore({ "sub:good": goodSub, "sub:bad": "garbage", "q:x": { at: "soon" }, "fbm:y": 42 });
   let sends = 0;
-  const stats = await run(st, async () => inbound, async () => { sends++; return 403; });
+  const stats = await run(st, async () => inbound, async () => { sends++; return 403; }, A2_NOW);
   assert.equal(sends, 1); // המנוי התקין קיבל ניסיון למרות הרשומות הפגומות
-  assert.ok(st._m.get("sub:good").disabledUntil > Date.now()); // 403 קבוע: השבתה, לא ניסיון כל דקה
+  assert.ok(st._m.get("sub:good").disabledUntil > A2_NOW); // 403 קבוע: השבתה, לא ניסיון כל דקה
   const m = await metrics(st);
   assert.ok(m && m.lastRunAt && m.runs >= 1);
   assert.equal(validSub("garbage"), false);

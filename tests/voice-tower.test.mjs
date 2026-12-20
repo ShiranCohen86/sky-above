@@ -220,8 +220,8 @@ test("setting: default tower, saved choice survives cleanSettings, UI + sample i
     assert.equal((app.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);
   assert.equal((app.match(/\bvoiceStyle: "/g) || []).length, 3, "voiceStyle label in he+en, plus DEF default");
   assert.match(more, /לא שידור אמיתי/); assert.match(more, /not a real transmission/); assert.match(more, /הכרזה מלאה לדוגמה/); assert.match(more, /full example announcement/); // voiceHint עצל ב-more.js
-  assert.match(cl, /APP_VERSION = "2.30.9"/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.30\.8"/, "2.30.8 moved to head of OLD_NEWS");
+  assert.match(cl, /APP_VERSION = "2.31.0"/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.30\.9"/, "2.30.9 moved to head of OLD_NEWS");
   assert.match(more, /"version": "2\.26\.1"[^]*רגיל כבר לא שותק[^]*Normal no longer silent/); // תיקון הקול נשמר, רשומתו ב-OLD_NEWS (תקציב shell)
   // רשומת 2.25.0 ב-OLD_NEWS העצל (תקציב shell)
   assert.match(more, /"version": "2\.25\.0"[^]*מגדל פיקוח/);
