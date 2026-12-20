@@ -10,7 +10,7 @@
       digest: "🌙 סיכום ערב בפוש (20:00)", digestHint: "כמה מהמטוסים שבחרת עברו לידך היום. נשלח רק כשהתראות לטלפון פעילות.",
       places: "📍 מקומות שמורים", placeName: "שם המקום, למשל בית", placeSave: "לשמור את המיקום הנוכחי", placePick: "🗺️ לבחור מיקום על המפה",
       placeUse: "להשתמש ב{n}", placeDel: "למחוק את {n}", placeNone: "עוד אין מקומות שמורים.", placeFull: "אפשר לשמור עד 6 מקומות.", placeNeed: "קודם צריך מיקום, מה-GPS או מהמפה.",
-      placeSet: "ההתראות עכשיו לפי {n}.", pickNote: "הקש על המפה במקום שבו תרצה לקבל התראות.", picked: "המיקום נבחר. ההתראות עכשיו לפי הנקודה הזו.",
+      placeSet: "המיקום החי עכשיו {n}. מקומות מופעלים ממשיכים במקביל.", placeOn: "התראות על {n}", placeHint: "מקום מופעל מקבל התראות במקביל למיקום החי, גם כשהאפליקציה סגורה. שם ומיקום של מקום מופעל נשלחים לשרת ההתראות ונמחקים בכיבוי או במחיקה. עד 3 מקומות מופעלים.", placeMaxOn: "אפשר להפעיל עד 3 מקומות. כבו אחד כדי להפעיל אחר.", placeSavedOn: "{n} נשמר וההתראות עליו פועלות במקביל למיקום החי.", placeSavedOff: "{n} נשמר. אפשר להפעיל עליו התראות במתג.", pickNote: "הקש על המפה במקום שבו תרצה לקבל התראות.", picked: "המיקום נבחר. ההתראות עכשיו לפי הנקודה הזו.",
       kidTitle: "✈️ מטוסים מעליי", kidBack: "חזרה למפה", kidAlbum: "📒 האלבום שלי", kidQuiz: "🎯 חידון", kidNone: "כרגע אין מטוסים קרובים. נחכה יחד!",
       kidOver: "ממש מעליך!", kidFar: "במרחק {d} ק\"מ", kidHigh: "גבוה מאוד בשמיים", kidMid: "באמצע השמיים", kidLow: "נמוך, קל לראות",
       quiz: "🎯 נחש את המטוס", quizQ_model: "איזה דגם מטוס זה?", quizQ_airline: "איזו חברת תעופה זו?",
@@ -30,7 +30,7 @@
       digest: "🌙 Evening summary push (8 PM)", digestHint: "How many of the planes you picked passed near you today. Sent only when phone notifications are on.",
       places: "📍 Saved places", placeName: "Place name, e.g. Home", placeSave: "Save the current location", placePick: "🗺️ Pick a location on the map",
       placeUse: "Use {n}", placeDel: "Delete {n}", placeNone: "No saved places yet.", placeFull: "You can save up to 6 places.", placeNeed: "First set a location, from GPS or the map.",
-      placeSet: "Alerts are now for {n}.", pickNote: "Tap the map where you want to get alerts.", picked: "Location picked. Alerts are now for this spot.",
+      placeSet: "Your live location is now {n}. Enabled places keep alerting in parallel.", placeOn: "Alerts for {n}", placeHint: "An enabled place gets alerts in parallel with your live location, even when the app is closed. An enabled place's name and location are sent to the alert server and deleted when you turn it off or delete it. Up to 3 enabled places.", placeMaxOn: "Up to 3 places can be on. Turn one off to enable another.", placeSavedOn: "{n} saved — alerts for it are on, in parallel with your live location.", placeSavedOff: "{n} saved. Turn on its switch for alerts.", pickNote: "Tap the map where you want to get alerts.", picked: "Location picked. Alerts are now for this spot.",
       kidTitle: "✈️ Planes above me", kidBack: "Back to the map", kidAlbum: "📒 My album", kidQuiz: "🎯 Quiz", kidNone: "No planes nearby right now. Let's wait together!",
       kidOver: "Right above you!", kidFar: "{d} km away", kidHigh: "Very high in the sky", kidMid: "Halfway up the sky", kidLow: "Low and easy to see",
       quiz: "🎯 Guess the plane", quizQ_model: "Which aircraft model is this?", quizQ_airline: "Which airline is this?",
@@ -385,11 +385,26 @@
   }, true);
 
   // ---------- הגדרות: מצב ילדים, סיכום ערב ומקומות שמורים ----------
-  const places = () => (Array.isArray(IS().places) ? IS().places : []).filter(x => x && typeof x.n === "string" && Array.isArray(x.ll) && x.ll.every(Number.isFinite));
+  // שינוי מקומות מעדכן מיד את עותק הסנכרון של ה-SW (או מוחק כשהפוש כבוי), בלי לחכות לסנכרון הבא:
+  // אחרת רישום מחדש ברקע היה מחזיר לשרת מקום שכובה/נמחק
+  const refreshPushSyncPlaces = async () => {
+    try {
+      if (S.pushOff) { await dropPushSync(); return; }
+      const c = await caches.open("sky-recent");
+      const saved = await c.match("push-sync").then(r => r ? r.json() : null).catch(() => null);
+      if (!saved?.body) return; // אין עותק: לא רשומים לפוש
+      saved.body.places = syncPlaces();
+      await c.put("push-sync", new Response(JSON.stringify(saved), { headers: { "Content-Type": "application/json" } }));
+    } catch {}
+  };
+  const placesChanged = () => { placesCache = null; placesAt = 0; return refreshPushSyncPlaces(); }; // cache בטל, עותק SW מעודכן מיד
+  const places = () => (Array.isArray(IS().places) ? IS().places : []).filter(x => x && typeof x.n === "string" && x.n && Array.isArray(x.ll) && x.ll.every(Number.isFinite) && Math.abs(x.ll[0]) <= 90 && Math.abs(x.ll[1]) <= 180);
   function drawPlaces() {
     const box = $("places"); if (!box) return;
     const list = places();
-    box.innerHTML = list.length ? list.map((x, i) => `<span class="flight-chip place"><button class="place-use" data-i="${i}" aria-label="${esc(tx("placeUse", { n: x.n }))}"><bdi>${esc(x.n)}</bdi></button><button data-del="${i}" aria-label="${esc(tx("placeDel", { n: x.n }))}">✕</button></span>`).join("") : `<p class="hint">${esc(tx("placeNone"))}</p>`;
+    // שורה אחת למקום: שם (לחיצה = מיקום חי), מתג התראות במקביל, מחיקה. בלי מחסן כפתורים
+    box.innerHTML = (list.length ? list.map((x, i) => `<div class="place-row"><button class="place-use" data-i="${i}" aria-label="${esc(tx("placeUse", { n: x.n }))}"><bdi>${esc(x.n)}</bdi></button><input type="checkbox" class="sw" data-on="${i}" aria-label="${esc(tx("placeOn", { n: x.n }))}"${x.on ? " checked" : ""}><button class="place-del" data-del="${i}" aria-label="${esc(tx("placeDel", { n: x.n }))}">✕</button></div>`).join("") : `<p class="hint">${esc(tx("placeNone"))}</p>`)
+      + `<p class="hint">${esc(tx("placeHint"))}</p>`;
   }
   function buildSettings() {
     const where = $("where"), loc = where?.closest(".group");
@@ -406,14 +421,23 @@
       const st = $("place-status"), n = $("place-name").value.trim().slice(0, 20), list = places();
       if (!S.me) { st.textContent = tx("placeNeed"); return; }
       if (!n) { $("place-name").focus(); return; }
-      if (list.length >= 6) { st.textContent = tx("placeFull"); return; }
-      setIS("places", [...list.filter(x => x.n !== n), { n, ll: [+S.me[0].toFixed(4), +S.me[1].toFixed(4)] }]);
-      $("place-name").value = ""; st.textContent = ""; drawPlaces();
+      if (list.length >= 6 && !list.some(x => x.n === n)) { st.textContent = tx("placeFull"); return; }
+      const others = list.filter(x => x.n !== n), on = others.filter(x => x.on).length < 3;
+      setIS("places", [...others, { n, ll: [+S.me[0].toFixed(4), +S.me[1].toFixed(4)], on }]); placesChanged();
+      $("place-name").value = ""; st.textContent = tx(on ? "placeSavedOn" : "placeSavedOff", { n }); drawPlaces(); pushSync(true); load(true);
     });
     $("places").addEventListener("click", e => {
       const list = places(), u = e.target.closest(".place-use"), d = e.target.closest("[data-del]");
-      if (d) { setIS("places", list.filter((_, i) => i !== +d.dataset.del)); drawPlaces(); return; }
+      if (d) { setIS("places", list.filter((_, i) => i !== +d.dataset.del)); placesChanged(); drawPlaces(); pushSync(true); return; }
       if (u) { const x = list[+u.dataset.i]; if (x) { setManual(x.ll); $("place-status").textContent = tx("placeSet", { n: x.n }); } }
+    });
+    $("places").addEventListener("change", e => {
+      const i = e.target.dataset?.on; if (i == null) return;
+      const list = places(), x = list[+i]; if (!x) return;
+      if (e.target.checked && list.filter(y => y.on).length >= 3) { e.target.checked = false; $("place-status").textContent = tx("placeMaxOn"); return; }
+      x.on = e.target.checked; setIS("places", list); placesChanged();
+      $("place-status").textContent = "";
+      pushSync(true); load(true); // מקום מופעל/כבוי מגיע לשרת מיד, ומטוסים סביבו נמשכים עכשיו
     });
     $("place-pick").addEventListener("click", () => {
       location.hash = "#home"; note(tx("pickNote"), false, "explain");
@@ -431,7 +455,7 @@
 .quiz-img{width:100%;max-height:42dvh;object-fit:cover;border-radius:16px;margin:8px 0 2px}.quiz-sil{display:grid;place-items:center;background:var(--acc-soft);min-height:180px}.quiz-sil svg{width:150px;height:150px;fill:#eda100}.quiz-clue{font-weight:700;text-align:center;font-size:16px}.quiz h2:focus{outline:none}.quiz-opts{display:grid;gap:8px;margin:10px 0}.quiz-opt{min-height:52px;font-weight:700;font-size:17px;border-radius:14px}
 .quiz-opt.ok{background:#15803d;border-color:#15803d;color:#fff}.quiz-opt.bad{background:#dc2626;border-color:#dc2626;color:#fff}.quiz-res{font-size:19px;font-weight:800;margin:4px 0}.quiz .row{display:flex;gap:8px}.quiz .row button{flex:1}
 .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:8px 0}.pp-flag{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}.pp-flag b{font-size:34px;line-height:1}.pp-flag small{font-size:12px}
-.place .place-use{background:none;border:0;min-height:44px;font-weight:700;padding:0 6px}
+.place-row{display:flex;align-items:center;gap:8px;padding:2px 0;flex:1 1 100%}.place-row .place-use{flex:1;text-align:start;background:none;border:0;min-height:44px;font-weight:700;padding:0 6px;color:var(--ink)}.place-row .place-del{background:none;border:0;min-width:44px;min-height:44px;color:var(--muted);margin-inline-start:auto}
 .kids-fab svg{width:28px;height:28px;stroke-width:2.4}.kids-fab[aria-expanded="true"]{background:var(--acc-soft);color:var(--acc);border-color:var(--acc)}
 .kids{position:fixed;z-index:1550;top:282px;inset-inline-end:12px;width:min(366px,calc(100vw - 24px));overflow-y:auto;background:var(--solid);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow-lg);padding:12px;animation:in .18s}
 .kids-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}.kids-head h2{margin:0;font-size:22px;font-weight:800}

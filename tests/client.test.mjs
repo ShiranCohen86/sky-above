@@ -163,7 +163,8 @@ test("client: missing track/speed means no invented motion or CPA", () => {
   assert.equal(p.gsKnown, false);
   const pos = extractFn("pos", { kyAt, kxAt });
   assert.deepEqual([...pos(p)], [31.9, 34.78]); // לא זז צפונה
-  const enrich = extractFn("enrich", { dlon, pos, me: [32.0853, 34.7818], CATS: [], S: { alerts: [], flights: [] }, KX: () => 94, kyAt, kxAt, KY: () => kyAt(32.0853), matchFlight: () => "", nearFor: () => 5 });
+  const geom = extractFn("geom", { dlon, kxAt, kyAt, cpaOf: () => [-1, 0] });
+  const enrich = extractFn("enrich", { dlon, pos, geom, alertLocs: () => [{ id: "me", ll: [32.0853, 34.7818] }], me: [32.0853, 34.7818], CATS: [], S: { alerts: [], flights: [], lead: 3 }, KX: () => 94, kyAt, kxAt, KY: () => kyAt(32.0853), matchFlight: () => "", nearFor: () => 5 });
   enrich(p);
   assert.equal(p.motionKnown, false);
   assert.equal(p.cpaT, -1);
@@ -221,7 +222,7 @@ test("2.11.1: a short message closes by itself or on a tap, and sits above the p
 });
 
 test("2.11.1: a plane in an emergency is explained in words, not only by color", () => {
-  assert.match(app, /\$\{p\.sos \? `<b class="alert-sos">\$\{esc\(t\("sos_" \+ p\.sos\)\)\}<\/b> ` : ""\}\$\{alertWording/);
+  assert.match(app, /\$\{p\.sos \? `<b class="alert-sos">\$\{esc\(t\("sos_" \+ p\.sos\)\)\}<\/b> ` : ""\}<bdi>📍/); // שם מקום בבאנר, גם ב-SOS
   assert.match(app, /row\(SOS_COLOR, t\("lgSos"\)\)/);
   assert.match(app, /p\.sos \? ", " \+ t\("sos_" \+ p\.sos\)/);
 });

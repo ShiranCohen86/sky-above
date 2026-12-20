@@ -1,4 +1,4 @@
-// 2.26.0: חיפוש חי במטוסים שעל המפה — מספר טיסה (ELY001/ELY1/LY1), חברת
+// 2.29.0: חיפוש חי במטוסים שעל המפה — מספר טיסה (ELY001/ELY1/LY1), חברת
 // תעופה, רישום (4X-xxx) ודגם. שמות תמיד באנגלית, תוצאות מתעדכנות, בחירה
 // מסמנת ופותחת כרטיס כמו בחירה רגילה, מצב ריק כן. הרצה: npm test
 import { test } from "node:test";
@@ -168,7 +168,7 @@ test("selected plane in results is the selected color, others stay yellow", asyn
 });
 
 test("wiring: clear entry on the map, lazy code, version and changelog HE/EN", async () => {
-  const [i3, cl, app] = await Promise.all(["ideas3.js", "changelog.js", "app.js"].map(read));
+  const [i3, cl, app, more] = await Promise.all(["ideas3.js", "changelog.js", "app.js", "more.js"].map(read));
   assert.match(i3, /anchor\.insertAdjacentHTML\("afterend", `<button class="pill srch-btn" id="search-btn" aria-expanded="false" aria-controls="search-panel"/, "search pill under the count on the map");
   assert.match(i3, /searchBox \? closeSearch\(\) : openSearch\(\)/, "toggle");
   assert.match(i3, /role", "dialog"[\s\S]*aria-labelledby", "srch-h"/);
@@ -181,7 +181,6 @@ test("wiring: clear entry on the map, lazy code, version and changelog HE/EN", a
   assert.doesNotMatch(app, /search-panel/, "search code is lazy, not in the shell");
   const { SHELL_FILES } = await import("../scripts/check.mjs");
   assert.ok(!SHELL_FILES.includes("ideas3.js"));
-  assert.match(cl, /APP_VERSION = "2.28.0"/);
-  const more = await read("more.js"); // רשומת 2.26.0 ב-OLD_NEWS העצל (תקציב shell)
-  assert.match(more, /"version": "2\.26\.0"[^}]*חיפוש חי[^}]*Live search/);
+  assert.match(cl, /APP_VERSION = "2.29.0"/);
+  assert.match(more, /"version": "2\.26\.0"[^}]*חיפוש חי[^}]*Live search/); // עבר ל-OLD_NEWS העצל (תקציב shell)
 });

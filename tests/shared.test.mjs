@@ -31,10 +31,11 @@ function clientDecision(a, alerts, flights = []) {
   const pos = extractFn("pos", { pathOf: globalThis.pathOf, kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
   const S = { alerts, flights, me: ME, near: 5, lead: 3 };
   const nearFor = extractFn("nearFor", { S, SOS_KM });
-  const enrich = extractFn("enrich", { cpaOf: globalThis.cpaOf, dlon, pos, me: ME, CATS, S, matchFlight, nearFor, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), kyAt, kxAt, KY: () => kyAt(ME[0]) });
+  const geom = extractFn("geom", { dlon, kxAt, kyAt, cpaOf: globalThis.cpaOf });
+  const enrich = extractFn("enrich", { cpaOf: globalThis.cpaOf, dlon, pos, geom, alertLocs: () => [{ id: "me", ll: ME }], me: ME, CATS, S, matchFlight, nearFor, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), kyAt, kxAt, KY: () => kyAt(ME[0]) });
   enrich(p);
   if (!p.hot) return null;
-  return extractFn("alertDecision", { alertDecide: globalThis.alertDecide })(p, 180, nearFor(p));
+  return globalThis.alertDecide(p, 180, nearFor(p)); // אותה החלטה משותפת (cats.js)
 }
 const serverDecision = (a, alerts, flights = []) =>
   pick({ lat: ME[0], lon: ME[1], lead: 3, near: 5, alerts, flights, lang: "he" }, [a], () => 0).length ? "alert" : null;
