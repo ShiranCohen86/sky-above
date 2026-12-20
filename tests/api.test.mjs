@@ -33,42 +33,42 @@ const memCache = () => {
   return { map: m, match: async k => m.get(k)?.clone(), put: async (k, r) => { m.set(k, r); } };
 };
 
-test("api/planes merges both sources and keeps track_rate", async () => {
+test("api/planes is fi-only by default: public clients never burn the lol quota", async () => {
   clearPlanesCache();
   const calls = [];
   const r = await handleApi(req("/api/planes?lat=32.05&lon=34.80", "10.0.0.1"), {}, { cache: null, fetcher: sourceFetcher(calls) });
   assert.equal(r.status, 200);
   const j = await r.json();
-  assert.deepEqual(j.sources, ["adsb.fi", "adsb.lol"]);
+  assert.deepEqual(j.sources, ["adsb.fi"]);
   assert.deepEqual(j.failed, []);
   assert.equal(j.ac.length, 1);
-  assert.equal(j.ac[0].track_rate, 0.5, "track_rate from adsb.lol survives the merge");
-  assert.equal(calls.length, 2, "one request per source");
-  assert.ok(!("x-api-key" in calls[1].headers), "no key header when secret is not set");
+  assert.equal(j.lolCalls, 0);
+  assert.equal(calls.length, 1, "one fi request, no lol");
+  assert.ok(calls[0].url.includes("adsb.fi"));
 });
 
-test("api/planes sends the adsb.lol key from the Worker env only", async () => {
+test("api/planes never calls adsb.lol, even with a key in the Worker env", async () => {
   clearPlanesCache();
   const calls = [];
   await handleApi(req("/api/planes?lat=31.05&lon=34.80", "10.0.0.2"), { ADSB_LOL_API_KEY: "test-key" },
     { cache: null, fetcher: sourceFetcher(calls) });
-  assert.equal(calls.find(c => c.url.includes("adsb.lol")).headers["x-api-key"], "test-key");
-  assert.ok(!("x-api-key" in calls.find(c => c.url.includes("adsb.fi")).headers));
+  assert.ok(!calls.some(c => c.url.includes("adsb.lol")), "lol enrichment is cron-only, budgeted there");
+  assert.ok(calls.every(c => !("x-api-key" in c.headers)), "the lol key never leaves via the public API");
 });
 
-test("api/planes reports a failed source and 502 only when all fail", async () => {
+test("api/planes reports fi failure honestly and 502s only when fi (and fallback) fail", async () => {
   clearPlanesCache();
   const partial = await handleApi(req("/api/planes?lat=30.05&lon=34.80", "10.0.0.3"), {},
     { cache: null, fetcher: sourceFetcher([], { lolOk: false }) });
-  assert.equal(partial.status, 200);
+  assert.equal(partial.status, 200, "lol being down is irrelevant to the fi-only public API");
   const pj = await partial.json();
   assert.deepEqual(pj.sources, ["adsb.fi"]);
-  assert.deepEqual(pj.failed, ["adsb.lol"]);
+  assert.deepEqual(pj.failed, []);
   clearPlanesCache();
   const dead = await handleApi(req("/api/planes?lat=29.05&lon=34.80", "10.0.0.4"), {},
-    { cache: null, fetcher: sourceFetcher([], { fiOk: false, lolOk: false }) });
-  assert.equal(dead.status, 502);
-  assert.deepEqual((await dead.json()).failed, ["adsb.fi", "adsb.lol"]);
+    { cache: null, fetcher: sourceFetcher([], { fiOk: false, lolOk: true }) });
+  assert.equal(dead.status, 502, "no silent lol rescue on the public API: that would burn the alert quota");
+  assert.deepEqual((await dead.json()).failed, ["adsb.fi"]);
 });
 
 test("api/planes validates input, method and unknown routes", async () => {
@@ -88,7 +88,7 @@ test("api cache: nearby clients share one upstream fetch per cell", async () => 
   const a = await handleApi(req("/api/planes?lat=32.051&lon=34.801", "10.0.0.6"), {}, { cache, fetcher });
   const b = await handleApi(req("/api/planes?lat=32.049&lon=34.799", "10.0.0.7"), {}, { cache, fetcher });
   assert.equal(a.status, 200); assert.equal(b.status, 200);
-  assert.equal(calls.length, 2, "second client in the same cell is served from cache");
+  assert.equal(calls.length, 1, "second client in the same cell is served from cache");
   assert.equal(cache.map.size, 1);
 });
 
@@ -119,11 +119,11 @@ test("client and worker point at the same-origin API, no Vercel dependency", asy
   assert.match(await read("wrangler.jsonc"), /PLANES_API/, "fallback egress stays until sources allow Cloudflare");
   const worker = await read("worker/src/index.js");
   assert.match(worker, /handleApi\(req, env\)/);
-  assert.match(worker, /planesCached\(la, lo, \{ key: env\.ADSB_LOL_API_KEY/);
+  assert.match(worker, /planesCached\(la, lo, \{ sources: want\.sources/);
   assert.match(worker, /fallback: env\.PLANES_API/, "cron falls back when sources block Cloudflare egress");
 });
 
-test("api/planes falls back to the old egress only when both sources fail", async () => {
+test("api/planes falls back to the old egress with src=fi when direct fi fails", async () => {
   clearPlanesCache();
   const calls = [];
   const fetcher = async (url, opt) => {
@@ -137,6 +137,11 @@ test("api/planes falls back to the old egress only when both sources fail", asyn
   assert.equal(r.status, 200);
   const j = await r.json();
   assert.equal(j.via, "fallback");
+  assert.deepEqual(j.sources, ["adsb.fi"], "fallback was asked for fi only");
+  assert.equal(j.lolCalls, 0);
   assert.equal(j.ac[0].track_rate, 0.5, "track_rate survives the fallback too");
-  assert.equal(calls.filter(u => u.includes("fallback.example")).length, 1);
+  const fb = calls.filter(u => u.includes("fallback.example"));
+  assert.equal(fb.length, 1);
+  assert.ok(fb[0].includes("src=fi"), fb[0]);
+  assert.ok(!calls.some(u => u.includes("adsb.lol")), "lol untouched direct and fallback");
 });

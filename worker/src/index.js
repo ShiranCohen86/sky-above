@@ -2,7 +2,7 @@
 // הרשמה להתראות פוש, ובדיקה של השמיים כל דקה. הכול באותו Worker ובאותו origin.
 
 import { DurableObject } from "cloudflare:workers";
-import { vapid, upsert, remove, run, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, CALL_BUDGET, groupCap, SOURCE_DAILY } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, CALL_BUDGET, sourceDailyFor } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
 import { handleApi } from "../../lib/api.mjs";
 import { planesCached } from "../../lib/flights.mjs";
@@ -106,11 +106,15 @@ export class Hub extends DurableObject {
     if (res && res.failStreak === FAIL_ALERT_RUNS) {
       await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "src-down", title: "⚠️ השרת לא מצליח להביא מטוסים", body: "כבר 10 דקות כל המשיכות ממקורות הטיסות נכשלות, ולכן לא נשלחות התראות. כדאי לבדוק את מקורות הטיסות (adsb.fi / adsb.lol)." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
     }
-    // הסריקה הואטה בגלל המכסה היומית של מקורות הטיסות: הודעה אחת ביום למנהל, כדי שזה לא יקרה בשקט
+    // סריקה מואטת/עצרה בגלל מכסת המקורות: הודעה כנה אחת ביום לכל מצב למנהל,
+    // כדי שזה לא יקרה בשקט וכדי שעצירה לא תוסתר מאחורי "הואטה"
     const day = new Date().toISOString().slice(0, 10);
-    if (res && res.capHit && (await this.ctx.storage.get("capAlertDay")) !== day) {
+    if (res && res.live > 0 && res.scanState === "stopped" && (await this.ctx.storage.get("capStopAlertDay")) !== day) {
+      await this.ctx.storage.put("capStopAlertDay", day);
+      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "source-cap", title: "⛔ הסריקה עצרה: אין נתוני טיסות", body: `adsb.fi נכשל לכל האזורים וגם תקציב adsb.lol היומי נגמר (${res.sourceUsed ?? "?"}/${res.sourceDaily ?? "?"} קריאות lol), ולכן לא נשלחות התראות חדשות עד ש-fi יחזור או שהתקציב יתחדש בחצות UTC. מפתח adsb.lol מכפיל את התקציב.` }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
+    } else if (res && res.live > 0 && res.scanState === "slowed" && (await this.ctx.storage.get("capAlertDay")) !== day) {
       await this.ctx.storage.put("capAlertDay", day);
-      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "source-cap", title: "⚠️ המכסה היומית של מקורות הטיסות מגבילה את הסריקה", body: "היום יש יותר משיכות ממה שהמכסה מאפשרת, אז חלק מהאזורים נבדקים לאט יותר וההתראות עלולות להתאחר." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
+      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "source-cap", title: "⚠️ חלק מהאזורים פספסו סריקה", body: `adsb.fi נכשל לחלק מהאזורים והחילוץ מ-adsb.lol מתוקצב (סלוט כל כ-${res.slotIntervalMin ?? "?"} דקות), אז התראות עלולות להתאחר. fi עצמו ממשיך כל דקה לכל אזור. תקציב lol היום: ${res.sourceUsed ?? "?"}/${res.sourceDaily ?? "?"} קריאות.` }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
     }
     // דחיות 400 חוזרות: הודעה למנהל פעם ב-6 שעות, לא בשקט (ממצא 1)
     if (res && res.pushErr && res.pushErr.bad > 0 && Date.now() - ((await this.ctx.storage.get("badAlertAt")) || 0) > 6 * 3600000) {
@@ -131,19 +135,28 @@ export class Hub extends DurableObject {
   async scanInner(opts = {}) {
     const env = this.env || {};
     const budget = Number(env.CALL_BUDGET) > 0 ? Number(env.CALL_BUDGET) : CALL_BUDGET;
-    const daily = Number(env.SOURCE_DAILY) > 0 ? Number(env.SOURCE_DAILY) : SOURCE_DAILY;
-    const cap = await groupCap(this.ctx.storage, Date.now(), daily);
-    return run(this.ctx.storage, async (la, lo) => {
-      // ישירות מהמקורות, עם מטמון תא של 25 שניות שמשותף גם ל-API של הלקוח:
-      // נתונים טריים מספיק להתראה, בלי לשרוף מכסת מקור על כל דקה וכל לקוח
-      const data = await planesCached(la, lo, { key: env.ADSB_LOL_API_KEY || "", fallback: env.PLANES_API || "" });
-      if (!data.sources.length || data.stale) throw new Error("no source: " + data.failed.join(",")); // התראות לעולם לא מנתון stale
+    const daily = sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY);
+    return run(this.ctx.storage, async (la, lo, want = {}) => {
+      // בחירת מקורות מקצה לקצה: fi כל דקה לכל קבוצה, lol רק בסלוט מתוקצב
+      // (העשרה/חילוץ). fi ישיר מה-Worker נכשל ברוב הדגימות, אז fi שנכשל
+      // נמשך דרך ה-fallback (src=fi) בלי לגעת במכסת lol; מטמון תא של 25
+      // שניות משותף ל-API של הלקוח, ופגיעת מטמון לא נספרת שוב.
+      const data = await planesCached(la, lo, { sources: want.sources || ["adsb.fi"], fiGapMs: 1100,
+        key: env.ADSB_LOL_API_KEY || "", fallback: env.PLANES_API || "", fallbackKey: env.PLANES_API_KEY || "" });
+      if (!data.sources.length || data.stale) { // התראות לעולם לא מנתון stale
+        const err = new Error("no source: " + data.failed.join(","));
+        err.calls = data.calls || 0; err.fiCalls = data.fiCalls || 0; err.lolCalls = data.lolCalls || 0;
+        throw err;
+      }
       // תשובה ממטמון התא (עד 25 שניות): הגיל נוסף למיקום, כדי שהחיזוי יתחיל מהזמן הנכון
       const age = Math.max(0, Math.min(60, Number(data.age) || 0)), ac = data.ac || [];
-      return age ? ac.map(a => a && typeof a === "object" ? { ...a, seen_pos: (Number(a.seen_pos) || 0) + age } : a) : ac;
+      const out = age ? ac.map(a => a && typeof a === "object" ? { ...a, seen_pos: (Number(a.seen_pos) || 0) + age } : a) : ac;
+      out.calls = data.calls || 0; out.fiCalls = data.fiCalls || 0; out.lolCalls = data.lolCalls || 0;
+      out.sources = data.sources; out.cached = !!data.cached;
+      return out;
     }, undefined, Date.now(), async call => {
       try { return await route(call); } catch { return null; } // מסלול הוא תוספת, כשל לא עוצר התראה
-    }, hex => photoFor(hex), budget, { ...opts, groupCap: cap, fetchBoard: async () => {
+    }, hex => photoFor(hex), budget, { ...opts, daily, fetchBoard: async () => {
       // "אוספים מהשדה": לוח הנחיתות של נתב"ג ישירות מ-data.gov.il
       return (await tlvBoard("A")).flights;
     } });
@@ -230,7 +243,7 @@ export default {
     if (u.pathname.startsWith("/api/")) return handleApi(req, env);
     if (u.pathname === "/health") {
       const m = await hub(env).health().catch(() => null);
-      const h = healthOf(m); // cron מת או משיכות שנכשלות כל הזמן = לא בריא, לא ירוק קבוע
+      const h = healthOf(m, Date.now(), sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY)); // cron מת או משיכות שנכשלות כל הזמן = לא בריא, לא ירוק קבוע
       return json(req, { ...h, service: "sky-above", subs: m?.subs ?? null, quotaWarn: !!m?.quotaWarn }, h.ok ? 200 : 503, { "Cache-Control": "no-store" });
     }
     if (u.pathname === "/" || u.pathname === "/api") return json(req, { ok: true, name: "sky-above-api" });

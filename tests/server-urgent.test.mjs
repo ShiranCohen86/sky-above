@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { upsert, run, groupOf, groupCap, SOURCE_DAILY, CALL_BUDGET, welcome, WELCOME } from "../lib/pushhub.mjs";
+import { upsert, run, groupOf, groupCap, pacingFor, SOURCE_DAILY, CALL_BUDGET, welcome, WELCOME } from "../lib/pushhub.mjs";
 import { b64u } from "../lib/webpush.mjs";
 import { fromSource, retryAfterMs, coolingUntil } from "../lib/flights.mjs";
 
@@ -27,7 +27,8 @@ test("Source budget: nearby subscribers share one fetch", async () => {
   const r = await run(s, async () => { fetches++; return []; }, async () => 201, NOW);
   assert.equal(fetches, 1);
   assert.equal(r.groups, 1);
-  assert.equal(r.upstream, 1);
+  assert.equal(r.fiCalls, 1); // fi לקבוצה המשותפת
+  assert.equal(r.upstream, 1); // קריאת lol אחת של סלוט ההעשרה, נספרת כנה
 });
 
 test("Source budget: a flight's route is kept between runs", async () => {
@@ -38,29 +39,43 @@ test("Source budget: a flight's route is kept between runs", async () => {
   await run(s, async () => plane, async () => 201, NOW, fetchRoute);
   assert.equal(routes, 1);
   assert.ok(s.map.get("rt:ELY1"));
-  // מנוי שני בדקה הבאה: אותה טיסה, בלי לשאול שוב
+  // מנוי שני שתי דקות אחר כך: אותה טיסה, בלי לשאול שוב על המסלול,
+  // והמסלול (adsbdb) לא נספר בתקציב ה-lol
   await s.put("sub:b", { ...sub(32, 34.8), endpoint: "https://fcm.googleapis.com/fcm/send/y" });
-  const r2 = await run(s, async () => plane, async () => 201, NOW + 60000, fetchRoute);
+  const r2 = await run(s, async () => plane, async () => 201, NOW + 120000, fetchRoute);
   assert.equal(routes, 1);
-  assert.equal(r2.upstream, 1); // רק משיכת המטוסים
+  assert.equal(r2.upstream, 1); // רק סלוט ה-lol של הדקה, לא המסלול
 });
 
-test("Source budget: the daily limit slows each group down instead of stopping", async () => {
+test("Source budget: fi scans every group every minute, lol is paced by the daily budget", async () => {
   const fresh = memStorage();
-  const minsLeft = 12 * 60;
-  assert.equal(await groupCap(fresh, NOW), Math.floor(SOURCE_DAILY / minsLeft));
+  // בצהריים 900 lol על 720 דקות = סלוט כל 0.8 דקות, אז יש סלוט בדקה הזו;
+  // תקציב lol שנגמר = אין סלוט, אבל סריקת ה-fi לא עוצרת
+  assert.equal(await groupCap(fresh, NOW), 1);
+  const pacing = pacingFor({ used: 0, daily: SOURCE_DAILY, now: NOW });
+  assert.ok(Math.abs(pacing.slotIntervalMin - 0.8) < 0.01, `slot=${pacing.slotIntervalMin}`);
   const busy = memStorage({ metrics: { day: "2026-12-19", vercel: SOURCE_DAILY } }); // שם ישן של המונה, לפני המעבר
-  assert.equal(await groupCap(busy, NOW), 3);
-  // תקרה של קבוצה אחת: נמשכת אחת, והבאה בתור בדקה הבאה, בלי המשך מיידי
+  assert.equal(await groupCap(busy, NOW), 0);
+  // כל הקבוצות נסרקות fi באותה דקה; רק אחת מקבלת העשרת lol
   const s = memStorage({ "sub:a": sub(32, 34.8), "sub:b": sub(31, 35), "sub:c": sub(33, 35.5) });
   const seen = [];
-  const r = await run(s, async (la, lo) => { seen.push(la + "," + lo); return []; }, async () => 201, NOW, null, null, 45, { groupCap: 1 });
-  assert.equal(seen.length, 1);
-  assert.equal(r.capHit, true);
-  assert.equal(r.more, false);
-  const r2 = await run(s, async (la, lo) => { seen.push(la + "," + lo); return []; }, async () => 201, NOW + 60000, null, null, 45, { groupCap: 1 });
-  assert.equal(new Set(seen).size, 2);
+  const r = await run(s, async (la, lo, want) => { seen.push({ g: la + "," + lo, sources: want.sources }); return []; },
+    async () => 201, NOW);
+  assert.equal(seen.length, 3, "every group scanned this minute");
+  assert.ok(seen.every(x => x.sources.includes("adsb.fi")));
+  assert.equal(seen.filter(x => x.sources.includes("adsb.lol")).length, 1, "one lol enrichment slot");
+  assert.equal(r.scanState, "ok");
+  assert.equal(r.scanIntervalMin, 1);
+  // groupCap מפורש (טסטים/הגבלה ידנית) עדיין מגביל ומסובב הוגן
+  const s2 = memStorage({ "sub:a": sub(32, 34.8), "sub:b": sub(31, 35), "sub:c": sub(33, 35.5) });
+  const seen2 = [];
+  const r2 = await run(s2, async (la, lo) => { seen2.push(la + "," + lo); return []; }, async () => 201, NOW, null, null, 45, { groupCap: 1 });
+  assert.equal(seen2.length, 1);
   assert.equal(r2.capHit, true);
+  assert.equal(r2.more, false);
+  const r3 = await run(s2, async (la, lo) => { seen2.push(la + "," + lo); return []; }, async () => 201, NOW + 60000, null, null, 45, { groupCap: 1 });
+  assert.equal(new Set(seen2).size, 2);
+  assert.equal(r3.capHit, true);
 });
 
 test("Cloudflare call limit: a run stays under 50 calls and the next one picks up where it stopped", async () => {
@@ -70,12 +85,15 @@ test("Cloudflare call limit: a run stays under 50 calls and the next one picks u
   const s = memStorage(seed);
   const seen = [];
   const fp = async (la, lo) => { seen.push(la + "," + lo); return []; };
-  // תקציב שמספיק לשתי קבוצות בכל קריאה (כל קבוצה = 2 קריאות מקור + רזרבת שליחה)
-  let r = await run(s, fp, async () => 201, NOW, null, null, 6);
+  // תקציב שמספיק לשתי קבוצות בכל קריאה (fi+fallback=2, העשרה=3, + רזרבת שליחה)
+  let r = await run(s, fp, async () => 201, NOW, null, null, 6, { groupCap: 99 });
   assert.equal(r.more, true);
   assert.ok(r.calls <= 6);
-  r = await run(s, fp, async () => 201, NOW + 1000, null, null, 6, { cont: true });
-  r = await run(s, fp, async () => 201, NOW + 2000, null, null, 6, { cont: true });
+  // המשכים כמו ב-Worker (עד 4 באותה דקה), כל אחד בתקציב קריאות חדש
+  for (let i = 1; i <= 4 && r.more; i++) {
+    r = await run(s, fp, async () => 201, NOW + i * 1000, null, null, 6, { cont: true, groupCap: 99 });
+    assert.ok(r.calls <= 6);
+  }
   assert.equal(new Set(seen).size, 6); // כל הקבוצות נבדקו, בלי לחזור על אותה קבוצה
   assert.equal(r.more, false);
 });
