@@ -547,7 +547,8 @@ function enrich(p) {
 }
 // מצוקה/מעקב: רדיוס כשרת
 function nearFor(p) {
-  return p.followed || (p.sos && S.alerts.includes("sos")) ? Math.max(S.near, SOS_KM) : S.near;
+  const h = c => S.alerts.includes(c);
+  return Math.max(S.near, p.followed || p.sos && h("sos") ? SOS_KM : h("over") && p.cats.includes("over") ? OVER_KM : 0);
 }
 function catById(id) {
   return id === "flight" ? FLIGHT_CAT : CATS.find(c => c.id === id);
