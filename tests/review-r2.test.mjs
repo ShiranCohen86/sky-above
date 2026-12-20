@@ -166,7 +166,7 @@ test("a server-side key fault (every subscriber, same code) pauses subscribers b
 });
 
 test("health shows today's flight-source use and how often the scan was slowed", () => {
-  assert.deepEqual(healthOf({ lastRunAt: NOW, upstream: 1234, capHits: 3 }, NOW).sourceToday, { used: 1234, daily: 20000, slowedRuns: 3 });
+  assert.deepEqual(healthOf({ lastRunAt: NOW, upstream: 1234, capHits: 3 }, NOW).sourceToday, { used: 1234, daily: 900, slowedRuns: 3 }); // תקציב כן מול מכסת adsb.lol (ממצא 2)
   assert.equal(healthOf({ lastRunAt: NOW, vercel: 7 }, NOW).sourceToday.used, 7); // שם ישן של המונה
 });
 

@@ -27,7 +27,7 @@ test("Source budget: nearby subscribers share one fetch", async () => {
   const r = await run(s, async () => { fetches++; return []; }, async () => 201, NOW);
   assert.equal(fetches, 1);
   assert.equal(r.groups, 1);
-  assert.equal(r.upstream, 1);
+  assert.equal(r.upstream, 2); // שתי קריאות מקור לקבוצה, נספרות כנה
 });
 
 test("Source budget: a flight's route is kept between runs", async () => {
@@ -42,7 +42,7 @@ test("Source budget: a flight's route is kept between runs", async () => {
   await s.put("sub:b", { ...sub(32, 34.8), endpoint: "https://fcm.googleapis.com/fcm/send/y" });
   const r2 = await run(s, async () => plane, async () => 201, NOW + 60000, fetchRoute);
   assert.equal(routes, 1);
-  assert.equal(r2.upstream, 1); // רק משיכת המטוסים
+  assert.equal(r2.upstream, 2); // רק משיכת המטוסים (2 מקורות)
 });
 
 test("Source budget: the daily limit slows each group down instead of stopping", async () => {
@@ -50,7 +50,7 @@ test("Source budget: the daily limit slows each group down instead of stopping",
   const minsLeft = 12 * 60;
   assert.equal(await groupCap(fresh, NOW), Math.floor(SOURCE_DAILY / minsLeft));
   const busy = memStorage({ metrics: { day: "2026-12-19", vercel: SOURCE_DAILY } }); // שם ישן של המונה, לפני המעבר
-  assert.equal(await groupCap(busy, NOW), 3);
+  assert.equal(await groupCap(busy, NOW), 0); // תקציב נגמר = עוצרים (ממצא 2)
   // תקרה של קבוצה אחת: נמשכת אחת, והבאה בתור בדקה הבאה, בלי המשך מיידי
   const s = memStorage({ "sub:a": sub(32, 34.8), "sub:b": sub(31, 35), "sub:c": sub(33, 35.5) });
   const seen = [];
@@ -71,11 +71,11 @@ test("Cloudflare call limit: a run stays under 50 calls and the next one picks u
   const seen = [];
   const fp = async (la, lo) => { seen.push(la + "," + lo); return []; };
   // תקציב שמספיק לשתי קבוצות בכל קריאה (כל קבוצה = 2 קריאות מקור + רזרבת שליחה)
-  let r = await run(s, fp, async () => 201, NOW, null, null, 6);
+  let r = await run(s, fp, async () => 201, NOW, null, null, 6, { groupCap: 99 });
   assert.equal(r.more, true);
   assert.ok(r.calls <= 6);
-  r = await run(s, fp, async () => 201, NOW + 1000, null, null, 6, { cont: true });
-  r = await run(s, fp, async () => 201, NOW + 2000, null, null, 6, { cont: true });
+  r = await run(s, fp, async () => 201, NOW + 1000, null, null, 6, { cont: true, groupCap: 99 });
+  r = await run(s, fp, async () => 201, NOW + 2000, null, null, 6, { cont: true, groupCap: 99 });
   assert.equal(new Set(seen).size, 6); // כל הקבוצות נבדקו, בלי לחזור על אותה קבוצה
   assert.equal(r.more, false);
 });

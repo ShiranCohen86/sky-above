@@ -2,7 +2,7 @@
 // הרשמה להתראות פוש, ובדיקה של השמיים כל דקה. הכול באותו Worker ובאותו origin.
 
 import { DurableObject } from "cloudflare:workers";
-import { vapid, upsert, remove, run, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, CALL_BUDGET, groupCap, SOURCE_DAILY } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, CALL_BUDGET, groupCap, sourceDailyFor } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
 import { handleApi } from "../../lib/api.mjs";
 import { planesCached } from "../../lib/flights.mjs";
@@ -131,16 +131,18 @@ export class Hub extends DurableObject {
   async scanInner(opts = {}) {
     const env = this.env || {};
     const budget = Number(env.CALL_BUDGET) > 0 ? Number(env.CALL_BUDGET) : CALL_BUDGET;
-    const daily = Number(env.SOURCE_DAILY) > 0 ? Number(env.SOURCE_DAILY) : SOURCE_DAILY;
+    const daily = sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY);
     const cap = await groupCap(this.ctx.storage, Date.now(), daily);
     return run(this.ctx.storage, async (la, lo) => {
       // ישירות מהמקורות, עם מטמון תא של 25 שניות שמשותף גם ל-API של הלקוח:
       // נתונים טריים מספיק להתראה, בלי לשרוף מכסת מקור על כל דקה וכל לקוח
-      const data = await planesCached(la, lo, { key: env.ADSB_LOL_API_KEY || "", fallback: env.PLANES_API || "" });
+      const data = await planesCached(la, lo, { key: env.ADSB_LOL_API_KEY || "", fallback: env.PLANES_API || "", fallbackKey: env.PLANES_API_KEY || "" });
       if (!data.sources.length || data.stale) throw new Error("no source: " + data.failed.join(",")); // התראות לעולם לא מנתון stale
       // תשובה ממטמון התא (עד 25 שניות): הגיל נוסף למיקום, כדי שהחיזוי יתחיל מהזמן הנכון
       const age = Math.max(0, Math.min(60, Number(data.age) || 0)), ac = data.ac || [];
-      return age ? ac.map(a => a && typeof a === "object" ? { ...a, seen_pos: (Number(a.seen_pos) || 0) + age } : a) : ac;
+      const out = age ? ac.map(a => a && typeof a === "object" ? { ...a, seen_pos: (Number(a.seen_pos) || 0) + age } : a) : ac;
+      out.calls = data.calls || 2; // ספירת קריאות כנה לתקציב היומי
+      return out;
     }, undefined, Date.now(), async call => {
       try { return await route(call); } catch { return null; } // מסלול הוא תוספת, כשל לא עוצר התראה
     }, hex => photoFor(hex), budget, { ...opts, groupCap: cap, fetchBoard: async () => {
@@ -230,7 +232,7 @@ export default {
     if (u.pathname.startsWith("/api/")) return handleApi(req, env);
     if (u.pathname === "/health") {
       const m = await hub(env).health().catch(() => null);
-      const h = healthOf(m); // cron מת או משיכות שנכשלות כל הזמן = לא בריא, לא ירוק קבוע
+      const h = healthOf(m, Date.now(), sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY)); // cron מת או משיכות שנכשלות כל הזמן = לא בריא, לא ירוק קבוע
       return json(req, { ...h, service: "sky-above", subs: m?.subs ?? null, quotaWarn: !!m?.quotaWarn }, h.ok ? 200 : 503, { "Cache-Control": "no-store" });
     }
     if (u.pathname === "/" || u.pathname === "/api") return json(req, { ok: true, name: "sky-above-api" });

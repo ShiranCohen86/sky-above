@@ -11,6 +11,10 @@ const json = (req, body, status = 200, extra = {}) =>
 export function OPTIONS(request) { return new Response(null, { headers: corsHeaders(request) }); }
 
 export async function GET(request) {
+  // סוד משותף אופציונלי: כש-PLANES_API_KEY מוגדר כאן וב-Worker, רק ה-Worker
+  // יכול להשתמש ביציאת הגיבוי. לא מוגדר = כמו קודם (הבעלים מגדיר בשני הצדדים).
+  const want = globalThis.process?.env?.PLANES_API_KEY || "";
+  if (want && request.headers.get("x-sky-key") !== want) return json(request, { error: "forbidden" }, 403);
   if (!allow("planes:" + clientIp(request), 60)) return json(request, { error: "too many requests" }, 429, { "Retry-After": "60" });
   const u = new URL(request.url);
   const la = Number(u.searchParams.get("lat")), lo = Number(u.searchParams.get("lon"));
