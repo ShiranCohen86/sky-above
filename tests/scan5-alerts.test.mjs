@@ -25,3 +25,24 @@ test("45: a turning plane needs a fresh prediction", async () => {
   assert.equal(await run({ "q:good:abc123:over": q({ turn: true, rAt: NOW - TURN_FRESH_MS - 5000 }), ...pos }), 0);
   assert.equal(await run({ "q:good:abc123:over": q({ turn: true, rAt: NOW - 5000 }), ...pos }), 1);
 });
+
+import { confirmSos } from "../lib/pushhub.mjs";
+const sos = (extra = {}) => ({ hex: "abc123", lat: 32, lon: 34.8, squawk: "7700", ...extra });
+test("23: a source without a squawk does not cancel a pending emergency", async () => {
+  const s = memStorage();
+  await confirmSos(s, [sos()], NOW);
+  await confirmSos(s, [{ hex: "abc123", lat: 32, lon: 34.8 }], NOW + 10000); // מקור שני, בלי squawk
+  const out = await confirmSos(s, [sos()], NOW + 25000);
+  assert.equal(out[0].squawk, "7700");
+});
+test("24: back after a long gap needs a new confirmation", async () => {
+  const s = memStorage();
+  await confirmSos(s, [sos()], NOW);
+  await confirmSos(s, [sos()], NOW + 25000);
+  const out = await confirmSos(s, [sos()], NOW + 25000 + 6 * 60000);
+  assert.equal(out[0].squawk, undefined);
+});
+test("52: squawk and emergency status together confirm at once", async () => {
+  const out = await confirmSos(memStorage(), [sos({ emergency: "general" })], NOW);
+  assert.equal(out[0].squawk, "7700");
+});
