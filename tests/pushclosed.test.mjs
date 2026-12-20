@@ -177,7 +177,8 @@ test("test / queued-test / stage success clears error state and updates lastPush
   // שלב מתוזמן (בלי השעיה פעילה, אחרת השלב מדולג בכוונה)
   const st3 = mem({ "sub:good": sub({ pushError: 400, badStreak: 2 }),
     "q:good:abc123:over": { at: NOW, cat: "wide", near: 20, call: "ELY1", lat: 32, lon: 34.8, locId: "me",
-      p: { title: "t", body: "b", hex: "abc123", tag: "abc123", st: "over" } } });
+      p: { title: "t", body: "b", hex: "abc123", tag: "abc123", st: "over" } },
+    "pos:abc123": { lat: 32, lon: 34.8, at: NOW - 30000, kmh: 700 } }); // המטוס נראה בסריקה האחרונה
   await flushTests(st3, async () => 201, NOW);
   cleared(st3.map.get("sub:good"));
   assert.equal(st3.map.has("q:good:abc123:over"), false);
