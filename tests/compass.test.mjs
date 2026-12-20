@@ -133,7 +133,7 @@ test("gone plane, focus trap, toggle close with notify", async () => {
 });
 
 test("app wiring: permission in the tap, toggle, fallback for all, English name", async () => {
-  const [app, ptr, cl] = await Promise.all([read("app.js"), read("pointer.js"), read("changelog.js")]);
+  const [app, ptr, cl, more] = await Promise.all([read("app.js"), read("pointer.js"), read("changelog.js"), read("more.js")]);
   assert.match(app, /btn\("\.skyptr-btn", t\("ptrShort"\), t\("ptrBtn"\), ptrOpen, !p\);/, "button shown even without sensor (honest fallback)");
   assert.doesNotMatch(app, /skyptr-btn[^\n]*pointer: coarse/, "no longer hidden on desktop");
   const open = app.slice(app.indexOf("function openPointer"), app.indexOf("function togglePlaneWatch"));
@@ -144,8 +144,8 @@ test("app wiring: permission in the tap, toggle, fallback for all, English name"
   assert.match(app, /ptrOpen = false; window\.closeSkyPointer\?\.\(\);/, "picking another plane closes the compass");
   assert.doesNotMatch(ptr, /<circle/, "no ring drawn around the plane");
   assert.match(ptr, /aria-modal/); assert.match(ptr, /sp-live" aria-live="polite"/, "SR hears direction buckets, not every degree");
-  assert.match(cl, /APP_VERSION = "2\.28\.0"/);
-  assert.match(cl, /version: "2\.28\.0"[^}]*מצפן מלא[^}]*Full/);
+  assert.match(cl, /APP_VERSION = "2.29.0"/);
+  assert.match(more, /"version": "2\.28\.0"[^}]*מצפן מלא[^}]*Full/); // עבר ל-OLD_NEWS העצל (תקציב shell)
 });
 
 test("review fixes: overhead replaces turn line, heading 360→0, gone plane hides retry", async () => {

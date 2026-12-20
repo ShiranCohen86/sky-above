@@ -33,7 +33,7 @@ test("A2-02 approaching alert fires once over 10 ticks, not every second", () =>
     planes: new Map([["abc123", p]]), S: { lead: 3, near: 5, me: [32, 34.8], alerts: ["wide"] }, DEMO: false,
     CATS: [{ id: "wide" }, { id: "over" }],
     alertCooldown: () => 20 * 60000,
-    alertDecision: () => "soon", alertStage: (p, l, n, done) => done.length ? null : "t180", nearFor: () => 5,
+    alertDecision: () => "soon", alertStage: (p, l, n, done) => done.length ? null : "t180", nearFor: () => 5, alertLocs: () => [{ id: "me", name: "me", ll: [32, 34.8] }], geom: p => p, movedKm: () => 99, FLIGHT_CAT: { id: "flight" }, store: { get: () => ({}), set: () => {} }, SOS_ONCE_MS: 86400000,
     loadPhoto: () => {}, showAlert: () => shown++, t: k => k, mins: () => "x", $: () => ({ hidden: true }), document: { hidden: false }, canNotify: () => true
   };
   const check = extractFn("checkAlerts", sandbox);
@@ -47,7 +47,7 @@ test("A2-06 no location: no alerts at all", () => {
   const sandbox = {
     planes: new Map([["abc123", p]]), S: { lead: 3, near: 5, me: null, alerts: ["wide"] }, DEMO: false,
     CATS: [{ id: "wide" }, { id: "over" }], alertCooldown: () => 0,
-    alertDecision: () => "soon", alertStage: () => "t180", nearFor: () => 5, loadPhoto: () => {}, showAlert: () => shown++, t: k => k, mins: () => "x", $: () => ({ hidden: true }), document: { hidden: false }, canNotify: () => true
+    alertDecision: () => "soon", alertStage: () => "t180", nearFor: () => 5, alertLocs: () => [], geom: p => p, movedKm: () => 99, FLIGHT_CAT: { id: "flight" }, store: { get: () => ({}), set: () => {} }, SOS_ONCE_MS: 86400000, loadPhoto: () => {}, showAlert: () => shown++, t: k => k, mins: () => "x", $: () => ({ hidden: true }), document: { hidden: false }, canNotify: () => true
   };
   extractFn("checkAlerts", sandbox)();
   assert.equal(shown, 0);
@@ -112,7 +112,7 @@ const memStore = seed => {
     list: async ({ prefix }) => new Map([...m].filter(([k]) => k.startsWith(prefix))), _m: m };
 };
 const goodSub = { endpoint: "https://fcm.googleapis.com/x", keys: { p256dh: "k", auth: "a" },
-  lat: 32, lon: 34.8, alerts: ["wide"], lead: 3, near: 20, lang: "en", updated: Date.now() };
+  lat: 32, lon: 34.8, alerts: ["wide"], lead: 3, near: 20, lang: "en", quiet: false, updated: Date.now() }; // quiet:false — הטסט לא תלוי בשעת ההרצה (שעות שקט 23–07)
 const inbound = [{ hex: "abc123", flight: "ELY1", t: "B77W", lat: 32.1, lon: 34.8, gs: 400, track: 180, alt_baro: 35000, seen_pos: 0 }];
 
 test("A2-05/10/17 corrupt record isolated, metrics recorded, permanent error disables", async () => {

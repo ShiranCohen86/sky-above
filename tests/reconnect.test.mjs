@@ -48,7 +48,7 @@ test("reconnect: failure with no data at all banners immediately", async () => {
 test("reconnect: client never calls the sources directly (CORS-dead, burns quota)", async () => {
   const urls = [];
   const sandbox = {
-    API_URL: "/api", me: [32.05, 34.8], srcList: [], drawInfo: () => {}, AbortSignal, clearTimeout: () => {},
+    API_URL: "/api", me: [32.05, 34.8], alertLocs: () => [{ id: "me", ll: [32.05, 34.8] }], srcList: [], drawInfo: () => {}, AbortSignal, clearTimeout: () => {},
     SOURCES: [{ name: "adsb.fi", home: "https://adsb.fi" }, { name: "adsb.lol", home: "https://adsb.lol" }],
     cleanRecord: a => a,
     fetch: async url => { urls.push(String(url)); return { ok: false, status: 502, headers: { get: () => null }, json: async () => ({}) }; }

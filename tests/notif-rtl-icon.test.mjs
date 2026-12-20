@@ -29,9 +29,10 @@ test("server payload: Hebrew is dir=rtl lang=he, English dir=ltr lang=en", () =>
 test("server body order: distance/direction, model/altitude, then reason; route slots before reason", () => {
   const a = pick(sub("he"), [inbound()], () => 0)[0];
   const lines = a.payload.body.split("\n");
-  assert.match(lines[0], /במרחק 22 ק"מ · הסתכל לכיוון צפון/);
-  assert.match(lines[1], /Boeing 737-800 · גובה 3,048 מ' · 741 קמ"ש/); // מספרים ויחידות בלי היפוך
-  assert.match(lines[2], /בחרת:/);
+  assert.match(lines[0], /המיקום שלי/); // שם המקום קודם, בכל התראה
+  assert.match(lines[1], /במרחק 22 ק"מ · הסתכל לכיוון צפון/);
+  assert.match(lines[2], /Boeing 737-800 · גובה 3,048 מ' · 741 קמ"ש/); // מספרים ויחידות בלי היפוך
+  assert.match(lines[3], /בחרת:/);
   // pushhub מרכיב [bodyTop, route, bodyTail]: המסלול אחרי גובה ולפני הסיבה
   const assembled = [a.bodyTop, ...routeLines("he", { from: { city: "Tel Aviv" }, to: { city: "London" } }), a.bodyTail].join("\n");
   assert.ok(assembled.indexOf("גובה") < assembled.indexOf("Tel Aviv"), assembled);
@@ -143,7 +144,7 @@ function localNote(lang) {
   const sandbox = {
     S: { lang }, OVER_KM: 3,
     label: () => "El Al",
-    t: (k, v = {}) => ({ pnOverIn: `El Al יעבור מעליך ${v.when}`, pnDist: `עכשיו במרחק ${v.km} ק"מ`, pnAlt: `גובה ${v.m} מ' · ${v.kmh} קמ"ש`, pnRoute: `\u2068${v.a}\u2069 ← \u2068${v.b}\u2069`, photoBy: `צילום: ${v.n}` })[k] || k,
+    t: (k, v = {}) => ({ pnOverIn: `El Al יעבור מעליך ${v.when}`, pnDist: `עכשיו במרחק ${v.km} ק"מ`, pnAlt: `גובה ${v.m} מ' · ${v.kmh} קמ"ש`, pnRoute: `\u2068${v.a}\u2069 ← \u2068${v.b}\u2069`, photoBy: `צילום: ${v.n}`, myLoc: lang === "en" ? "My location" : "המיקום שלי" })[k] || k,
     EXTRA: new Map([["abc123", { route: { from: { city: "Tel Aviv" }, to: { city: "London" } } }]]),
     lookLine: () => "הסתכל לכיוון צפון",
     typeName: () => "Boeing 787-9",
@@ -164,10 +165,11 @@ test("local notification: Hebrew rtl + silhouette icon + photo as image, route a
   assert.match(title, /^\u200FEl Al יעבור מעליך/);
   const lines = o.body.split("\n");
   assert.ok(lines.every(l => l.startsWith("\u200F")), o.body);
-  assert.match(lines[0], /במרחק 22 ק"מ/);
-  assert.match(lines[1], /Boeing 787-9 · גובה 3,200 מ' · 640 קמ"ש/);
-  assert.equal(lines[2], "\u200F\u2068Tel Aviv\u2069 ← \u2068London\u2069");
-  assert.match(lines[3], /בחרת:/);
+  assert.match(lines[0], /המיקום שלי/);
+  assert.match(lines[1], /במרחק 22 ק"מ/);
+  assert.match(lines[2], /Boeing 787-9 · גובה 3,200 מ' · 640 קמ"ש/);
+  assert.equal(lines[3], "\u200F\u2068Tel Aviv\u2069 ← \u2068London\u2069");
+  assert.match(lines[4], /בחרת:/);
 });
 
 test("local notification: English ltr", () => {
