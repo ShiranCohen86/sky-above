@@ -65,7 +65,7 @@ test("only alerts are live regions, and touch targets are at least 44px", async 
   for (const sel of [".alert", ".sheet .x", ".info", ".note button"]) {
     const rule = css.match(new RegExp(sel.replace(/\./g, "\\.").replace(/ /g, "\\s+") + "\\{[^}]*\\}"));
     assert.ok(rule, `${sel} rule missing`);
-    assert.match(rule[0], /(?:min-height|height):44px/, `${sel} target under 44px`);
+    assert.match(rule[0], /(?:min-height|height):(?:4[4-9]|[5-9]\d|\d{3,})px/, `${sel} target under 44px`);
   }
   assert.match(css, /\.tag\.hot\{[^}]*color:#20060b/);
 });
@@ -451,8 +451,8 @@ test("urgent fixes 2.10.3: alerts outside main, manual location kept, push-off r
   assert.match(app, /if \(DEMO \|\| S\.pushOff \|\|/);
   assert.match(app, /S\.pushOff = true; save\(\)/);
   assert.match(app, /p === "granted" && S\.pushOff/);
-  // באנר מציג עד שלוש שורות, וכפתור ה-i לא מוסתר מתחת לכפתור התגובות
-  assert.match(css, /\.alert-txt\{[^}]*-webkit-line-clamp:3/);
+  // באנר מציג עד שתי שורות (ממצא 6), וכפתור ה-i לא מוסתר מתחת לכפתור התגובות
+  assert.match(css, /\.alert-txt\{[^}]*-webkit-line-clamp:2/);
   assert.doesNotMatch(css, /\.alert-txt\{[^}]*white-space:nowrap/);
   assert.match(css, /\.info\{bottom:72px/);
 });
@@ -468,11 +468,12 @@ test("2.10.7: welcome language switch, language first, bigger targets, welcome s
   assert.match(app, /keyboard: true, title: label\(p\)/);
 });
 
-test("2.10.7: the 'location not set' note lifts the bottom buttons instead of covering them", async () => {
+test("2.22.4: note/alerts overlay at the top and the HUD never moves (no layout shift)", async () => {
   const css = await readFile(new URL("style.css", root), "utf8"), app = await readFile(new URL("app.js", root), "utf8");
-  assert.match(css, /body\.note-open \.zoomctl,body\.note-open \.feedback-fab\{bottom:calc\(40px \+ var\(--noteh\)\)\}/);
-  assert.match(app, /new ResizeObserver\(.*\.observe\(\$\("note"\)\)/);
-  assert.match(app, /classList\.toggle\("note-open"/);
+  assert.doesNotMatch(css, /note-open/);
+  assert.doesNotMatch(css, /topoff/, "alerts overlay, they do not push the HUD/buttons");
+  assert.match(css, /\.hud\{[^}]*top:calc\(12px \+ var\(--st\)\)\}/);
+  assert.match(app, /topRo\.observe\(\$\("note"\)\); topRo\.observe\(\$\("alerts"\)\); topRo\.observe\(\$\("update-bar"\)\)/);
 });
 
 test("2.13.4: settings About links to the admin/reviews page in both languages", async () => {

@@ -1,64 +1,180 @@
-// "Where is it in the sky?": point the phone and an arrow shows which way to turn and how high to look.
-// Loaded only when the button is tapped, so it doesn't weigh on the first load.
-// openSkyPointer({ target: () => ({ bearing, elev, name }) | null, lang, close, noSensor, onClose })
+// "Look here": full compass. Phone heading vs plane azimuth, arrow, verbal
+// height/angle. Loaded only when the button is tapped (lazy, not first load).
+// openSkyPointer({ target: () => ({ bearing, elev|null, km, name }) | null,
+//   lang, close, noSensor, permission?: Promise<string>, onClose })
+// Permission is requested by the caller inside the tap handler (iOS needs the
+// user gesture; an async script load would lose it) — never on page load.
+// No sensor / denied / desktop: honest static fallback (north-up dial, verbal
+// direction + height, updated live), never a dead arrow pretending to track.
 (function () {
   const TX = {
-    he: { ahead: "הוא בכיוון הזה", right: "תסתובב ימינה", left: "תסתובב שמאלה", up: "הרם את הטלפון לכ-{d}° מעל האופק", upOk: "בדיוק בגובה הנכון" },
-    en: { ahead: "It's this way", right: "Turn right", left: "Turn left", up: "Raise the phone to about {d}° above the horizon", upOk: "Right at the right height" }
+    he: { title: "הסתכל כאן", ahead: "הוא בכיוון הזה — הסתכל קדימה", right: "תסתובב ימינה {d}°", left: "תסתובב שמאלה {d}°",
+      face: "הטלפון פונה ל{dir} \u2066({d}°)\u2069", plane: "המטוס ב{dir} \u2066({d}°)\u2069", lookTo: "הסתכל לכיוון {dir} \u2066({d}°)\u2069",
+      dirs: ["צפון", "צפון-מזרח", "מזרח", "דרום-מזרח", "דרום", "דרום-מערב", "מערב", "צפון-מערב"],
+      up: "כ-{d}° מעל האופק", bands: ["קרוב לאופק", "נמוך בשמיים", "בערך באמצע השמיים", "גבוה בשמיים", "כמעט ממש מעליך"],
+      tiltOk: "הטלפון בדיוק בגובה הנכון", raise: "הרם את הטלפון עוד כ-{d}°", lower: "הורד את הטלפון כ-{d}°",
+      noElev: "גובה המטוס לא ידוע, אז אי אפשר לומר כמה להרים את המבט", dist: "מרחק {d} ק\"מ",
+      waiting: "מחכה למצפן של הטלפון…", overhead: "הסתכל למעלה", gone: "המטוס כבר לא באזור",
+      denied: "לא אושרה גישה למצפן, אז החץ לא עוקב אחרי הטלפון. הכיוון למעלה נכון לפי צפון.",
+      statik: "אין במכשיר או בדפדפן הזה מצפן זמין, אז החץ לא עוקב אחרי הטלפון. הכיוון למעלה נכון לפי צפון.",
+      calib: "המצפן לא מדויק כרגע — נסה להזיז את הטלפון בצורת 8", retry: "לאפשר מצפן" },
+    en: { title: "Look here", ahead: "It's this way — look ahead", right: "Turn right {d}°", left: "Turn left {d}°",
+      face: "Phone faces {dir} ({d}°)", plane: "Plane is {dir} ({d}°)", lookTo: "Look {dir} ({d}°)",
+      dirs: ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
+      up: "about {d}° above the horizon", bands: ["near the horizon", "low in the sky", "about halfway up the sky", "high in the sky", "almost right overhead"],
+      tiltOk: "Phone is at just the right height", raise: "Raise the phone about {d}° more", lower: "Lower the phone about {d}°",
+      noElev: "The plane's altitude is unknown, so we can't say how high to look", dist: "{d} km away",
+      waiting: "Waiting for the phone compass…", overhead: "Look up", gone: "This plane already left the area",
+      denied: "Compass access wasn't allowed, so the arrow can't follow your phone. The direction above is true by north.",
+      statik: "No compass is available on this device or browser, so the arrow can't follow your phone. The direction above is true by north.",
+      calib: "Compass looks inaccurate right now — try waving the phone in a figure-8", retry: "Enable compass" }
   };
-  let el = null, stop = null;
+  let el = null, stop = null, onKey = null, onCloseCb = null, timer = null;
   const norm = d => ((d % 360) + 540) % 360 - 180; // -180..180
+  const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
   window.openSkyPointer = async function (opts) {
-    closeSkyPointer();
+    window.closeSkyPointer();
     const tx = { ...(TX[opts.lang] || TX.en), close: opts.close, noSensor: opts.noSensor };
+    const dirName = d => tx.dirs[Math.round(((d % 360) + 360) % 360 / 45) % 8];
+    const band = e => tx.bands[e < 8 ? 0 : e < 25 ? 1 : e < 45 ? 2 : e < 65 ? 3 : 4];
     el = document.createElement("div");
     el.className = "skyptr";
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-modal", "true");
-    el.style.cssText = "position:fixed;inset:0;z-index:1006;background:rgba(10,18,32,.94);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font-size:18px";
-    el.innerHTML = '<div class="sp-name" style="font-weight:700;font-size:20px"></div>'
-      + '<svg viewBox="-60 -60 120 120" width="220" height="220" aria-hidden="true"><circle r="56" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2"/>'
-      + '<g class="sp-arrow"><path d="M0-50 14-18H5V40H-5V-18H-14z" fill="#eda100"/></g></svg>'
-      + '<div class="sp-turn" aria-live="polite"></div><div class="sp-up"></div>'
-      + '<button class="sp-x" style="min-height:48px;min-width:140px;border-radius:24px;border:0;font-size:17px;font-weight:700"></button>';
+    el.setAttribute("aria-label", tx.title);
+    el.dir = opts.lang === "he" ? "rtl" : "ltr";
+    el.style.cssText = "position:fixed;inset:0;z-index:1006;background:rgba(10,18,32,.96);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-size:18px;overflow:auto";
+    // Compass rose (cardinals) rotates against the phone heading; the yellow
+    // arrow points at the plane relative to where the phone faces. No ring
+    // is drawn around any plane — this is a dial, the arrow is the target.
+    const rose = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"].map((c, i) => {
+      const a = i * 45 * Math.PI / 180, x = (Math.sin(a) * 42).toFixed(1), y = (-Math.cos(a) * 42).toFixed(1);
+      return `<text x="${x}" y="${y}" fill="${i === 0 ? "#f04e23" : "rgba(255,255,255,.75)"}" font-size="${i % 2 ? 9 : 13}" font-weight="700" text-anchor="middle" dominant-baseline="middle">${c}</text>`;
+    }).join("");
+    el.innerHTML = '<div class="sp-name" dir="ltr" style="font-weight:700;font-size:20px"></div>'
+      + `<svg viewBox="-60 -60 120 120" width="240" height="240" role="img" aria-label="${tx.title}"><g class="sp-rose">${rose}</g>`
+      + '<path d="M0-58 5-48H-5z" fill="#fff"/>'
+      + '<g class="sp-arrow"><path d="M0-38 11-14H4V30H-4V-14H-11z" fill="#eda100"/></g></svg>'
+      + '<div class="sp-turn" style="font-size:22px;font-weight:800"></div><div class="sp-live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>'
+      + '<div class="sp-sub" style="opacity:.85;font-size:16px"></div><div class="sp-up" style="font-size:17px;white-space:pre-line"></div>'
+      + '<div class="sp-note" style="opacity:.8;font-size:15px;max-width:340px"></div>'
+      + '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">'
+      + '<button class="sp-retry" hidden style="min-height:48px;min-width:140px;border-radius:24px;border:0;font-size:17px;font-weight:700;background:#eda100;color:#10203a"></button>'
+      + '<button class="sp-x" style="min-height:48px;min-width:140px;border-radius:24px;border:0;font-size:17px;font-weight:700"></button></div>';
     el.querySelector(".sp-x").textContent = tx.close;
-    el.querySelector(".sp-x").addEventListener("click", () => { closeSkyPointer(); opts.onClose && opts.onClose(); });
+    el.querySelector(".sp-retry").textContent = tx.retry;
+    el.querySelector(".sp-retry").hidden = true;
+    onCloseCb = opts.onClose || null;
+    const finish = () => window.closeSkyPointer(true); // סגירה אחת, פוקוס חוזר לכפתור "בשמיים?"
+    el.querySelector(".sp-x").addEventListener("click", finish);
+    onKey = e => { if (e.key === "Escape") { e.stopImmediatePropagation(); e.preventDefault(); finish(); } }; // Escape סוגר רק את המצפן, לא את כרטיס המטוס מאחור
+    const onTab = e => { // מלכודת פוקוס: Tab נשאר בתוך הדיאלוג
+      if (e.key !== "Tab" || !el) return;
+      const btns = [...el.querySelectorAll("button:not([hidden])")];
+      if (!btns.length) return;
+      const i = btns.indexOf(document.activeElement);
+      e.preventDefault();
+      btns[i < 0 ? (e.shiftKey ? btns.length - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + btns.length) % btns.length].focus();
+    };
+    document.addEventListener("keydown", onKey, true);
+    document.addEventListener("keydown", onTab, true);
     document.body.appendChild(el);
     el.querySelector(".sp-x").focus();
-    const turn = el.querySelector(".sp-turn"), up = el.querySelector(".sp-up"), arrow = el.querySelector(".sp-arrow");
-    // iOS asks for permission on a tap; Android gives the compass without asking
-    try {
-      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-        if (await DeviceOrientationEvent.requestPermission() !== "granted") { turn.textContent = tx.noSensor; return; }
-      }
-    } catch { turn.textContent = tx.noSensor; return; }
-    let got = false, lastSay = "";
-    const onOri = e => {
+    const q = s => el.querySelector(s);
+    const turn = q(".sp-turn"), sub = q(".sp-sub"), up = q(".sp-up"), note = q(".sp-note"),
+      arrow = q(".sp-arrow"), roseG = q(".sp-rose"), retry = q(".sp-retry"), letters = [...el.querySelectorAll(".sp-rose text")];
+    let heading = null, tilt = null, mode = "wait", inacc = false, lastSay = "", listening = false;
+    stop = () => document.removeEventListener("keydown", onTab, true);
+    const render = () => {
+      if (!el) return;
       const tg = opts.target();
-      if (!el || !tg) return;
-      let heading = null;
-      if (typeof e.webkitCompassHeading === "number") heading = e.webkitCompassHeading; // iOS: degrees from north
-      else if (e.absolute && typeof e.alpha === "number") heading = (360 - e.alpha) % 360;
-      if (heading == null) return;
-      got = true;
-      const so = screen.orientation && typeof screen.orientation.angle === "number" ? screen.orientation.angle : 0;
-      const diff = norm(tg.bearing - (heading + so));
-      arrow.setAttribute("transform", `rotate(${diff.toFixed(1)})`);
-      el.querySelector(".sp-name").textContent = tg.name || "";
-      // how high: the back of the phone points at beta-90 degrees above the horizon
-      const tilt = typeof e.beta === "number" ? e.beta - 90 : null;
-      const say = Math.abs(diff) <= 12 ? tx.ahead : diff > 0 ? tx.right : tx.left;
-      if (say !== lastSay) { turn.textContent = say; lastSay = say; }
-      const want = Math.round(tg.elev);
-      up.textContent = tg.elev > 0 ? (tilt != null && Math.abs(tilt - want) <= 8 ? tx.upOk : tx.up.replace("{d}", want)) : "";
+      if (!tg) { turn.textContent = tx.gone; sub.textContent = up.textContent = note.textContent = ""; retry.hidden = true; arrow.setAttribute("opacity", ".25"); return; }
+      arrow.removeAttribute("opacity"); retry.hidden = mode !== "denied";
+      q(".sp-name").textContent = tg.name || "";
+      const b = Math.round(((tg.bearing % 360) + 360) % 360) % 360;
+      let say;
+      if (mode === "live" && heading != null) {
+        const diff = norm(tg.bearing - heading);
+        arrow.setAttribute("transform", `rotate(${diff.toFixed(1)})`);
+        roseG.setAttribute("transform", `rotate(${(-heading).toFixed(1)})`);
+        letters.forEach((t, i) => { const a = i * 45 * Math.PI / 180; t.setAttribute("transform", `rotate(${heading.toFixed(1)} ${(Math.sin(a) * 42).toFixed(1)} ${(-Math.cos(a) * 42).toFixed(1)})`); }); // letters stay upright
+        arrow.firstChild.setAttribute("fill", Math.abs(diff) <= 12 ? "#3f9e4d" : "#eda100");
+        say = Math.abs(diff) <= 12 ? tx.ahead : fill(diff > 0 ? tx.right : tx.left, { d: Math.round(Math.abs(diff)) });
+        sub.textContent = fill(tx.face, { dir: dirName(heading), d: Math.round(heading) % 360 }) + " · " + fill(tx.plane, { dir: dirName(b), d: b });
+        note.textContent = inacc ? tx.calib : "";
+      } else { // static / waiting: north-up, honest about not tracking
+        arrow.setAttribute("transform", `rotate(${b})`);
+        roseG.removeAttribute("transform"); letters.forEach(t => t.removeAttribute("transform"));
+        arrow.firstChild.setAttribute("fill", "#eda100");
+        say = fill(tx.lookTo, { dir: dirName(b), d: b });
+        sub.textContent = fill(tx.plane, { dir: dirName(b), d: b });
+        note.textContent = mode === "wait" ? tx.waiting : mode === "denied" ? tx.denied : tx.statik;
+      }
+      if (tg.elev != null && Number.isFinite(tg.elev) && tg.elev >= 65) say = tx.overhead;
+      turn.textContent = say;
+      const bucket = say.replace(/\d+°/g, "°");
+      if (bucket !== lastSay) { q(".sp-live").textContent = say; lastSay = bucket; }
+      const dist = Number.isFinite(tg.km) ? " · " + fill(tx.dist, { d: tg.km.toFixed(1) }) : "";
+      if (tg.elev == null || !Number.isFinite(tg.elev)) up.textContent = tx.noElev + dist;
+      else {
+        const want = Math.max(0, Math.round(tg.elev));
+        let tiltSay = "";
+        if (mode === "live" && tilt != null) {
+          const d = Math.round(want - tilt);
+          tiltSay = Math.abs(d) <= 8 ? " · " + tx.tiltOk : " · " + fill(d > 0 ? tx.raise : tx.lower, { d: Math.abs(d) });
+        }
+        up.textContent = band(want) + " · " + fill(tx.up, { d: want }) + (tiltSay || dist ? "\n" + (tiltSay.replace(/^ · /, "") + dist).replace(/^ · /, "") : "");
+      }
     };
-    const evName = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
-    window.addEventListener(evName, onOri);
-    stop = () => window.removeEventListener(evName, onOri);
-    setTimeout(() => { if (el && !got) turn.textContent = tx.noSensor; }, 2500);
+    render();
+    timer = setInterval(render, 1000); // אזימוט/גובה חיים גם בלי אירועי חיישן; מטוס שנעלם לא משאיר מסך תקוע
+    const onOri = e => {
+      if (!el) return;
+      let h = null;
+      if (typeof e.webkitCompassHeading === "number" && e.webkitCompassHeading >= 0) {
+        h = e.webkitCompassHeading; // iOS: degrees from north
+        inacc = typeof e.webkitCompassAccuracy === "number" && (e.webkitCompassAccuracy < 0 || e.webkitCompassAccuracy > 50);
+      } else if (e.absolute && typeof e.alpha === "number") h = (360 - e.alpha) % 360;
+      if (h == null) return; // relative alpha has no north — never fake a heading from it
+      const so = screen.orientation && typeof screen.orientation.angle === "number" ? screen.orientation.angle : 0;
+      h = ((h + so) % 360 + 360) % 360;
+      heading = heading == null ? h : ((heading + norm(h - heading) * .35) % 360 + 360) % 360; // circular smoothing, wrap-safe
+      tilt = typeof e.beta === "number" ? e.beta - 90 : null; // back of phone above horizon
+      if (mode !== "live") { mode = "live"; retry.hidden = true; }
+      render();
+    };
+    const listen = () => {
+      if (listening) return;
+      listening = true;
+      window.addEventListener("deviceorientationabsolute", onOri);
+      window.addEventListener("deviceorientation", onOri);
+      const prev = stop;
+      stop = () => { prev(); window.removeEventListener("deviceorientationabsolute", onOri); window.removeEventListener("deviceorientation", onOri); };
+    };
+    const ask = async first => {
+      // Permission only from a tap: the caller's tap (opts.permission) or the retry tap.
+      try {
+        let r = first && opts.permission ? await opts.permission : null;
+        if (r == null && typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function")
+          r = await DeviceOrientationEvent.requestPermission();
+        if (r != null && r !== "granted") { mode = "denied"; retry.hidden = false; render(); return; }
+      } catch { mode = "denied"; retry.hidden = false; render(); return; }
+      if (!el) return; // closed while permission was pending
+      listen();
+      setTimeout(() => { if (el && mode === "wait") { mode = "static"; render(); } }, 2500);
+    };
+    retry.addEventListener("click", () => { mode = "wait"; retry.hidden = true; render(); ask(false); });
+    if (typeof DeviceOrientationEvent === "undefined") { mode = "static"; render(); }
+    else ask(true);
   };
-  window.closeSkyPointer = function () {
+  // notify=true: user close (toggle/Escape/button) — onClose restores focus and
+  // clears the pressed state. Internal reopen closes silently, no callback.
+  window.closeSkyPointer = function (notify) {
+    if (timer) { clearInterval(timer); timer = null; }
+    if (onKey) { document.removeEventListener("keydown", onKey, true); onKey = null; }
     if (stop) { stop(); stop = null; }
     if (el) { el.remove(); el = null; }
+    const cb = onCloseCb; onCloseCb = null;
+    if (notify && cb) cb();
   };
 })();

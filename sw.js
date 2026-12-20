@@ -3,14 +3,17 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-2d71bdd349";
+const CACHE = "sky-6da9e74198";
+const VERSION = "2.31.3"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
+// צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
+const NOTIF_ICONS = ["jet", "wide", "fighter", "prop", "heli"].flatMap(s => [`icons/n-${s}.png`, `icons/b-${s}.png`]);
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
 // כדי שתגובות פרטיות או שגיאות לא יישמרו במכשיר.
 const SHELL_PATHS = new Set(SHELL.map(p => p === "./" ? "" : p));
 // ליבה אטומית, אייקונים בנפרד: כשל אייקון אחד לא מפיל את כל ההתקנה
-const CORE = SHELL.filter(p => !p.startsWith("icons/")), ICONS = SHELL.filter(p => p.startsWith("icons/"));
+const CORE = SHELL.filter(p => !p.startsWith("icons/")), ICONS = [...SHELL.filter(p => p.startsWith("icons/")), ...NOTIF_ICONS];
 // Cloudflare מפנה /index.html ו-/privacy.html ב-307. תשובה מופנית שנשמרה במטמון
 // והוגשה לניווט מפילה אותו ב-ERR_FAILED (שוחזר ב-Chrome: הפתיחה הקרה הראשונה
 // אחרי כל עדכון SW נכשלה). לכן שומרים ומגישים תמיד עותק נקי, לא מופנה.
@@ -45,8 +48,19 @@ async function migrateStatic(st) {
 }
 self.addEventListener("install", e => { e.waitUntil((async () => {
   const c = await caches.open(CACHE);
-  // ליבה אטומית כמו addAll: קודם מורידים הכל (reload, לא shell מעורב מגרסאות), ורק אז שומרים
-  const core = await Promise.all(CORE.map(async p => [p, await fetch(new Request(p, { cache: "reload" }))]));
+  // ליבה אטומית כמו addAll: קודם מורידים הכל (reload, לא shell מעורב מגרסאות), ורק אז שומרים.
+  // timeout לכל קובץ: רשת תקועה לא תוקעת install לנצח והגרסה הישנה ממשיכה (ממצא 11).
+  const fetchCore = p => fetch(new Request(p, { cache: "reload" }),
+    { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
+  const core = await Promise.all(CORE.map(async p => [p, await fetchCore(p)]));
+  // אימות גרסת תוכן: אם changelog מהרשת אינו הגרסה של ה-SW הזה (מרוץ פריסה/CDN),
+  // לא מפעילים shell מעורב — ההתקנה נכשלת, הישנה ממשיכה לעבוד גם בלי רשת,
+  // והדפדפן ינסה שוב בכניסה הבאה. בלי APP_VERSION בתשובה לא חוסמים.
+  const ch = core.find(([p]) => p === "changelog.js");
+  if (ch && ch[1].ok) {
+    const m = (await ch[1].clone().text?.() || "").match(/APP_VERSION\s*=\s*"([\d.]+)"/);
+    if (m && m[1] !== VERSION) throw new Error("version mismatch " + m[1] + " != " + VERSION);
+  }
   for (const [p, r] of core) if (!r.ok) throw new Error(p + " " + r.status);
   for (const [p, r] of core) await c.put(p, await clean(r));
   const st = await caches.open(STATIC);
@@ -54,9 +68,12 @@ self.addEventListener("install", e => { e.waitUntil((async () => {
   // Leaflet/אייקונים ל-STATIC ברקע עם timeout, בלי לחסום skipWaiting: רשת
   // איטית לא מעכבת הפעלת גרסה חדשה. Leaflet חסר נטען כאן כי בטעינה הראשונה
   // הוא עובר דרך הדף ולא דרך ה-SW; אייקונים עם revalidation (304, לא 124KB).
-  // אם הרקע נקטע, ה-fetch handler ישלים אותם בבקשה הבאה.
+  // waitUntil נפרד (ממצא 25): הדפדפן לא הורג את ה-SW באמצע ה-prefetch, אבל
+  // skipWaiting לא מחכה לו — הוא שרשרת על ההבטחה הראשית בלבד. כל fetch עם
+  // timeout 8 שניות, אז ההתקנה כולה חסומה בזמן ולא נתקעת. אם בכל זאת נקטע,
+  // ה-fetch handler ישלים בבקשה הבאה.
   const fetchT = (u, opts) => fetch(u, { ...opts, signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
-  Promise.allSettled([
+  e.waitUntil(Promise.allSettled([
     // קבצי lazy של הגרסה הזו נשמרים גם במטמון הגרסה, כדי ש-app.js מהמטמון לא ירוץ עם lazy חדש מהרשת
     ...[...LAZY].map(async p => { const r = await fetchT(p, { cache: "reload" }); if (r.ok) await c.put(p, await clean(r)); }),
     ...["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"].map(async u => {
@@ -68,10 +85,21 @@ self.addEventListener("install", e => { e.waitUntil((async () => {
       const r = await fetchT(p, { cache: "no-cache" });
       if (r.ok) await st.put(p, await clean(r));
     })
-  ]).catch(() => {});
+  ]));
 })().then(() => self.skipWaiting())); });
-self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== STATIC && k !== RECENT).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-async function keep(key, r) { if (r.ok) { const c = await caches.open(STATIC); await c.put(key, r.clone()); } return r; }
+// הדף מבקש להפעיל גרסה ממתינה מיד (applyUpdate), בלי למחוק מטמוני shell (ממצא 11)
+self.addEventListener("message", e => { if (e.data === "SKIP_WAITING") self.skipWaiting(); });
+self.addEventListener("activate", e => { e.waitUntil((async () => {
+  const ks = await caches.keys();
+  await Promise.all(ks.filter(k => k !== CACHE && k !== STATIC && k !== RECENT).map(k => caches.delete(k)));
+  // עותקי shell ב-STATIC (מ-miss של הגרסה הקודמת) נמחקים: הליבה החדשה כבר
+  // שלמה במטמון הגרסה, וקובץ ישן לא יוגש במקום קובץ חסר של החדשה (25).
+  const st = await caches.open(STATIC);
+  await Promise.all(CORE.map(p => st.delete(p).catch(() => {})));
+  await self.clients.claim();
+})()); });
+// clone לפני כל await: אחרת הדף עלול לצרוך את הגוף וה-clone ייכשל
+async function keep(key, r) { if (r.ok) { const copy = r.clone(), c = await caches.open(STATIC); await c.put(key, copy); } return r; }
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET") return;
@@ -95,9 +123,24 @@ self.addEventListener("fetch", e => {
   // ניווט לאפליקציה (גם עם ?focus= או ?demo=) מוגש תמיד כ-index.html, בלי וריאציות query במטמון
   const key = page ? "index.html" : rel;
   // גרסה אחת שלמה מהמטמון, בלי רענון רקע קובץ-קובץ שמערבב גרסאות (ממצא 3):
-  // עדכון מגיע כ-SW חדש עם cache חדש שנבנה אטומית בהתקנה. חסר במטמון
-  // (פינוי חלקי) = רשת בלי לשמור, כדי לא לכתוב גרסה אחרת לתוך ה-cache הזה.
-  e.respondWith(caches.open(CACHE).then(c => c.match(key)).then(async cached => cached ? clean(cached) : fetch(e.request).then(r => clean(r))));
+  // עדכון מגיע כ-SW חדש עם cache חדש שנבנה אטומית בהתקנה. חסר במטמון הגרסה
+  // (פינוי חלקי) = רשת, והעותק נשמר ב-STATIC בלבד — לא במטמון הגרסה, כדי
+  // שקובץ מגרסה אחרת לא יתערבב לתוכו — ובלי רשת נופלים לעותק ה-STATIC,
+  // כדי שפתיחה offline לא תמות על קובץ אחד חסר (ממצא 11). עותק STATIC
+  // מוגש רק כשאין עותק גרסה ואין רשת, כלומר רק במקום כשל מוחלט.
+  e.respondWith(caches.open(CACHE).then(async c => {
+    const cached = await c.match(key);
+    if (cached) return clean(cached);
+    try {
+      const r = await clean(await fetch(e.request));
+      if (r.ok) e.waitUntil(keep(key, r));
+      return r;
+    } catch {
+      const hit = await caches.open(STATIC).then(s => s.match(key));
+      if (hit) return clean(hit);
+      return Response.error();
+    }
+  }));
 });
 // פוש מהשרת: {title, body, hex, icon?, badge?, image?} — image היא תמונת המטוס עצמו כשיש
 self.addEventListener("push", e => {
@@ -107,16 +150,21 @@ self.addEventListener("push", e => {
     try {
       const c = await caches.open(RECENT);
       const old = await c.match("recent").then(r => r ? r.json() : []).catch(() => []);
-      const list = [{ hex: d.hex, name: d.ctx?.name || d.title || "", type: d.ctx?.type || "", cat: d.ctx?.cat || "", at: d.ctx?.at || Date.now(), km: d.ctx?.km, cpaKm: d.ctx?.cpaKm, bearing: d.ctx?.bearing }, ...old].slice(0, 10);
+      const list = [{ hex: d.hex, name: d.ctx?.name || d.title || "", type: d.ctx?.type || "", cat: d.ctx?.cat || "", place: d.ctx?.place || "", at: d.ctx?.at || Date.now(), km: d.ctx?.km, cpaKm: d.ctx?.cpaKm, bearing: d.ctx?.bearing }, ...old].slice(0, 10);
       await c.put("recent", new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json" } }));
     } catch {}
   })());
   // סמל ההתראה הוא צורת כלי הטיס (icons/n-*.png), וסמל שורת המצב צללית לבנה שלו (icons/b-*.png).
   // אנדרואיד מצייר את סמל שורת המצב בצבע אחד, ולכן אייקון מלא נראה שם כריבוע לבן.
-  const icon = /^icons\/n-[a-z]+\.png$/.test(d.icon || "") ? d.icon : /^https:\/\//.test(d.icon || "") ? d.icon : "icons/icon-192.png";
-  const badge = /^icons\/b-[a-z]+\.png$/.test(d.badge || "") ? d.badge : "icons/b-jet.png";
+  // האייקון הראשי הוא תמיד צללית סוג כלי הטיס (מסוק/קרב/רחב/מדחף/סילון), לעולם לא לוגו האפליקציה ולא תמונה מבחוץ.
+  // תמונת המטוס עצמו (Planespotters) נשארת image גדול בלבד, ורק מה-CDN שלהם.
+  const icon = /^icons\/n-(jet|wide|fighter|prop|heli)\.png$/.test(d.icon || "") ? d.icon : "icons/n-jet.png";
+  const badge = /^icons\/b-(jet|wide|fighter|prop|heli)\.png$/.test(d.badge || "") ? d.badge : "icons/b-jet.png";
+  const imgOk = u => { try { const h = new URL(u).hostname; return u.startsWith("https://") && (h.endsWith(".plnspttrs.net") || h.endsWith(".planespotters.net")); } catch { return false; } };
   const tag = d.tag || d.hex || "test", st = typeof d.st === "string" ? d.st : "";
-  const o = { body: d.body || "", tag, renotify: true, vibrate: [300, 150, 300], timestamp: Date.now(), dir: "auto", icon, ...(d.image ? { image: d.image } : {}), badge, data: { hex: d.hex, st, ctx: d.ctx, url: d.url === "admin.html" ? "admin.html" : "" } };
+  // כיוון מפורש מהשרת; מטען ישן בלי dir נגזר מהשפה, ורק בלי שניהם auto
+  const dir = d.dir === "rtl" || d.dir === "ltr" ? d.dir : d.lang === "he" ? "rtl" : d.lang === "en" ? "ltr" : "auto";
+  const o = { body: d.body || "", tag, renotify: true, vibrate: [300, 150, 300], timestamp: Date.now(), dir, ...(d.lang === "he" || d.lang === "en" ? { lang: d.lang } : {}), icon, ...(imgOk(d.image) ? { image: d.image } : {}), badge, data: { hex: d.hex, st, ctx: d.ctx, url: d.url === "admin.html" ? "admin.html" : "" } };
   // האפליקציה הפתוחה כבר הציגה את אותו שלב: מחליפים בשקט, בלי רטט שני
   e.waitUntil(self.registration.getNotifications({ tag }).then(ns => { if (st && ns.some(n => n.data?.st === st && Date.now() - n.timestamp < 3e5)) { o.renotify = false; o.silent = true; delete o.vibrate; } }).catch(() => {})
     .then(() => self.registration.showNotification(d.title || "מטוס מתקרב", o)));

@@ -144,7 +144,7 @@ test("server estimates the turn rate from two minutes of tracks, like the app", 
   assert.equal(turnRates([{ ...p(130), track_rate: -1 }], NOW + 180000)[0].track_rate, -1);
 });
 
-test("a 400 alone doesn't trigger the 'alerts are on' push on the next sync", async () => {
+test("a 400 triggers one heal-verify on the next sync, then clears (audit5 #1)", async () => {
   const body = { sub: { endpoint: "https://fcm.googleapis.com/fcm/send/z", keys: { p256dh, auth } }, lat: 32, lon: 34.8, alerts: ["over"], lead: 3, near: 5, lang: "he", quiet: false };
   const s = memStorage();
   await upsert(s, body, NOW, "ip", async () => 201);
@@ -152,7 +152,7 @@ test("a 400 alone doesn't trigger the 'alerts are on' push on the next sync", as
   await s.put(k, { ...(await s.get(k)), pushError: 400 });
   let verifies = 0;
   assert.equal((await upsert(s, body, NOW + 1000, "ip", async () => { verifies++; return 201; })).ok, true);
-  assert.equal(verifies, 0);
+  assert.equal(verifies, 1); // אימות חד-פעמי; הצלחה מנקה pushError
 });
 
 test("a server-side key fault (every subscriber, same code) pauses subscribers but never deletes them", async () => {
@@ -166,7 +166,7 @@ test("a server-side key fault (every subscriber, same code) pauses subscribers b
 });
 
 test("health shows today's flight-source use and how often the scan was slowed", () => {
-  assert.deepEqual(healthOf({ lastRunAt: NOW, upstream: 1234, capHits: 3 }, NOW).sourceToday, { used: 1234, daily: 20000, slowedRuns: 3, viaFallback: 0 });
+  assert.deepEqual(healthOf({ lastRunAt: NOW, upstream: 1234, capHits: 3 }, NOW).sourceToday, { used: 1234, daily: 900, slowedRuns: 3 }); // תקציב כן מול מכסת adsb.lol (ממצא 2)
   assert.equal(healthOf({ lastRunAt: NOW, vercel: 7 }, NOW).sourceToday.used, 7); // שם ישן של המונה
 });
 

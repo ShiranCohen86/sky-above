@@ -61,7 +61,7 @@ test("server plane() CPA bends with track_rate; client and server share cpaOf", 
   const a = { hex: "abc123", flight: "ELY1", t: "B738", lat: ME[0] + 0.09, lon: ME[1] - 0.21, track: 90, gs: 400, alt_baro: 10000, seen_pos: 0 };
   const straight = plane(a, ME), turning = plane({ ...a, track_rate: 0.5 }, ME);
   assert.ok(turning.cpaKm < straight.cpaKm - 0.5, `${turning.cpaKm} < ${straight.cpaKm}`);
-  assert.match(app, /cpaOf\(x, y, p\.kmh, a \? a\[2\] : p\.hdg/);
+  assert.match(app, /geom\(q \? \{ \.\.\.p, lat: q\[0\], lon: q\[1\] \} : p, me\)/);
   assert.match(alerts, /cpaOf\(x, y, p\.kmh, hdg/);
   assert.doesNotMatch(app + alerts, /vv = vx \* vx/, "no straight-line CPA copy left");
   // קו חזוי מתעקם במפה, שונה מהקשת ליעד

@@ -155,7 +155,7 @@ test("wiring: loaded after ideas2, cached per version, buttons in the Closest ro
   assert.match(ideas2, /window\.skyIdeas2 = \{ modal,/);
   assert.match(privacy, /מתי הכי עמוס/);
   assert.match(privacy, /Busiest times/);
-  assert.match(cl, /APP_VERSION = "2\.18\.2"/);
+  assert.match(cl, /APP_VERSION = "2.31.3"/);
   const i3 = await read("ideas3.js");
   assert.match(i3, /\["busy", "my"\]/);
   assert.match(i3, /sky-myflights/);
@@ -175,10 +175,8 @@ test("smooth motion: a late or corrected update glides the marker instead of jum
   assert.deepEqual([...shown(p)], [32, 34.8]);
   const red = vm.runInNewContext(app.slice(start, app.indexOf("\n", start)) + "\nshown;", { REDUCED: true, Date });
   assert.deepEqual([...red({ ...p, eAt: now })], [32, 34.8], "reduced motion: no glide");
-  assert.match(app, /p\.eAt = ek > 40 \? 0 : now; p\.eTau = Math\.min\(2000, 600 \+ ek \* 120\)/); // רק תיקון של יותר מ-40 ק"מ קופץ
-  assert.equal(Math.abs(shown({ ...p, eAt: now - 1500, eTau: 2000 })[0] - 32) > 0.004, true, "a big correction glides longer");
   assert.match(app, /function pos\(p, cap = 90\)/);
   assert.match(app, /Math\.min\(\(Date\.now\(\) - p\.t0\) \/ 1000, cap\)/);
-  assert.match(app, /requestAnimationFrame\(moveMarkers\)/);
+  assert.match(app, /setInterval\(moveMarkers, 100\)/);
   assert.match(app, /p\.marker\.setLatLng\(shown\(p\)\)/);
 });

@@ -6,10 +6,12 @@
 // הרצה: npm i --no-save playwright && npx playwright install chromium webkit firefox
 //        node scripts/user-sim.mjs [--devices=android-s20fe,iphone-14] [--personas=novice,tech] [--out=user-sim-report]
 // התוצאה: report.md + report.json + צילומי מסך לכל מכשיר ומשתמש בתיקיית --out.
-// זה כלי בדיקה בלבד, לא חלק מהאפליקציה. יוצא עם 0 גם כשיש ממצאים; רק תקלה בכלי עצמו מחזירה 2.
+// זה כלי בדיקה בלבד, לא חלק מהאפליקציה. קוד יציאה (ממצא 13): 1 על קריסה/שגיאת JS/צעד נכשל,
+// 2 על תקלה בכלי עצמו (אין הרצות או כולן קרסו), 0 אחרת. warn/בעיות תצוגה/לא-נבדק בדוח בלבד.
 import { createServer } from "node:http";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
+import { simExitCode } from "./user-sim-exit.mjs";
 
 let pw;
 for (const name of [process.env.PLAYWRIGHT_MODULE, "playwright", "playwright-core"].filter(Boolean)) {
@@ -192,11 +194,15 @@ const SCENARIOS = {
       const hebrewOption = await page.locator("#welcome :text('עברית')").count();
       if (lang !== "he" && !hebrewOption) warn("משתמש שמדבר עברית מקבל מסך פתיחה באנגלית, ואין בו דרך לעבור לעברית");
     }],
-    ["turn-on-alerts", "בוחר מטוסי קרב ולוחץ על הכפתור הגדול", async (page, a) => {
+    ["turn-on-alerts", "עובר שלושה צעדים: מטוס ראשון, מיקום, בחירת מטוסי קרב והתראות", async (page, a) => {
+      await a.press("#welcome-go"); // צעד 2: מיקום, עם הסבר לפני הבקשה
+      await page.waitForTimeout(500); // קורא את ההסבר לפני שלוחץ (גם מגן הלחיצה הכפולה)
+      await a.press("#welcome-go");
+      await waitVisible(page, "#welcome-cats", 8000); // צעד 3: קטגוריות וזמן מראש
       const chip = page.locator('#welcome-cats [data-cat="fighter"]');
       if ((await chip.getAttribute("aria-pressed")) !== "true") await a.press('#welcome-cats [data-cat="fighter"]');
-      await a.press("#welcome-go");
-      if (await visible(page, "#welcome")) await a.press("#welcome-go"); // שלב שני: התראות
+      await a.press("#welcome-go"); // בקשת התראות, אחרי ההסבר
+      if (await visible(page, "#welcome")) await a.press("#welcome-go"); // אישור/סירוב מוצג, ואז סיום
       await waitHidden(page, "#welcome", 8000);
     }],
     ["see-planes", "רואה מטוסים על המפה", async (page) => {
@@ -402,4 +408,4 @@ await writeFile(join(OUT, "report.json"), JSON.stringify({ at: new Date().toISOS
 await writeFile(join(OUT, "report.md"), md);
 console.log(md);
 for (const [n, b64] of logShots) console.log(`SIMSHOT ${n} ${b64}`);
-if (runs.length && runs.every(r => r.crashed)) process.exit(2);
+process.exit(simExitCode(runs)); // ממצא 13: fail/שגיאה/קריסה לא יוצאים 0 בשקט

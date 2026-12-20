@@ -4,17 +4,19 @@
 (() => {
   const TX = {
     he: {
-      group: "✨ עוד בשמיים", kid: "🧒 מצב ילדים", kidHint: "מסך פשוט עם המטוסים הכי קרובים, אלבום וחידון. נפתח בכל כניסה עד שמכבים כאן.",
+      group: "✨ עוד בשמיים", kid: "🧒 מצב ילדים", kKidNow: "🧒 לפתוח מצב ילדים עכשיו", kKidAuto: "פתיחה אוטומטית בכל כניסה", kidHint: "מסך פשוט עם המטוסים הכי קרובים, עד שמכבים כאן.",
+      kidsBtn: "מרכז הילדים", kidsTitle: "🧒 מרכז הילדים", kidsSet: "הגדרות ילדים",
+      kKidD: "המטוסים הכי קרובים, במסך פשוט וגדול", kQuizD: "מי המטוס הזה? שמות באנגלית", kAlbum: "📒 האלבום שלי", kAlbumD: "{n} מדבקות של מטוסים שראיתם", kPassD: "{n} דגלים מהמסלולים שפתחתם", kCh: "🏅 האתגר של היום", kChD: "משימה אחת חדשה בכל יום",
       digest: "🌙 סיכום ערב בפוש (20:00)", digestHint: "כמה מהמטוסים שבחרת עברו לידך היום. נשלח רק כשהתראות לטלפון פעילות.",
       places: "📍 מקומות שמורים", placeName: "שם המקום, למשל בית", placeSave: "לשמור את המיקום הנוכחי", placePick: "🗺️ לבחור מיקום על המפה",
       placeUse: "להשתמש ב{n}", placeDel: "למחוק את {n}", placeNone: "עוד אין מקומות שמורים.", placeFull: "אפשר לשמור עד 6 מקומות.", placeNeed: "קודם צריך מיקום, מה-GPS או מהמפה.",
-      placeSet: "ההתראות עכשיו לפי {n}.", pickNote: "הקש על המפה במקום שבו תרצה לקבל התראות.", picked: "המיקום נבחר. ההתראות עכשיו לפי הנקודה הזו.",
+      placeSet: "המיקום החי עכשיו {n}. מקומות מופעלים ממשיכים במקביל.", placeOn: "התראות על {n}", placeHint: "מקום מופעל מקבל התראות במקביל למיקום החי, גם כשהאפליקציה סגורה. שם ומיקום של מקום מופעל נשלחים לשרת ההתראות ונמחקים בכיבוי או במחיקה. עד 3 מקומות מופעלים.", placeMaxOn: "אפשר להפעיל עד 3 מקומות. כבו אחד כדי להפעיל אחר.", placeSavedOn: "{n} נשמר וההתראות עליו פועלות במקביל למיקום החי.", placeSavedOff: "{n} נשמר. אפשר להפעיל עליו התראות במתג.", pickNote: "הקש על המפה במקום שבו תרצה לקבל התראות.", picked: "המיקום נבחר. ההתראות עכשיו לפי הנקודה הזו.",
       kidTitle: "✈️ מטוסים מעליי", kidBack: "חזרה למפה", kidAlbum: "📒 האלבום שלי", kidQuiz: "🎯 חידון", kidNone: "כרגע אין מטוסים קרובים. נחכה יחד!",
       kidOver: "ממש מעליך!", kidFar: "במרחק {d} ק\"מ", kidHigh: "גבוה מאוד בשמיים", kidMid: "באמצע השמיים", kidLow: "נמוך, קל לראות",
       quiz: "🎯 נחש את המטוס", quizQ_model: "איזה דגם מטוס זה?", quizQ_airline: "איזו חברת תעופה זו?",
       quizQ_country: "לאיזו מדינה הוא טס?", quizQ_dest: "לאיזו עיר הוא טס?", quizQ_alt: "באיזה גובה הוא טס עכשיו?", quizQ_speed: "באיזו מהירות הוא טס עכשיו?",
       quizRight: "✅ נכון! התשובה: {n}", quizWrong: "❌ כמעט. התשובה: {n}", quizNext: "שאלה הבאה", quizClose: "סגירה", quizWait: "רגע…",
-      quizScore: "צדקת ב-{r} מתוך {n}", quizNone: "צריך מטוס קרוב עם תמונה. ננסה שוב עוד רגע.", photoBy: "צילום: {n}",
+      quizScore: "צדקת ב-{r} מתוך {n}", quizNone: "צריך מטוס קרוב עם תמונה. ננסה שוב עוד רגע.", quizDemo: "מצב הדגמה: צללית במקום תמונה", photoBy: "צילום: {n}",
       passport: "🛂 הדרכון שלי", passportHint: "כל מדינה שמטוס שפתחת טס ממנה או אליה נכנסת לדרכון.", passportEmpty: "עוד אין מדינות. פתחו מטוס עם מסלול כדי לקבל דגל.",
       passportNew: "דגל חדש בדרכון: {f}", passportN: "{n} מדינות",
       see_easy: "👀 קל לראות: {d}° מעל האופק", see_low: "👀 קשה לראות: נמוך מדי באופק", see_night: "👀 בלילה רואים רק את האורות המהבהבים",
@@ -22,17 +24,19 @@
       rwyLand: "🛬 נוחתים עכשיו במסלול {r}", rwyUp: "🛫 ממריאים ממסלול {r}"
     },
     en: {
-      group: "✨ More in the sky", kid: "🧒 Kid mode", kidHint: "A simple screen with the closest planes, the album and a quiz. Opens every time until you turn it off here.",
+      group: "✨ More in the sky", kid: "🧒 Kid mode", kKidNow: "🧒 Open kid mode now", kKidAuto: "Open automatically on entry", kidHint: "A simple screen with the closest planes, until turned off here.",
+      kidsBtn: "Kids center", kidsTitle: "🧒 Kids center", kidsSet: "Kids settings",
+      kKidD: "Closest planes, big and simple", kQuizD: "Which plane? Names in English", kAlbum: "📒 My album", kAlbumD: "{n} stickers of planes you saw", kPassD: "{n} flags from routes you opened", kCh: "🏅 Today's challenge", kChD: "One new mission every day",
       digest: "🌙 Evening summary push (8 PM)", digestHint: "How many of the planes you picked passed near you today. Sent only when phone notifications are on.",
       places: "📍 Saved places", placeName: "Place name, e.g. Home", placeSave: "Save the current location", placePick: "🗺️ Pick a location on the map",
       placeUse: "Use {n}", placeDel: "Delete {n}", placeNone: "No saved places yet.", placeFull: "You can save up to 6 places.", placeNeed: "First set a location, from GPS or the map.",
-      placeSet: "Alerts are now for {n}.", pickNote: "Tap the map where you want to get alerts.", picked: "Location picked. Alerts are now for this spot.",
+      placeSet: "Your live location is now {n}. Enabled places keep alerting in parallel.", placeOn: "Alerts for {n}", placeHint: "An enabled place gets alerts in parallel with your live location, even when the app is closed. An enabled place's name and location are sent to the alert server and deleted when you turn it off or delete it. Up to 3 enabled places.", placeMaxOn: "Up to 3 places can be on. Turn one off to enable another.", placeSavedOn: "{n} saved — alerts for it are on, in parallel with your live location.", placeSavedOff: "{n} saved. Turn on its switch for alerts.", pickNote: "Tap the map where you want to get alerts.", picked: "Location picked. Alerts are now for this spot.",
       kidTitle: "✈️ Planes above me", kidBack: "Back to the map", kidAlbum: "📒 My album", kidQuiz: "🎯 Quiz", kidNone: "No planes nearby right now. Let's wait together!",
       kidOver: "Right above you!", kidFar: "{d} km away", kidHigh: "Very high in the sky", kidMid: "Halfway up the sky", kidLow: "Low and easy to see",
       quiz: "🎯 Guess the plane", quizQ_model: "Which aircraft model is this?", quizQ_airline: "Which airline is this?",
       quizQ_country: "Which country is it flying to?", quizQ_dest: "Which city is it flying to?", quizQ_alt: "How high is it flying right now?", quizQ_speed: "How fast is it flying right now?",
       quizRight: "✅ Right! Answer: {n}", quizWrong: "❌ Almost. Answer: {n}", quizNext: "Next question", quizClose: "Close", quizWait: "One moment…",
-      quizScore: "{r} right out of {n}", quizNone: "We need a nearby plane with a photo. Let's try again in a moment.", photoBy: "Photo: {n}",
+      quizScore: "{r} right out of {n}", quizNone: "We need a nearby plane with a photo. Let's try again in a moment.", quizDemo: "Demo mode: a silhouette instead of a photo", photoBy: "Photo: {n}",
       passport: "🛂 My passport", passportHint: "Every country a plane you opened flies from or to goes into the passport.", passportEmpty: "No countries yet. Open a plane with a route to get a flag.",
       passportNew: "New flag in your passport: {f}", passportN: "{n} countries",
       see_easy: "👀 Easy to see: {d}° above the horizon", see_low: "👀 Hard to see: too low on the horizon", see_night: "👀 At night you only see the blinking lights",
@@ -112,7 +116,7 @@
   };
   window.seeLine = p => {
     const k = seeKind(p, sunAlt(me[0], me[1], Date.now()), clouds());
-    return k ? `<p class="eta seeit">${esc(tx("see_" + k, { d: Math.round(Math.atan2(p.altM, p.km * 1000) / R) }))}</p>` : "";
+    return k && k !== "easy" ? `<p class="eta seeit">${esc(tx("see_" + k, { d: Math.round(Math.atan2(p.altM, p.km * 1000) / R) }))}</p>` : "";
   };
 
   // ---------- דרכון מדינות: כל מדינה במסלול של מטוס שנפתח ----------
@@ -131,7 +135,7 @@
       pp[cc] = { n: (pp[cc]?.n || 0) + 1, first: pp[cc]?.first || Date.now() };
     }
     store.set("sky-passport", pp);
-    if (fresh.length && !DEMO) note(tx("passportNew", { f: fresh.map(cc => flag(cc) + " " + country(cc)).join(", ") }), false, "explain");
+    if (fresh.length && !DEMO) note(tx("passportNew", { f: fresh.map(cc => flag(cc) + " " + country(cc)).join(", ") }), false, "win");
   }
   function passportHtml() {
     const pp = passport(), codes = Object.keys(pp).filter(c => /^[A-Z]{2}$/.test(c)).sort((a, b) => pp[b].first - pp[a].first);
@@ -217,36 +221,41 @@
       quizBusy = false;
       if (waitBtn?.isConnected && waitBtn !== quizBox?.querySelector(".quiz-next")) {
         waitBtn.disabled = false; waitBtn.textContent = oldText; waitBtn.removeAttribute("aria-busy");
+        if (!quizBox && document.activeElement === document.body) waitBtn.focus(); // אין שאלה (quizNone): פוקוס חוזר לכפתור, לא ל-body
       }
     }
   }
-  function closeQuiz() { quizBox?.remove(); quizBox = null; if (quizBack?.isConnected) quizBack.focus(); }
+  function closeQuiz() { quizBox?.remove(); quizBox = null; if (quizBack?.isConnected && !quizBack.closest("[hidden]")) quizBack.focus(); else $("nav-map")?.focus(); }
   async function quizInner(trigger) {
     quizBack = trigger || document.activeElement;
     const cands = shuffle([...planes.values()].filter(p => p.t && ACINFO[p.t] && !p.stale)).slice(0, 6);
     cands.forEach(p => { if (typeof loadExtra === "function") loadExtra(p.hex); else loadPhoto(p.hex); }); // תמונה וגם מסלול, ליעד ולמדינה
     let ready = [];
-    for (let i = 0; i < 10; i++) {
+    if (DEMO) ready = cands; // בדמו אין תמונות אמיתיות (hex לדוגמה): החידון רץ על צללית, לא מת תמיד ב-quizNone
+    for (let i = 0; !DEMO && i < 10; i++) {
       ready = cands.filter(c => EXTRA.get(c.hex)?.photo);
       if (ready.some(c => EXTRA.get(c.hex)?.route) || (ready.length && i >= 3)) break;
       await new Promise(r => setTimeout(r, 400));
     }
     if (!ready.length) { note(tx("quizNone"), false, "explain"); return; }
     const routeOf = p => EXTRA.get(p.hex)?.route || null;
-    const feasible = QUIZ_KINDS.filter(k => ready.some(p => buildQuiz(p, routeOf(p), k)));
+    const feasible = QUIZ_KINDS.filter(k => !(DEMO && (k === "country" || k === "dest")) && ready.some(p => buildQuiz(p, routeOf(p), k))); // מסלול הדמו מומצא: לא שואלים עליו
     const sc = store.get("sky-quiz", { r: 0, n: 0 });
+    if (!feasible.length) { note(tx("quizNone"), false, "explain"); return; }
     const pickedKind = quizPick(sc.deck, sc.last, feasible);
     const forKind = shuffle(ready.filter(p => buildQuiz(p, routeOf(p), pickedKind.kind)));
     const p = forKind.find(x => x.hex !== sc.lastHex) || forKind[0]; // לא אותו מטוס פעמיים ברצף, כשיש אחר
-    const q = buildQuiz(p, routeOf(p), pickedKind.kind), ph = EXTRA.get(p.hex).photo;
+    const q = buildQuiz(p, routeOf(p), pickedKind.kind), ph = EXTRA.get(p.hex)?.photo || null;
     const base = { ...sc, deck: pickedKind.deck, last: q.kind, lastHex: p.hex };
     store.set("sky-quiz", base); // גם סגירה בלי תשובה נחשבת, כדי שהשאלה הבאה תהיה שונה
     closeQuiz();
     quizBox = document.createElement("div");
     quizBox.className = "modal-backdrop quiz"; quizBox.setAttribute("role", "dialog"); quizBox.setAttribute("aria-modal", "true"); quizBox.setAttribute("aria-labelledby", "quiz-h");
-    quizBox.innerHTML = `<div class="modal-card"><h2 id="quiz-h" tabindex="-1">${esc(tx("quizQ_" + q.kind))}</h2><img class="quiz-img" src="${esc(ph.src)}" alt="">`
+    const art = ph ? `<img class="quiz-img" src="${esc(ph.src)}" alt="">`
+      : `<div class="quiz-img quiz-sil" aria-hidden="true"><svg viewBox="-10 -10 20 20"><g transform="rotate(${Math.round(p.track || 0)})">${shapeFor(planeGroup(p))}</g></svg></div>`;
+    quizBox.innerHTML = `<div class="modal-card"><h2 id="quiz-h" tabindex="-1">${esc(tx("quizQ_" + q.kind))}</h2>${art}`
       + (q.clue ? `<p class="hint quiz-clue"><bdi lang="en" dir="ltr">${esc(q.clue)}</bdi></p>` : "")
-      + `<p class="hint">${esc(tx("photoBy", { n: ph.by || "Planespotters" }))}</p><div class="quiz-opts">`
+      + `<p class="hint">${esc(ph ? tx("photoBy", { n: ph.by || "Planespotters" }) : tx("quizDemo"))}</p><div class="quiz-opts">`
       + q.opts.map(n => `<button class="quiz-opt" data-n="${esc(n)}"><bdi lang="en" dir="ltr">${esc(n)}</bdi></button>`).join("")
       + `</div><p class="quiz-res" role="status"></p><p class="hint quiz-score">${esc(tx("quizScore", { r: base.r || 0, n: base.n || 0 }))}</p>`
       + `<div class="row"><button class="quiz-next">${esc(tx("quizNext"))}</button><button class="quiz-x">${esc(tx("quizClose"))}</button></div></div>`;
@@ -280,7 +289,7 @@
   }
 
   // ---------- מצב ילדים ----------
-  let kidBox = null;
+  let kidBox = null, kidBack = null;
   function kidCards() {
     const list = nearestPlanes().filter(p => !p.stale).slice(0, 3);
     if (!list.length) return `<p class="kid-none">${esc(tx("kidNone"))}</p>`;
@@ -292,8 +301,9 @@
     }).join("");
   }
   function drawKid() { if (kidBox) { const h = kidCards(), l = kidBox.querySelector(".kid-list"); if (l.dataset.k !== h) { l.dataset.k = h; l.innerHTML = h; } const c = kidBox.querySelector(".kid-ch"), ch = window.challengeHtml ? challengeHtml() : ""; if (c && c.dataset.k !== ch) { c.dataset.k = ch; c.innerHTML = ch; } } } // האתגר היומי מגיע מ-ideas2.js
-  function openKid() {
+  function openKid(trigger) {
     if (kidBox) return;
+    kidBack = trigger || document.activeElement;
     kidBox = document.createElement("section");
     kidBox.className = "kid"; kidBox.setAttribute("role", "dialog"); kidBox.setAttribute("aria-labelledby", "kid-h");
     kidBox.innerHTML = `<div class="kid-head"><h2 id="kid-h">${esc(tx("kidTitle"))}</h2><button class="kid-x">${esc(tx("kidBack"))}</button></div><div class="kid-ch"></div><div class="kid-list"></div>`
@@ -308,44 +318,126 @@
     });
     kidBox.querySelector(".kid-x").focus();
   }
-  function closeKid() { kidBox?.remove(); kidBox = null; }
+  function closeKid() { kidBox?.remove(); kidBox = null; if (kidBack?.isConnected && kidBack !== document.body && !kidBack.closest("[hidden]")) kidBack.focus(); else $("nav-map")?.focus(); kidBack = null; } // חזרה ממצב ילדים עם פוקוס, לא ל-body
+  // ---------- מרכז ילדים: כפתור ילד מתחת לרמקול, כל הילדים במקום אחד ----------
+  let kidsBox = null, kidsAlbumReturn = false;
+  const kidsBtnLabel = () => { const b = $("kids-btn"); if (b && b.getAttribute("aria-label") !== tx("kidsBtn")) { b.setAttribute("aria-label", tx("kidsBtn")); b.title = tx("kidsBtn"); } };
+  function buildKidsBtn() {
+    if ($("kids-btn")) return;
+    const anchor = $("noise-btn") || $("locate"); // ideas נטען לפני ideas2: הרמקול ייכנס אחרי locate, מעל כפתור הילד
+    if (!anchor) return;
+    anchor.insertAdjacentHTML("afterend", `<button class="fab kids-fab" id="kids-btn" aria-expanded="false" aria-controls="kids-panel" aria-label="${esc(tx("kidsBtn"))}" title="${esc(tx("kidsBtn"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.9" r="4.1" fill="currentColor" stroke="none"/><path d="M12 10.7v4.5M12 12.1 7.3 9.6M12 12.1l4.7-2.5M12 15.2 8.5 20.5M12 15.2l3.5 5.3"/></svg></button>`);
+    $("kids-btn").addEventListener("click", () => kidsBox ? closeKids() : openKids()); // לחיצה שנייה סוגרת
+  }
+  function closeKids(focus = true) {
+    kidsBox?.remove(); kidsBox = null;
+    $("kids-btn")?.setAttribute("aria-expanded", "false");
+    if (focus) $("kids-btn")?.focus();
+  }
+  function openKids() {
+    if (kidsBox) return;
+    kidsBtnLabel();
+    const albN = Object.keys(albumGet()).length, ppN = Object.keys(passport()).length;
+    const card = (act, title, desc, cls = "") => `<button class="kids-card ${cls}" data-k="${act}"><b>${esc(title)}</b><small>${esc(desc)}</small></button>`;
+    kidsBox = document.createElement("section");
+    kidsBox.id = "kids-panel"; kidsBox.className = "kids"; kidsBox.setAttribute("role", "dialog"); kidsBox.setAttribute("aria-labelledby", "kids-h");
+    kidsBox.innerHTML = `<div class="kids-head"><h2 id="kids-h">${esc(tx("kidsTitle"))}</h2><button class="kids-x" aria-label="${esc(tx("quizClose"))}">✕</button></div>`
+      + `<div class="kids-grid">`
+      + card("kid", tx("kKidNow"), tx("kKidD"), "main")
+      + card("quiz", tx("quiz"), tx("kQuizD"))
+      + card("album", tx("kAlbum"), tx("kAlbumD", { n: albN }))
+      + card("passport", tx("passport"), tx("kPassD", { n: ppN }))
+      + `<button class="kids-card wide" data-k="challenge">${window.challengeHtml ? challengeHtml() : `<b>${esc(tx("kCh"))}</b><small>${esc(tx("kChD"))}</small>`}</button>`
+      + `</div><div class="kids-set"><h3>${esc(tx("kidsSet"))}</h3>`
+      + `<label class="line"><span>${esc(tx("kKidAuto"))}</span><input type="checkbox" class="sw" id="kid-sw"${IS().kid ? " checked" : ""}></label><p class="hint">${esc(tx("kidHint"))}</p></div>`;
+    document.body.appendChild(kidsBox);
+    const btn = $("kids-btn");
+    let top = btn ? btn.getBoundingClientRect().bottom + 8 : 282;
+    kidsBox.style.maxHeight = "calc(100dvh - 20px)";
+    top = Math.max(10, Math.min(top, innerHeight - kidsBox.scrollHeight - 10)); // הכול נכנס בלי גלילה: הפאנל עולה אם צריך
+    kidsBox.style.top = top + "px"; kidsBox.style.maxHeight = `calc(100dvh - ${Math.round(top) + 10}px)`;
+    btn?.setAttribute("aria-expanded", "true");
+    kidsBox.addEventListener("click", e => {
+      if (e.target.closest(".kids-x")) return closeKids();
+      const c = e.target.closest("[data-k]"); if (!c) return;
+      const act = c.dataset.k;
+      if (act === "kid") { closeKids(false); openKid($("kids-btn")); }
+      else if (act === "quiz") quiz(c); // הפאנל נשאר מתחת לחידון, פוקוס חוזר לכרטיס
+      else if (act === "challenge") { c.focus(); if (window.skyIdeas2?.challenge) skyIdeas2.challenge(); else note(tx("kChD"), false, "explain"); }
+      else { // אלבום / דרכון: אותו גיליון קיים, סגירה חוזרת למרכז
+        closeKids(false); openList("album-sheet"); kidsAlbumReturn = true;
+        if (act === "passport") { let n = 0; const iv = setInterval(() => { const el = document.querySelector("#album-body .passport"); if (el || ++n > 20) { clearInterval(iv); el?.scrollIntoView({ block: "start" }); } }, 100); }
+      }
+    });
+    $("kid-sw").addEventListener("change", e => { setIS("kid", e.target.checked); if (e.target.checked) { closeKids(false); openKid($("kids-btn")); } });
+    kidsBox.querySelector(".kids-x").focus();
+  }
+  window.onAlbumClose = () => { if (!kidsAlbumReturn) return false; kidsAlbumReturn = false; closeLists(); openKids(); return true; };
+  window.onAlbumDismiss = () => { kidsAlbumReturn = false; }; // נסגר מהפוטר/רשימה אחרת: לא חוזרים למרכז בפעם הבאה
+  document.addEventListener("click", e => { // לחיצה מחוץ לפאנל סוגרת, בלי לגנוב את הפעולה
+    if (kidsBox && !quizBox && !kidBox && !document.querySelector(".modal-backdrop.i2") && !e.target.closest("#kids-panel,#kids-btn")) closeKids(false);
+  }, true);
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
-    if (quizBox) { e.stopImmediatePropagation(); closeQuiz(); } else if (kidBox) { e.stopImmediatePropagation(); closeKid(); }
+    if (quizBox) { e.stopImmediatePropagation(); closeQuiz(); }
+    else if (kidBox) { e.stopImmediatePropagation(); closeKid(); }
+    else if (kidsBox && !document.querySelector(".modal-backdrop.i2")) { e.stopImmediatePropagation(); closeKids(); }
   }, true);
 
   // ---------- הגדרות: מצב ילדים, סיכום ערב ומקומות שמורים ----------
-  const places = () => (Array.isArray(IS().places) ? IS().places : []).filter(x => x && typeof x.n === "string" && Array.isArray(x.ll) && x.ll.every(Number.isFinite));
+  // שינוי מקומות מעדכן מיד את עותק הסנכרון של ה-SW (או מוחק כשהפוש כבוי), בלי לחכות לסנכרון הבא:
+  // אחרת רישום מחדש ברקע היה מחזיר לשרת מקום שכובה/נמחק
+  const refreshPushSyncPlaces = async () => {
+    try {
+      if (S.pushOff) { await dropPushSync(); return; }
+      const c = await caches.open("sky-recent");
+      const saved = await c.match("push-sync").then(r => r ? r.json() : null).catch(() => null);
+      if (!saved?.body) return; // אין עותק: לא רשומים לפוש
+      saved.body.places = syncPlaces();
+      await c.put("push-sync", new Response(JSON.stringify(saved), { headers: { "Content-Type": "application/json" } }));
+    } catch {}
+  };
+  const placesChanged = () => { placesCache = null; placesAt = 0; return refreshPushSyncPlaces(); }; // cache בטל, עותק SW מעודכן מיד
+  const places = () => (Array.isArray(IS().places) ? IS().places : []).filter(x => x && typeof x.n === "string" && x.n && Array.isArray(x.ll) && x.ll.every(Number.isFinite) && Math.abs(x.ll[0]) <= 90 && Math.abs(x.ll[1]) <= 180);
   function drawPlaces() {
     const box = $("places"); if (!box) return;
     const list = places();
-    box.innerHTML = list.length ? list.map((x, i) => `<span class="flight-chip place"><button class="place-use" data-i="${i}" aria-label="${esc(tx("placeUse", { n: x.n }))}"><bdi>${esc(x.n)}</bdi></button><button data-del="${i}" aria-label="${esc(tx("placeDel", { n: x.n }))}">✕</button></span>`).join("") : `<p class="hint">${esc(tx("placeNone"))}</p>`;
+    // שורה אחת למקום: שם (לחיצה = מיקום חי), מתג התראות במקביל, מחיקה. בלי מחסן כפתורים
+    box.innerHTML = (list.length ? list.map((x, i) => `<div class="place-row"><button class="place-use" data-i="${i}" aria-label="${esc(tx("placeUse", { n: x.n }))}"><bdi>${esc(x.n)}</bdi></button><input type="checkbox" class="sw" data-on="${i}" aria-label="${esc(tx("placeOn", { n: x.n }))}"${x.on ? " checked" : ""}><button class="place-del" data-del="${i}" aria-label="${esc(tx("placeDel", { n: x.n }))}">✕</button></div>`).join("") : `<p class="hint">${esc(tx("placeNone"))}</p>`)
+      + `<p class="hint">${esc(tx("placeHint"))}</p>`;
   }
   function buildSettings() {
     const where = $("where"), loc = where?.closest(".group");
     if (!loc || $("ideas-set")) return;
-    loc.insertAdjacentHTML("beforeend", `<h3 class="cat-h" data-i1t="places">${esc(tx("places"))}</h3><div id="places" class="flights-list"></div>`
-      + `<form id="place-form" class="flight-form"><input id="place-name" maxlength="20" autocomplete="off" placeholder="${esc(tx("placeName"))}" aria-label="${esc(tx("placeName"))}" data-i1p="placeName" aria-describedby="place-status"><button type="submit" data-i1t="placeSave">${esc(tx("placeSave"))}</button></form>`
-      + `<p class="hint" id="place-status" role="status"></p><button class="wide" id="place-pick" data-i1t="placePick">${esc(tx("placePick"))}</button>`);
-    loc.insertAdjacentHTML("afterend", `<details class="group" id="ideas-set"><summary><h2 data-i1t="group">${esc(tx("group"))}</h2></summary>`
-      + `<label class="line"><span data-i1t="kid">${esc(tx("kid"))}</span><input type="checkbox" class="sw" id="kid-sw"${IS().kid ? " checked" : ""}></label><p class="hint" data-i1t="kidHint">${esc(tx("kidHint"))}</p>`
-      + `<label class="line"><span data-i1t="digest">${esc(tx("digest"))}</span><input type="checkbox" class="sw" id="digest-sw"${IS().digest ? " checked" : ""}></label><p class="hint" data-i1t="digestHint">${esc(tx("digestHint"))}</p></details>`);
+    loc.insertAdjacentHTML("beforeend", `<h3 class="cat-h">${esc(tx("places"))}</h3><div id="places" class="flights-list"></div>`
+      + `<form id="place-form" class="flight-form"><input id="place-name" maxlength="20" autocomplete="off" placeholder="${esc(tx("placeName"))}" aria-label="${esc(tx("placeName"))}" aria-describedby="place-status"><button type="submit">${esc(tx("placeSave"))}</button></form>`
+      + `<p class="hint" id="place-status" role="status"></p><button class="wide" id="place-pick">${esc(tx("placePick"))}</button>`);
+    loc.insertAdjacentHTML("afterend", `<details class="group" id="ideas-set"><summary><h2>${esc(tx("group"))}</h2></summary>`
+      + `<label class="line"><span>${esc(tx("digest"))}</span><input type="checkbox" class="sw" id="digest-sw"${IS().digest ? " checked" : ""}></label><p class="hint">${esc(tx("digestHint"))}</p></details>`);
     drawPlaces();
-    $("kid-sw").addEventListener("change", e => { setIS("kid", e.target.checked); if (e.target.checked) { location.hash = "#home"; openKid(); } });
     $("digest-sw").addEventListener("change", e => { setIS("digest", e.target.checked); pushSync(true); });
     $("place-form").addEventListener("submit", e => {
       e.preventDefault();
       const st = $("place-status"), n = $("place-name").value.trim().slice(0, 20), list = places();
       if (!S.me) { st.textContent = tx("placeNeed"); return; }
       if (!n) { $("place-name").focus(); return; }
-      if (list.length >= 6) { st.textContent = tx("placeFull"); return; }
-      setIS("places", [...list.filter(x => x.n !== n), { n, ll: [+S.me[0].toFixed(4), +S.me[1].toFixed(4)] }]);
-      $("place-name").value = ""; st.textContent = ""; drawPlaces();
+      if (list.length >= 6 && !list.some(x => x.n === n)) { st.textContent = tx("placeFull"); return; }
+      const others = list.filter(x => x.n !== n), on = others.filter(x => x.on).length < 3;
+      setIS("places", [...others, { n, ll: [+S.me[0].toFixed(4), +S.me[1].toFixed(4)], on }]); placesChanged();
+      $("place-name").value = ""; st.textContent = tx(on ? "placeSavedOn" : "placeSavedOff", { n }); drawPlaces(); pushSync(true); load(true);
     });
     $("places").addEventListener("click", e => {
       const list = places(), u = e.target.closest(".place-use"), d = e.target.closest("[data-del]");
-      if (d) { setIS("places", list.filter((_, i) => i !== +d.dataset.del)); drawPlaces(); return; }
+      if (d) { setIS("places", list.filter((_, i) => i !== +d.dataset.del)); placesChanged(); drawPlaces(); pushSync(true); return; }
       if (u) { const x = list[+u.dataset.i]; if (x) { setManual(x.ll); $("place-status").textContent = tx("placeSet", { n: x.n }); } }
+    });
+    $("places").addEventListener("change", e => {
+      const i = e.target.dataset?.on; if (i == null) return;
+      const list = places(), x = list[+i]; if (!x) return;
+      if (e.target.checked && list.filter(y => y.on).length >= 3) { e.target.checked = false; $("place-status").textContent = tx("placeMaxOn"); return; }
+      x.on = e.target.checked; setIS("places", list); placesChanged();
+      $("place-status").textContent = "";
+      pushSync(true); load(true); // מקום מופעל/כבוי מגיע לשרת מיד, ומטוסים סביבו נמשכים עכשיו
     });
     $("place-pick").addEventListener("click", () => {
       location.hash = "#home"; note(tx("pickNote"), false, "explain");
@@ -360,22 +452,49 @@
 .kid-list{display:grid;gap:12px}.kid-card{display:flex;align-items:center;gap:16px;text-align:start;background:var(--solid);border:2px solid var(--line);border-radius:24px;padding:16px;min-height:110px}
 .kid-card svg{width:72px;height:72px;flex:none;fill:var(--c)}.kid-card span{display:flex;flex-direction:column;gap:4px}.kid-card b{font-size:24px}.kid-card small{font-size:17px;color:var(--muted)}.kid-card em{font-style:normal;font-size:15px}
 .kid-none{font-size:20px;text-align:center;margin:40px 0}.kid-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto}.kid-btns button{min-height:64px;font-size:20px;font-weight:800;border-radius:20px}
-.quiz-img{width:100%;max-height:42dvh;object-fit:cover;border-radius:16px;margin:8px 0 2px}.quiz-clue{font-weight:700;text-align:center;font-size:16px}.quiz h2:focus{outline:none}.quiz-opts{display:grid;gap:8px;margin:10px 0}.quiz-opt{min-height:52px;font-weight:700;font-size:17px;border-radius:14px}
+.quiz-img{width:100%;max-height:42dvh;object-fit:cover;border-radius:16px;margin:8px 0 2px}.quiz-sil{display:grid;place-items:center;background:var(--acc-soft);min-height:180px}.quiz-sil svg{width:150px;height:150px;fill:#eda100}.quiz-clue{font-weight:700;text-align:center;font-size:16px}.quiz h2:focus{outline:none}.quiz-opts{display:grid;gap:8px;margin:10px 0}.quiz-opt{min-height:52px;font-weight:700;font-size:17px;border-radius:14px}
 .quiz-opt.ok{background:#15803d;border-color:#15803d;color:#fff}.quiz-opt.bad{background:#dc2626;border-color:#dc2626;color:#fff}.quiz-res{font-size:19px;font-weight:800;margin:4px 0}.quiz .row{display:flex;gap:8px}.quiz .row button{flex:1}
 .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:8px 0}.pp-flag{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}.pp-flag b{font-size:34px;line-height:1}.pp-flag small{font-size:12px}
-.place .place-use{background:none;border:0;min-height:44px;font-weight:700;padding:0 6px}
-@media(prefers-reduced-motion:reduce){.kid,.quiz .modal-card{animation:none}}`;
+.place-row{display:flex;align-items:center;gap:8px;padding:2px 0;flex:1 1 100%}.place-row .place-use{flex:1;text-align:start;background:none;border:0;min-height:44px;font-weight:700;padding:0 6px;color:var(--ink)}.place-row .place-del{background:none;border:0;min-width:44px;min-height:44px;color:var(--muted);margin-inline-start:auto}
+.kids-fab svg{width:28px;height:28px;stroke-width:2.4}.kids-fab[aria-expanded="true"]{background:var(--acc-soft);color:var(--acc);border-color:var(--acc)}
+.kids{position:fixed;z-index:1550;top:282px;inset-inline-end:12px;width:min(366px,calc(100vw - 24px));overflow-y:auto;background:var(--solid);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow-lg);padding:12px;animation:in .18s}
+.kids-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}.kids-head h2{margin:0;font-size:22px;font-weight:800}
+.kids-x{width:44px;min-height:44px;padding:0;border-radius:50%;background:var(--acc-soft);border:0;flex:none}
+.kids-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.kids-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:start;min-height:74px;padding:10px;border:2px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink)}
+.kids-card b{font-size:17px;line-height:1.22}.kids-card small{color:var(--muted);font-size:13.5px;line-height:1.3}
+.kids-card.wide{grid-column:1/-1;min-height:0}.kids-card.main{background:var(--acc-soft);border-color:var(--acc)}
+.kids .i2-ch{border:0;padding:0;background:none;color:var(--ink);gap:1px}.kids .i2-ch b{font-size:16px}.kids .i2-ch span{font-size:17px}.kids .i2-ch small{font-size:13px}
+.kids-set{margin-top:8px;border-top:1px solid var(--line);padding-top:4px}.kids-set h3{margin:2px 0 0;font-size:15px}.kids-set .line{padding:7px 0}.kids-set .hint{margin:0;font-size:13.5px}
+@media(prefers-reduced-motion:reduce){.kid,.kids,.quiz .modal-card{animation:none}}`;
   document.head.appendChild(css);
 
   buildSettings();
+  buildKidsBtn();
   scanRare();
-  setInterval(() => { if (document.hidden) return; scanRare(); recordPassport(); drawKid(); }, 2500);
+  setInterval(() => { if (document.hidden) return; scanRare(); recordPassport(); drawKid(); kidsBtnLabel(); }, 2500);
   if (IS().kid && !DEMO && location.hash !== "#settings") openKid();
-  // החלפת שפה: התוויות שנבנו כאן מתורגמות מיד, בלי לפתוח את האפליקציה מחדש
-  if (typeof addEventListener === "function") addEventListener("skylang", () => {
-    for (const el of document.querySelectorAll("[data-i1t]")) el.textContent = tx(el.dataset.i1t);
-    for (const el of document.querySelectorAll("[data-i1p]")) { el.placeholder = tx(el.dataset.i1p); el.setAttribute("aria-label", tx(el.dataset.i1p)); }
-    drawPlaces();
+  window.skyIdeas = { quiz, openKid, closeKid, openKids, closeKids, passportHtml, recordPassport, buildQuiz, quizPick, QUIZ_KINDS };
+})();
+
+(() => {
+  if (typeof history === "undefined" || typeof MutationObserver === "undefined" || !document.body) return;
+  // ---------- כפתור "חזור" באנדרואיד ----------
+  // כל חלון שנפתח מוסיף צעד בהיסטוריה, ו"חזור" סוגר את החלון העליון (כמו Escape) במקום לצאת מהאפליקציה.
+  // ההגדרות כבר עובדות דרך #settings. צעד שנשאר אחרי סגירה בכפתור מדולג לבד.
+  const BACK_OVERLAYS = "#sheet,#nearlist,#alerts-sheet,#album-sheet,#feedback-modal,#welcome,#whatsnew,#legend,#layers,#infobox";
+  const openOverlays = () => [...document.querySelectorAll(BACK_OVERLAYS)].filter(el => !el.hidden).length + document.querySelectorAll(".modal-backdrop:not([hidden]),.i2-cam").length;
+  let backOpen = openOverlays(), backDepth = history.state?.skyBack || 0;
+  new MutationObserver(() => {
+    const n = openOverlays();
+    if (n > backOpen) { backDepth++; history.pushState({ ...(history.state || {}), skyBack: backDepth }, ""); }
+    backOpen = n;
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
+  addEventListener("popstate", e => {
+    const n = e.state?.skyBack || 0;
+    if (n >= backDepth) return; // מעבר רגיל (למשל #settings), לא צעד של חלון
+    backDepth = n;
+    if (openOverlays()) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    else history.back(); // צעד ישן של חלון שכבר נסגר: ממשיכים אחורה
   });
-  window.skyIdeas = { quiz, openKid, closeKid, passportHtml, recordPassport, buildQuiz, quizPick, QUIZ_KINDS };
 })();

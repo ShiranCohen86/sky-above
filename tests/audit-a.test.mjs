@@ -38,7 +38,7 @@ test("finding 4: dataState distinguishes loading, error, ready and demo", () => 
   assert.equal(run({ DEMO: true, lastDataAt: 0, fails: 0 }), "demo");
 });
 
-test("finding 4: first load failure is reported at once with retry, backoff starts at 8s", async () => {
+test("finding 4: first load failure with no data is reported at once with retry, backoff starts at 2s", async () => {
   const notes = [];
   const sandbox = {
     DEMO: false, AbortController, noteKind: "data",
@@ -47,7 +47,7 @@ test("finding 4: first load failure is reported at once with retry, backoff star
     note: (text, retry) => notes.push([text, retry]), t: k => k
   };
   const load = vm.runInNewContext(
-    `let loadSeq = 0, fails = 0, loadCtl = null, loadInFlight = false, nextLoadAt = 0, lastDataAt = 0;\n` +
+    `let loadSeq = 0, fails = 0, loadCtl = null, loadInFlight = false, nextLoadAt = 0, loadTimer = 0, lastDataAt = 0;\n` +
     app.slice(app.indexOf("async function load(force)"), app.indexOf("\n}\n", app.indexOf("async function load(force)")) + 3) +
     `\n({ load, state: () => ({ fails, nextLoadAt }) });`, sandbox);
   const before = Date.now();
@@ -55,7 +55,7 @@ test("finding 4: first load failure is reported at once with retry, backoff star
   assert.deepEqual(notes, [["noData", true]], "failure note with retry on the first failure, not the second");
   const { fails, nextLoadAt } = load.state();
   assert.equal(fails, 1);
-  assert.ok(nextLoadAt - before >= 7000 && nextLoadAt - before <= 9000, "first backoff is 8s, not 16s");
+  assert.ok(nextLoadAt - before >= 1500 && nextLoadAt - before <= 2500, "first retry is fast (2s), not 8s");
 });
 
 test("finding 4: count, status and closest list show loading/error instead of a false 0/empty", () => {
@@ -65,12 +65,12 @@ test("finding 4: count, status and closest list show loading/error instead of a 
   assert.match(app, /dataState\(\) === "error" \? `<p class="hint">\$\{esc\(t\("noData"\)\)\}<\/p><button class="wide" data-retry="1">/);
   assert.match(app, /\[data-retry\]"\)\) \{ load\(true\)/);
   assert.match(app, /id="retry-btn"/);
-  assert.match(app, /e\.target\.id === "retry-btn"\) \{ \$\("note"\)\.hidden = true; load\(true\); \}/);
+  assert.match(app, /e\.target\.id === "retry-btn"\) \{ hideNote\(\); load\(true\); \}/);
   // הכרזת מעברי מצב לקורא מסך, בלי להפוך את המונה/סטטוס המתעדכן כל שנייה ל-live
   assert.match(html, /id="data-live" aria-live="polite"/);
   assert.doesNotMatch(html, /id="count"[^>]*aria-live/);
   assert.match(app, /\$\("data-live"\)\.textContent = t\("dataBack"\)/);
-  assert.match(html, /id="count">Loading…<\/button>/, "no stuck ellipsis before JS runs");
+  assert.match(html, /id="count"[^>]*>Loading…<\/button>/, "no stuck ellipsis before JS runs");
 });
 
 test("finding 15: lazy load times out, stuck script is removed so a retry can reload safely", async () => {
@@ -103,7 +103,7 @@ test("finding 15: every user-facing lazy call has a catch, feedback submit times
 });
 
 test("review fix: a data-failure note does not overwrite a visible explain note", () => {
-  const el = { innerHTML: "", hidden: true, querySelector: () => null };
+  const el = { innerHTML: "", hidden: true, dataset: {}, querySelector: () => null };
   const sandbox = {
     $: () => el, esc: s => s, t: k => k, DEMO: false,
     clearTimeout: () => {}, setTimeout: () => 1

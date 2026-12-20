@@ -14,11 +14,12 @@ async function load() {
   try { r = await call("/admin/notes"); } catch { $("msg").textContent = "אין חיבור לשרת. נסה שוב בעוד רגע."; return; }
   if (r.status === 401 || r.status === 429 || r.status === 503) {
     $("msg").textContent = r.status === 401 ? "הסיסמה לא נכונה." : r.status === 429 ? "יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה." : "עוד לא הוגדרה סיסמת מנהל ב-Cloudflare (ADMIN_KEY).";
-    key = ""; sessionStorage.removeItem("sky-admin"); $("login").hidden = false; $("bar").hidden = true; $("fb-push").hidden = true; $("list").textContent = ""; return;
+    key = ""; sessionStorage.removeItem("sky-admin"); $("login").hidden = false; $("bar").hidden = true; $("fb-push").hidden = true; $("list").textContent = ""; clearUsers(); return;
   }
   if (!r.ok) { $("msg").textContent = "משהו השתבש. נסה שוב בעוד רגע."; return; }
   sessionStorage.setItem("sky-admin", key);
-  $("login").hidden = true; $("bar").hidden = false;
+  $("login").hidden = true; $("bar").hidden = false; $("users-sec").hidden = false; $("notes-sec").hidden = false;
+  loadUsers();
   const { notes, audit, ai, stats } = await r.json();
   if (stats) { // כמה מנויים בחרו כל סוג התראה, בלי מיקום או זהות
     const top = Object.entries(stats.byCat || {}).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c}: ${n}`).join(" · ");
@@ -121,20 +122,98 @@ $("login").addEventListener("submit", e => { e.preventDefault(); key = $("key").
 $("reload").addEventListener("click", load);
 // גיבוי: קובץ עם מפתחות הפוש וכל המנויים. כדאי לשמור אותו במקום בטוח, הוא מאפשר לשלוח התראות בשם האפליקציה
 $("backup").addEventListener("click", async () => {
+  if (!confirm("הגיבוי כולל את מפתחות הפוש ואת כל המנויים: מיקום אחרון מדויק, הגדרות ומטא-נתוני מכשיר/ספק. מי שיש לו את הקובץ יכול לשלוח התראות בשם האפליקציה ולראות מיקומי משתמשים, והעותק שורד גם מחיקה מהשרת. להוריד?")) return;
   const r = await call("/admin/backup").catch(() => null);
   if (!r || !r.ok) { $("msg").textContent = "הגיבוי לא הצליח. נסה שוב."; return; }
   const url = URL.createObjectURL(new Blob([await r.text()], { type: "application/json" }));
   const a = document.createElement("a"); a.href = url; a.download = `sky-above-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-  $("msg").textContent = "הקובץ ירד. כדאי לשמור אותו במקום בטוח ופרטי: הוא מאפשר לשלוח התראות בשם האפליקציה.";
+  $("msg").textContent = "הקובץ ירד. שמור אותו במקום בטוח ופרטי: יש בו מפתחות פוש, מיקומים מדויקים ומטא-נתונים, והוא שורד מחיקה מהשרת.";
 });
 $("restore").addEventListener("change", async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = "";
   if (!f) return;
   if (!confirm("לשחזר את מפתחות הפוש מהקובץ? אם המפתחות שונים מהנוכחיים, מי שנרשם מאז הגיבוי יצטרך להפעיל התראות מחדש.")) return;
-  const r = await call("/admin/restore", { method: "POST", body: await f.text() }).catch(() => null);
-  const j = r ? await r.json().catch(() => ({})) : {};
-  $("msg").textContent = j.ok ? `שוחזר. נוספו ${j.added} מנויים שחסרו.` : "הקובץ לא נראה כמו גיבוי של האפליקציה.";
+  let body;
+  try { body = await f.text(); } catch { $("msg").textContent = "לא הצלחתי לקרוא את הקובץ. לא שונה כלום."; return; }
+  const r = await call("/admin/restore", { method: "POST", body }).catch(() => null);
+  // כשל רשת אינו "קובץ פגום": ייתכן שהשחזור כבר בוצע ורק התשובה אבדה.
+  if (!r) { $("msg").textContent = "החיבור נכשל באמצע השחזור — לא ידוע אם בוצע. בדוק את המנויים לפני ניסיון חוזר (שחזור חוזר של אותו קובץ לא דורס את preRestore)."; return; }
+  const j = await r.json().catch(() => null);
+  if (j && j.ok) $("msg").textContent = `שוחזר. נוספו ${j.added} מנויים שחסרו${j.rejected ? `, ${j.rejected} נדחו (לא תקינים או מעבר לתקרה)` : ""}. ${j.preRestoreSaved === false ? "המפתחות זהים לנוכחיים, אז preRestore הקיים לא נדרס." : "המצב שלפני השחזור נשמר בשרת (preRestore)."}`;
+  else if (j && j.error === "bad backup") $("msg").textContent = "הקובץ לא נראה כמו גיבוי תקין של האפליקציה. לא שונה כלום.";
+  else if (r.status === 401) $("msg").textContent = "הסיסמה לא נכונה. השחזור לא בוצע.";
+  else if (r.status === 429 || r.status === 503) $("msg").textContent = "השרת חסם את הבקשה לפני הביצוע. השחזור לא בוצע.";
+  else $("msg").textContent = "השרת החזיר שגיאה — לא ידוע אם השחזור בוצע. בדוק את המנויים לפני ניסיון חוזר.";
 });
-$("out").addEventListener("click", () => { key = ""; sessionStorage.removeItem("sky-admin"); $("list").textContent = ""; $("msg").textContent = ""; $("bar").hidden = true; $("fb-push").hidden = true; $("login").hidden = false; });
+$("out").addEventListener("click", () => { key = ""; sessionStorage.removeItem("sky-admin"); $("list").textContent = ""; $("msg").textContent = ""; $("stats").textContent = ""; $("bar").hidden = true; $("fb-push").hidden = true; $("login").hidden = false; clearUsers(); });
+// מסך משתמשים: מיקום אחרון מדויק, הגדרות, מכשיר מה-request ופעילות. הכול textContent.
+let allUsers = [], lastPushError = null;
+const STATE = { active: "פעיל", quiet: "שעות שקט", paused: "מושהה", "no-watch": "בלי מעקב", invalid: "רשומה פגומה" };
+function clearUsers() { allUsers = []; lastPushError = null; $("users").textContent = ""; $("u-msg").textContent = ""; $("users-sec").hidden = true; $("notes-sec").hidden = true; }
+async function loadUsers() {
+  $("u-msg").textContent = "טוען משתמשים…";
+  let r;
+  try { r = await call("/admin/users"); } catch { $("u-msg").textContent = "אין חיבור לשרת. רשימת המשתמשים לא נטענה."; return; }
+  if (!r.ok) { $("u-msg").textContent = r.status === 401 ? "הסיסמה לא נכונה." : "לא הצלחתי לטעון משתמשים. נסה רענון."; return; }
+  const j = await r.json();
+  allUsers = j.users || []; lastPushError = j.lastPushError || null;
+  drawUsers();
+}
+function drawUsers() {
+  const q = $("u-search").value.trim().toLowerCase(), f = $("u-filter").value;
+  const shown = allUsers.filter(u => (!f || u.state === f) && (!q || JSON.stringify(u).toLowerCase().includes(q)));
+  $("u-msg").textContent = (allUsers.length
+    ? `${allUsers.length} משתמשים${shown.length !== allUsers.length ? ` · מוצגים ${shown.length}` : ""}`
+    : "עוד אין מנויים להתראות.")
+    + (lastPushError ? ` · דחיית פוש אחרונה: קוד ${lastPushError.status} מ-${lastPushError.host} · TTL ${lastPushError.ttl} · ${lastPushError.bytes} בתים · ${when(lastPushError.at)}` : "");
+  const box = $("users"); box.textContent = "";
+  for (const u of shown) box.append(userCard(u));
+  if (allUsers.length && !shown.length) $("u-msg").textContent = "אין משתמשים שמתאימים לחיפוש.";
+}
+function row(dl, label, value) {
+  if (value == null || value === "") return;
+  const dt = document.createElement("dt"); dt.textContent = label;
+  const dd = document.createElement("dd");
+  if (value instanceof Node) dd.append(value); else dd.textContent = value;
+  dl.append(dt, dd);
+}
+function userCard(u) {
+  const card = document.createElement("article"); card.className = "user";
+  const h = document.createElement("h3");
+  const id = document.createElement("span"); id.textContent = "משתמש " + u.id; id.dir = "ltr";
+  const badge = document.createElement("span"); badge.className = "badge " + u.state; badge.textContent = STATE[u.state] || u.state;
+  h.append(id, badge); card.append(h);
+  const dl = document.createElement("dl"); dl.className = "kv";
+  row(dl, "נוצר", u.created ? when(u.created) : "לא ידוע (לפני מסך הניהול)");
+  row(dl, "נראה לאחרונה", u.updated ? when(u.updated) : "—");
+  if (u.loc) {
+    const span = document.createElement("span");
+    const coords = `${u.loc.lat.toFixed(6)}, ${u.loc.lon.toFixed(6)}`;
+    const a = document.createElement("a");
+    a.href = `https://www.openstreetmap.org/?mlat=${u.loc.lat}&mlon=${u.loc.lon}#map=16/${u.loc.lat}/${u.loc.lon}`;
+    a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = coords; a.dir = "ltr";
+    span.append(a, document.createTextNode(
+      `${u.loc.exact ? " · מדויק" : " · מעוגל (לקוח ישן)"}${u.loc.acc != null ? ` · דיוק כ-${u.loc.acc} מ׳` : ""}${u.loc.at ? " · " + when(u.loc.at) : ""}`));
+    row(dl, "מיקום אחרון", span);
+  } else row(dl, "מיקום אחרון", "אין");
+  const st = u.settings || {};
+  const chips = document.createElement("span"); chips.className = "chips";
+  for (const c of [...(st.alerts || []), ...(st.flights || []).map(x => "טיסה " + x), ...(st.hexes ? [`${st.hexes} מטוסים במעקב`] : [])]) {
+    const chip = document.createElement("span"); chip.className = "chip"; chip.textContent = c; chips.append(chip);
+  }
+  row(dl, "מתריע על", chips.childNodes.length ? chips : "כלום כרגע");
+  row(dl, "הגדרות", `מראש ${st.lead ?? "—"} דק׳ · קרוב עד ${st.near ?? "—"} ק״מ · שעות שקט ${st.quiet ? "כן" : "לא"} · צליל ${st.sound ? "כן" : "לא"} · קול ${st.voice ? "כן" : "לא"} · סיכום ערב ${st.digest ? "כן" : "לא"} · שפה ${st.lang === "en" ? "English" : "עברית"}${st.zone ? " · " + st.zone : ""}${st.ver ? " · גרסה " + st.ver : ""}`);
+  const m = u.meta;
+  row(dl, "מכשיר", m ? [m.device, m.os, m.browser].filter(Boolean).join(" · ") || "לא ידוע" : "עוד לא סונכרן מהגרסה החדשה");
+  if (m) row(dl, "מהבקשה", [m.city, m.country, m.isp, m.acceptLang ? "שפת דפדפן " + m.acceptLang : ""].filter(Boolean).join(" · "));
+  const act = u.activity || {};
+  row(dl, "התראות", `${act.pushes || 0} נשלחו בסך הכול · היום ${act.today || 0}${act.lastPushAt ? " · אחרונה " + when(act.lastPushAt) : ""}${act.lastAlert ? ` · ${act.lastAlert.call || act.lastAlert.cat || ""}` : ""}`);
+  if (act.pushError || act.authStreak) row(dl, "תקלת פוש", `קוד ${act.pushError || "—"}${act.pushErrorAt ? " · " + when(act.pushErrorAt) : ""} · רצף כשלי אימות ${act.authStreak || 0}${act.pausedUntil ? " · מושהה עד " + when(act.pausedUntil) : ""}`);
+  card.append(dl);
+  return card;
+}
+$("u-search").addEventListener("input", drawUsers);
+$("u-filter").addEventListener("change", drawUsers);
+
 if (key) load();

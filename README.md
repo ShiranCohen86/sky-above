@@ -96,8 +96,11 @@ paid features or large scale requires re-checking each source's terms first.
 Data is incomplete: planes without a transponder, or broadcasting without
 position, do not appear. **Not for navigation or flight safety.**
 
-Privacy: exact location stays on the device; the push server stores a location
-rounded to ~100 m for up to 45 days after the last update; feedback is kept up
+Privacy: with notifications on, the push server stores only the exact last
+location (one point, overwritten on each sync, no history) plus alert settings
+and coarse request metadata (device/browser, city/country/ISP from Cloudflare,
+no IP, no fingerprinting) for up to 45 days after the last update; the admin
+can see subscribers on a password-protected admin screen. Feedback is kept up
 to 180 days. Full text in `privacy.html`; delete-my-data is in Settings.
 
 ## License

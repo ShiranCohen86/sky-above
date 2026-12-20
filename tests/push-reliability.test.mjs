@@ -22,13 +22,14 @@ test("auth pauses escalate and never reach a week", () => {
     [600000, 1800000, 7200000, 21600000, 43200000, 86400000, 86400000]);
 });
 
-test("a 400 is not an auth fault: no pause, counted separately, claim kept", async () => {
+test("a 400 is not an auth fault: graded pause, counted separately, claim kept (audit5 #1)", async () => {
   const s = memStorage({ "sub:a": sub });
   const r = await run(s, async () => plane, async () => 400, NOW);
   assert.equal(r.authFault, undefined);
   assert.equal(r.pushErr.bad, 1);
   assert.equal(r.pushErr.auth, 0);
-  assert.equal((await s.get("sub:a")).disabledUntil, undefined);
+  assert.equal((await s.get("sub:a")).disabledUntil, NOW + 600000); // השהיה מדורגת, לא ניסיון כל דקה
+  assert.equal((await s.get("sub:a")).badStreak, 1);
   assert.equal((await s.get("sub:a")).authStreak, undefined);
   assert.equal(await s.get("sent:a:abc123"), NOW); // אותו מטוס לא נשלח שוב כל דקה
 });

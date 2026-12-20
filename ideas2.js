@@ -77,9 +77,7 @@
     box.className = "modal-backdrop i2"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
     const id = "i2h" + Date.now(); box.setAttribute("aria-labelledby", id);
     box.innerHTML = `<div class="modal-card"><h2 id="${id}">${esc(title)}</h2><div class="i2-body">${body}</div><button class="i2-x wide">${esc(tx("close"))}</button></div>`;
-    // הרקע לא נגיש בזמן שהחלון פתוח: Tab נשאר בתוך החלון
-    const bg = [...document.body.children].filter(el => el !== box && !el.inert && el.tagName !== "SCRIPT" && el.tagName !== "STYLE");
-    const close = () => { box.remove(); stack.splice(stack.indexOf(close), 1); bg.forEach(el => { el.inert = false; }); box.onClose?.(); if (back?.isConnected) back.focus(); };
+    const close = () => { box.remove(); stack.splice(stack.indexOf(close), 1); box.onClose?.(); if (back?.isConnected && !back.closest("[hidden]")) back.focus(); else $("count")?.focus(); };
     box.addEventListener("click", e => { if (e.target === box || e.target.closest(".i2-x")) return close(); onClick?.(e, box, close); });
     document.body.appendChild(box); stack.push(close); bg.forEach(el => { el.inert = true; });
     // הפוקוס על הכותרת ולא על שדה, כדי שהמקלדת לא תקפוץ מיד, וקורא מסך מתחיל מהכותרת
@@ -205,7 +203,7 @@
       try {
         const row = findRow(await board("A"), p.f);
         if (row) pkRow = row;
-        if (row && /LANDED/i.test(row.status?.en || "") && IS().pickupSeen !== p.f + p.at) { setIS("pickupSeen", p.f + p.at); note(tx("pkLanded", { f: row.flight }), false, "explain"); }
+        if (row && /LANDED/i.test(row.status?.en || "") && IS().pickupSeen !== p.f + p.at) { setIS("pickupSeen", p.f + p.at); note(tx("pkLanded", { f: row.flight }), false, "win"); }
       } catch {}
     }
     drawPkBar();
@@ -239,7 +237,8 @@
     const off = () => { const o = IS().camOff; return o && Number.isFinite(o.h) && Number.isFinite(o.p) ? o : { h: 0, p: 0 }; };
     const say = (t, ms = 4000) => { hint.textContent = t; msgUntil = Date.now() + ms; };
     const evName = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
-    const close = () => { cancelAnimationFrame(raf); stream?.getTracks().forEach(t => t.stop()); removeEventListener(evName, onOri); box.remove(); stack.splice(stack.indexOf(close), 1); };
+    const back = document.activeElement;
+    const close = () => { cancelAnimationFrame(raf); stream?.getTracks().forEach(t => t.stop()); removeEventListener(evName, onOri); box.remove(); stack.splice(stack.indexOf(close), 1); if (back?.isConnected && !back.closest("[hidden]")) back.focus(); else $("count")?.focus(); }; // X/Escape במצלמה מחזירים פוקוס לכפתור שפתח
     stack.push(close);
     box.querySelector(".i2-cam-x").addEventListener("click", close);
     // כיול: נוגעים בשם של מטוס, ואז במקום שבו הוא באמת נראה. ההפרש נשמר למצפן ולהטיה
@@ -279,7 +278,8 @@
       if (typeof e.beta === "number") pitch = e.beta - 90; // גב הטלפון מכוון beta-90 מעלות מעל האופק
     }
     addEventListener(evName, onOri);
-    setTimeout(() => { if (box.isConnected && !got) hint.textContent = tx("camSensor"); }, 2500);
+    const sensorCheck = () => { if (!box.isConnected || got) return; if (cal || Date.now() < msgUntil) { setTimeout(sensorCheck, 1000); return; } hint.textContent = tx("camSensor"); }; // "אין חיישן" לא דורס רמז כיול באמצע כיול
+    setTimeout(sensorCheck, 2500);
     const frame = ts => {
       raf = requestAnimationFrame(frame);
       if (ts - last < 100 || heading == null) return;
@@ -324,7 +324,7 @@
     const c = today(), p = list.find(x => x.km <= 25 && c.t(x));
     if (!p) { if (store.get("sky-ch", null)?.day !== s.day) store.set("sky-ch", s); return; }
     store.set("sky-ch", { day: s.day, done: true, by: nameOf(p), n: s.n + 1 });
-    note(tx("chWin", { x: chName(c), n: nameOf(p) }), false, "explain");
+    note(tx("chWin", { x: chName(c), n: nameOf(p) }), false, "win");
   }
   window.challengeHtml = () => {
     const s = chState(), c = today();
@@ -388,7 +388,7 @@
       tlv.insertAdjacentHTML("beforebegin", `<div id="i2-row" class="i2-row" role="group" aria-label="${esc(tx("more"))}"></div>`);
       const row = $("i2-row");
       for (const b of [tlv, alb]) if (b) { b.classList.remove("wide"); row.appendChild(b); } // אותם כפתורים, רק במקום אחר
-      row.insertAdjacentHTML("beforeend", ["departs", "pickup", "camera", "records", "challenge"].map(k => `<button data-i2="${k}">${lab(tx(k))}</button>`).join(""));
+      row.insertAdjacentHTML("beforeend", ["departs", "pickup", "camera", "records", "challenge"].map(k => `<button data-i2="${k}" aria-haspopup="dialog">${lab(tx(k))}</button>`).join(""));
       row.addEventListener("click", e => { const b = e.target.closest("[data-i2]"); if (b) ACT[b.dataset.i2](); });
     }
     const loc = $("locate");
@@ -407,7 +407,7 @@
   async function shareApp() {
     const data = { title: S.lang === "en" ? "Sky Above" : "השמיים מעלינו", text: tx("shareText"), url: APP_LINK };
     try { if (navigator.share) { await navigator.share(data); return; } } catch (e) { if (e?.name === "AbortError") return; }
-    try { await navigator.clipboard.writeText(APP_LINK); note(tx("shareCopied"), false, "explain"); } catch { note(APP_LINK, false, "explain"); }
+    try { await navigator.clipboard.writeText(APP_LINK); note(tx("shareCopied"), false, "win"); } catch { note(APP_LINK, false, "explain"); }
   }
   // "חדש!": נקודה על "הכי קרוב" והסבר אחד, עד שפותחים את הלשונית
   const NEWK = "sky-new2160";
@@ -417,7 +417,7 @@
     nav.classList.add("i2-new");
     nav.addEventListener("click", () => { nav.classList.remove("i2-new"); store.set(NEWK, 1); }, { once: true });
     if ($("welcome") && !$("welcome").hidden) return; // משתמש חדש: הכול חדש, מספיקה הנקודה
-    note(tx("newHint"), false, "explain");
+    note(tx("newHint"), false, "promo"); // פרומו לא דורס הסבר מיקום גלוי (note ב-app.js)
   }
   // סיכום הערב בשרת: שורת שיאים ושורת אתגר, נשלחות עם הסנכרון כשהן משתנות (לכל היותר פעם ב-15 דקות)
   const dayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

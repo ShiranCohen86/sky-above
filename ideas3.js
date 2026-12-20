@@ -1,4 +1,4 @@
-// השמיים מעלינו - רעיונות שנבחרו ב-19.12.2026 (סבב שלישי): מתי הכי עמוס מעליך, שמיים ריקים מהרגיל, ויומן הטיסות שלי.
+// השמיים מעלינו - רעיונות שנבחרו ב-19.12.2026 (סבב שלישי): מתי הכי עמוס מעליך, שמיים ריקים מהרגיל, יומן הטיסות שלי, וחיפוש חי במטוסים שעל המפה.
 // נטען אחרי ideas2.js, ולא בפתיחה הראשונה. משתמש בפונקציות ובמשתנים של app.js, ובחלון (modal) של ideas2.js.
 (function () {
   const TX = {
@@ -15,7 +15,12 @@
       myLoading: "מחפש את המסלול…", myNone: "לא מצאתי מסלול לטיסה הזו. אולי מספר הטיסה השתנה מאז. נסו את המספר שבכרטיס.",
       myFound: "{f}: {r}, {km} ק\"מ", myEmpty: "עוד אין טיסות ביומן. הוסיפו את הטיסה הראשונה למעלה.",
       myStats: "{n} טיסות · {km} ק\"מ · {c} מדינות", myCountries: "מדינות: {c}", myDel: "למחוק את {f}", myDup: "הטיסה הזו כבר ביומן בתאריך הזה.",
-      myDate: "תאריך", myGone: "{f} נמחקה מהיומן.", myUndo: "לבטל", busyNowLbl: "עכשיו", busySum: "הכי עמוס ב-{h}, בערך {n} מטוסים"
+      myDate: "תאריך", myGone: "{f} נמחקה מהיומן.", myUndo: "לבטל", busyNowLbl: "עכשיו", busySum: "הכי עמוס ב-{h}, בערך {n} מטוסים",
+      srchBtn: "חיפוש טיסה", srchTitle: "חיפוש במטוסים החיים", srchPh: "טיסה, חברה, רישום או דגם — למשל ELY001",
+      srchHint: "כתבו מספר טיסה, חברת תעופה, רישום או דגם. שמות ומושגים באנגלית: ELY001, El Al, 4X-xxx, Boeing 787.",
+      srchLive: "{n} מטוסים חיים באזור", srchFound: "{n} תוצאות · מתעדכן חי", srchFound1: "תוצאה אחת · מתעדכן חי", srchNone: "לא נמצא במטוסים החיים כרגע",
+      srchNoneHint: "אולי הוא עוד לא באזור, כבר יצא ממנו, או שהשם שונה. התוצאות מתעדכנות לבד — אפשר להשאיר פתוח.",
+      srchMore: "ועוד {n} — צמצמו את החיפוש", srchWait: "עוד טוען מטוסים חיים…", srchClose: "סגירה"
     },
     en: {
       busy: "📊 Busiest times", busyTitle: "📊 When it's busiest above you",
@@ -30,7 +35,12 @@
       myLoading: "Looking up the route…", myNone: "I couldn't find a route for this flight. The number may have changed since. Try the number on your ticket.",
       myFound: "{f}: {r}, {km} km", myEmpty: "No flights in your log yet. Add your first one above.",
       myStats: "{n} flights · {km} km · {c} countries", myCountries: "Countries: {c}", myDel: "Delete {f}", myDup: "This flight is already in your log for that date.",
-      myDate: "Date", myGone: "{f} was removed from your log.", myUndo: "Undo", busyNowLbl: "now", busySum: "Busiest at {h}, about {n} planes"
+      myDate: "Date", myGone: "{f} was removed from your log.", myUndo: "Undo", busyNowLbl: "now", busySum: "Busiest at {h}, about {n} planes",
+      srchBtn: "Search flights", srchTitle: "Search live planes", srchPh: "Flight, airline, registration or model — e.g. ELY001",
+      srchHint: "Type a flight number, airline, registration or model: ELY001, El Al, 4X-xxx, Boeing 787.",
+      srchLive: "{n} live planes in the area", srchFound: "{n} results · updating live", srchFound1: "1 result · updating live", srchNone: "Not among the live planes right now",
+      srchNoneHint: "It may not be in the area yet, may have left, or the name may differ. Results update on their own — you can leave this open.",
+      srchMore: "and {n} more — narrow the search", srchWait: "Still loading live planes…", srchClose: "Close"
     }
   };
   const LX = () => TX[S.lang] || TX.he; // לא L: השם הזה שייך לספריית המפה (Leaflet)
@@ -231,6 +241,162 @@
     setTimeout(() => drawMap(box), 50); // אחרי שהחלון קיבל גודל
   }
 
+  // ---------- חיפוש חי: טיסה / חברה / רישום / דגם, רק במטוסים שעל המפה עכשיו ----------
+  // שמות חברות ודגמים תמיד באנגלית, גם בממשק עברי. אין חיפוש בשרת ואין הבטחה על מטוס שלא באזור.
+  let iataRev = null; // ICAO -> [IATA], נבנה פעם אחת
+  function searchFields(p) {
+    const G = globalThis, call = String(p.call || "").toUpperCase(), pre = String(p.pre || call.slice(0, 3)).toUpperCase();
+    const variants = [], iata = [];
+    if (/^[A-Z]{3}\d/.test(call)) {
+      const num = call.slice(3), bare = num.replace(/^0+(?=\d)/, "");
+      variants.push(call, pre + bare);
+      if (!iataRev) { iataRev = {}; for (const [code, icao] of Object.entries(G.IATA_ICAO || {})) for (const x of [].concat(icao)) (iataRev[x] ||= []).push(code); }
+      for (const code of iataRev[pre] || []) { iata.push(code.toLowerCase()); variants.push(code + num, code + bare); }
+    } else if (call) variants.push(call);
+    const routeAirline = typeof EXTRA !== "undefined" ? EXTRA.get(p.hex)?.route?.airline : "";
+    const airlineName = (G.AIRLINES_EN || {})[pre] || routeAirline || p.owner || "";
+    const typeFull = p.info?.en || (G.ACINFO || {})[p.t]?.en || (G.TYPES || {})[p.t] || p.desc || "";
+    return {
+      variants, iata, pre: pre.toLowerCase(), t: String(p.t || "").toLowerCase(), hex: String(p.hex || "").toLowerCase(),
+      reg: String(p.reg || "").toUpperCase().replace(/[^A-Z0-9]/g, "").toLowerCase(),
+      texts: [[airlineName.toLowerCase(), 70], [typeFull.toLowerCase(), 66], [String(p.owner || "").toLowerCase(), 60], [String(p.desc || "").toLowerCase(), 52]],
+      phrase: [airlineName.toLowerCase(), typeFull.toLowerCase()]
+    };
+  }
+  function tokenScore(tok, f) {
+    const tc = tok.replace(/[^a-z0-9]/g, "");
+    let s = 0; const upd = v => { if (v > s) s = v; };
+    if (tc.length >= 2) {
+      for (const v of f.variants) { const vl = v.toLowerCase(); if (vl === tc) upd(100); else if (vl.startsWith(tc)) upd(82); else if (tc.length >= 3 && vl.includes(tc)) upd(55); }
+      if (f.reg) { if (f.reg === tc) upd(96); else if (f.reg.startsWith(tc)) upd(78); else if (tc.length >= 3 && f.reg.includes(tc)) upd(62); }
+      if (f.pre) { if (f.pre === tc) upd(74); else if (f.pre.startsWith(tc)) upd(66); }
+      for (const c of f.iata) { if (c === tc) upd(74); else if (c.startsWith(tc)) upd(64); }
+      if (f.t) { if (f.t === tc) upd(76); else if (f.t.startsWith(tc)) upd(68); }
+      if (f.hex && f.hex.startsWith(tc)) upd(40);
+    }
+    for (const [txt, w] of f.texts) {
+      if (!txt) continue;
+      const words = txt.split(/[^a-z0-9]+/).filter(Boolean);
+      if (words.some(wd => wd === tok || (tc && wd === tc))) upd(w + 6);
+      else if (words.some(wd => wd.startsWith(tok) || (tc && wd.startsWith(tc)))) upd(w);
+      else if (tok.length >= 3 && txt.includes(tok)) upd(w - 10);
+    }
+    return s;
+  }
+  // כל מילה בחיפוש חייבת להתאים לאיזה שדה; דירוג לפי חוזק ההתאמה ואז מרחק
+  function searchPlanes(q, list) {
+    const query = String(q || "").trim().toLowerCase(), tokens = query.split(/\s+/).filter(Boolean);
+    if (query.replace(/[^a-z0-9]/g, "").length < 2 || !tokens.length) return [];
+    const out = [];
+    for (const p of list || [...planes.values()]) {
+      if (!p || p.stale) continue; // מיקום ישן אינו "חי"
+      const f = searchFields(p);
+      let score = 0, ok = true;
+      for (const tok of tokens) { const s = tokenScore(tok, f); if (!s) { ok = false; break; } score += s; }
+      if (!ok) continue;
+      if (tokens.length > 1 && f.phrase.some(txt => txt && txt.includes(query))) score += 15;
+      out.push({ p, score });
+    }
+    return out.sort((a, b) => b.score - a.score || (a.p.km ?? 999) - (b.p.km ?? 999));
+  }
+  let searchBox = null;
+  const SRCH_MAX = 12;
+  function searchRow(p) {
+    const sel = typeof picked !== "undefined" && picked === p.hex;
+    const color = sel ? "#f04e23" : typeof groupColor === "function" && typeof planeGroup === "function" ? groupColor(planeGroup(p)) : "#eda100"; // צהוב אחד, נבחר אחר, בלי עיגול
+    const shape = typeof shapeFor === "function" && typeof planeGroup === "function" ? shapeFor(planeGroup(p)) : "";
+    const name = typeof label === "function" ? label(p) : p.call || p.reg || p.hex;
+    const type = p.info && typeof typeName === "function" ? typeName(p) : (globalThis.ACINFO || {})[p.t]?.en || p.t || "";
+    const km = Number.isFinite(p.km) ? p.km.toFixed(1) + " " + (S.lang === "he" ? "ק\"מ" : "km") : "";
+    const sub = [type, p.call && p.call !== name ? p.call : "", p.reg && p.reg !== name && p.reg !== p.call ? p.reg : "", km,
+      typeof dir === "function" && Number.isFinite(p.bearing) ? dir(p.bearing) : ""].filter(Boolean).join(" · ");
+    return `<li><button class="srch-row" data-hex="${esc(p.hex)}"><svg viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${color}"><g transform="rotate(${Math.round(p.hdg ?? p.track ?? 0)})">${shape}</g></svg><span class="srch-main"><b><bdi>${esc(name)}</bdi></b><small><bdi>${esc(sub)}</bdi></small></span></button></li>`;
+  }
+  function drawSearch() {
+    if (!searchBox) return;
+    const q = searchBox.querySelector("#srch-in").value, live = [...planes.values()].filter(p => !p.stale);
+    let status, html;
+    if (q.trim().length < 2) { status = tx("srchLive", { n: live.length }); html = `<p class="srch-hint">${esc(tx("srchHint"))}</p>`; }
+    else {
+      const res = searchPlanes(q, live);
+      if (!res.length) {
+        const loading = typeof dataState === "function" && dataState() === "loading";
+        status = loading ? tx("srchWait") : tx("srchNone");
+        html = loading ? "" : `<p class="srch-hint">${esc(tx("srchNoneHint"))}</p>`;
+      } else {
+        status = res.length === 1 ? tx("srchFound1") : tx("srchFound", { n: res.length });
+        html = `<ul class="srch-ul">${res.slice(0, SRCH_MAX).map(r => searchRow(r.p)).join("")}</ul>`
+          + (res.length > SRCH_MAX ? `<p class="srch-hint">${esc(tx("srchMore", { n: res.length - SRCH_MAX }))}</p>` : "");
+      }
+    }
+    const st = searchBox.querySelector("#srch-status");
+    if (st.textContent !== status) st.textContent = status; // aria-live: מכריז רק כשמשהו השתנה
+    const body = searchBox.querySelector("#srch-results");
+    if (body.dataset.k !== html && !body.contains(document.activeElement)) { body.dataset.k = html; body.innerHTML = html; } // עדכון חי בלי לגנוב פוקוס מהתוצאות
+  }
+  function closeSearch(focus = true) {
+    if (!searchBox) return;
+    searchBox.remove(); searchBox = null;
+    const btn = $("search-btn");
+    btn?.setAttribute("aria-expanded", "false");
+    if (focus) btn?.focus({ preventScroll: true });
+  }
+  function openSearch() {
+    if (searchBox) return;
+    if (typeof closeLists === "function") closeLists();
+    if (typeof shutPanels === "function") shutPanels();
+    if (!$("sheet")?.hidden && typeof unpick === "function") unpick(); // דבר אחד פתוח בכל פעם, בלי מחסן
+    searchBox = document.createElement("section");
+    searchBox.id = "search-panel"; searchBox.className = "srch";
+    searchBox.setAttribute("role", "dialog"); searchBox.setAttribute("aria-modal", "false"); searchBox.setAttribute("aria-labelledby", "srch-h");
+    searchBox.innerHTML = `<div class="srch-head"><h2 id="srch-h">${esc(tx("srchTitle"))}</h2><button class="srch-x" aria-label="${esc(tx("srchClose"))}">✕</button></div>`
+      + `<input id="srch-in" type="text" inputmode="search" enterkeyhint="search" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="${esc(tx("srchPh"))}" aria-label="${esc(tx("srchTitle"))}" aria-describedby="srch-status">`
+      + `<p id="srch-status" class="srch-status" aria-live="polite"></p><div id="srch-results" role="group" aria-label="${esc(tx("srchTitle"))}"></div>`;
+    document.body.appendChild(searchBox);
+    const btn = $("search-btn"), top = btn ? Math.round(btn.getBoundingClientRect().bottom + 8) : 120;
+    searchBox.style.top = top + "px"; // מתחת לכפתור: לחיצה שנייה עליו סוגרת
+    searchBox.style.maxHeight = `calc(100dvh - ${top + 12}px)`;
+    btn?.setAttribute("aria-expanded", "true");
+    searchBox.querySelector("#srch-in").addEventListener("input", drawSearch);
+    searchBox.addEventListener("click", e => {
+      if (e.target.closest(".srch-x")) return closeSearch();
+      const b = e.target.closest("[data-hex]"); if (!b) return;
+      const p = planes.get(b.dataset.hex);
+      if (!p) return drawSearch(); // יצא מהאזור בין הציור ללחיצה: מתעדכן, לא נפתח ריק
+      closeSearch(false);
+      $("search-btn")?.focus({ preventScroll: true }); // pick שומר את זה כפוקוס לחזרה
+      if (typeof pick === "function") pick(p.hex); // כמו בחירה רגילה: נבחר בצבע אחר וכרטיס נפתח
+      if (typeof centerAbove === "function") centerAbove([p.lat, p.lon]); // וממוקד מעל הכרטיס
+    });
+    searchBox.addEventListener("keydown", e => {
+      const rows = [...searchBox.querySelectorAll(".srch-row")], i = rows.indexOf(document.activeElement);
+      if (e.key === "Enter" && e.target.id === "srch-in" && rows[0]) { e.preventDefault(); rows[0].click(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); (rows[i + 1] || rows[0])?.focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); if (i <= 0) searchBox.querySelector("#srch-in").focus(); else rows[i - 1].focus(); }
+    });
+    drawSearch();
+    searchBox.querySelector("#srch-in").focus({ preventScroll: true });
+  }
+  function buildSearchBtn() {
+    const anchor = $("count");
+    if (!anchor || $("search-btn")) return;
+    anchor.insertAdjacentHTML("afterend", `<button class="pill srch-btn" id="search-btn" aria-expanded="false" aria-controls="search-panel" aria-label="${esc(tx("srchBtn"))}" title="${esc(tx("srchBtn"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span>${esc(tx("srchBtn"))}</span></button>`);
+    $("search-btn").addEventListener("click", () => searchBox ? closeSearch() : openSearch()); // לחיצה שנייה סוגרת
+  }
+  const searchBtnLabel = () => {
+    const b = $("search-btn");
+    if (b && b.getAttribute("aria-label") !== tx("srchBtn")) { b.setAttribute("aria-label", tx("srchBtn")); b.title = tx("srchBtn"); b.querySelector("span").textContent = tx("srchBtn"); }
+  };
+  addEventListener("click", e => { // לחיצה מחוץ לפאנל סוגרת, בלי לגנוב את הפעולה
+    if (searchBox && !document.querySelector(".modal-backdrop.i2") && !e.target.closest("#search-panel,#search-btn")) closeSearch(false);
+  }, true);
+  addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !searchBox) return;
+    if (document.querySelector(".modal-backdrop.i2,#kids-panel,.kid")) return; // חלון מעלינו נסגר קודם
+    if (["feedback-modal", "welcome", "whatsnew"].some(id => { const el = $(id); return el && !el.hidden; })) return;
+    e.stopImmediatePropagation(); closeSearch();
+  }, true);
+
   // ---------- כפתורים וקיצורים ----------
   const ACT = { busy, my: myFlights };
   const lab = s => esc(s).replace(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u, '<span aria-hidden="true">$1</span> ');
@@ -238,7 +404,7 @@
   function buildButtons() {
     const row = $("i2-row");
     if (!row || row.querySelector("[data-i3]")) return;
-    row.insertAdjacentHTML("beforeend", ["busy", "my"].map(k => `<button data-i3="${k}">${lab(tx(k))}</button>`).join(""));
+    row.insertAdjacentHTML("beforeend", ["busy", "my"].map(k => `<button data-i3="${k}" aria-haspopup="dialog">${lab(tx(k))}</button>`).join(""));
     row.addEventListener("click", e => { const b = e.target.closest("[data-i3]"); if (b) ACT[b.dataset.i3](); });
   }
   function shortcut() {
@@ -251,14 +417,35 @@
   css.textContent = `.i3-chart{width:100%;height:auto;color:var(--muted);margin:6px 0}.i3-muted{color:var(--muted)}
 .i3-form{display:flex;gap:8px;flex-wrap:wrap}.i3-form input{flex:1 1 120px;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 10px;font-size:16px;background:var(--bg);color:inherit}.i3-form button,#i3-add{min-height:44px;border-radius:12px;font-weight:700;padding:0 14px}
 .i3-map{height:220px;border-radius:16px;overflow:hidden;margin:8px 0;border:1px solid var(--line)}
-.i3-row{flex-direction:row!important;justify-content:space-between;align-items:center}.i3-del{min-width:44px;min-height:44px;border-radius:50%}`;
+.i3-row{flex-direction:row!important;justify-content:space-between;align-items:center}.i3-del{min-width:44px;min-height:44px;border-radius:50%}
+.srch-btn{display:flex;align-items:center;gap:7px;min-height:44px;font-weight:800}
+.srch-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.srch-btn[aria-expanded="true"]{background:var(--acc-soft);color:var(--acc);border-color:var(--acc)}
+.srch{position:fixed;z-index:1550;inset-inline-start:12px;width:min(430px,calc(100vw - 24px));display:flex;flex-direction:column;background:var(--solid);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow-lg);padding:12px;animation:in .18s}
+.srch-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.srch-head h2{margin:0;font-size:20px;font-weight:800}
+.srch-x{width:44px;min-height:44px;padding:0;border-radius:50%;background:var(--acc-soft);border:0;flex:none}
+#srch-in{width:100%;min-height:48px;margin-top:8px;border:1.5px solid var(--line);border-radius:14px;padding:0 14px;font-size:16px;background:var(--bg);color:var(--ink)}
+.srch-status{margin:8px 2px 0;color:var(--muted);font-size:13.5px;font-weight:600}
+#srch-results{overflow-y:auto;min-height:0}
+.srch-hint{color:var(--muted);font-size:14px;line-height:1.5;margin:8px 2px 4px}
+.srch-ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.srch-row{width:100%;display:flex;align-items:center;gap:11px;text-align:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:9px 12px;min-height:54px}
+.srch-row svg{width:27px;height:27px;flex:none;overflow:visible}
+.srch-row svg path,.srch-row svg .eng{fill:var(--c);stroke:rgba(22,35,63,.55);stroke-width:.55;stroke-linejoin:round}
+.srch-row svg .rotor{fill:none;stroke:var(--c);stroke-width:1.1;stroke-linecap:round}
+.srch-main{flex:1;display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.srch-main b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srch-main small{color:var(--muted);font-size:12.5px;line-height:1.35}`;
   document.head.appendChild(css);
 
   buildButtons();
+  buildSearchBtn();
   shortcut();
   addEventListener("hashchange", shortcut);
   sample();
   setInterval(() => { sample(); emptyCheck(); }, 60000);
+  setInterval(() => { if (document.hidden) return; searchBtnLabel(); if (searchBox) { if (location.hash === "#settings") closeSearch(false); else drawSearch(); } }, 1000); // תוצאות חיות, בלי לגנוב פוקוס
   serverBusy();
-  window.skyIdeas3 = { busy, busyAvg, busyText, chartSvg, sample, localBusy, emptyCheck, myFlights, myStats, gcKm, gcPath, lookup, cleanAp };
+  window.skyIdeas3 = { busy, busyAvg, busyText, chartSvg, sample, localBusy, emptyCheck, myFlights, myStats, gcKm, gcPath, lookup, cleanAp, searchPlanes, openSearch, closeSearch };
 })();

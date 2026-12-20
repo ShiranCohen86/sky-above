@@ -1,0 +1,338 @@
+// קבוצה H (ממצאים 13, 14, 39, חלקי 41) על 2.30.9 -> 2.31.0: טסט boot
+// אמיתי וחוסם ב-npm test. לא regex על טקסט: סקריפטי ה-shell רצים בסדר של
+// index.html ואחריהם קבצי ה-lazy, ב-vm עם DOM/Leaflet מדומים, בלי טיימרים
+// אמיתיים ובלי רשת (fetch מדומה, AbortSignal.timeout מדומה — לקח CI:
+// טיימר unref'd כהתעוררות יחידה נופל על runner מהיר). רגרסיית boot כמו
+// 2.14.0 (ReferenceError בפתיחה, id חסר, גלובל חסר, סדר טעינה) נופלת כאן.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile, readdir, stat } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import vm from "node:vm";
+import { validatePrBody } from "../scripts/check-pr-body.mjs";
+import { simExitCode } from "../scripts/user-sim-exit.mjs";
+
+const root = new URL("../", import.meta.url);
+const read = p => readFile(new URL(p, root), "utf8");
+const exec = promisify(execFile);
+const html = await read("index.html");
+const APP_VERSION = (await read("changelog.js")).match(/APP_VERSION = "([\d.]+)"/)[1];
+const LAZY = ["more.js", "ideas.js", "ideas2.js", "ideas3.js", "pointer.js", "board.js"];
+
+test("boot: every JS/MJS file in the repo parses", async () => {
+  const files = [];
+  for (const d of ["", "lib/", "api/", "scripts/", "worker/src/", "legacy/", "tests/"])
+    for (const f of await readdir(new URL(d || ".", root)))
+      if (/\.(js|mjs)$/.test(f)) files.push(new URL(d + f, root).pathname);
+  assert.ok(files.length >= 90, files.join(","));
+  // תהליך אחד מפרסר הכל (vm.Script ל-js, SourceTextModule ל-mjs בלי להריץ):
+  // node --check לכל קובץ בנפרד עלה ~11 שניות על runner חלש.
+  const parseAll = `
+    const vm = require("node:vm"), fs = require("node:fs");
+    let bad = 0;
+    for (const f of process.argv.slice(1)) {
+      try {
+        const code = fs.readFileSync(f, "utf8");
+        if (f.endsWith(".mjs")) new vm.SourceTextModule(code, { identifier: f });
+        else try { new vm.Script(code, { filename: f }); }
+          catch { new vm.SourceTextModule(code, { identifier: f }); } // worker/src/index.js הוא ESM
+      } catch (e) { bad++; console.error(f + ": " + e.message); }
+    }
+    process.exit(bad ? 1 : 0);`;
+  await exec(process.execPath, ["--experimental-vm-modules", "-e", parseAll, ...files]);
+});
+
+// ---------- DOM/Leaflet מדומים ----------
+const indexIds = new Set([...html.matchAll(/id="([^"]+)"/g)].map(m => m[1]));
+
+function makeBoot({ seed = {}, fetchImpl, leaflet = true } = {}) {
+  const els = new Map(), timers = [], fetches = [], markers = [];
+  const registerIds = text => {
+    for (const m of String(text).matchAll(/id="([^"]+)"/g))
+      if (!els.has(m[1])) els.set(m[1], new El(m[1]));
+  };
+  class El {
+    constructor(id = "") {
+      this.id = id; this.dataset = {}; this.children = []; this.hidden = false;
+      this.textContent = ""; this._html = ""; this.value = ""; this.className = "";
+      this.title = ""; this.tabIndex = 0; this.isConnected = true; this.listeners = {};
+      this.offsetHeight = 0; this.offsetWidth = 0; this.clientWidth = 390; this.clientHeight = 700;
+      const classes = new Set();
+      this.classList = { add: c => classes.add(c), remove: c => classes.delete(c),
+        contains: c => classes.has(c), toggle: (c, force) => force ? classes.add(c) : classes.delete(c) };
+      this.style = { setProperty() {}, removeProperty() {}, getPropertyValue: () => "" };
+      this._qs = new Map(); this._first = null; this._last = null;
+    }
+    get innerHTML() { return this._html; }
+    set innerHTML(v) { this._html = String(v); registerIds(this._html); }
+    get firstChild() { return this._first ||= new El(); }
+    get lastChild() { return this._last ||= new El(); }
+    addEventListener(ev, fn) { (this.listeners[ev] ||= []).push(fn); }
+    removeEventListener() {}
+    setAttribute(k, v) { this["attr_" + k] = v; }
+    getAttribute(k) { return this["attr_" + k] ?? null; }
+    removeAttribute(k) { delete this["attr_" + k]; }
+    appendChild(c) { this.children.push(c); return c; }
+    append(...c) { this.children.push(...c); }
+    prepend(...c) { this.children.unshift(...c); }
+    insertBefore(c) { this.children.push(c); return c; }
+    insertAdjacentHTML(_pos, text) { registerIds(text); }
+    insertAdjacentElement(_pos, el) { return el; }
+    replaceChildren(...c) { this.children = c; }
+    remove() {} focus() {} blur() {} scrollIntoView() {}
+    click() { for (const f of this.listeners.click || []) f({ target: this, currentTarget: this, preventDefault() {}, stopPropagation() {} }); }
+    querySelector(sel) { if (!this._qs.has(sel)) this._qs.set(sel, new El()); return this._qs.get(sel); }
+    querySelectorAll() { return []; }
+    closest() { return null; }
+    contains() { return false; }
+    getBoundingClientRect() { return { x: 0, y: 0, width: 390, height: 700, top: 0, left: 0, right: 390, bottom: 700 }; }
+    setPointerCapture() {} releasePointerCapture() {}
+  }
+  const getEl = id => {
+    if (!indexIds.has(id) && !els.has(id)) return null; // כמו דפדפן: id חסר = null
+    if (!els.has(id)) els.set(id, new El(id));
+    return els.get(id);
+  };
+  for (const m of html.matchAll(/<[^>]*\bid="([^"]+)"[^>]*>/g))
+    if (/\bhidden\b/.test(m[0])) getEl(m[1]).hidden = true;
+  const i18n = attr => [...html.matchAll(new RegExp(`data-i18n${attr}="([^"]+)"`, "g"))]
+    .map(m => { const e = new El(); e.dataset["i18n" + attr.replace(/-(\w)/, (_, c) => c.toUpperCase())] = m[1]; return e; });
+  const storage = init => {
+    const m = new Map(Object.entries(init || {}));
+    return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)),
+      removeItem: k => m.delete(k), clear: () => m.clear(),
+      key: i => [...m.keys()][i] ?? null, get length() { return m.size; } };
+  };
+  const layer = () => {
+    const el = new El();
+    return { addTo() { return this; }, remove() {}, setLatLng() { return this; }, setRadius() {},
+      setIcon() {}, setOpacity() {}, setZIndexOffset() {}, bindPopup() { return this; },
+      bindTooltip() { return this; }, on() { return this; }, getElement: () => el,
+      getLatLng: () => ({ lat: 32, lng: 34.8 }) };
+  };
+  const bounds = { contains: () => true, pad: () => bounds, getNorth: () => 33, getSouth: () => 31,
+    getEast: () => 36, getWest: () => 34, getCenter: () => ({ lat: 32, lng: 34.8 }) };
+  const mapObj = { setView() { return this; }, panTo() { return this; }, panBy() { return this; },
+    fitBounds() { return this; }, flyTo() { return this; }, on() { return this; }, off() {},
+    removeLayer() {}, addLayer() {}, hasLayer: () => false, getZoom: () => 9,
+    getCenter: () => ({ lat: 32.0853, lng: 34.7818 }), getBounds: () => bounds,
+    getSize: () => ({ x: 390, y: 700 }), getContainer: () => getEl("map"),
+    latLngToContainerPoint: () => ({ x: 195, y: 350 }), containerPointToLatLng: () => ({ lat: 32, lng: 34.8 }),
+    project: () => ({ x: 195, y: 350 }), unproject: () => ({ lat: 32, lng: 34.8 }),
+    zoomIn() {}, zoomOut() {}, invalidateSize() {},
+    dragging: { enable() {}, disable() {} }, scrollWheelZoom: { enable() {}, disable() {} } };
+  const L = { map: () => mapObj, tileLayer: () => layer(),
+    marker: () => { const m = layer(); markers.push(m); return m; },
+    circle: () => layer(), polyline: () => layer(), polygon: () => layer(), layerGroup: () => layer(),
+    divIcon: o => o, icon: o => o, latLng: (a, b) => ({ lat: a, lng: b }) };
+  const documentEl = new El(); documentEl.lang = ""; documentEl.dir = "";
+  const sandbox = {
+    console, URL, URLSearchParams, Intl, JSON, Math, Date, Promise, Set, Map, WeakMap,
+    Array, Object, String, Number, Boolean, RegExp, Error, TypeError, Uint8Array, ArrayBuffer,
+    // טיימרים מדומים: נרשמים, לא רצים. דטרמיניסטי, בלי תלות ב-ref/unref.
+    setTimeout: (_fn, ms) => { timers.push(["timeout", ms]); return timers.length; },
+    clearTimeout() {},
+    setInterval: (_fn, ms) => { timers.push(["interval", ms]); return timers.length; },
+    clearInterval() {},
+    requestAnimationFrame: () => { timers.push(["raf", 0]); return 1; }, cancelAnimationFrame() {},
+    fetch: async (url, opts) => { fetches.push(String(url)); return fetchImpl(String(url), opts); },
+    navigator: { language: "he-IL", userAgent: "boot-test", onLine: true, geolocation: null,
+      permissions: null, vibrate: () => true },
+    localStorage: storage(seed), sessionStorage: storage(),
+    location: { search: "", hash: "", href: "https://sky-above.shiranc86.workers.dev/",
+      origin: "https://sky-above.shiranc86.workers.dev", pathname: "/", reload() {}, assign() {} },
+    history: { pushState() {}, replaceState() {}, back() {} },
+    matchMedia: q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }),
+    addEventListener() {}, removeEventListener() {}, dispatchEvent: () => true,
+    innerWidth: 390, innerHeight: 700, devicePixelRatio: 2,
+    AbortController,
+    // בלי AbortSignal.timeout האמיתי: הוא טיימר unref'd, לא התעוררות בטסט.
+    AbortSignal: { timeout: () => new AbortController().signal, any: ss => ss[0] },
+    crypto: globalThis.crypto, TextEncoder, TextDecoder, performance, queueMicrotask, btoa, atob,
+    Event: class { constructor(t) { this.type = t; } },
+    CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o?.detail; } },
+    Image: class { constructor() { this.style = {}; } },
+    Blob, File, Path2D: class {}, Response: class {},
+    ResizeObserver: class { observe() {} unobserve() {} disconnect() {} },
+    IntersectionObserver: class { observe() {} unobserve() {} disconnect() {} },
+    MutationObserver: class { observe() {} disconnect() {} },
+    caches: { open: async () => ({ match: async () => null, put: async () => {}, delete: async () => false }),
+      delete: async () => false },
+    getComputedStyle: () => ({ getPropertyValue: () => "" }),
+    document: {
+      documentElement: documentEl, body: new El("body"), head: new El("head"),
+      title: "", hidden: false, visibilityState: "visible", activeElement: null, cookie: "",
+      getElementById: getEl,
+      querySelector: sel => sel.startsWith("#") ? getEl(sel.slice(1)) : null,
+      querySelectorAll: sel => sel.includes("data-i18n-aria") ? i18n("-aria")
+        : sel.includes("data-i18n-ph") ? i18n("-ph")
+        : sel.includes("data-i18n") ? i18n("") : [],
+      createElement: () => new El(), createElementNS: () => new El(),
+      addEventListener() {}, removeEventListener() {},
+    },
+  };
+  if (leaflet) sandbox.L = L;
+  sandbox.window = sandbox; sandbox.self = sandbox; sandbox.globalThis = sandbox;
+  vm.createContext(sandbox);
+  const run = async file => vm.runInContext(await read(file), sandbox, { filename: file });
+  const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
+  return { sandbox, els, timers, fetches, markers, getEl, run, flush };
+}
+
+const shellOrder = () => [...html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map(m => m[1]);
+const noData = async () => ({ ok: false, status: 404, headers: { get: () => null },
+  json: async () => ({}), text: async () => "" });
+
+test("boot: fresh user, shell+lazy execute in index.html order, honest no-data state (EN)", async () => {
+  const srcs = shellOrder();
+  assert.deepEqual(srcs.filter(s => !s.startsWith("http")),
+    ["lang.js", "data.js", "config.js", "cats.js", "changelog.js", "app.js"],
+    "סדר טעינת shell השתנה");
+  assert.ok(srcs.some(s => s.includes("leaflet")), "Leaflet חסר מה-shell");
+  const b = makeBoot({ fetchImpl: noData });
+  for (const f of srcs.filter(s => !s.startsWith("http"))) await b.run(f);
+  await b.flush();
+  // גלובלים מהסקריפטים המוקדמים, כמו שהדפדפן רואה אותם
+  assert.ok(b.sandbox.TYPES.B738 && b.sandbox.AIRLINES_EN.ELY);
+  assert.equal(b.sandbox.API_URL, "/api");
+  assert.ok(Array.isArray(b.sandbox.CATS) && b.sandbox.CATS.length >= 5);
+  assert.equal(typeof b.sandbox.alertStageDue, "function");
+  assert.equal(b.sandbox.APP_VERSION, APP_VERSION);
+  assert.equal(b.sandbox.CHANGELOG[0].version, APP_VERSION);
+  assert.ok(b.sandbox.CHANGELOG[0].he[0] && b.sandbox.CHANGELOG[0].en[0]);
+  // משתמש חדש: אנגלית, כותרת, מצב כן כשאין נתונים (לא "טוען" לנצח)
+  assert.equal(b.sandbox.document.title, "Sky Above");
+  assert.equal(b.sandbox.document.documentElement.dir, "ltr");
+  assert.equal(b.getEl("count").textContent, "No flight-data connection");
+  assert.equal(b.getEl("status").textContent, "No flight-data connection");
+  assert.equal(b.getEl("note").hidden, false);
+  assert.match(b.getEl("note").innerHTML, /No connection to flight data right now/);
+  assert.ok(b.fetches.some(u => u.includes("changelog.js")), "בדיקת גרסה בכניסה");
+  assert.ok(b.fetches.some(u => u.includes("/planes?")), "טעינת מטוסים בכניסה");
+  for (const ms of [300000, 8000, 1000])
+    assert.ok(b.timers.some(([k, v]) => k === "interval" && v === ms), `interval ${ms}`);
+  // קבצי lazy רצים אחרי app.js ומגדירים את הגלובל ש-loadJs מאמת (ממצא 25)
+  for (const f of LAZY) await b.run(f);
+  await b.flush();
+  assert.equal(b.sandbox.__skyMore, true);
+  for (const g of ["skyIdeas", "skyIdeas2", "skyIdeas3", "openSkyPointer", "openTlvBoard"])
+    assert.ok(b.sandbox[g], `lazy global ${g}`);
+  assert.ok(b.sandbox.OLD_NEWS.length > 10, "OLD_NEWS נטען מה-lazy");
+});
+
+test("boot: returning Hebrew user with live data sees count, sources and RTL", async () => {
+  const plane = { hex: "4ca123", flight: "ELY001", r: "4X-EKA", t: "B738",
+    lat: 32.5, lon: 34.7818, gs: 250, track: 0, alt_baro: 20000, seen_pos: 0 };
+  const fetchImpl = async url => url.includes("changelog.js")
+    ? { ok: true, status: 200, headers: { get: () => null }, json: async () => ({}),
+        text: async () => `window.APP_VERSION = "${APP_VERSION}";` }
+    : { ok: true, status: 200, headers: { get: () => null }, text: async () => "",
+        json: async () => ({ ac: [plane], now: Date.now(), sources: ["adsb.fi", "adsb.lol"], failed: [] }) };
+  const b = makeBoot({ fetchImpl, seed: {
+    "sky-settings": JSON.stringify({ lang: "he", me: [32.0853, 34.7818], meManual: true,
+      sound: false, voice: false, alerts: ["wide"], overAdded: true, sosAdded: true }),
+    "sky-welcomed": "true",
+    "sky-seen-version": JSON.stringify(APP_VERSION),
+  } });
+  for (const f of shellOrder().filter(s => !s.startsWith("http"))) await b.run(f);
+  await b.flush();
+  assert.equal(b.sandbox.document.title, "השמיים מעלינו");
+  assert.equal(b.sandbox.document.documentElement.lang, "he");
+  assert.equal(b.sandbox.document.documentElement.dir, "rtl");
+  assert.match(b.getEl("count").textContent, /^1 מטוסים ברדיוס 90 ק״מ$/);
+  assert.match(b.getEl("status").textContent, /עודכן לפני \d+ שניות/);
+  assert.match(b.getEl("status").textContent, /adsb\.fi, adsb\.lol/);
+  assert.ok(b.markers.length >= 2, "סמן מיקום + סמן מטוס נוצרו");
+});
+
+test("boot: Leaflet missing fails honestly with retry, not a stuck loading screen", async () => {
+  const b = makeBoot({ fetchImpl: noData, leaflet: false });
+  for (const f of ["lang.js", "data.js", "config.js", "cats.js", "changelog.js"]) await b.run(f);
+  await assert.rejects(() => b.run("app.js"), /Leaflet failed to load/);
+  assert.equal(b.getEl("count").textContent, "No flight-data connection");
+  assert.equal(b.getEl("note").hidden, false);
+  assert.match(b.getEl("note").innerHTML, /map failed to load/i);
+  assert.ok(b.getEl("map-retry"), "כפתור ניסיון חוזר נוצר");
+});
+
+test("boot: every $(\"id\") in app+lazy exists in index.html or is created dynamically", async () => {
+  const sources = {};
+  for (const f of ["app.js", ...LAZY]) sources[f] = await read(f);
+  const known = new Set(indexIds);
+  for (const s of [html, ...Object.values(sources)])
+    for (const m of s.matchAll(/id=["']([a-z0-9-]+)["']/g)) known.add(m[1]);
+  for (const [f, s] of Object.entries(sources))
+    for (const m of s.matchAll(/\$\("([a-z0-9-]+)"\)/g))
+      assert.ok(known.has(m[1]), `${f} references missing #${m[1]}`);
+});
+
+test("review gate: PR body must name reviewer, reviewed commit and what was not checked", async () => {
+  const goodHe = "## סקירת מומחה\n- סוקר: code-reviewer (לא המחבר)\n- Commit שנסקר: abc1234\n- מה נבדק: diff מלא, טסטים\n- ממצאים ותוצאתם: אין קריטי/גבוה\n- מה לא נבדק: מכשיר אמיתי\n";
+  const goodEn = "## Review\n- Reviewer: qa-tester (not the author)\n- Reviewed commit: 0123abc\n- What was checked: full diff, tests\n- Findings: none critical/high\n- Not checked: real device\n";
+  assert.deepEqual(validatePrBody(goodHe), []);
+  assert.deepEqual(validatePrBody(goodEn), []);
+  assert.ok(validatePrBody("review running").length >= 5);
+  assert.ok(validatePrBody(goodHe.replace("code-reviewer (לא המחבר)", "טרם רץ")).length >= 1);
+  assert.ok(validatePrBody(goodEn.replace("qa-tester (not the author)", "the author")).length >= 1);
+  assert.ok(validatePrBody(goodEn.replace("qa-tester (not the author)", "pending (not the author)")).length >= 1);
+  assert.ok(validatePrBody(goodHe.replace("abc1234", "main")).length >= 1);
+  // רגרסיה (הערת סקירה בינונית, קבוצה H): placeholder שפותח ערך או שהוא
+  // ערכו העיקרי חסום בכל שדה, לא רק בסוקר — שלוש העקיפות שעברו קודם:
+  assert.ok(validatePrBody(goodEn.replace("none critical/high", "pending results")).includes("ממצאים ותוצאתם / Findings"));
+  assert.ok(validatePrBody(goodEn.replace("full diff, tests", "running now")).includes("מה נבדק / What was checked"));
+  assert.ok(validatePrBody(goodEn.replace("0123abc", "pending abc1234")).includes("Commit שנסקר (hash) / Reviewed commit (hash)"));
+  assert.ok(validatePrBody(goodEn.replace("none critical/high", "results pending")).length >= 1, "placeholder כערך עיקרי בערך קצר");
+  assert.ok(validatePrBody(goodEn.replace("none critical/high", "**pending** results")).length >= 1, "קישוט markdown לא עוקף");
+  assert.ok(validatePrBody(goodEn.replace("real device", "TBD later")).length >= 1);
+  assert.ok(validatePrBody(goodHe.replace("אין קריטי/גבוה", "טרם הסתיימה")).length >= 1);
+  // אבל המילה באמצע משפט ממשי לגיטימית ולא שוברת גוף תקין, עברית ואנגלית:
+  assert.deepEqual(validatePrBody(goodEn.replace("none critical/high",
+    "1 medium fixed: a pending utterance was swallowed while running, re-tested ok")), []);
+  assert.deepEqual(validatePrBody(goodHe.replace("אין קריטי/גבוה",
+    "1 בינוני תוקן — התראה שהייתה pending נבלעה, נבדק מחדש ועובר")), []);
+  const tpl = await read(".github/pull_request_template.md");
+  for (const k of ["סוקר", "Commit שנסקר", "מה נבדק", "ממצאים ותוצאתם", "מה לא נבדק"])
+    assert.ok(tpl.includes(k), k);
+  assert.equal(validatePrBody(tpl).length, 5, "תבנית ריקה לא עוברת את השער");
+});
+
+test("user-sim exit codes: fail/error/crash is 1, tool failure is 2, warn-only is 0", () => {
+  const run = over => ({ steps: [{ status: "ok", issues: [] }], errors: [], ...over });
+  assert.equal(simExitCode([run({})]), 0);
+  assert.equal(simExitCode([run({ steps: [{ status: "warn", issues: [{ kind: "overflow" }] }] })]), 0);
+  assert.equal(simExitCode([run({ steps: [{ status: "fail", issues: [] }] })]), 1);
+  assert.equal(simExitCode([run({ errors: ["TypeError: x"] })]), 1);
+  assert.equal(simExitCode([run({}), run({ crashed: "browser died", steps: [] })]), 1);
+  assert.equal(simExitCode([run({ crashed: "browser died", steps: [] })]), 2);
+  assert.equal(simExitCode([]), 2);
+});
+
+test("39/41: single yellow is owner decision everywhere; help names only live sources", async () => {
+  const quality = await read(".claude/QUALITY.md");
+  assert.doesNotMatch(quality, /צבע אחד לכל המטוסים.*אנטי-דפוס/);
+  assert.match(quality, /צהוב אחד לכל המטוסים הוא הכרעת בעלים/);
+  for (const f of [".claude/agents/designer.md", ".claude/agents/ui-ux-reviewer.md"]) {
+    const s = await read(f);
+    assert.doesNotMatch(s, /one color for all planes/, f);
+    assert.match(s, /single yellow.*owner decision/i, f);
+  }
+  const more = await read("more.js");
+  assert.doesNotMatch(more, /helpText: "[^"]*OpenSky/);
+  assert.match(more, /helpText: "המטוסים מגיעים ממקורות ADS-B פתוחים \(adsb\.fi ו-adsb\.lol\)/);
+  assert.match(more, /helpText: "Planes come from open ADS-B sources \(adsb\.fi and adsb\.lol\)/);
+});
+
+test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, shell 101 bytes free", async () => {
+  const cl = await read("changelog.js"), more = await read("more.js"), sw = await read("sw.js");
+  assert.match(cl, /APP_VERSION = "2\.31\.3"/);
+  assert.match(cl, /version: "2\.31\.3", date: "2026-12-20", he: \[[^\]]*מסך סגור[^\]]*\], en: \[[^\]]*Closed-screen[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.31\.2"[^}]*כבר לא נדחות[^}]*no longer rejected/);
+  assert.match(sw, /const VERSION = "2\.31\.3"/);
+  const { shellHash, SHELL_FILES } = await import("../scripts/check.mjs");
+  assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE is the shell content hash");
+  let total = 0;
+  for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
+  assert.equal(204800 - total, 101, // פין עודכן במכוון בקבוצה I: היה 35, שורת המחיקה קוצרה (35) ורשומת changelog קצרה יותר
+    `shell ${total}/204800`);
+});

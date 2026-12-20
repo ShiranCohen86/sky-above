@@ -80,7 +80,9 @@ test("backup and restore keep the push keys and the subscriptions", async () => 
   assert.equal((await restore(fresh, { junk: 1 })).error, "bad backup");
   const r = await restore(fresh, JSON.parse(JSON.stringify(b)));
   assert.equal(r.added, 2);
-  assert.deepEqual(fresh.map.get("vapid"), b.vapid);
+  // המפתחות נשמרים, אבל privateJwk ב-whitelist בלבד (בלי ext/key_ops מהקובץ)
+  const { kty, crv, x, y, d } = b.vapid.privateJwk;
+  assert.deepEqual(fresh.map.get("vapid"), { publicKey: b.vapid.publicKey, privateJwk: { kty, crv, x, y, d } });
   assert.equal((await restore(fresh, b)).added, 0); // לא מכפיל
 });
 
@@ -163,7 +165,7 @@ test("client fixes: GPS, updates, labels, sheets, voice, IAF chip", async () => 
   assert.doesNotMatch(app, /lab\.getBoundingClientRect/);
   assert.match(app, /view\.contains\(\[p\.lat, p\.lon\]\)/);
   assert.match(app, /else if \(!\$\("album-sheet"\)\.hidden\) \{ \$\("album-x"\)\.click\(\); \}/);
-  assert.doesNotMatch(app, /speechSynthesis\.cancel\(\)/);
+  assert.equal((app.match(/speechSynthesis\.cancel\(\)/g) || []).length, 1, "cancel only when handling an alert (stopAlertSound), never before a new utterance");
   assert.match(app, /S\.voice && !document\.hidden/);
   assert.match(html, /id="album-sheet" hidden role="dialog"/);
   assert.match(html, /id="album-open2"/);
