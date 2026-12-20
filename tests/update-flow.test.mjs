@@ -23,8 +23,11 @@ test("auto reload is once per version and never over an open sheet/modal", () =>
   // מגן לולאה עם חותמת זמן, לא חסימה לכל חיי הדף
   assert.match(app, /prev\.v === v && Date\.now\(\) - prev\.at < 2 \* 60 \* 1000/);
   assert.match(app, /"sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "alerts-sheet", "settings"/);
-  // כפתור הרענון מוחק מטמון shell אבל שומר היסטוריית התראות
-  assert.match(app, /k !== "sky-recent"/);
+  // כפתור הרענון לא מוחק מטמוני shell (ממצא 11): מחיקה הרסה פתיחה בלי רשת
+  const apply = app.slice(app.indexOf("async function applyUpdate"), app.indexOf("function reloadOnceFor"));
+  assert.doesNotMatch(apply, /caches\.delete/);
+  assert.match(apply, /postMessage\("SKIP_WAITING"\)/);
+  assert.match(sw, /addEventListener\("message", e => \{ if \(e\.data === "SKIP_WAITING"\) self\.skipWaiting\(\); \}\)/);
   assert.match(app, /\$\("update-refresh"\)\.addEventListener\("click", applyUpdate\)/);
 });
 
@@ -58,7 +61,8 @@ test("update check runs immediately on entry, not after a delay", () => {
 test("SW never stores or serves a redirected response (ERR_FAILED on navigation)", async () => {
   assert.match(sw, /async function clean\(r\)/);
   assert.match(sw, /c\.put\(p, await clean\(r\)\)/);
-  assert.match(sw, /cached \? clean\(cached\) : fetch\(e\.request\)/);
+  assert.match(sw, /if \(cached\) return clean\(cached\);/);
+  assert.match(sw, /e\.waitUntil\(keep\(key, r\)\)/, "shell miss kept in static for offline (finding 11)");
   assert.doesNotMatch(sw, /waitUntil\(fresh/, "no per-file background revalidation mixing versions (finding 3)");
   // יחידה: clean הופך תשובה מופנית לרגילה עם אותו תוכן
   const decl = sw.slice(sw.indexOf("async function clean"), sw.indexOf("// ספריית המפה"));
