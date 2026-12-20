@@ -7,8 +7,6 @@ const swReady = "serviceWorker" in navigator
   ? navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
       .then(r => { swReg = r; r.update().catch(() => {}); return r; }).catch(() => null)
   : Promise.resolve(null);
-// ---------- עדכון גרסה מוקדם
-// בדיקת גרסה: כניסה/חזרה/5 דקות
 const bootHe = () => document.documentElement.lang === "he";
 const bootDemo = () => new URLSearchParams(location.search).has("demo");
 function versionNewer(a, b) {
@@ -340,7 +338,6 @@ const SOURCES = [
 let fails = 0, lastDataAt = 0, dataPartial = false, dataStale = false;
 const dataState = () => DEMO ? "demo" : lastDataAt ? "ready" : fails ? "error" : "loading";
 const planes = new Map(); // hex -> מטוס
-// אותה ולידציה כמו בשרת
 function cleanRecord(a) {
   if (!a || typeof a !== "object") return null;
   if (typeof a.hex !== "string" || !/^[0-9a-f]{6}$/i.test(a.hex)) return null;
@@ -375,7 +372,7 @@ async function fetchServer(la, lo, signal) {
     const ok = SOURCES.filter(s => (j.sources || []).includes(s.name));
     if (!j.stale && ok.map(s => s.name).join(",") !== srcList.map(s => s.name).join(",")) { srcList = ok; drawInfo(); } // stale: לא מעדכנים קרדיט
     const age = Math.max(cacheAgeSec(r.headers.get("Age"), j.now, Date.now()), Math.min(180, Number(j.age) || 0));
-    return { ac: (j.ac || []).map(cleanRecord).filter(Boolean), now: j.now || Date.now(), partial: (j.failed || []).length > 0, stale: !!j.stale, age };
+    return { ac: (j.ac || []).map(cleanRecord).filter(Boolean).map(a => ({ ...a, _age: age, _stale: !!j.stale })), now: j.now || Date.now(), partial: (j.failed || []).length > 0, stale: !!j.stale, age };
   } finally { clearTimeout(timer); }
 }
 async function fetchLive(signal) {
@@ -385,8 +382,9 @@ async function fetchLive(signal) {
   const rs = await Promise.allSettled(cells.map(c => fetchServer(...c.split(","), signal))), ok = rs.flatMap(r => r.status === "fulfilled" ? [r.value] : []);
   if (!ok.length) throw new Error("no data");
   const byHex = new Map();
-  for (const r of ok) for (const a of r.ac) { const cur = byHex.get(a.hex); if (!cur || (a.seen_pos || 0) < (cur.seen_pos || 0)) byHex.set(a.hex, a); }
-  return { ac: [...byHex.values()], now: Math.max(...ok.map(r => r.now || 0)), partial: ok.length < rs.length || ok.some(r => r.partial), stale: ok.every(r => r.stale), age: Math.min(...ok.map(r => r.age || 0)) };
+  for (const r of ok) for (const a of r.ac) { const cur = byHex.get(a.hex);
+    if (!cur || (a.seen_pos || 0) + (a._age || 0) < (cur.seen_pos || 0) + (cur._age || 0)) byHex.set(a.hex, a); }
+  return { ac: [...byHex.values()], now: Math.max(...ok.map(r => r.now || 0)), partial: ok.length < rs.length || ok.some(r => r.partial), stale: ok.some(r => r.stale), age: Math.max(...ok.map(r => r.age || 0)) };
 }
 // "PILATUS PC-12/47E" -> "Pilatus PC-12/47E"
 const title = s => s ? s.split(" ").map(w => /[\d\-/]/.test(w) ? w.toUpperCase() : w.toLowerCase().replace(/^\w/, c => c.toUpperCase())).join(" ") : "";
@@ -396,7 +394,6 @@ function infoFor(a) {
   const c = { A1: "small", A2: "biz", A3: "narrow", A4: "narrow", A5: "wide", A6: "fighter", A7: "heli" }[a.category] || null;
   return { n: TYPES[a.t] || a.t, en: TYPES[a.t] || title(a.desc) || a.t, e: 0, c };
 }
-// extraAge: גיל התשובה במטמון
 // חירום רק אחרי אישור 20ש'
 const sosFirst = new Map();
 function sosSeen(a, now, fresh = true) {
@@ -412,10 +409,11 @@ function ingest(list, extraAge = 0, fresh = true) {
    try {
     const a = cleanRecord(raw);
     if (!a || a.alt_baro === "ground") continue;
+    const recAge = raw._age ?? extraAge, recFresh = fresh && !raw._stale;
     const call = (a.flight || "").trim();
     let p = planes.get(a.hex);
     if (!p) { p = { hex: a.hex, alerted: 0 }; planes.set(a.hex, p); }
-    const t0 = now - ((a.seen_pos || 0) + extraAge) * 1000;
+    const t0 = now - ((a.seen_pos || 0) + recAge) * 1000;
 // קפיצת מיקום לא סבירה נדחית
     if (p.lat0 != null) {
       const dt = Math.max(0, (t0 - p.t0) / 1000);
@@ -435,7 +433,7 @@ function ingest(list, extraAge = 0, fresh = true) {
       if (p.est != null && Math.sign(est) === Math.sign(p.est) && Math.abs(est) <= 3) rate = Math.max(-.5, Math.min(.5, (p.est + est) / 2));
       p.est = Math.abs(est) <= 3 ? est : null;
     } else p.est = null;
-    p.stale = (a.seen_pos || 0) + extraAge > 60;
+    p.stale = (a.seen_pos || 0) + recAge > 60;
     let was = null; if (p.marker && p.lat0 != null) { [p.lat, p.lon] = pos(p); was = shown(p); } // איפה הסמן עכשיו, להחלקה
     Object.assign(p, {
       call, reg: a.r || "", t: a.t || "", desc: title(a.desc), pre: call.slice(0, 3), mil: !!(a.dbFlags & 1), info: infoFor(a),
@@ -443,7 +441,7 @@ function ingest(list, extraAge = 0, fresh = true) {
       kmh: (a.gs || 0) * 1.852, gsKnown: typeof a.gs === "number", altM: typeof a.alt_baro === "number" ? a.alt_baro * .3048 : typeof a.alt_geom === "number" ? a.alt_geom * .3048 : null,
       vs: (a.baro_rate ?? a.geom_rate) == null ? null : (a.baro_rate ?? a.geom_rate) * .3048 / 60,
       vsKnown: (a.baro_rate ?? a.geom_rate) != null, owner: a.ownOp || "", seen: now,
-      sos: sosSeen(a, now, fresh), squawk: a.squawk || "", rate
+      sos: sosSeen(a, now, recFresh), squawk: a.squawk || "", rate
     });
     if (was) { const [la, lo] = pos(p); p.eLat = was[0] - la; p.eLon = dlon(was[1], lo); p.eAt = Math.hypot(p.eLat * 111, p.eLon * 94) > 6 ? 0 : now; } // עדכון מתקן את המיקום
     const tr = p.trail || (p.trail = []);
@@ -502,7 +500,8 @@ function alertLocs(fresh) {
   if (fresh || !placesCache || Date.now() - placesAt >= 2000) {
     placesAt = Date.now();
     const pl = store.get("sky-ideas", {})?.places;
-    placesCache = (Array.isArray(pl) ? pl : []).filter(x => x?.on && x.n && Array.isArray(x.ll) && x.ll.every(Number.isFinite) && Math.abs(x.ll[0]) <= 90 && Math.abs(x.ll[1]) <= 180)
+    placesCache = (Array.isArray(pl) ? pl : []).filter(x => x?.on && x.n && Array.isArray(x.ll) && x.ll.every(Number.isFinite) && Math.abs(x.ll[0]) <= 90 && Math.abs(x.ll[1]) <= 180
+        && placeActiveHour(x.h0, x.h1, new Date().getHours()))
       .slice(0, 3).map(x => ({ id: placeId(x.n, x.ll), name: String(x.n).slice(0, 20), ll: x.ll }));
   }
   return [...(S.me || DEMO ? [{ id: "me", name: t("myLoc"), ll: S.me || me }] : []), ...placesCache];
@@ -1123,7 +1122,7 @@ function checkAlerts() {
     if (!due.length) continue;
     due.sort((a, b) => (a.g.cpaKm - b.g.cpaKm) || (a.loc.id === "me" ? -1 : 1));
     const cat = (p.followed && FLIGHT_CAT) || CATS.find(c => p.cats.includes(c.id) && S.alerts.includes(c.id) && c.id !== "over") || CATS.find(c => c.id === "over");
-    if (quietNow && !p.followed && !p.sos) continue;
+    if (quietNow && !p.followed && !(p.sos && S.alerts.includes("sos"))) continue;
     const fired = [], sosBlocked = [], nearAny = (list, d) => list.some(f => movedKm(f.loc.ll, d.loc.ll) <= 12);
     // sky-sos1 לשלב SOS בלבד
     const markSos1 = loc => { const once = store.get("sky-sos1", {}); once[p.hex + "|" + loc.id] = now; for (const h in once) if (now - once[h] > SOS_ONCE_MS) delete once[h]; store.set("sky-sos1", once); };
@@ -1227,12 +1226,9 @@ function pushStatus() {
     .then(sub => { if (sub) $("push-off").hidden = false; }).catch(() => {});
   el.textContent = pushFull ? t("pushFull") : pushErr && p === "granted" && !S.pushOff ? t("pushRetry") : p === "granted" && S.pushOff ? t("pushAsk") : p === "granted" ? (pushLive ? t("pushClosed") : S.me ? t("pushOn") : t("pushNeedLoc")) : p === "denied" ? t("pushDenied") : t("pushAsk");
 }
-// פוש: רישום+מיקום/הגדרות
 let pushLive = false, pushTimer = 0, pushForce = false, pushRetryMs = 60000, pushFull = false, pushErr = false;
-// טוקן מקומי לשינוי מנוי
-// עותק סנכרון לרישום SW
-// נשלח לשרת (גם מעותק SW)
-const syncPlaces = () => alertLocs(true).filter(l => l.id !== "me").map(({ name: n, ll }) => ({ n, lat: +ll[0].toFixed(4), lon: +ll[1].toFixed(4) })); // תמיד טרי
+const syncPlaces = () => [store.get("sky-ideas", {})?.places].flat().filter(x => x?.on && x.n && x.ll?.every(Number.isFinite)).slice(0, 3)
+  .map(x => ({ n: String(x.n).slice(0, 20), lat: +x.ll[0].toFixed(4), lon: +x.ll[1].toFixed(4), ...(x.h0 != null && x.h1 != null && x.h0 !== x.h1 ? { h0: x.h0, h1: x.h1 } : {}) }));
 const syncBody = () => ({ places: syncPlaces(), token: pushToken(), lat: +S.me[0].toFixed(6), lon: +S.me[1].toFixed(6), acc: S.meAcc ?? null, locAt: S.meAt || Date.now(), alerts: S.alerts, flights: S.flights, hexes: S.watchHex.map(w => w.h), lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, quietFrom: S.quietFrom, quietTo: S.quietTo, sound: S.sound, voice: S.voice, ver: APP_VERSION, tz: -new Date().getTimezoneOffset(), zone: zoneName(), ...(({ digest, pickup, dx }) => ({ digest: !!digest, pickup, dx }))(store.get("sky-ideas", {}) || {}) });
 async function savePushSync(key) {
   try {
@@ -1392,7 +1388,6 @@ function route() {
   setNav(set ? "nav-settings" : !$("nearlist").hidden ? "nav-closest" : !$("alerts-sheet").hidden ? "nav-alerts" : "nav-map");
   if (set) { shutPanels(); drawCats(); pushStatus(); more().then(() => applyLang()).catch(() => {}); if (!wasSet) scrollTo(0, 0); } else setTimeout(() => { map.invalidateSize(); if (wasSet) tick(); }, 0);
 }
-// Map סוגר רשימות/תפריטים
 $("nav-map").addEventListener("click", () => { closeLists(); shutPanels(); });
 document.querySelector(".back")?.addEventListener("click",()=>$("nav-map").focus());
 $("nav-settings").addEventListener("click", e => { if (location.hash === "#settings") { e.preventDefault(); closeLists(); location.hash = "#home"; $("nav-settings").focus(); } });
@@ -1457,8 +1452,7 @@ document.addEventListener("keydown", e => {
   else if (!$("note").hidden) { stopAlertSound(); hideNote(); }
 });
 function nearestPlanes() {
-  // מי שיעבור קרוב קודם
-  const soon = p => p.motionKnown && p.cpaT > 0 && p.cpaT < 1800 && p.cpaKm <= S.near;
+    const soon = p => p.motionKnown && p.cpaT > 0 && p.cpaT < 1800 && p.cpaKm <= S.near;
   return [...planes.values()].filter(p => p.km <= 90 && (!S.only || p.hot || picked === p.hex))
     .sort((a, b) => (soon(b) - soon(a)) || (soon(a) ? a.cpaT - b.cpaT : a.km - b.km));
 }
@@ -1484,9 +1478,7 @@ $("nearlist-body").addEventListener("click", e => {
   const p = planes.get(b.dataset.hex);
   if (p) { map.panTo([p.lat, p.lon]); pick(p.hex); }
 });
-// פתיחה ראשונה: 3 צעדים
 let welcomeStep = -1;
-// תשובה לכל הרשאה בנפרד
 const permAnswers = () => { const a = store.get("sky-perm-answers", {}); return a && typeof a === "object" ? a : {}; };
 function recordPerm(kind, value) {
   const a = permAnswers();

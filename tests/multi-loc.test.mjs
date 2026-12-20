@@ -114,7 +114,7 @@ test("client: parallel locations, place name everywhere, manual not overwritten 
   assert.match(app, /x\?\.on/); // רק מקומות מופעלים
   assert.match(app, /movedKm\(f\.loc\.ll, d\.loc\.ll\) <= 12/); // dedup קרובים בלקוח
   assert.match(app, /p\.ls\[loc\.id\]/); // שלבים/cooldown לכל מיקום
-  assert.match(app, /syncPlaces = \(\) => alertLocs\(true\)\.filter\(l => l\.id !== "me"\)/); // סנכרון מקומות לשרת, קריאה טרייה
+  assert.match(app, /syncPlaces = \(\) => \[store\.get\("sky-ideas"/); // סנכרון מקומות לשרת, קריאה טרייה
   assert.match(app, /📍 \$\{esc\(loc\?\.name/); // באנר עם שם מקום
   assert.match(app, /place: ctx\?\.place/); // היסטוריה
   assert.match(app, /if \(c\.place\) lines\.push/); // alert-why
@@ -180,7 +180,7 @@ test("review4: places cache never syncs stale state; SW push-sync copy updated o
   const app = await read("app.js"), ideas = await read("ideas.js");
   const seg = app.slice(app.indexOf("let placesCache"), app.indexOf("\nfunction geom"));
   let stored = [{ n: "בית", ll: JLM, on: true }];
-  const sandbox = { store: { get: () => ({ places: stored }) }, S: { me: TLV }, DEMO: false, me: TLV, t: () => "המיקום שלי" };
+  const sandbox = { store: { get: () => ({ places: stored }) }, S: { me: TLV }, DEMO: false, me: TLV, t: () => "המיקום שלי", placeActiveHour: (a, b, h) => a == null || b == null || a === b || (a < b ? h >= a && h < b : h >= a || h < b) };
   const alertLocs = vm.runInNewContext(seg + "\nalertLocs;", sandbox);
   assert.equal(alertLocs().length, 2);
   stored = [{ n: "בית", ll: JLM, on: false }]; // כיבוי מיד אחרי קריאה (בתוך חלון ה-cache)
@@ -211,7 +211,7 @@ test("review5: server push tag is hex|locId, identical to the client tag", async
   const app = await read("app.js");
   const seg = app.slice(app.indexOf("let placesCache"), app.indexOf("\nfunction geom"));
   const sandbox = { store: { get: () => ({ places: [{ n: "בית", ll: JLM, on: true }] }) }, S: { me: TLV }, DEMO: false, me: TLV,
-    t: () => "המיקום שלי" };
+    t: () => "המיקום שלי", placeActiveHour: () => true };
   const alertLocs = vm.runInNewContext(seg + "\nalertLocs;", sandbox);
   assert.equal(alertLocs()[1].id, places[0].id);
   assert.match(app, /getNotifications\(\{ tag: o\.tag \}\)/); // בדיקת כפילות לפי אותו tag

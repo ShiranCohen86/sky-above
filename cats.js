@@ -180,3 +180,5 @@ window.KIDFACT_TYPE_EN = {
   M346: "This is a trainer jet: fighter pilots learn to fly in it, and it does not break the sound barrier.",
   C130: "A Hercules can land on a short dirt strip and open its rear door to drop supplies by parachute."
 };
+
+window.placeActiveHour=(a,b,h)=>!Number.isInteger(a)||!Number.isInteger(b)||a===b||(a<b?h>=a&&h<b:h>=a||h<b);

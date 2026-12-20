@@ -14,3 +14,7 @@ user-sim-report/
 
 explorer-report/
 explorer-memory.json
+
+# גיבוי פוש: מפתח פרטי + מיקומי מנויים, לעולם לא לפרסם (ממצא 6)
+*backup*.json
+sky-above-backup*

@@ -44,7 +44,7 @@ test("app and server use one shared alert rule, not two copies", async () => {
   assert.match(app, /return alertCooldownMin\(kmh, motionKnown\) \* 60000/);
   assert.doesNotMatch(app, /function alertDecision/); // בלי עטיפה מתה: ההחלטה המשותפת ב-cats.js
   assert.match(alerts, /alertCooldownMin\(p\.kmh, p\.motionKnown\)/);
-  assert.match(alerts, /alertStageDue\(p, lead, near, \[\]\)/);
+  assert.match(alerts, /alertStageDue\(p, lead, nearOf\(c\), \[\]\)/);
   assert.doesNotMatch(alerts, /p\.kmh < 200 \? 120 : 20/);
   assert.equal(alertCooldownMin(50, true), 120);
   assert.equal(alertCooldownMin(700, true), 20);

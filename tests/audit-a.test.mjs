@@ -15,7 +15,7 @@ test("finding 2: update check, controllerchange and refresh button are wired bef
     '$("update-refresh").addEventListener', "function checkForUpdate", "function uiBusy"])
     assert.ok(app.indexOf(marker) !== -1 && app.indexOf(marker) < mapAt, marker + " must precede map init");
   // הבלוק המוקדם לא נוגע בשמות שטרם הוגדרו (S/TXT/DEMO היו מפילים אותו)
-  const boot = app.slice(app.indexOf("// ---------- עדכון גרסה"), app.indexOf("// ---------- הגדרות"))
+  const boot = app.slice(app.indexOf("let swReg"), app.indexOf("const HAD_SETTINGS_EARLY"))
     .split("\n").filter(l => !l.trim().startsWith("//")).join("\n");
   assert.doesNotMatch(boot, /\bTXT\b|\bDEMO\b|[^.]S\.lang/);
   assert.match(boot, /document\.documentElement\.lang/);

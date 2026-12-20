@@ -118,7 +118,7 @@ test("client and worker point at the same-origin API, no Vercel dependency", asy
   assert.doesNotMatch(await read("_headers"), /vercel/);
   assert.match(await read("wrangler.jsonc"), /PLANES_API/, "fallback egress stays until sources allow Cloudflare");
   const worker = await read("worker/src/index.js");
-  assert.match(worker, /handleApi\(req, env\)/);
+  assert.match(worker, /handleApi\(req, env, \{ spend:/);
   assert.match(worker, /planesCached\(la, lo, \{ sources: want\.sources/);
   assert.match(worker, /fallback: env\.PLANES_API/, "cron falls back when sources block Cloudflare egress");
 });
