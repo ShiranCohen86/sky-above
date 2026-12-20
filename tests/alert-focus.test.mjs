@@ -31,7 +31,8 @@ test("server push payload carries the alert context for the sheet", () => {
 test("notification click focuses an open app with hex+ctx, else opens ?focus=", async () => {
   const handlers = {}; let posted = null, opened = null, focused = false;
   const client = { postMessage: m => { posted = m; }, focus: async () => { focused = true; } };
-  let clients = [client];
+  const admin = { url: "https://example.com/admin.html", postMessage: () => { throw new Error("admin got the plane"); }, focus: async () => { throw new Error("admin focused"); } };
+  let clients = [admin, client]; // דף המנהל פתוח לפני האפליקציה: ההקשה פותחת את האפליקציה (ממצא 92)
   const self = { addEventListener: (n, f) => { handlers[n] = f; },
     registration: { scope: "https://example.com/", showNotification: async () => {} },
     skipWaiting: async () => {},

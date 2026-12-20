@@ -1332,8 +1332,8 @@ let deleteArmed = 0;
 $("delete-data").addEventListener("click", async e => {
   if (Date.now() - deleteArmed > 5000) { // מחיקה לא בלחיצה אחת בטעות
     deleteArmed = Date.now();
-    e.currentTarget.textContent = t("deleteSure");
-    setTimeout(() => { e.currentTarget.textContent = t("deleteData"); }, 5000);
+    const b = e.currentTarget; b.textContent = t("deleteSure");
+    setTimeout(() => { b.textContent = t("deleteData"); }, 5000);
     return;
   }
   try {
@@ -1368,7 +1368,7 @@ function drawCats() {
 $("cats").addEventListener("change", e => {
   const c = e.target.dataset.cat; if (!c) return;
   S.alerts = e.target.checked ? [...new Set([...S.alerts, c])] : S.alerts.filter(x => x !== c);
-  save(); pushSync(true); drawCats();
+  save(); pushSync(true); drawCats(); $("cats").querySelector(`[data-cat="${c}"]`)?.focus();
 });
 for (const id of ["lead", "near"]) $(id).addEventListener("change", e => { S[id] = +e.target.value; save(); pushSync(true); if (id === "near") ring.setRadius(S.near * 1000); });
 for (const id of ["sound", "voice", "labels", "only", "colorByType", "quiet"]) { $(id).checked = S[id]; $(id).addEventListener("change", e => { S[id] = e.target.checked; save(); if (id === "quiet" || id === "sound" || id === "voice") pushSync(true); if (id === "voice" && S.voice) sayText(sampleSay(), true); if ((id === "sound" && !S.sound) || (id === "voice" && !S.voice)) stopAlertSound(); if (id === "voice") drawVoiceHint(); if (id === "colorByType") { drawLegend(); tick(); } document.body.classList.toggle("nolabels", !S.labels); }); }

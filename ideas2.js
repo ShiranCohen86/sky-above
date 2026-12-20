@@ -383,6 +383,7 @@
     for (const b of document.querySelectorAll("[data-i2]")) b.innerHTML = lab(tx(b.dataset.i2));
     $("i2-row")?.setAttribute("aria-label", tx("more"));
     const nb = $("noise-btn"); if (nb) { nb.setAttribute("aria-label", tx("noise")); nb.title = tx("noise"); }
+    const sh = $("i2-share"); if (sh) sh.textContent = tx("share"); // "לשתף את האפליקציה" בשפה החדשה (ממצא 89)
   }
   if (typeof addEventListener === "function") addEventListener("skylang", relabel);
   function buildButtons() {

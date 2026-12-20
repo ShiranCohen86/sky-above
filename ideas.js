@@ -439,9 +439,15 @@
       $("place-status").textContent = "";
       pushSync(true); load(true); // מקום מופעל/כבוי מגיע לשרת מיד, ומטוסים סביבו נמשכים עכשיו
     });
+    // בחירה על המפה דרוכה רק לחצי דקה, ומתבטלת במעבר מסך, כדי שהקשה מאוחרת לא תשנה מיקום בלי כוונה (ממצא 87)
+    let pickH = null;
+    const unpick = () => { if (pickH) { map.off("click", pickH); pickH = null; } };
     $("place-pick").addEventListener("click", () => {
-      location.hash = "#home"; note(tx("pickNote"), false, "explain");
-      map.once("click", e => { setManual([e.latlng.lat, e.latlng.lng]); note(tx("picked"), false, "explain"); });
+      unpick(); location.hash = "#home"; note(tx("pickNote"), false, "explain");
+      pickH = e => { pickH = null; setManual([e.latlng.lat, e.latlng.lng]); note(tx("picked"), false, "explain"); };
+      map.once("click", pickH);
+      setTimeout(unpick, 30000);
+      setTimeout(() => addEventListener("hashchange", unpick, { once: true }), 0);
     });
   }
 
