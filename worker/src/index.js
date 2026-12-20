@@ -111,10 +111,10 @@ export class Hub extends DurableObject {
     const day = new Date().toISOString().slice(0, 10);
     if (res && res.live > 0 && res.scanState === "stopped" && (await this.ctx.storage.get("capStopAlertDay")) !== day) {
       await this.ctx.storage.put("capStopAlertDay", day);
-      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "source-cap", title: "⛔ הסריקה עצרה: תקציב מקורות הטיסות נגמר", body: `נוצלו ${res.sourceUsed ?? "?"}/${res.sourceDaily ?? "?"} קריאות מקור היום, ולכן לא נשלחות התראות חדשות עד שהתקציב מתחדש בחצות UTC. מפתח adsb.lol מכפיל את התקציב.` }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
+      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "source-cap", title: "⛔ הסריקה עצרה: אין נתוני טיסות", body: `adsb.fi נכשל לכל האזורים וגם תקציב adsb.lol היומי נגמר (${res.sourceUsed ?? "?"}/${res.sourceDaily ?? "?"} קריאות lol), ולכן לא נשלחות התראות חדשות עד ש-fi יחזור או שהתקציב יתחדש בחצות UTC. מפתח adsb.lol מכפיל את התקציב.` }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
     } else if (res && res.live > 0 && res.scanState === "slowed" && (await this.ctx.storage.get("capAlertDay")) !== day) {
       await this.ctx.storage.put("capAlertDay", day);
-      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "source-cap", title: "⚠️ הסריקה מואטת כדי לא לשרוף את מכסת המקורות", body: `קבוצת אזורים נסרקת כל כ-${res.slotIntervalMin ?? "?"} דקות (כל אזור בערך כל ${res.scanIntervalMin ?? "?"} דקות), אז התראות עלולות להתאחר או להתפספס. תקציב היום: ${res.sourceUsed ?? "?"}/${res.sourceDaily ?? "?"} קריאות.` }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
+      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "source-cap", title: "⚠️ חלק מהאזורים פספסו סריקה", body: `adsb.fi נכשל לחלק מהאזורים והחילוץ מ-adsb.lol מתוקצב (סלוט כל כ-${res.slotIntervalMin ?? "?"} דקות), אז התראות עלולות להתאחר. fi עצמו ממשיך כל דקה לכל אזור. תקציב lol היום: ${res.sourceUsed ?? "?"}/${res.sourceDaily ?? "?"} קריאות.` }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
     }
     // דחיות 400 חוזרות: הודעה למנהל פעם ב-6 שעות, לא בשקט (ממצא 1)
     if (res && res.pushErr && res.pushErr.bad > 0 && Date.now() - ((await this.ctx.storage.get("badAlertAt")) || 0) > 6 * 3600000) {
@@ -136,25 +136,27 @@ export class Hub extends DurableObject {
     const env = this.env || {};
     const budget = Number(env.CALL_BUDGET) > 0 ? Number(env.CALL_BUDGET) : CALL_BUDGET;
     const daily = sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY);
-    // קבוצה = 2 קריאות ישירות; עם fallback מוגדר הכשל הישיר + היציאה הישנה = 4
-    const callsPerGroup = env.PLANES_API ? 4 : 2;
-    return run(this.ctx.storage, async (la, lo) => {
-      // ישירות מהמקורות, עם מטמון תא של 25 שניות שמשותף גם ל-API של הלקוח:
-      // נתונים טריים מספיק להתראה, בלי לשרוף מכסת מקור על כל דקה וכל לקוח
-      const data = await planesCached(la, lo, { key: env.ADSB_LOL_API_KEY || "", fallback: env.PLANES_API || "", fallbackKey: env.PLANES_API_KEY || "" });
+    return run(this.ctx.storage, async (la, lo, want = {}) => {
+      // בחירת מקורות מקצה לקצה: fi כל דקה לכל קבוצה, lol רק בסלוט מתוקצב
+      // (העשרה/חילוץ). fi ישיר מה-Worker נכשל ברוב הדגימות, אז fi שנכשל
+      // נמשך דרך ה-fallback (src=fi) בלי לגעת במכסת lol; מטמון תא של 25
+      // שניות משותף ל-API של הלקוח, ופגיעת מטמון לא נספרת שוב.
+      const data = await planesCached(la, lo, { sources: want.sources || ["adsb.fi"], fiGapMs: 1100,
+        key: env.ADSB_LOL_API_KEY || "", fallback: env.PLANES_API || "", fallbackKey: env.PLANES_API_KEY || "" });
       if (!data.sources.length || data.stale) { // התראות לעולם לא מנתון stale
         const err = new Error("no source: " + data.failed.join(","));
-        err.calls = Number.isFinite(data.calls) ? data.calls : callsPerGroup; // גם כשל נספר בתקציב
+        err.calls = data.calls || 0; err.fiCalls = data.fiCalls || 0; err.lolCalls = data.lolCalls || 0;
         throw err;
       }
       // תשובה ממטמון התא (עד 25 שניות): הגיל נוסף למיקום, כדי שהחיזוי יתחיל מהזמן הנכון
       const age = Math.max(0, Math.min(60, Number(data.age) || 0)), ac = data.ac || [];
       const out = age ? ac.map(a => a && typeof a === "object" ? { ...a, seen_pos: (Number(a.seen_pos) || 0) + age } : a) : ac;
-      out.calls = Number.isFinite(data.calls) ? data.calls : 2; // ספירת קריאות כנה לתקציב היומי
+      out.calls = data.calls || 0; out.fiCalls = data.fiCalls || 0; out.lolCalls = data.lolCalls || 0;
+      out.sources = data.sources; out.cached = !!data.cached;
       return out;
     }, undefined, Date.now(), async call => {
       try { return await route(call); } catch { return null; } // מסלול הוא תוספת, כשל לא עוצר התראה
-    }, hex => photoFor(hex), budget, { ...opts, daily, callsPerGroup, fetchBoard: async () => {
+    }, hex => photoFor(hex), budget, { ...opts, daily, fetchBoard: async () => {
       // "אוספים מהשדה": לוח הנחיתות של נתב"ג ישירות מ-data.gov.il
       return (await tlvBoard("A")).flights;
     } });
