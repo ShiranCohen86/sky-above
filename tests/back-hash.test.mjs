@@ -10,7 +10,7 @@ const start = src.indexOf('(() => {\n  if (typeof history === "undefined" || typ
 const code = src.slice(start, src.indexOf("})();", start) + 5);
 
 function setup({ welcomeOpen }) {
-  const calls = [], listeners = {}, entries = [{ state: null, href: "https://x/#home" }];
+  const calls = [], listeners = {}, entries = [{ state: null, href: "https://x/#myflights" }];
   let idx = 0, observe;
   const welcome = { hidden: !welcomeOpen };
   const history = {
@@ -36,6 +36,7 @@ function setup({ welcomeOpen }) {
     mutate: () => observe(),
     hashNav(h) { entries.splice(idx + 1); entries.push({ state: null, href: "https://x/" + h }); idx++; listeners.popstate({ state: null }); },
     back() { idx--; listeners.popstate({ state: entries[idx].state }); },
+    replace(h) { entries[idx] = { state: null, href: "https://x/" + h }; },
   };
 }
 
@@ -50,4 +51,12 @@ test("Back still closes an open window", () => {
   const t = setup({ welcomeOpen: true });
   t.back();
   assert.deepEqual(t.calls, ["push", "key:Escape"]);
+});
+
+test("a shortcut that replaced the address still closes its window on Back", () => {
+  const t = setup({ welcomeOpen: false });
+  t.replace("#home"); // קיצור דרך: replaceState ל-#home
+  t.welcome.hidden = false; t.mutate(); // החלון של הקיצור נפתח
+  t.back();
+  assert.ok(t.calls.includes("key:Escape"), JSON.stringify(t.calls));
 });

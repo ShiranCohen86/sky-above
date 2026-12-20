@@ -493,10 +493,12 @@
   window.skyBusy = () => openOverlays() > 0; // עדכון גרסה לא טוען מחדש באמצע חלון מהקבצים הנוספים (ממצא 86)
   let backOpen = openOverlays(), backDepth = history.state?.skyBack || 0, backHref = location.href;
   // חלון שכבר פתוח כשהקובץ נטען (למשל מסך הפתיחה) מקבל גם הוא צעד, כדי ש"חזור" יסגור אותו ולא יצא מהאפליקציה
-  if (backOpen) { backDepth++; history.pushState({ ...(history.state || {}), skyBack: backDepth }, ""); }
+  // backHref מתעדכן בכל צעד שלנו: קיצור דרך שהחליף את הכתובת (replaceState) לא נחשב ניווט (ממצא 6)
+  const step = () => { backDepth++; history.pushState({ ...(history.state || {}), skyBack: backDepth }, ""); backHref = location.href; };
+  if (backOpen) step();
   new MutationObserver(() => {
     const n = openOverlays();
-    if (n > backOpen) { backDepth++; history.pushState({ ...(history.state || {}), skyBack: backDepth }, ""); }
+    if (n > backOpen) step();
     backOpen = n;
   }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
   addEventListener("popstate", e => {
