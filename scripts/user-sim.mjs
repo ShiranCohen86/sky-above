@@ -6,10 +6,12 @@
 // הרצה: npm i --no-save playwright && npx playwright install chromium webkit firefox
 //        node scripts/user-sim.mjs [--devices=android-s20fe,iphone-14] [--personas=novice,tech] [--out=user-sim-report]
 // התוצאה: report.md + report.json + צילומי מסך לכל מכשיר ומשתמש בתיקיית --out.
-// זה כלי בדיקה בלבד, לא חלק מהאפליקציה. יוצא עם 0 גם כשיש ממצאים; רק תקלה בכלי עצמו מחזירה 2.
+// זה כלי בדיקה בלבד, לא חלק מהאפליקציה. קוד יציאה (ממצא 13): 1 על קריסה/שגיאת JS/צעד נכשל,
+// 2 על תקלה בכלי עצמו (אין הרצות או כולן קרסו), 0 אחרת. warn/בעיות תצוגה/לא-נבדק בדוח בלבד.
 import { createServer } from "node:http";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
+import { simExitCode } from "./user-sim-exit.mjs";
 
 let pw;
 for (const name of [process.env.PLAYWRIGHT_MODULE, "playwright", "playwright-core"].filter(Boolean)) {
@@ -406,4 +408,4 @@ await writeFile(join(OUT, "report.json"), JSON.stringify({ at: new Date().toISOS
 await writeFile(join(OUT, "report.md"), md);
 console.log(md);
 for (const [n, b64] of logShots) console.log(`SIMSHOT ${n} ${b64}`);
-if (runs.length && runs.every(r => r.crashed)) process.exit(2);
+process.exit(simExitCode(runs)); // ממצא 13: fail/שגיאה/קריסה לא יוצאים 0 בשקט

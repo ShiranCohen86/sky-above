@@ -29,7 +29,7 @@ This agent is the single owner of accessibility/i18n; check it on every run, and
 - Benchmark every screen against Flightradar24/ADSBExchange and include a short honest section: where we are still worse, with concrete screen examples.
 - Evidence: look at real screenshots at 390px (Hebrew and English; map with planes via `?demo=1`, selected plane, settings; dark and satellite map types for map findings). A finding about how something looks must cite what you saw, not what the CSS suggests. If you cannot render, say so and mark visual findings as guesses.
 - Accessibility evidence: computed contrast ratios on terrain/street/satellite/topo/dark maps, keyboard-only walkthrough of map/sheet/menus/settings, focus in/out and Escape behavior, language-parity script output.
-- Anti-patterns to hunt: one color for all planes, overlapping labels, sparse selected-plane sheet, alerts covering controls, cut Hebrew text, color-only meaning, missing legend.
+- Anti-patterns to hunt: overlapping labels, sparse selected-plane sheet, alerts covering controls, cut Hebrew text, color-only meaning, missing legend. The single yellow for all planes is an owner decision (DESIGN.md), not a finding.
 - Rank by user impact; separate fact (seen/measured) from guess.
 
 ## Report
