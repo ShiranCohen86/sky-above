@@ -283,7 +283,7 @@ test("worker readJson: oversize restore body rejected before overwrite, stream s
 
 test("version 2.31.3, changelog HE/EN, 2.31.2 moved to head of lazy OLD_NEWS", async () => {
   const cl = await read("changelog.js"), more = await read("more.js");
-  assert.match(cl, /APP_VERSION = "2\.31\.3"/);
-  assert.match(cl, /version: "2\.31\.3"[^}]*he: \[[^\]]*מסך סגור[^\]]*\], en: \[[^\]]*Closed-screen[^\]]*\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.31\.2"[^}]*כבר לא נדחות[^}]*no longer rejected/);
+  assert.match(cl, /APP_VERSION = "2\.32\.0"/);
+  assert.match(cl, /version: "2\.32\.0"[^}]*he: \[[^\]]*חזור סוגר[^\]]*\], en: \[[^\]]*Back closes[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
 });

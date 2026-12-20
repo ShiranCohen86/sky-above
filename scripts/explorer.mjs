@@ -94,7 +94,7 @@ async function mockNetwork(page, r, place, mode) {
 // ---------- בדיקות אחרי כל פעולה ----------
 const OVERLAYS = "#sheet,#nearlist,#alerts-sheet,#album-sheet,#feedback-modal,#welcome,#whatsnew,#legend,#layers,#infobox,#settings";
 const state = page => page.evaluate(sel => ({
-  open: [...document.querySelectorAll(sel)].filter(el => !el.hidden).map(el => el.id).concat([...document.querySelectorAll(".modal-backdrop,.i2-cam")].map(() => "modal")),
+  open: [...document.querySelectorAll(sel)].filter(el => !el.hidden).map(el => el.id).concat([...document.querySelectorAll(".modal-backdrop:not([hidden]),.i2-cam")].map(() => "modal")),
   muts: window.__m || 0, focus: document.activeElement === document.body ? "body" : (document.activeElement?.id || document.activeElement?.tagName || ""),
   url: location.href, lang: document.documentElement.lang
 }), OVERLAYS).catch(() => null);

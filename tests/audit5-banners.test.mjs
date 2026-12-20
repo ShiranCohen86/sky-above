@@ -190,5 +190,5 @@ test("showAlert keeps the (long) place name and SOS label in the clamped banner;
 });
 
 test("2.31.2 changelog entry moved to head of lazy OLD_NEWS (2.31.3)", () => {
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.31\.2"[^}]*כבר לא נדחות[^}]*no longer rejected/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
 });

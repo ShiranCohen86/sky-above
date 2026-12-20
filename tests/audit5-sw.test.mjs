@@ -197,9 +197,9 @@ test("lazy load verifies its global: an empty script is a failure and can be ret
 
 test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, SW VERSION/CACHE in sync", async () => {
   const cl = await read("changelog.js"), more = await read("more.js");
-  assert.match(cl, /APP_VERSION = "2\.31\.3"/);
-  assert.match(cl, /version: "2\.31\.3"[^}]*he: \[[^\]]*מסך סגור[^\]]*\], en: \[[^\]]*Closed-screen[^\]]*\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.31\.2"[^}]*כבר לא נדחות[^}]*no longer rejected/);
+  assert.match(cl, /APP_VERSION = "2\.32\.0"/);
+  assert.match(cl, /version: "2\.32\.0"[^}]*he: \[[^\]]*חזור סוגר[^\]]*\], en: \[[^\]]*Back closes[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
   assert.equal(VERSION, cl.match(/APP_VERSION = "([\d.]+)"/)[1], "sw VERSION must equal APP_VERSION or install always fails");
   const { shellHash } = await import("../scripts/check.mjs");
   assert.equal(CACHE, await shellHash(), "CACHE is the shell content hash (bump-cache)");

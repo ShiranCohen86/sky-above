@@ -482,9 +482,11 @@
   // ---------- כפתור "חזור" באנדרואיד ----------
   // כל חלון שנפתח מוסיף צעד בהיסטוריה, ו"חזור" סוגר את החלון העליון (כמו Escape) במקום לצאת מהאפליקציה.
   // ההגדרות כבר עובדות דרך #settings. צעד שנשאר אחרי סגירה בכפתור מדולג לבד.
-  const BACK_OVERLAYS = "#sheet,#nearlist,#alerts-sheet,#album-sheet,#feedback-modal,#welcome,#whatsnew,#legend,#layers,#infobox";
+  const BACK_OVERLAYS = "#sheet,#nearlist,#alerts-sheet,#album-sheet,#feedback-modal,#welcome,#whatsnew,#legend,#layers,#infobox,.kid,#kids-panel,#search-panel,.tlvboard,.skyptr";
   const openOverlays = () => [...document.querySelectorAll(BACK_OVERLAYS)].filter(el => !el.hidden).length + document.querySelectorAll(".modal-backdrop:not([hidden]),.i2-cam").length;
   let backOpen = openOverlays(), backDepth = history.state?.skyBack || 0;
+  // חלון שכבר פתוח כשהקובץ נטען (למשל מסך הפתיחה) מקבל גם הוא צעד, כדי ש"חזור" יסגור אותו ולא יצא מהאפליקציה
+  if (backOpen) { backDepth++; history.pushState({ ...(history.state || {}), skyBack: backDepth }, ""); }
   new MutationObserver(() => {
     const n = openOverlays();
     if (n > backOpen) { backDepth++; history.pushState({ ...(history.state || {}), skyBack: backDepth }, ""); }

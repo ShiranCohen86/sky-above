@@ -44,11 +44,13 @@
   // לחיצה שלא עשתה כלום: אין שינוי ב-DOM, בפוקוס, בכתובת או בגלילה תוך 900ms
   let muts = 0;
   // תזוזת המטוסים, שעון העדכון והרשימה החיה משתנים כל הזמן ולא נחשבים תגובה ללחיצה
-  new MutationObserver(m => { muts += m.filter(x => { const el = x.target.nodeType === 1 ? x.target : x.target.parentElement; return !el?.closest?.(".leaflet-pane,#status,#count,.alerts,#nearlist-body"); }).length; }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+  new MutationObserver(m => { if (!on()) return; muts += m.filter(x => { const el = x.target.nodeType === 1 ? x.target : x.target.parentElement; return !el?.closest?.(".leaflet-pane,#status,#count,.alerts,#nearlist-body"); }).length; }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+  // שינוי של מתג, תיבת סימון או רשימה הוא תגובה, גם בלי שינוי במסך
+  for (const ev of ["change", "input"]) document.addEventListener(ev, () => { muts++; }, true);
   const recent = [];
   document.addEventListener("click", e => {
     if (!on()) return;
-    const el = e.target.closest("button,a,[role=button],select,label,.near-row,[data-i2],[data-i3]");
+    const el = e.target.closest("button,a,[role=button],.near-row,[data-i2],[data-i3]");
     if (!el || el.disabled) return;
     const t = tgt(el), m0 = muts, h0 = location.href, y0 = scrollY, now = Date.now();
     setTimeout(() => { if (muts === m0 && location.href === h0 && scrollY === y0 && document.visibilityState === "visible") add({ k: "dead", t }); }, 900);
@@ -68,18 +70,19 @@
       if (k !== "usage" && k !== "other") { if (ms > 4000) add({ k: "slow", u: k, ms }); if (!r.ok && r.status !== 404) add({ k: "fail", u: k, c: String(r.status) }); }
       return r;
     } catch (err) {
-      if (k !== "usage" && k !== "other" && err?.name !== "AbortError") add({ k: "fail", u: k, c: "net" });
+      if (k !== "usage" && k !== "other" && err?.name !== "AbortError") add({ k: "fail", u: k, c: err?.name === "TimeoutError" ? "timeout" : "net" });
       throw err;
     }
   };
   // מסך שנתקע (משימה ארוכה): רק בדפדפנים שמדווחים על זה
   let screen = "map";
-  try { new PerformanceObserver(l => { for (const x of l.getEntries()) if (x.duration >= 200) add({ k: "long", s: screen, ms: x.duration }); }).observe({ type: "longtask", buffered: false }); } catch {}
+  try { new PerformanceObserver(l => { if (!on()) return; for (const x of l.getEntries()) if (x.duration >= 200) add({ k: "long", s: screen, ms: x.duration }); }).observe({ type: "longtask", buffered: false }); } catch {}
   // אילו חלונות נפתחים, וחלון שנסגר תוך 1.5 שניות בלי שום לחיצה בתוכו
   const WATCH = ["sheet", "nearlist", "alerts-sheet", "album-sheet", "feedback-modal", "settings"];
   const openAt = {}; let clicksIn = {};
   document.addEventListener("click", e => { for (const id of WATCH) if (e.target.closest("#" + id)) clicksIn[id] = (clicksIn[id] || 0) + 1; }, true);
   setInterval(() => {
+    if (!on()) return; // בלי הסכמה לא בודקים כלום
     for (const id of WATCH) {
       const el = $(id), open = !!el && !el.hidden;
       if (open && !openAt[id]) { openAt[id] = Date.now(); clicksIn[id] = 0; add({ k: "open", s: id }); screen = id; }
@@ -96,7 +99,7 @@
     const s = st();
     if (s.day !== day()) setSt({ day: day(), n: 0 });
     if ((st().n || 0) >= 300) { buf = []; return; } // תקרה יומית בכל מכשיר
-    const e = buf.splice(0, 60);
+    const e = buf.splice(0, 40);
     setSt({ n: (st().n || 0) + e.length });
     const body = JSON.stringify({ c: { v: window.APP_VERSION || "", lang: S.lang, dev: dev(), br: br() }, e });
     try {
@@ -104,13 +107,13 @@
       of(api() + "/usage", { method: "POST", body, keepalive: true, headers: { "Content-Type": "text/plain" } }).catch(() => {});
     } catch {}
   }
-  setInterval(flush, 60000);
+  setInterval(flush, 300000); // כל 5 דקות, ובמעבר לרקע
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
   // כניסה אחת = אירוע אחד עם סוג המכשיר והדפדפן בלבד
   setTimeout(() => add({ k: "session", dev: dev(), br: br() }), 3000);
 
   // ---------- הסכמה והגדרה ----------
-  const busy = () => [...document.querySelectorAll("#welcome,#whatsnew,#feedback-modal,#sheet,#nearlist,#alerts-sheet,#settings")].some(el => !el.hidden) || document.querySelector(".modal-backdrop");
+  const busy = () => [...document.querySelectorAll("#welcome,#whatsnew,#feedback-modal,#sheet,#nearlist,#alerts-sheet,#settings")].some(el => !el.hidden) || document.querySelector(".modal-backdrop:not([hidden])");
   function ask() {
     const s = st();
     if (DEMO || s.on != null || s.asked) return;

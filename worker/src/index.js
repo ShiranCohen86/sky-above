@@ -12,7 +12,7 @@ import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, 
 import { requestMeta, adminUsers } from "../../lib/adminusers.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
 import { allow, clientIp, ipKey } from "../../lib/ratelimit.mjs";
-import { addUsage, dailyUsageReport, usageView } from "../../lib/usage.mjs";
+import { addUsage, flushUsage, dailyUsageReport, usageView } from "../../lib/usage.mjs";
 import { enqueue, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
 import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
@@ -59,8 +59,9 @@ export class Hub extends DurableObject {
   async adminPushOff(endpoint) { return removeAdminSub(this.ctx.storage, endpoint); }
   async adminPushState(endpoint) { return { on: await hasAdminSub(this.ctx.storage, endpoint) }; }
   // מעקב שימוש לשיפור (57): מנות מהאפליקציה, דוח יומי ותצוגה למנהל
-  async usage(batch) { return addUsage(this.ctx.storage, batch); }
-  async usageView() { return usageView(this.ctx.storage); }
+  // נתוני שימוש נצברים בזיכרון ונכתבים לכל היותר פעם ב-5 דקות (מכסת הכתיבות של החשבון החינמי)
+  async usage(batch) { this.ugMem ||= {}; return addUsage(this.ctx.storage, batch, Date.now(), this.ugMem); }
+  async usageView() { if (this.ugMem) await flushUsage(this.ctx.storage, this.ugMem, Date.now(), true); return usageView(this.ctx.storage); }
   async notes() { return { notes: await listNotes(this.ctx.storage), audit: await listAudit(this.ctx.storage), stats: await stats(this.ctx.storage) }; }
   // מסך משתמשים: גישה נרשמת ביומן הביקורת (פעם ב-5 דקות לאותה כתובת, כדי לא לדחוק ראיות כשל)
   async users(who) {
@@ -127,6 +128,7 @@ export class Hub extends DurableObject {
       await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "push-bad", title: "⚠️ שירות הפוש דוחה התראות (400)", body: "חלק מההתראות נדחות על ידי שירות הפוש. המנויים מושהים עד 30 דקות לכל היותר (תקרה לדחיית 400) ויירשמו מחדש בפתיחה הבאה אם צריך; /health מראה push-rejected כשרוב השליחות נדחות." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
     }
     // פעם ביום: דוח השימוש של אתמול, עם התראה למנהל כשיש הצעות
+    if (this.ugMem) await flushUsage(this.ctx.storage, this.ugMem, Date.now()).catch(() => null);
     await dailyUsageReport(this.ctx.storage, Date.now(), async p => notifyAdmins(this.ctx.storage, p, sendPush, await vapid(this.ctx.storage))).catch(() => null);
     let n = await nextDue(this.ctx.storage);
     if (res && res.more) { const due = Date.now() + 1000; await this.ctx.storage.put("scanMore", { at: Date.now(), n: 0, due }); n = n == null ? due : Math.min(n, due); }
