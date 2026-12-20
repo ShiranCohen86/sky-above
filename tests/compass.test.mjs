@@ -147,3 +147,51 @@ test("app wiring: permission in the tap, toggle, fallback for all, English name"
   assert.match(cl, /APP_VERSION = "2\.28\.0"/);
   assert.match(cl, /version: "2\.28\.0"[^}]*מצפן מלא[^}]*Full/);
 });
+
+test("review fixes: overhead replaces turn line, heading 360→0, gone plane hides retry", async () => {
+  const src = await read("pointer.js");
+  // elev>=65 live: no contradictory "turn right" — look up instead
+  let h = harness({ doe: function () {} });
+  vm.runInContext(src, h.ctx);
+  await h.win.openSkyPointer({ target: target({ elev: 70 }), lang: "en", close: "Close", noSensor: "x",
+    permission: Promise.resolve("granted") });
+  let el = h.doc.body.el;
+  h.fire("deviceorientationabsolute", { absolute: true, alpha: 270, beta: 160 }); // heading 90, diff 45
+  assert.equal(el.querySelector(".sp-turn").textContent, "Look up");
+  assert.doesNotMatch(el.querySelector(".sp-turn").textContent, /Turn/);
+  // boundary elev=65, Hebrew static fallback
+  h = harness({ doe: undefined });
+  vm.runInContext(src, h.ctx);
+  await h.win.openSkyPointer({ target: target({ elev: 65 }), lang: "he", close: "סגירה", noSensor: "x" });
+  el = h.doc.body.el;
+  assert.equal(el.querySelector(".sp-turn").textContent, "הסתכל למעלה");
+  // just below boundary keeps direction guidance
+  h = harness({ doe: undefined });
+  vm.runInContext(src, h.ctx);
+  await h.win.openSkyPointer({ target: target({ elev: 64 }), lang: "he", close: "סגירה", noSensor: "x" });
+  assert.match(h.doc.body.el.querySelector(".sp-turn").textContent, /הסתכל לכיוון/);
+  // heading 359.6 rounds to 0, never 360 (bearing likewise)
+  h = harness({ doe: function () {} });
+  vm.runInContext(src, h.ctx);
+  await h.win.openSkyPointer({ target: target({ bearing: 359.6, elev: 28 }), lang: "en", close: "Close", noSensor: "x",
+    permission: Promise.resolve("granted") });
+  el = h.doc.body.el;
+  h.fire("deviceorientationabsolute", { absolute: true, alpha: 0.4, beta: 118 }); // heading 359.6
+  assert.match(el.querySelector(".sp-sub").textContent, /Phone faces north \(0°\) · Plane is north \(0°\)/);
+  assert.doesNotMatch(el.querySelector(".sp-sub").textContent, /360°/);
+  // gone plane hides the enable-compass retry; returning plane restores it in denied mode
+  const doe = function () {};
+  doe.requestPermission = async () => "denied";
+  h = harness({ doe });
+  vm.runInContext(src, h.ctx);
+  let tg = { bearing: 10, elev: 20, km: 1.2, name: "LY315" };
+  await h.win.openSkyPointer({ target: () => tg, lang: "he", close: "סגירה", noSensor: "x",
+    permission: doe.requestPermission() });
+  el = h.doc.body.el;
+  assert.equal(el.querySelector(".sp-retry").hidden, false, "retry visible while denied and plane present");
+  tg = null; h.tick();
+  assert.match(el.querySelector(".sp-turn").textContent, /כבר לא באזור/);
+  assert.equal(el.querySelector(".sp-retry").hidden, true, "gone plane hides enable-compass button");
+  tg = { bearing: 10, elev: 20, km: 1.2, name: "LY315" }; h.tick();
+  assert.equal(el.querySelector(".sp-retry").hidden, false, "retry returns if plane returns while still denied");
+});

@@ -14,7 +14,7 @@
       up: "כ-{d}° מעל האופק", bands: ["קרוב לאופק", "נמוך בשמיים", "בערך באמצע השמיים", "גבוה בשמיים", "כמעט ממש מעליך"],
       tiltOk: "הטלפון בדיוק בגובה הנכון", raise: "הרם את הטלפון עוד כ-{d}°", lower: "הורד את הטלפון כ-{d}°",
       noElev: "גובה המטוס לא ידוע, אז אי אפשר לומר כמה להרים את המבט", dist: "מרחק {d} ק\"מ",
-      waiting: "מחכה למצפן של הטלפון…", gone: "המטוס כבר לא באזור",
+      waiting: "מחכה למצפן של הטלפון…", overhead: "הסתכל למעלה", gone: "המטוס כבר לא באזור",
       denied: "לא אושרה גישה למצפן, אז החץ לא עוקב אחרי הטלפון. הכיוון למעלה נכון לפי צפון.",
       statik: "אין במכשיר או בדפדפן הזה מצפן זמין, אז החץ לא עוקב אחרי הטלפון. הכיוון למעלה נכון לפי צפון.",
       calib: "המצפן לא מדויק כרגע — נסה להזיז את הטלפון בצורת 8", retry: "לאפשר מצפן" },
@@ -24,7 +24,7 @@
       up: "about {d}° above the horizon", bands: ["near the horizon", "low in the sky", "about halfway up the sky", "high in the sky", "almost right overhead"],
       tiltOk: "Phone is at just the right height", raise: "Raise the phone about {d}° more", lower: "Lower the phone about {d}°",
       noElev: "The plane's altitude is unknown, so we can't say how high to look", dist: "{d} km away",
-      waiting: "Waiting for the phone compass…", gone: "This plane already left the area",
+      waiting: "Waiting for the phone compass…", overhead: "Look up", gone: "This plane already left the area",
       denied: "Compass access wasn't allowed, so the arrow can't follow your phone. The direction above is true by north.",
       statik: "No compass is available on this device or browser, so the arrow can't follow your phone. The direction above is true by north.",
       calib: "Compass looks inaccurate right now — try waving the phone in a figure-8", retry: "Enable compass" }
@@ -88,10 +88,10 @@
     const render = () => {
       if (!el) return;
       const tg = opts.target();
-      if (!tg) { turn.textContent = tx.gone; sub.textContent = up.textContent = note.textContent = ""; arrow.setAttribute("opacity", ".25"); return; }
-      arrow.removeAttribute("opacity");
+      if (!tg) { turn.textContent = tx.gone; sub.textContent = up.textContent = note.textContent = ""; retry.hidden = true; arrow.setAttribute("opacity", ".25"); return; }
+      arrow.removeAttribute("opacity"); retry.hidden = mode !== "denied";
       q(".sp-name").textContent = tg.name || "";
-      const b = Math.round(((tg.bearing % 360) + 360) % 360);
+      const b = Math.round(((tg.bearing % 360) + 360) % 360) % 360;
       let say;
       if (mode === "live" && heading != null) {
         const diff = norm(tg.bearing - heading);
@@ -100,7 +100,7 @@
         letters.forEach((t, i) => { const a = i * 45 * Math.PI / 180; t.setAttribute("transform", `rotate(${heading.toFixed(1)} ${(Math.sin(a) * 42).toFixed(1)} ${(-Math.cos(a) * 42).toFixed(1)})`); }); // letters stay upright
         arrow.firstChild.setAttribute("fill", Math.abs(diff) <= 12 ? "#3f9e4d" : "#eda100");
         say = Math.abs(diff) <= 12 ? tx.ahead : fill(diff > 0 ? tx.right : tx.left, { d: Math.round(Math.abs(diff)) });
-        sub.textContent = fill(tx.face, { dir: dirName(heading), d: Math.round(heading) }) + " · " + fill(tx.plane, { dir: dirName(b), d: b });
+        sub.textContent = fill(tx.face, { dir: dirName(heading), d: Math.round(heading) % 360 }) + " · " + fill(tx.plane, { dir: dirName(b), d: b });
         note.textContent = inacc ? tx.calib : "";
       } else { // static / waiting: north-up, honest about not tracking
         arrow.setAttribute("transform", `rotate(${b})`);
@@ -110,7 +110,8 @@
         sub.textContent = fill(tx.plane, { dir: dirName(b), d: b });
         note.textContent = mode === "wait" ? tx.waiting : mode === "denied" ? tx.denied : tx.statik;
       }
-turn.textContent = say;
+      if (tg.elev != null && Number.isFinite(tg.elev) && tg.elev >= 65) say = tx.overhead;
+      turn.textContent = say;
       const bucket = say.replace(/\d+°/g, "°");
       if (bucket !== lastSay) { q(".sp-live").textContent = say; lastSay = bucket; }
       const dist = Number.isFinite(tg.km) ? " · " + fill(tx.dist, { d: tg.km.toFixed(1) }) : "";
