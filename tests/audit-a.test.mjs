@@ -105,7 +105,7 @@ test("finding 15: every user-facing lazy call has a catch, feedback submit times
 test("review fix: a data-failure note does not overwrite a visible explain note", () => {
   const el = { innerHTML: "", hidden: true, dataset: {}, querySelector: () => null };
   const sandbox = {
-    $: () => el, esc: s => s, t: k => k, DEMO: false,
+    $: () => el, esc: s => s, t: k => k, DEMO: false, armTop: () => 1, hideNote: () => {},
     clearTimeout: () => {}, setTimeout: () => 1
   };
   const decl = app.slice(app.indexOf("function note(text"), app.indexOf("\n}\n", app.indexOf("function note(text")) + 3);
@@ -114,7 +114,7 @@ test("review fix: a data-failure note does not overwrite a visible explain note"
   note("locExplain", false, "explain");
   assert.equal(el.hidden, false);
   note("noData", true, "data");
-  assert.equal(el.innerHTML, "locExplain", "explain note stays");
+  assert.ok(el.innerHTML.startsWith("locExplain") && el.innerHTML.includes("note-x"), "explain note stays, with X");
   assert.equal(kind(), "explain");
   el.hidden = true; // המשתמש סגר את ההסבר: כשל הבא כן מוצג, עם נסה שוב
   note("noData", true, "data");

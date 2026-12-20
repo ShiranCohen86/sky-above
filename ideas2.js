@@ -24,7 +24,7 @@
       dpTitle: "🛫 מי ימריא מעליי", dpHint: "הערכה לפי הכיוון מנתב\"ג ליעד. המסלול בפועל תלוי בבקרת הטיסה ובמסלול הפעיל.",
       dpNow: "עכשיו בדרך: {n}, יעבור כ-{d} ק\"מ ממך בעוד {m} דק'", dpRow: "{t} · {f} ל{c}: כ-{d} ק\"מ ממך", dpNone: "בשעה הקרובה לא נראה שהמראה מנתב\"ג תעבור קרוב אליך.",
       dpLoading: "בודק את ההמראות של השעה הקרובה…", dpFail: "לא הצלחתי לקרוא את לוח ההמראות. אפשר לנסות שוב בעוד כמה דקות.", dpFar: "הבית שלך רחוק מנתב\"ג, אז המראות עוברות כבר גבוה מאוד מעליך.",
-      newHint: "חדש בלשונית \"הכי קרוב\": מי ימריא מעליי, אוספים מהשדה, מצלמה, שיאים ואתגר יומי. כפתור 🔊 על המפה מראה מה רועש.",
+      newHint: "חדש בלשונית \"הכי קרוב\": מי ימריא מעליי, אוספים מהשדה, מצלמה, שיאים ואתגר יומי. כפתור הרמקול על המפה מראה מה רועש.",
       pkBar: "🛬 {f} · {t} · {s}", pkBarLanded: "✅ {f} נחתה · {t}",
       share: "📤 לשתף את האפליקציה", shareText: "כל מטוס שעובר מעליך, בזמן אמת, והתראה רגע לפני שהוא מגיע", shareCopied: "הקישור הועתק. אפשר להדביק אותו בכל מקום.",
       dxRec: "🏆 השבוע: הכי גבוה {h}, הכי מהיר {f}", dxDone: "🏅 מצאתם היום את האתגר: {x}", dxTodo: "🏅 האתגר של היום עוד מחכה: {x}",
@@ -51,7 +51,7 @@
       dpTitle: "🛫 Who takes off over me", dpHint: "An estimate from the direction between Ben Gurion and the destination. The real path depends on air traffic control and the runway in use.",
       dpNow: "On its way now: {n}, will pass about {d} km from you in {m} min", dpRow: "{t} · {f} to {c}: about {d} km from you", dpNone: "No departure from Ben Gurion in the next hour seems to pass close to you.",
       dpLoading: "Checking the next hour's departures…", dpFail: "I couldn't read the departures board. Try again in a few minutes.", dpFar: "Your home is far from Ben Gurion, so departures are already very high over you.",
-      newHint: "New in the Closest tab: who takes off over me, airport pickup, camera, records and a daily challenge. The 🔊 button on the map shows what's making noise.",
+      newHint: "New in the Closest tab: who takes off over me, airport pickup, camera, records and a daily challenge. The speaker button on the map shows what's making noise.",
       pkBar: "🛬 {f} · {t} · {s}", pkBarLanded: "✅ {f} has landed · {t}",
       share: "📤 Share the app", shareText: "Every plane passing over you, live, with an alert just before it arrives", shareCopied: "Link copied. You can paste it anywhere.",
       dxRec: "🏆 This week: highest {h}, fastest {f}", dxDone: "🏅 Today's challenge found: {x}", dxTodo: "🏅 Today's challenge is still waiting: {x}",
@@ -389,7 +389,7 @@
   function buildButtons() {
     const tlv = $("tlv-open"), alb = $("album-open2");
     if (tlv && !$("i2-row")) {
-      tlv.insertAdjacentHTML("beforebegin", `<div id="i2-row" class="i2-row" role="group" aria-label="${esc(tx("more"))}"></div>`);
+      ($("nearlist-body") || tlv).insertAdjacentHTML($("nearlist-body") ? "afterend" : "beforebegin", `<div id="i2-row" class="i2-row" role="group" aria-label="${esc(tx("more"))}"></div>`); // כלים אחרי הרשימה, לא מחסן לפניה
       const row = $("i2-row");
       for (const b of [tlv, alb]) if (b) { b.classList.remove("wide"); row.appendChild(b); } // אותם כפתורים, רק במקום אחר
       row.insertAdjacentHTML("beforeend", ["departs", "pickup", "camera", "records", "challenge"].map(k => `<button data-i2="${k}" aria-haspopup="dialog">${lab(tx(k))}</button>`).join(""));
@@ -397,7 +397,7 @@
     }
     const loc = $("locate");
     if (loc && !$("noise-btn")) {
-      loc.insertAdjacentHTML("afterend", `<button class="fab i2-noise" id="noise-btn" aria-label="${esc(tx("noise"))}" title="${esc(tx("noise"))}"><span aria-hidden="true">🔊</span></button>`);
+      loc.insertAdjacentHTML("afterend", `<button class="fab i2-noise" id="noise-btn" aria-label="${esc(tx("noise"))}" title="${esc(tx("noise"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>`);
       $("noise-btn").addEventListener("click", noise);
     }
     // לשתף את האפליקציה: בהגדרות, ליד הקישור לפרטיות
@@ -451,12 +451,12 @@
   }
 
   const css = document.createElement("style");
-  css.textContent = `.i2-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px;padding:2px 0 6px}.i2-row button{flex:none;white-space:nowrap;min-height:44px;border-radius:999px;font-weight:700;padding:0 14px}
+  css.textContent = `.i2-row{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:8px;margin:10px 0 2px;padding:2px 0 6px}.i2-row::-webkit-scrollbar{display:none}.i2-row button{flex:none;white-space:nowrap;min-height:44px;border-radius:999px;font-weight:700;padding:0 14px}
 #nav-closest.i2-new{position:relative}#nav-closest.i2-new::after{content:"";position:absolute;top:6px;inset-inline-end:calc(50% - 20px);width:10px;height:10px;border-radius:50%;background:#ef4444;border:2px solid var(--panel)}
 .i2-pkbar{position:absolute;z-index:1001;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--sb));max-width:90%;min-height:44px;border-radius:999px;background:var(--panel);box-shadow:var(--shadow);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body:has(.sheet:not([hidden])) .i2-pkbar{display:none}
 body:has(.sheet.min:not([hidden])) .note{bottom:calc(88px + var(--sb))}
-.i2-noise span{font-size:20px;line-height:1}
+.i2-noise svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .i2 .i2-rec{display:flex;flex-direction:column;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}.i2 .i2-rec b{font-size:16px}
 .i2-ch{display:flex;flex-direction:column;gap:4px;background:var(--solid);border:2px dashed var(--line);border-radius:20px;padding:12px 14px}.i2-ch b{font-size:18px}.i2-ch span{font-size:20px;font-weight:800}.i2-ch small{color:var(--muted);font-size:15px}
 .i2-cam{position:fixed;inset:0;z-index:1600;background:#000;color:#fff;overflow:hidden}.i2-cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

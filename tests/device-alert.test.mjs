@@ -23,9 +23,9 @@ test("visible app: real alert also fires a device notification, not only a banne
     },
     $: () => alertsEl,
     esc: s => s, t: k => k,
-    alertWording: () => "plane", lookLine: () => "",
+    alertShape: () => "jet", shapeFor: () => "<path/>", dir: () => "north", alertWording: () => "plane", lookLine: () => "",
     ctxOf: () => ({}), alertCtxByHex: new Map(),
-    saveRecent: () => {}, beep: () => {}, speak: () => {},
+    saveRecent: () => {}, beep: () => {}, speak: () => {}, armTop: () => 0, classOn: () => false,
     DEMO: false, S: { pushOff: false }, canNotify: () => true,
     EXTRA: new Map(),
     pushNote: (p) => ["title", { body: "b", tag: p.hex, renotify: true, vibrate: [300, 150, 300], data: {} }],
@@ -60,8 +60,8 @@ test("manual phone-notification opt-out is respected while visible", () => {
   const sandbox = {
     document: { hidden: false, createElement: () => ({ className: "", dataset: {}, innerHTML: "", contains: () => false, remove() {} }) },
     $: () => ({ children: [], prepend() {}, lastChild: { remove() {} } }),
-    esc: s => s, t: k => k, alertWording: () => "plane", lookLine: () => "",
-    ctxOf: () => ({}), alertCtxByHex: new Map(), saveRecent: () => {}, beep: () => {}, speak: () => {},
+    esc: s => s, t: k => k, alertShape: () => "jet", shapeFor: () => "<path/>", dir: () => "north", alertWording: () => "plane", lookLine: () => "",
+    ctxOf: () => ({}), alertCtxByHex: new Map(), saveRecent: () => {}, beep: () => {}, speak: () => {}, armTop: () => 0, classOn: () => false,
     DEMO: false, S: { pushOff: true }, canNotify: () => true, EXTRA: new Map(),
     pushNote: () => ["t", {}], swReg: { showNotification: () => notes.push(1) }, setTimeout: () => 0
   };

@@ -20,7 +20,13 @@
       srchHint: "כתבו מספר טיסה, חברת תעופה, רישום או דגם. שמות ומושגים באנגלית: ELY001, El Al, 4X-xxx, Boeing 787.",
       srchLive: "{n} מטוסים חיים באזור", srchFound: "{n} תוצאות · מתעדכן חי", srchFound1: "תוצאה אחת · מתעדכן חי", srchNone: "לא נמצא במטוסים החיים כרגע",
       srchNoneHint: "אולי הוא עוד לא באזור, כבר יצא ממנו, או שהשם שונה. התוצאות מתעדכנות לבד — אפשר להשאיר פתוח.",
-      srchMore: "ועוד {n} — צמצמו את החיפוש", srchWait: "עוד טוען מטוסים חיים…", srchClose: "סגירה"
+      srchMore: "ועוד {n} — צמצמו את החיפוש", srchWait: "עוד טוען מטוסים חיים…", gbGroup: "חלון, כיתה ונגישות", win: "חלון צפייה בבית", winOff: "כבוי — כל הכיוונים",
+      winHint: "התראות באפליקציה רק למטוסים שנראים מכיוון החלון או המרפסת. מעליך, מצוקה וטיסה במעקב תמיד מתריעים. התראות לטלפון כשהאפליקציה סגורה לא משתנות.",
+      voiceDir: "הכרזת כיוון בקול", voiceDirHint: "מקריא את המטוס הקרוב: כיוון, מרחק וגובה, בלי מסך. רק כשהאפליקציה פתוחה, לא ברקע.",
+      voiceNow: "איפה המטוס הקרוב?", voiceNone: "אין כרגע מטוס קרוב.", voiceSay: "{name}, לכיוון {d}, {km} ק\"מ ממך, גובה {alt} מטר.",
+      classBtn: "מצב כיתה", classTitle: "מצב כיתה", classExit: "יציאה", classNone: "אין כרגע מטוסים קרובים.", classNext: "המטוס הקרוב עכשיו",
+      kidBtn2: "ילד מצביע — חץ ענק למטוס", relAds: "ADS-B חי", relMlat: "MLAT — מיקום מחושב", relOld: "נתון לפני {s} שניות", relStale: "נתון ישן",
+      kmUnit: "ק\"מ", mUnit: "מ'", srchClose: "סגירה"
     },
     en: {
       busy: "📊 Busiest times", busyTitle: "📊 When it's busiest above you",
@@ -40,7 +46,13 @@
       srchHint: "Type a flight number, airline, registration or model: ELY001, El Al, 4X-xxx, Boeing 787.",
       srchLive: "{n} live planes in the area", srchFound: "{n} results · updating live", srchFound1: "1 result · updating live", srchNone: "Not among the live planes right now",
       srchNoneHint: "It may not be in the area yet, may have left, or the name may differ. Results update on their own — you can leave this open.",
-      srchMore: "and {n} more — narrow the search", srchWait: "Still loading live planes…", srchClose: "Close"
+      srchMore: "and {n} more — narrow the search", srchWait: "Still loading live planes…", gbGroup: "Window, class & access", win: "Home viewing window", winOff: "Off — all directions",
+      winHint: "In-app alerts only for planes visible from your window or balcony direction. Overhead, emergencies and followed flights always alert. Closed-app phone alerts are unchanged.",
+      voiceDir: "Spoken direction", voiceDirHint: "Reads the nearest plane aloud: direction, distance and altitude, no screen needed. Only while the app is open, never in the background.",
+      voiceNow: "Where is the nearest plane?", voiceNone: "No plane nearby right now.", voiceSay: "{name}, to the {d}, {km} km away, altitude {alt} metres.",
+      classBtn: "Classroom mode", classTitle: "Classroom mode", classExit: "Exit", classNone: "No planes nearby right now.", classNext: "Nearest plane now",
+      kidBtn2: "Kid pointing — big arrow to the plane", relAds: "Live ADS-B", relMlat: "MLAT — calculated position", relOld: "Data {s}s old", relStale: "Stale data",
+      kmUnit: "km", mUnit: "m", srchClose: "Close"
     }
   };
   const LX = () => TX[S.lang] || TX.he; // לא L: השם הזה שייך לספריית המפה (Leaflet)
@@ -397,6 +409,154 @@
     e.stopImmediatePropagation(); closeSearch();
   }, true);
 
+  // ---------- קבוצה B: חלון צפייה (4), כיוון בקול (8), תג אמינות (12), מצב כיתה (15) ----------
+  const IS3 = () => { const o = store.get("sky-ideas", {}); return o && typeof o === "object" ? o : {}; };
+  const setIS3 = (k, v) => store.set("sky-ideas", { ...IS3(), [k]: v });
+  const angDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+  // חלון: רק מטוסים בכיוון החלון (±60°) מתריעים באפליקציה; מעליך תמיד, SOS/מעקב פטורים ב-app.js, פוש סגור לא משתנה
+  function winOk(g, loc) {
+    const w = IS3().win;
+    if (w == null || !Number.isFinite(w) || (loc && loc.id !== "me")) return true;
+    return !g || g.km <= 3 || angDiff(g.bearing, w) <= 60;
+  }
+  window.__winOk = winOk;
+  // תג אמינות: מקור + גיל נתון, במילים ובצבע מרוסן
+  function relTag(p) {
+    if (!p) return null;
+    const age = Number.isFinite(p.ageS) ? p.ageS : null;
+    if (p.stale || (age != null && age > 60)) return { k: "stale", txt: tx("relStale") };
+    if (p.srcType === "mlat") return { k: "mlat", txt: tx("relMlat") };
+    if (age != null && age > 20) return { k: "old", txt: tx("relOld", { s: age }) };
+    return { k: "adsb", txt: tx("relAds") };
+  }
+  const nearestLive = () => [...planes.values()].filter(p => !p.stale && Number.isFinite(p.km)).sort((a, b) => a.km - b.km)[0] || null;
+  function speakDirText(p) {
+    if (!p) return tx("voiceNone");
+    const d = typeof dir === "function" ? dir(p.bearing) : "";
+    return tx("voiceSay", { name: label(p), d, km: Math.max(1, Math.round(p.km)), alt: p.altM > 0 ? Math.round(p.altM).toLocaleString(S.lang === "en" ? "en-US" : "he-IL") : "—" });
+  }
+  let voiceLastHex = "", voiceLastAt = 0;
+  function speakDir(force) {
+    const p = nearestLive(), text = speakDirText(p);
+    if (document.hidden || classBox) return text; // הכרזת כיוון רק באפליקציה פתוחה, לא ברקע ולא בכיתה
+    const live = $("gb-live"); if (live) live.textContent = text;
+    if (!force && (!p || Date.now() - voiceLastAt < 20000 || (p.hex === voiceLastHex && Date.now() - voiceLastAt < 45000))) return text;
+    voiceLastHex = p?.hex || ""; voiceLastAt = Date.now();
+    try {
+      // דרך תור הקול: stopAlertSound עוצר גם את זה, והתראת SOS מקדימה אותו, בלי חפיפה
+      if (typeof sayText === "function") sayText(text, false, false, S.lang === "en" ? "en" : "he");
+      else {
+        const ss = window.speechSynthesis;
+        if (ss && typeof SpeechSynthesisUtterance !== "undefined") {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = S.lang === "en" ? "en-US" : "he-IL";
+          ss.speak(u);
+        }
+      }
+    } catch {}
+    return text;
+  }
+  // מצב כיתה: מסך גדול נקי, בלי התראות אישיות
+  let classBox = null, classBack = null;
+  function classHtml() {
+    const list = [...planes.values()].filter(p => !p.stale && Number.isFinite(p.km)).sort((a, b) => a.km - b.km).slice(0, 4);
+    if (!list.length) return `<p class="gb-class-none">${esc(tx("classNone"))}</p>`;
+    const p = list[0], d = typeof dir === "function" ? dir(p.bearing) : "";
+    return `<div class="gb-class-main"><small>${esc(tx("classNext"))}</small><b><bdi>${esc(label(p))}</bdi></b>`
+      + `<span><bdi>${esc(typeName(p))}</bdi> · ${esc(d)} · ${p.km.toFixed(1)} ${esc(tx("kmUnit"))}${p.altM > 0 ? " · " + Math.round(p.altM).toLocaleString(S.lang === "en" ? "en-US" : "he-IL") + " " + esc(tx("mUnit")) : ""}</span></div>`
+      + list.slice(1).map(x => `<p class="gb-class-row"><bdi>${esc(label(x))}</bdi> · <bdi>${esc(typeName(x))}</bdi> · ${x.km.toFixed(1)} ${esc(tx("kmUnit"))}</p>`).join("");
+  }
+  function drawClass() { const b = classBox?.querySelector(".gb-class-body"); if (b) { const h = classHtml(); if (b.dataset.k !== h) { b.dataset.k = h; b.innerHTML = h; } } }
+  function openClass(trigger) {
+    if (classBox) return closeClass();
+    classBack = trigger || document.activeElement;
+    classBox = document.createElement("section");
+    classBox.className = "gb-class"; classBox.setAttribute("role", "dialog"); classBox.setAttribute("aria-labelledby", "gb-class-h");
+    classBox.innerHTML = `<div class="gb-class-head"><h2 id="gb-class-h">${esc(tx("classTitle"))}</h2><button class="gb-class-x">${esc(tx("classExit"))}</button></div><div class="gb-class-body"></div>`;
+    document.body.appendChild(classBox);
+    document.body.classList.add("gb-class-on");
+    try { if (typeof stopAlertSound === "function") stopAlertSound(); window.speechSynthesis?.cancel(); } catch {} // שקט מרגע הכניסה
+    drawClass();
+    classBox.querySelector(".gb-class-x").addEventListener("click", closeClass);
+    classBox.querySelector(".gb-class-x").focus();
+  }
+  function closeClass() {
+    classBox?.remove(); classBox = null;
+    document.body.classList.remove("gb-class-on");
+    if (classBack?.isConnected && classBack !== document.body && !classBack.closest?.("[hidden]")) classBack.focus();
+    classBack = null;
+  }
+  addEventListener("keydown", e => { if (e.key === "Escape" && classBox) { e.stopImmediatePropagation(); closeClass(); } }, true);
+  // תגי אמינות ברשימת הכי-קרוב ובכרטיס, בלי לגעת ברינדור של app.js
+  function tagReliability() {
+    if (typeof document === "undefined" || !document.querySelectorAll) return;
+    for (const row of document.querySelectorAll(".near-row[data-hex]")) {
+      const p = planes.get(row.dataset.hex), r = relTag(p), small = row.querySelector("small");
+      if (!r || !small) continue;
+      let s = small.querySelector(".rel-tag");
+      if (!s) { s = document.createElement("bdi"); s.className = "rel-tag"; small.appendChild(s); }
+      const txt = " · " + r.txt;
+      s.dir = S.lang === "en" ? "ltr" : "rtl"; // ADS-B חי נקרא בסדר הנכון
+      if (s.textContent !== txt) s.textContent = txt;
+      if (s.dataset.k !== r.k) s.dataset.k = r.k;
+    }
+    const tags = document.querySelector("#sheet .tags");
+    if (tags && typeof picked !== "undefined" && picked) {
+      const r = relTag(planes.get(picked));
+      let s = tags.querySelector(".rel-tag");
+      if (r && !s) { s = document.createElement("bdi"); s.className = "tag rel-tag"; tags.appendChild(s); }
+      if (r && s) { s.dir = S.lang === "en" ? "ltr" : "rtl"; if (s.textContent !== r.txt) s.textContent = r.txt; s.dataset.k = r.k; }
+    }
+  }
+  function buildGroupB() {
+    const anchor = $("ideas-set") || $("where")?.closest?.(".group");
+    if (!anchor || $("gb-set")) return;
+    const dirs = [0, 45, 90, 135, 180, 225, 270, 315];
+    const win = IS3().win;
+    anchor.insertAdjacentHTML("afterend", `<details class="group" id="gb-set"><summary><h2>${esc(tx("gbGroup"))}</h2></summary>`
+      + `<label class="line"><span>${esc(tx("win"))}</span><select id="gb-win"><option value="">${esc(tx("winOff"))}</option>`
+      + dirs.map(d => `<option value="${d}"${win === d ? " selected" : ""}>${esc(typeof dir === "function" ? dir(d) : d + "°")}</option>`).join("") + `</select></label>`
+      + `<p class="hint">${esc(tx("winHint"))}</p>`
+      + `<label class="line"><span>${esc(tx("voiceDir"))}</span><input type="checkbox" class="sw" id="gb-voice"${IS3().voiceDir ? " checked" : ""}></label>`
+      + `<p class="hint">${esc(tx("voiceDirHint"))}</p><button class="wide" id="gb-voice-now">${esc(tx("voiceNow"))}</button>`
+      + `<p class="sr-only" id="gb-live" aria-live="polite"></p>`
+      + `<button class="wide" id="gb-class-btn" aria-expanded="false">${esc(tx("classBtn"))}</button>`
+      + `<button class="wide" id="gb-kid-btn">${esc(tx("kidBtn2"))}</button></details>`);
+    $("gb-win").addEventListener("change", e => setIS3("win", e.target.value === "" ? null : +e.target.value));
+    $("gb-voice").addEventListener("change", e => { setIS3("voiceDir", e.target.checked); if (e.target.checked) speakDir(true); });
+    $("gb-voice-now").addEventListener("click", () => speakDir(true));
+    $("gb-class-btn").addEventListener("click", e => { openClass(e.currentTarget); e.currentTarget.setAttribute("aria-expanded", String(!!classBox)); });
+    $("gb-kid-btn").addEventListener("click", () => window.skyIdeas?.openKid());
+  }
+  addEventListener("skylang", () => { $("gb-set")?.remove(); buildGroupB(); if (classBox) { const h = $("gb-class-h"); if (h) h.textContent = tx("classTitle"); drawClass(); } });
+  const gbCss = document.createElement("style");
+  gbCss.textContent = `.note{padding-inline-end:54px}.note .note-x{position:absolute;top:6px;inset-inline-end:6px;width:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-weight:800}
+body:has(.sheet:not([hidden])) .note{display:none}
+.alert-main>span:first-child svg{fill:var(--k);stroke:rgba(22,35,63,.8);stroke-width:.8;stroke-linejoin:round}
+.alert.sos .alert-main>span:first-child svg{fill:#fff}
+.demobar{white-space:normal;border-radius:18px;text-align:center}.demobar span{overflow:visible;text-overflow:clip}
+.rel-tag{font-weight:700;white-space:nowrap}.rel-tag[data-k=adsb]{color:#166534}.rel-tag[data-k=mlat],.rel-tag[data-k=old]{color:#92400e}.rel-tag[data-k=stale]{color:#be123c}
+#sheet .rel-tag[data-k=adsb]{background:#dcfce7}#sheet .rel-tag[data-k=mlat],#sheet .rel-tag[data-k=old]{background:#fef3c7}#sheet .rel-tag[data-k=stale]{background:#ffe4e6}
+.gb-class{position:fixed;inset:0;z-index:1700;background:var(--bg);display:flex;flex-direction:column;gap:16px;padding:calc(20px + var(--st)) 24px calc(20px + var(--sb));overflow-y:auto}
+.gb-class-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.gb-class-head h2{margin:0;font-size:30px;font-weight:800}.gb-class-x{min-height:52px;padding:0 20px;border-radius:999px;font-weight:800}
+.gb-class-main{background:var(--solid);border:2px solid var(--line);border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:8px;text-align:center}
+.gb-class-main small{font-size:19px;color:var(--muted);font-weight:700}.gb-class-main b{font-size:clamp(40px,9vw,76px);line-height:1.05}.gb-class-main span{font-size:clamp(20px,4.5vw,32px);font-weight:700}
+.gb-class-row{font-size:clamp(18px,4vw,26px);font-weight:600;margin:0;padding:14px 20px;background:var(--solid);border:1px solid var(--line);border-radius:18px}
+.gb-class-none{font-size:26px;text-align:center;margin:60px 0}
+body.gb-class-on .alerts,body.gb-class-on .note{display:none}
+#gb-set .wide{display:block;width:calc(100% - 36px)}
+body:has(.kid) .alerts{display:none}
+.demobar{bottom:84px}`;
+  document.head.appendChild(gbCss);
+  buildGroupB();
+  if (location.hash === "#class") openClass();
+  setInterval(() => {
+    if (document.hidden) return;
+    tagReliability();
+    if (classBox) drawClass();
+    if (IS3().voiceDir) speakDir(false);
+  }, 1000);
+
   // ---------- כפתורים וקיצורים ----------
   const ACT = { busy, my: myFlights };
   const lab = s => esc(s).replace(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u, '<span aria-hidden="true">$1</span> ');
@@ -447,5 +607,5 @@
   setInterval(() => { sample(); emptyCheck(); }, 60000);
   setInterval(() => { if (document.hidden) return; searchBtnLabel(); if (searchBox) { if (location.hash === "#settings") closeSearch(false); else drawSearch(); } }, 1000); // תוצאות חיות, בלי לגנוב פוקוס
   serverBusy();
-  window.skyIdeas3 = { busy, busyAvg, busyText, chartSvg, sample, localBusy, emptyCheck, myFlights, myStats, gcKm, gcPath, lookup, cleanAp, searchPlanes, openSearch, closeSearch };
+  window.skyIdeas3 = { busy, busyAvg, busyText, chartSvg, sample, localBusy, emptyCheck, myFlights, myStats, gcKm, gcPath, lookup, cleanAp, searchPlanes, openSearch, closeSearch, relTag, tagReliability, winOk, speakDir, classOn: () => !!classBox, speakDirText, openClass, closeClass, buildGroupB };
 })();

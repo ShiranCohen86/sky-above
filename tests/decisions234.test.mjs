@@ -65,7 +65,7 @@ test("81/115: Rubik is served locally, no Google Fonts", async () => {
 test("72, 134, 149: backup warning, darker plane outline, admin link only on admin device", async () => {
   const priv = await read("privacy.js"), admin = await read("admin.html"), adminJs = await read("admin.js");
   assert.match(priv, /מוצפן בסיסמת המנהל/); assert.match(priv, /encrypted with the admin password/); assert.match(admin, /מוצפן בסיסמת המנהל/);
-  assert.match(await read("style.css"), /\.ac svg path,\.ac svg \.eng\{fill:var\(--c\);stroke:rgba\(22,35,63,\.85\);stroke-width:\.8/);
+  assert.match(await read("style.css"), /\.ac svg path,\.ac svg \.eng\{fill:var\(--c\);stroke:rgba\(22,35,63,\.9\);stroke-width:1\.05/);
   assert.match(await read("index.html"), /<span id="adm" hidden>/);
   assert.match(await read("app.js"), /\$\("adm"\)\.hidden = !store\.get\("sky-admin-dev", 0\)/);
   assert.match(adminJs, /localStorage\.setItem\("sky-admin-dev", "1"\)/);

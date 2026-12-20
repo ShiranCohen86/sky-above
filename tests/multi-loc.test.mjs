@@ -115,7 +115,7 @@ test("client: parallel locations, place name everywhere, manual not overwritten 
   assert.match(app, /movedKm\(f\.loc\.ll, d\.loc\.ll\) <= 12/); // dedup קרובים בלקוח
   assert.match(app, /p\.ls\[loc\.id\]/); // שלבים/cooldown לכל מיקום
   assert.match(app, /syncPlaces = \(\) => \[store\.get\("sky-ideas"/); // סנכרון מקומות לשרת, קריאה טרייה
-  assert.match(app, /📍 \$\{esc\(loc\?\.name/); // באנר עם שם מקום
+  assert.match(app, /<bdi>\$\{esc\(loc\?\.name/); // באנר עם שם מקום, בלי אימוג'י (קבוצה B)
   assert.match(app, /place: ctx\?\.place/); // היסטוריה
   assert.match(app, /if \(c\.place\) lines\.push/); // alert-why
   assert.match(app, /if \(S\.meManual\) return;/); // watch לא דורס ידני

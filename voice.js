@@ -50,6 +50,7 @@ function noiseSrc() {
 function voiceMissing(lang) { try { const vs = speechSynthesis.getVoices() || []; return vs.length > 0 && !pickVoice(vs, lang, "normal"); } catch { return false; } }
 function drawVoiceHint() { const el = document.getElementById?.("voice-nolang"); if (!el) return; const vl = voiceLangOf(); el.hidden = !(S.voice && voiceMissing(vl)); if (!el.hidden) el.textContent = t("voiceNoLang", { lang: VOICE_LANG_NAMES[vl] || vl }); }
 function radioNoise(hiss) { // קשש חלק מהקול, לא מהצליל
+  if (document.hidden) return () => {}; // קבוצה B: אין קשש ברקע
   try {
     actx = actx || new AudioContext(); actx.resume?.();
     const t0 = actx.currentTime, g = actx.createGain(); let src = noiseSrc();
@@ -124,11 +125,13 @@ async function towerSay(j) {
     // resume בלי מחווה עלול לא להסתיים לעולם: מרוץ עם timeout, ואז fallback
     await Promise.race([actx.resume?.(), new Promise(r => setTimeout(r, 250))]);
     if (j.done) return;
+    if (document.hidden) return endVoice(j, false); // לא קול ברקע
     if (!actx.decodeAudioData || (actx.state && actx.state !== "running")) throw 0;
     let nx = ttsBuf(j, j.parts[0]); // המשפט הבא נמשך בזמן שהנוכחי מתנגן
     for (j.i = 0; j.i < j.parts.length; j.i++) {
       const buf = await nx;
       if (j.done) return;
+      if (document.hidden) return endVoice(j, false);
       if (!buf) return devVoice(j); // שארית מהמכשיר, קשש בין משפטים
       nx = j.i + 1 < j.parts.length ? ttsBuf(j, j.parts[j.i + 1]) : null;
       if (!await playBuf(j, buf)) { if (!j.done) devVoice(j); return; }
@@ -145,6 +148,7 @@ async function towerSay(j) {
 }
 
 window.__skyTowerSay = j => {
+  if (document.hidden) return endVoice(j, false);
   if (typeof fetch !== "function" || Date.now() <= ttsOff) return devVoice(j);
   towerSay(j);
 };
