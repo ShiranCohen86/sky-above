@@ -281,3 +281,62 @@ test("2.30.2: tower click+hiss are filtered noise, hiss very quiet and stops at 
   assert.ok(s.rec.osc[1].stops.length >= 1, "hiss stopped at end of speech");
   assert.equal(s.rec.osc.length, 3, "trailing click");
 });
+
+test("review #138: watchdog final failure stops hiss and clears voiceActive (preview and real alert)", () => {
+  for (const preview of [true, false]) { // false = התראה אמיתית, בלי דגל preview
+    const s = sandbox({ buffer: true, voices: [V("Microsoft Asaf", "he-IL")] });
+    s.speechSynthesis.speak = u => { s.rec.spoken.push(u); }; // נבלע בשקט: בלי onstart/onerror
+    s.sayText("מגדל פיקוח, מטוס מתקרב", preview);
+    s.fireTimers(); // launch: רחש מתחיל
+    assert.equal(s.rec.osc.length, 2, "click + hiss");
+    s.fireTimers(); // watchdog: retry בלי קול, רחש חדש
+    assert.equal(s.rec.spoken.length, 2, `preview=${preview}: watchdog retries a real alert too`);
+    assert.equal(s.rec.osc.length, 3, "retry hiss");
+    s.fireTimers(); // watchdog סופי: finish(true) לפני fail
+    assert.ok(s.rec.osc[2].stops.length >= 1, `preview=${preview}: hiss stopped on final failure, not left running`);
+    assert.equal(s.rec.osc.length, 3, "no trailing click on failure");
+    assert.equal(s.rec.notes.length, preview ? 1 : 0, preview ? "preview diagnoses" : "real alert: no diagnostic toast");
+    assert.equal(s.rec.timers.size, 0, "no watchdog timer left");
+    s.stopAlertSound();
+    assert.equal(s.rec.cancels, 0, "voiceActive cleared + no timer: idle engine not cancelled");
+  }
+});
+
+test("review #138: watchdog does not retry/fail while utterance is pending or speaking", () => {
+  for (const state of ["pending", "speaking"]) {
+    const s = sandbox({ style: "normal", voices: [V("Google עברית", "he-IL")] });
+    s.speechSynthesis.speak = u => { s.rec.spoken.push(u); s.speechSynthesis[state] = true; }; // בתור/מדבר, onstart עוד לא הגיע
+    s.sayText("דוגמה", true);
+    s.fireTimers(); // watchdog
+    assert.equal(s.rec.spoken.length, 1, `${state}: no duplicate retry`);
+    assert.equal(s.rec.notes.length, 0, `${state}: no false diagnostic`);
+  }
+});
+
+test("review #138: finish cleans the watchdog timer (no idle cancel afterwards)", () => {
+  const s = sandbox({ buffer: true, voices: [V("Microsoft Asaf", "he-IL")] });
+  s.sayText("מגדל פיקוח, מטוס מתקרב", true);
+  s.fireTimers(); // launch + watchdog ממתין
+  assert.equal(s.rec.timers.size, 1, "watchdog armed");
+  s.rec.spoken[0].onend(); // finish
+  assert.equal(s.rec.timers.size, 0, "watchdog cleared in finish, not left to fire");
+  assert.ok(s.rec.osc[1].stops.length >= 1, "hiss stopped");
+  s.speechSynthesis.speaking = false; // מנוע פנוי אחרי סיום
+  s.stopAlertSound();
+  assert.equal(s.rec.cancels, 0, "no leftover timer -> no cancel on idle engine");
+  const s2 = sandbox({ style: "normal", voices: [V("Google עברית", "he-IL")] });
+  s2.speechSynthesis.speak = u => { s2.rec.spoken.push(u); u.onstart(); u.onend(); }; // סיום סינכרוני בתוך speak
+  s2.sayText("דוגמה", true);
+  assert.equal(s2.rec.timers.size, 0, "watchdog armed before speak, cleared by synchronous finish");
+});
+
+test("review #138: watchdog final failure is terminal — a retry already scheduled does not resurrect speech", () => {
+  const s = sandbox({ style: "normal", voices: [V("Google עברית", "he-IL")] });
+  s.speechSynthesis.speak = u => { s.rec.spoken.push(u); };
+  s.sayText("דוגמה", true);
+  s.rec.spoken[0].onerror({ error: "language-unavailable" }); // retry בעוד 250ms, watchdog עדיין ממתין
+  [...s.rec.timers.values()].find(t => t.ms === 1800).fn(); // watchdog קודם: retried כבר true, כשל סופי
+  assert.equal(s.rec.notes.length, 1, "diagnostic");
+  s.fireTimers(); // retry timer
+  assert.equal(s.rec.spoken.length, 1, "no speech after finish(true)");
+});

@@ -132,9 +132,10 @@ function soundSandbox() {
       rec.gains.push(g); return g;
     }
   };
-  const speechSynthesis = {
-    getVoices: () => [], speak: u => rec.spoken.push(u.text),
-    cancel: () => rec.cancels++, resume: () => {}
+  const speechSynthesis = { // מנוע אמיתי: speak מתחיל לדבר, אחרת watchdog ההתראה האמיתית מסיים כבלוע
+    speaking: false, pending: false, paused: false, getVoices: () => [],
+    speak: u => { rec.spoken.push(u.text); speechSynthesis.speaking = true; u.onstart && u.onstart(); },
+    cancel: () => { rec.cancels++; speechSynthesis.speaking = false; }, resume: () => {}
   };
   const sandbox = {
     S: { sound: true, voice: true, lang: "en" }, actx, speechSynthesis,
@@ -218,9 +219,10 @@ function watchSandbox(over = {}) {
       rec.gains.push(g); return g;
     }
   };
-  const speechSynthesis = {
-    getVoices: () => [], speak: u => rec.spoken.push(u.text),
-    cancel: () => rec.cancels++, resume: () => {}
+  const speechSynthesis = { // מנוע אמיתי: speak מתחיל לדבר, אחרת watchdog ההתראה האמיתית מסיים כבלוע
+    speaking: false, pending: false, paused: false, getVoices: () => [],
+    speak: u => { rec.spoken.push(u.text); speechSynthesis.speaking = true; u.onstart && u.onstart(); },
+    cancel: () => { rec.cancels++; speechSynthesis.speaking = false; }, resume: () => {}
   };
   const S = { sound: true, voice: true, lang: "he", flights: [], watchHex: [], ...over };
   const sandbox = {

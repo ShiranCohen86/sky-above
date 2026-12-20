@@ -1015,7 +1015,7 @@ function pickVoice(voices, lang, style) {
     || best(inLang.filter(v => !FEMALE_VOICES.test(v.name || ""))) || best(inLang);
 }
 let voiceGen = 0, voiceActive = false, voiceCancelledAt = 0, voiceU = null, noiseBuf = null; const voiceTimers = new Set();
-const later = (fn, ms) => { const tm = setTimeout(() => { voiceTimers.delete(tm); fn(); }, ms); voiceTimers.add(tm); };
+const later = (fn, ms) => { const tm = setTimeout(() => { voiceTimers.delete(tm); fn(); }, ms); voiceTimers.add(tm); return tm; };
 function noiseSrc() {
   if (!actx.createBuffer || !actx.sampleRate) return null;
   if (!noiseBuf) { noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
@@ -1037,16 +1037,16 @@ function radioNoise(preview, hiss) {
   } catch { return () => {}; }
 }
 const radioClick = preview => radioNoise(preview, false);
-// הקראה קולית, כבויה כברירת מחדל; preview רק לדוגמה
+// הקראה קולית; preview רק לדוגמה
 function sayText(text, preview) {
   const fail = () => { if (preview && typeof note === "function") note(t("voiceFail"), false, "explain"); };
   if (!("speechSynthesis" in window)) { fail(); return; }
   try {
     const tower = S.voiceStyle === "tower", lang = S.lang, gen = voiceGen;
-    let ended = false, started = false, retried = false, launches = 0, stopHiss = () => {};
-    const finish = quiet => { if (ended) return; ended = true; stopHiss(); if (gen === voiceGen) { voiceActive = false; voiceU = null; if (tower && !quiet) radioClick(preview); } };
+    let ended = false, started = false, retried = false, launches = 0, watch = 0, stopHiss = () => {};
+    const finish = quiet => { if (ended) return; ended = true; clearTimeout(watch); voiceTimers.delete(watch); stopHiss(); if (gen === voiceGen) { voiceActive = false; voiceU = null; if (tower && !quiet) radioClick(preview); } };
     const launch = retry => {
-      if (gen !== voiceGen) return;
+      if (gen !== voiceGen || ended) return;
       const mine = ++launches;
       const u = new SpeechSynthesisUtterance(text);
       u.lang = lang === "he" ? "he-IL" : "en-US"; u.volume = 1;
@@ -1060,8 +1060,9 @@ function sayText(text, preview) {
       voiceU = u; voiceActive = true; // reference קבוע, אחרת Chrome אוסף ומשתיק
       if (tower) { stopHiss(); stopHiss = radioNoise(preview, true); }
       try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch {}
+      clearTimeout(watch); voiceTimers.delete(watch); // בלי watchdog קודם
+      watch = later(() => { if (gen === voiceGen && mine === launches && !started && !ended && !speechSynthesis.speaking && !speechSynthesis.pending) { if (!retried && u.voice) { retried = true; launch(true); } else { finish(true); fail(); } } }, 1800); // גם אמיתית: נבלע ← ניסיון נוסף/עצירת רחש
       speechSynthesis.speak(u);
-      if (preview) later(() => { if (gen === voiceGen && mine === launches && !started && !ended && !speechSynthesis.speaking) { if (!retried && u.voice) { retried = true; launch(true); } else fail(); } }, 1800); // נבלע בשקט: ניסיון נוסף/אבחון
     };
     if (tower) radioClick(preview);
     const wait = Math.max(tower ? 140 : 0, 300 - (Date.now() - voiceCancelledAt)); // speak מיד במחווה; המתנה רק אחרי cancel/לקליק
