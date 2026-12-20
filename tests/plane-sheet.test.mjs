@@ -27,11 +27,11 @@ test("info first: header+thumb, live info, one action row, more last", () => {
   assert.doesNotMatch(css, /\.photo img\{[^}]*height:(160|190)px/);
 });
 
-test("primary row is one compact toggle row: center / in-the-sky / flight alert", () => {
+test("primary row is one compact row: center / in-the-sky / flight alert / share", () => {
   const btns = sheetHtml.match(/<div class="sheet-btns">(.*?)<\/div>/)[1];
-  assert.deepEqual([...btns.matchAll(/class="([\w-]+)"/g)].map(m => m[1]), ["follow", "skyptr-btn", "watch"]);
-  assert.equal((btns.match(/aria-pressed="false"/g) || []).length, 3); // שלושתם toggle
-  for (const [short, full] of [["followShort", "follow"], ["ptrShort", "ptrBtn"], ["watchShort", "watchBtn"]])
+  assert.deepEqual([...btns.matchAll(/class="([\w-]+)"/g)].map(m => m[1]), ["follow", "skyptr-btn", "watch", "share"]); // שיתוף בשורה הראשית (2.27.0), פעולה אחת ברורה
+  assert.equal((btns.match(/aria-pressed="false"/g) || []).length, 3); // שלושה toggle; שיתוף הוא פעולה, לא toggle
+  for (const [short, full] of [["followShort", "follow"], ["ptrShort", "ptrBtn"], ["watchShort", "watchBtn"], ["shareShort", "share"]])
     assert.match(app, new RegExp(`t\\("${short}"\\), t\\("${full}"\\)`)); // תווית קצרה + שם נגיש מלא
   assert.match(css, /\.sheet-btns\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(0,1fr\)\)/);
   assert.match(css, /\.sheet-btns button\{min-height:46px/);
@@ -43,7 +43,8 @@ test("primary row is one compact toggle row: center / in-the-sky / flight alert"
 
 test("flight alert vs plane alert are not duplicates: plane alert folded with a hint", () => {
   const box = sheetHtml.slice(sheetHtml.indexOf('class="smbox"'));
-  for (const cls of ["share", "pwatch", "smhint", "sdet"]) assert.match(box, new RegExp(`class="${cls}"`));
+  for (const cls of ["pwatch", "smhint", "sdet"]) assert.match(box, new RegExp(`class="${cls}"`));
+  assert.doesNotMatch(box, /class="share"/, "share promoted out of More (2.27.0)");
   assert.ok(box.indexOf('class="pwatch"') < box.indexOf('class="smhint"'));
   assert.match(app, /pwatchHint: "בכל טיסה של המטוס הזה, גם במספר אחר"/);
   assert.match(app, /pwatchHint: "Every flight of this plane, any flight number"/);

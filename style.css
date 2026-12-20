@@ -186,7 +186,7 @@ button.pill{cursor:pointer}
 .areanote button{min-height:44px;border-radius:999px;background:var(--acc-soft);border-color:transparent;color:var(--acc);font-weight:700}
 .sheet-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:12px}
 .sheet-btns[hidden]{display:none}
-.sheet-btns button{min-height:46px;font-weight:700;font-size:15px;padding:0 4px;white-space:nowrap}
+.sheet-btns button{min-height:46px;font-weight:700;font-size:14px;padding:0 4px;white-space:nowrap}
 .smbox button{min-height:46px;font-weight:700;padding:0 12px;text-align:start}
 .smhint,.ssec{color:var(--muted);font-size:13px;line-height:1.4}
 .smhint{margin:-2px 2px 2px}
@@ -224,7 +224,7 @@ body:has(.sheet:not([hidden])) .feedback-fab{display:none}
 .modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
 .modal-actions button{min-height:48px;border-radius:14px;font-weight:800}
 .modal-actions .primary{background:var(--acc);border-color:var(--acc);color:#fff}
-.modal-actions .primary:disabled{opacity:.6}
+.modal-actions .primary:disabled,.share:disabled{opacity:.6}
 @media(min-width:640px){.modal-backdrop{align-items:center}}
 @media(prefers-reduced-motion:reduce){.modal-card{animation:none}}
 .demobar{left:auto;inset-inline-start:76px;transform:none;max-width:calc(100vw - 88px)}
