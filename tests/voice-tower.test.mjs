@@ -181,7 +181,7 @@ test("setting: default tower, saved choice survives cleanSettings, UI + sample i
     assert.equal((app.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);
   assert.equal((app.match(/\bvoiceStyle: "/g) || []).length, 3, "voiceStyle label in he+en, plus DEF default");
   assert.match(app, /לא שידור אמיתי/); assert.match(app, /not a real transmission/);
-  assert.match(cl, /APP_VERSION = "2.29.0"/);
+  assert.match(cl, /APP_VERSION = "2.30.0"/);
   assert.match(more, /"version": "2\.26\.1"[^]*רגיל כבר לא שותק[^]*Normal no longer silent/); // תיקון הקול נשמר, רשומתו ב-OLD_NEWS (תקציב shell)
   // רשומת 2.25.0 ב-OLD_NEWS העצל (תקציב shell)
   assert.match(more, /"version": "2\.25\.0"[^]*מגדל פיקוח/);
