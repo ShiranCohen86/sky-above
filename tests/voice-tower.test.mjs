@@ -158,7 +158,7 @@ test("spoken alert: tower wording keeps flight/time/direction; normal unchanged"
   const normal = sandbox({ style: "normal" });
   assert.equal(normal.spokenAlert(p, "in 2 minutes", true),
     "pnOverIn(ELY517,1,in 2 minutes). Boeing 737-800. look(northeast)");
-  assert.match(tower.spokenAlert({ ...p, sos: "general" }, "now", false), /^towerHead\(\): sosSay\(\)\. pnNearNow/);
+  assert.match(tower.spokenAlert({ ...p, sos: "general" }, "now", false), /^sosSay\(\)\. pnNearNow/, "SOS first, no tower prefix delaying it");
 });
 
 test("setting: default tower, saved choice survives cleanSettings, UI + sample in alerts settings", () => {
@@ -181,8 +181,8 @@ test("setting: default tower, saved choice survives cleanSettings, UI + sample i
     assert.equal((app.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);
   assert.equal((app.match(/\bvoiceStyle: "/g) || []).length, 3, "voiceStyle label in he+en, plus DEF default");
   assert.match(app, /לא שידור אמיתי/); assert.match(app, /not a real transmission/);
-  assert.match(cl, /APP_VERSION = "2\.26\.1"/);
-  assert.match(cl, /version: "2\.26\.1"[^]*רגיל כבר לא שותק[^]*Normal no longer silent/);
+  assert.match(cl, /APP_VERSION = "2\.27\.0"/);
+  assert.match(cl, /version: "2\.26\.1"[^]*רגיל כבר לא שותק[^]*Normal no longer silent/); // תיקון הקול נשמר אחרי rebase על 2.26.1
   // רשומת 2.25.0 ב-OLD_NEWS העצל (תקציב shell)
   assert.match(more, /"version": "2\.25\.0"[^]*מגדל פיקוח/);
   assert.match(more, /"version": "2\.25\.0"[^]*Tower/);
@@ -214,4 +214,15 @@ test("QA-2: lang/style captured at sayText start, not when the timer fires", () 
   assert.equal(s.rec.spoken.length, 1);
   assert.equal(s.rec.spoken[0].voice.name, "Microsoft Asaf", "voice picked by captured he/tower");
   assert.equal(s.rec.spoken[0].lang, "he-IL");
+});
+
+test("SOS voice preempts queued speech (not blocked behind a regular alert)", () => {
+  const s = sandbox({ voices: [V("Google עברית", "he-IL")] });
+  s.speak({ cpaKm: 1, km: 20, sos: "" }, "now", false); s.fireTimers();
+  assert.equal(s.rec.spoken.length, 1);
+  s.speak({ cpaKm: 1, km: 20, sos: "general" }, "now", false);
+  assert.ok(s.rec.cancels >= 1, "SOS cancels the utterance ahead of it in the queue");
+  s.fireTimers();
+  assert.equal(s.rec.spoken.length, 2, "SOS itself still speaks (deferred past cancel)");
+  assert.match(s.rec.spoken[1].text, /^sosSay/);
 });
