@@ -134,7 +134,11 @@ test("core fetch timeout fails install without a partial shell; old version keep
   server.version = VERSION;
   server.hang = "app.js"; // רשת תקועה על קובץ core אחד
   const timeouts = [];
-  const fastAbort = { timeout: ms => { timeouts.push(ms); return AbortSignal.timeout(10); } };
+  // AbortSignal.timeout's timer is unref'd: on a fast runner the event loop can
+  // drain before it fires and the test is cancelled (CI flake). A ref'd timer
+  // keeps the loop alive until the abort lands.
+  const fastAbort = { timeout: ms => { timeouts.push(ms); const c = new AbortController();
+    setTimeout(() => c.abort(new Error("aborted")), 10); return c.signal; } };
   const newSw = loadSw(swCode, fastAbort);
   const [main] = newSw.fire("install");
   await assert.rejects(main, /aborted/);
