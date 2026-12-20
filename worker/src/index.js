@@ -11,6 +11,7 @@ import { tlvBoard } from "../../lib/tlv.mjs";
 import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, auditUsersLog, listUsersAudit, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
 import { requestMeta, adminUsers } from "../../lib/adminusers.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
+import { allow, clientIp } from "../../lib/ratelimit.mjs";
 import { enqueue, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
 import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
@@ -185,6 +186,11 @@ export default {
     if (req.method === "POST" && !writeAllowed(req)) return json(req, { error: "origin not allowed" }, 403);
     const u = new URL(req.url);
     if (u.pathname === "/push/key" && req.method === "GET") return json(req, { key: await hub(env).key() });
+    // כתיבות push מוגבלות ל-IP (30/דקה): הצפת כתיבות DO לא שורפת מכסה (ממצא 33).
+    // לקוח לגיטימי מסונכרן ב-debounce של 1.5ש׳ ו-retry עם backoff, אז התקרה לא חונקת אותו;
+    // IP משותף (NAT) חולק תקרה — המחיר הידוע, החלון מתאפס כל דקה.
+    if (req.method === "POST" && u.pathname.startsWith("/push/") && !allow("push-write:" + clientIp(req), 30))
+      return json(req, { error: "too many" }, 429, { "Retry-After": "60" });
     if (u.pathname === "/push/sub" && req.method === "POST") {
       const body = await readJson(req);
       if (!body) return json(req, { error: "bad request" }, 400);

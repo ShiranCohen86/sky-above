@@ -195,11 +195,11 @@ test("lazy load verifies its global: an empty script is a failure and can be ret
   await loadJs("unknown.js"); // קובץ בלי גלובל מוכר לא נחסם
 });
 
-test("version 2.31.0, changelog HE/EN, 2.30.9 at head of lazy OLD_NEWS, SW VERSION/CACHE in sync", async () => {
+test("version 2.31.1, changelog HE/EN, 2.31.0 at head of lazy OLD_NEWS, SW VERSION/CACHE in sync", async () => {
   const cl = await read("changelog.js"), more = await read("more.js");
-  assert.match(cl, /APP_VERSION = "2\.31\.0"/);
-  assert.match(cl, /version: "2\.31\.0"[^}]*he: \[[^\]]*פתיחת האפליקציה נבדקת באמת[^\]]*\], en: \[[^\]]*Real boot check[^\]]*\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.30\.9"[^}]*עדכון בטוח[^}]*Safer updates/);
+  assert.match(cl, /APP_VERSION = "2\.31\.1"/);
+  assert.match(cl, /version: "2\.31\.1"[^}]*he: \[[^\]]*מחיקת נתונים מוחקת הכול[^\]]*\], en: \[[^\]]*Delete-my-data wipes the device[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.31\.0"[^}]*פתיחת האפליקציה נבדקת באמת[^}]*Real boot check/);
   assert.equal(VERSION, cl.match(/APP_VERSION = "([\d.]+)"/)[1], "sw VERSION must equal APP_VERSION or install always fails");
   const { shellHash } = await import("../scripts/check.mjs");
   assert.equal(CACHE, await shellHash(), "CACHE is the shell content hash (bump-cache)");

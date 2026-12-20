@@ -1355,7 +1355,7 @@ $("delete-data").addEventListener("click", async e => {
     }
   } catch { note(t("deleteFail"), false, "explain"); deleteArmed = 0; return; } // לא מוחקים בלי אישור שרת
   try { await caches.delete("sky-recent"); } catch {} // היסטוריית פוש ועותק סנכרון
-  try { localStorage.removeItem("sky-settings"); localStorage.removeItem("sky-welcomed"); localStorage.removeItem("sky-welcome-step"); localStorage.removeItem("sky-perm-answers"); localStorage.removeItem("sky-seen-version"); localStorage.removeItem("sky-push-token"); localStorage.removeItem("sky-recent"); localStorage.removeItem("sky-album"); } catch {}
+  try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s).filter(k => k.startsWith("sky-"))) s.removeItem(k); } catch {} // כל sky-* במכשיר, לא מפתחות אחרים (35)
   location.href = "./";
 });
 $("feedback-fab").addEventListener("click", e => more().then(() => openFeedback(e.currentTarget)).catch(lazyFail));
@@ -1662,6 +1662,7 @@ $("count").textContent = t("loading");
 route();
 if (DEMO) { $("demo-bar").hidden = false; $("demo-exit").addEventListener("click", () => { location.search = ""; }); }
 const welcomeShown = showWelcome(); // onboarding לפני מה חדש
+if (welcomeShown) store.set("sky-seen-version", APP_VERSION); // בלי מה-חדש מלא אחרי onboarding (20)
 if (!welcomeShown && !DEMO && typeof APP_VERSION !== "undefined" && whatsNewEntries(store.get("sky-seen-version", null)).length) more().then(() => showWhatsNew()).catch(() => {}); // מה חדש לא חוסם טעינת מטוסים
 if (welcomeShown) { if (S.me && !S.meManual) locate(false); }
 else if (S.me && !S.meManual) locate(false); // מיקום ידני לא נדרס ב-GPS בפתיחה
