@@ -68,7 +68,7 @@ test("reconnect: stale server answer keeps its real age on the client", () => {
   const cacheAgeSec = vm.runInNewContext(app.slice(start, app.indexOf("\n}\n", start) + 3) + "\ncacheAgeSec;", {});
   const now = 1_700_000_000_000;
   assert.equal(cacheAgeSec("120", now, now), 120, "Age of a stale-while-error answer is not capped at 60");
-  assert.equal(cacheAgeSec(null, now - 120000, now), 120);
+  assert.equal(cacheAgeSec(null, now - 120000, now), 0); // הגיל מגיע מכותרת Age ומ-j.age של השרת, לא משעון המכשיר (ממצאים 20-21)
   assert.match(app, /statusReconnect/, "status line says reconnecting with data age");
 });
 

@@ -374,9 +374,7 @@ AbortSignal.timeout||=m=>{const c=new AbortController;setTimeout(()=>c.abort(),m
 const anySignal = (a, ms) => { const t = AbortSignal.timeout(ms); return a && AbortSignal.any ? AbortSignal.any([a, t]) : t; };
 function cacheAgeSec(ageHeader, serverNow, clientNow) {
   const h = Number(ageHeader);
-  if (ageHeader != null && ageHeader !== "" && Number.isFinite(h) && h >= 0) return Math.min(h, 180);
-  const d = (clientNow - serverNow) / 1000;
-  return Number.isFinite(d) && d > 0 && d <= 180 ? d : 0;
+  return ageHeader != null && ageHeader !== "" && Number.isFinite(h) && h >= 0 ? Math.min(h, 180) : 0;
 }
 async function fetchServer(la, lo, signal) {
   const ctl = { signal: anySignal(signal, 13000) }, timer = 0; // שרשרת השרת עד ~11.5 שנ'
@@ -487,7 +485,7 @@ async function load(force) {
     if (seq !== loadSeq) return;
     ingest(res.ac, res.age || 0, !res.stale);
     const hadFails = fails > 0;
-    fails = 0; nextLoadAt = 0; lastDataAt = res.now || Date.now(); dataPartial = !!res.partial; dataStale = !!res.stale;
+    fails = 0; nextLoadAt = 0; lastDataAt = Date.now() - (res.age || 0) * 1e3; dataPartial = !!res.partial; dataStale = !!res.stale;
     if (noteKind === "data") $("note").hidden = true;
     if (hadFails && $("data-live")) $("data-live").textContent = t("dataBack"); // הכרזה לקורא מסך במעבר מצב בלבד
   } catch {
