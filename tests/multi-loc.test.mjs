@@ -69,9 +69,10 @@ test("run: far places alert independently, each named; close places dedupe to on
   const places = cleanPlaces([{ n: "ירושלים", lat: JLM[0], lon: JLM[1] }]);
   const st = memStorage({ "sub:a": liveSub(places) });
   const sent = [];
-  // אותו מטוס מתקרב גם לתל אביב וגם לירושלים באותה ריצה (שתי קבוצות).
+  // מטוס מתקרב לתל אביב ואחר לירושלים באותה ריצה (שתי קבוצות). hex שונה לכל קבוצה:
+  // אותו hex בשני מיקומים רחוקים באותה ריצה הוא קפיצת מיקום ונזרק (jumpGuard, 2.30.3).
   // groupCap מפורש: תקציב המקור הכן (2.30.1) מגביל לרוב לקבוצה לדקה, והטסט בודק מיקומים, לא מכסה
-  const fetchPlanes = async la => [inboundTo([+la, +la > 32 ? TLV[1] : JLM[1]])];
+  const fetchPlanes = async la => [{ ...inboundTo([+la, +la > 32 ? TLV[1] : JLM[1]]), hex: +la > 32 ? "abc123" : "def456" }];
   await run(st, fetchPlanes, async (s, p) => { sent.push(p); return 201; }, NOW, null, null, undefined, { groupCap: 99 });
   assert.equal(sent.length, 2, JSON.stringify(sent.map(p => p.body)));
   assert.ok(sent.some(p => /המיקום שלי/.test(p.body)) && sent.some(p => /ירושלים/.test(p.body)));
@@ -89,7 +90,7 @@ test("run: daily cap is per location; legacy sent key still blocks the live loca
   const day = new Date(NOW).toISOString().slice(0, 10);
   const st = memStorage({ "sub:a": liveSub(places), [`cap:a:${day}`]: DAILY_CAP, [`sent:a:abc123`]: NOW - 60000 });
   const sent = [];
-  const fetchPlanes = async la => [inboundTo([+la, +la > 32 ? TLV[1] : JLM[1]])];
+  const fetchPlanes = async la => [{ ...inboundTo([+la, +la > 32 ? TLV[1] : JLM[1]]), hex: +la > 32 ? "abc123" : "def456" }];
   await run(st, fetchPlanes, async (s, p) => { sent.push(p); return 201; }, NOW, null, null, undefined, { groupCap: 99 });
   assert.equal(sent.length, 1); // החי חסום (מכסה+cooldown ותיק), ירושלים מתריעה
   assert.match(sent[0].body, /ירושלים/);
