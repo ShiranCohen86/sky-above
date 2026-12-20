@@ -243,7 +243,7 @@ test("wiring: one clear share action in the main row, code lazy, version 2.27.0"
   for (const k of ["shareNow", "shareSaved", "shareDl", "shareFail"]) {
     assert.equal((more.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, k + " in he and en");
   }
-  assert.match(cl, /APP_VERSION = "2.39.0"/);
+  assert.match(cl, /APP_VERSION = "2.39.1"/);
   assert.match(more, /"version": "2\.27\.0"[^}]*כרטיס מטוס לשיתוף[^}]*Shareable plane card/, "2.27.0 entry moved to OLD_NEWS (shell budget), whats-new stays complete");
   assert.match(more, /"version": "2\.25\.0"[^]*קול מגדל/, "2.25.0 moved to OLD_NEWS, what's-new stays complete");
   const { SHELL_FILES } = await import("../scripts/check.mjs");

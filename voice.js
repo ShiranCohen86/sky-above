@@ -34,8 +34,8 @@ window.__skyMinKey = (l, n) => l === "ru" ? n % 10 === 1 && n % 100 !== 11 ? "mO
 window.__skyVoiceLib=(()=>{ // ספריית קול: scope נפרד, בלי התנגשות עם stubs ב-app.js
 const MALE_VOICES = /\b(asaf|david|mark|guy|christopher|eric|alex|daniel|fred|aaron|george|ryan|brian|henri|thomas|dmitry|pavel|yuri|shakir|hamed|tariq)\b|#male|[-_ ]male\b/i;
 const FEMALE_VOICES = /\b(carmit|zira|samantha|karen|moira|tessa|fiona|victoria|ava|susan|jenny|aria|denise|amelie|svetlana|ekaterina|irina|salma|amina|layla)\b|#female|[-_ ]female\b/i;
-function pickVoice(voices, lang, style) {
-  const inLang = (voices || []).filter(v => v && (lang === "he" ? /^(he|iw)/i : new RegExp("^" + lang, "i")).test(v.lang || ""));
+function pickVoice(voices, lang, style, exclude) {
+  const inLang = (voices || []).filter(v => v && v.name !== exclude && (lang === "he" ? /^(he|iw)/i : new RegExp("^" + lang, "i")).test(v.lang || ""));
   const exact = { he: /^(he|iw)[-_]IL/i, en: /^en[-_]US/i, fr: /^fr[-_]FR/i, ru: /^ru[-_]RU/i, ar: /^ar[-_](EG|SA|IL)/i }[lang];
   const sc = v => (v.default ? 2 : 0) + (v.localService ? 1 : 0) + (exact && exact.test(v.lang || "") ? 4 : 0), best = l => l.slice().sort((a, b) => sc(b) - sc(a))[0];
   if (style !== "tower") return best(inLang);

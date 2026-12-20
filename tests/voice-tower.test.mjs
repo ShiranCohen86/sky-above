@@ -9,7 +9,7 @@ import vm from "node:vm";
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
 const [app, html, cl, more, voiceJs] = await Promise.all(["app.js", "index.html", "changelog.js", "more.js", "voice.js"].map(read));
 
-function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buffer = false, extra = new Map(), actxFail = false } = {}) {
+function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buffer = false, extra = new Map(), actxFail = false, voiceLang = "auto", loadVoice = true, loadJsImpl = null } = {}) {
   const rec = { osc: [], gains: [], spoken: [], dropped: [], cancels: 0, resumes: 0, notes: [], timers: new Map(), now: 1000000, voices, hint: { hidden: true, textContent: "" }, vcHandler: null, lazy: [] };
   let justCancelled = false; // Chrome/Android: speak באותו tick אחרי cancel נבלע בשקט
   let timerId = 0;
@@ -41,7 +41,7 @@ function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buff
     resume: () => { rec.resumes++; speechSynthesis.paused = false; }
   };
   const sb = {
-    S: { sound, voice: true, lang, voiceStyle: style }, actx, speechSynthesis,
+    S: { sound, voice: true, lang, voiceStyle: style, voiceLang }, actx, speechSynthesis,
     window: { speechSynthesis }, document: { hidden: false, getElementById: id => id === "voice-nolang" ? rec.hint : null },
     SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
     addEventListener: () => {}, note: (text, retry, kind) => rec.notes.push({ text, kind }),
@@ -59,7 +59,7 @@ function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buff
     typeName: p => p.info?.en || (lang === "he" ? "מטוס" : "Aircraft"),
     lookLine: () => lang === "he" ? "הסתכל לכיוון צפון-מזרח" : "look northeast", OVER_KM: 3,
     EXTRA: extra, mins: () => lang === "he" ? "2 דקות" : "2 minutes",
-    loadJs: f => { rec.lazy.push(f); return Promise.resolve(); }
+    loadJs: f => { rec.lazy.push(f); return loadJsImpl ? loadJsImpl(f) : Promise.resolve(); }
   };
   const seg = (from, to) => app.slice(app.indexOf(from), app.indexOf(to, app.indexOf(from)));
   const code = seg("var VOICE_LANG_NAMES", "function applyLang") + seg("const beepNodes", "// הקראה קולית") +
@@ -67,12 +67,12 @@ function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buff
     seg("function spokenAlert(", 'if ("speechSynthesis" in window) try') +
     seg('if ("speechSynthesis" in window) try', "function speak(") +
     seg("function speak(", "const canNotify") +
-    "\n({ beep, stopAlertSound, speak, sayText, pickVoice, voiceMissing, drawVoiceHint, spokenAlert, sampleSay });";
+    "\n({ beep, stopAlertSound, speak, sayText, pickVoice, voiceMissing, drawVoiceHint, spokenAlert, sampleSay, towerSample });";
   const ctx = vm.createContext(sb);
   const api = vm.runInContext(code, ctx);
-  vm.runInContext(voiceJs, ctx); // ספריית קול עצלה (pickVoice/radioNoise/תבניות) כמו loadJs
+  if (loadVoice) vm.runInContext(voiceJs, ctx); // ספריית קול עצלה (pickVoice/radioNoise/תבניות) כמו loadJs
   const fireTimers = () => { const fns = [...rec.timers.values()].sort((a, b) => a.ms - b.ms); rec.timers.clear(); justCancelled = false; for (const t of fns) t.fn(); }; // לפי זמן, כמו דפדפן
-  return { rec, fireTimers, S: sb.S, speechSynthesis, ...api };
+  return { rec, fireTimers, S: sb.S, speechSynthesis, doc: sb.document, ...api };
 }
 const V = (name, lang, extra = {}) => ({ name, lang, ...extra });
 
@@ -227,8 +227,8 @@ test("setting: default tower, saved choice survives cleanSettings, UI + sample i
   assert.equal((app.match(/\bvoiceStyle: "/g) || []).length, 3, "voiceStyle label in he+en, plus DEF default");
   assert.match(more, /לא שידור אמיתי/); assert.match(more, /not a real transmission/);
   assert.match(more, /קשש לפני, בין כל משפט ובסיום/); assert.match(more, /squelch before, between every sentence and at the end/); assert.match(more, /הכרזה מלאה לדוגמה/); assert.match(more, /full example announcement/); // voiceHint עצל ב-more.js
-  assert.match(cl, /APP_VERSION = "2.39.0"/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"/, "2.31.3 moved to head of OLD_NEWS");
+  assert.match(cl, /APP_VERSION = "2.39.1"/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.39\.0"[^}]*כיול מצפן[^}]*Compass calibration[^}]*\},\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"/, "2.31.3 moved to head of OLD_NEWS");
   assert.match(more, /"version": "2\.26\.1"[^]*רגיל כבר לא שותק[^]*Normal no longer silent/); // תיקון הקול נשמר, רשומתו ב-OLD_NEWS (תקציב shell)
   // רשומת 2.25.0 ב-OLD_NEWS העצל (תקציב shell)
   assert.match(more, /"version": "2\.25\.0"[^]*מגדל פיקוח/);
@@ -570,4 +570,47 @@ test("2.30.6 hint UI wiring: hidden warn line under sample, refresh points, exac
   assert.match(app, /if \(id === "voice"\) drawVoiceHint\(\);/, "voice toggle refreshes hint");
   assert.match(app, /voiceNoLang: "לא נמצא קול ב\{lang\} במכשיר; ההכרזה תישמע בשפת האפליקציה/);
   assert.match(app, /voiceNoLang: "No \{lang\} voice on this device; announcements will use the app language/);
+});
+
+test("2.39.1 regression: Hebrew UI never speaks with the English default voice before voice.js loads", async () => {
+  // שורש הבאג: pickVoice חי ב-voice.js העצל; דוגמה/התראה לפני שהספרייה
+  // נטענה (טעינה ראשונה אחרי עדכון, הפעלה עכשיו, מטמון ישן) יצאה בלי
+  // u.voice, רק lang=he-IL, והמכשיר דיבר בקול ברירת המחדל האנגלי.
+  const voices = [V("Microsoft David", "en-US", { default: true, localService: true }),
+    V("Google עברית", "he-IL"), V("Microsoft Asaf", "he-IL", { localService: true })];
+  const plane = { hex: "x", pre: "ELY", call: "ELY517", sos: "", km: 12, cpaKm: 1, bearing: 45, altM: 3000,
+    info: { en: "Boeing 787 Dreamliner" }, route: { from: { city: "Tel Aviv" }, to: { city: "London" } } };
+  for (const voiceLang of ["auto", "he"]) for (const style of ["normal", "tower"]) {
+    for (const kind of ["sample", "alert"]) {
+      const s = sandbox({ style, voices, voiceLang, loadVoice: false, loadJsImpl: () => new Promise(() => {}) });
+      if (kind === "sample") s.sayText(s.sampleSay(), true); else s.speak(plane, "בעוד 2 דקות", true);
+      s.fireTimers(); s.fireTimers(); await Promise.resolve(); await Promise.resolve(); // קליק 140 + המתנה חסומה לספרייה 1200
+      assert.equal(s.rec.spoken.length, 1, `${kind} ${style} voiceLang=${voiceLang} speaks`);
+      const u = s.rec.spoken[0];
+      assert.equal(u.lang, "he-IL", `${kind} ${style} voiceLang=${voiceLang} locale`);
+      assert.match(u.voice?.lang || "", /^(he|iw)/i,
+        `${kind} ${style} voiceLang=${voiceLang}: Hebrew voice picked, not device default (got ${u.voice?.name})`);
+      assert.match(u.text, /הכרזת מגדל פיקוח|El Al, טיסה 5 1 7/, "Hebrew text, English names kept");
+      if (style === "normal") assert.match(u.text, /מ-Tel Aviv ל-London/, "route names stay English");
+    }
+  }
+  // דוגמה דרך towerSample כשהספרייה איטית מה-race של 800ms: עדיין עברית
+  const slow = sandbox({ style: "normal", voices, loadVoice: false, loadJsImpl: () => new Promise(() => {}) });
+  slow.towerSample(); slow.fireTimers(); // 800ms race פג
+  await new Promise(r => setImmediate(r));
+  assert.equal(slow.rec.spoken.length, 1, "slow-library sample still speaks");
+  assert.match(slow.rec.spoken[0].voice?.lang || "", /^(he|iw)/i, "slow-library sample in Hebrew voice");
+  // retry אחרי כשל קול: קול עברי אחר, לא ברירת מחדל אנגלית
+  const r = sandbox({ style: "normal", voices, loadVoice: false, loadJsImpl: () => new Promise(() => {}) });
+  r.speechSynthesis.speak = u => { r.rec.spoken.push(u); };
+  r.sayText(r.sampleSay(), true);
+  const first = r.rec.spoken[0].voice.name;
+  r.rec.spoken[0].onerror({ error: "language-unavailable" }); r.fireTimers();
+  assert.equal(r.rec.spoken.length, 2, "retried once");
+  assert.match(r.rec.spoken[1].voice?.lang || "", /^(he|iw)/i, "retry stays Hebrew");
+  assert.notEqual(r.rec.spoken[1].voice.name, first, "retry uses the other Hebrew voice");
+  // קול רק כשהאפליקציה פתוחה
+  const h = sandbox({ style: "tower", voices, loadVoice: false, loadJsImpl: () => new Promise(() => {}) });
+  h.doc.hidden = true; h.speak(plane, "בעוד 2 דקות", true); h.towerSample(); h.fireTimers();
+  assert.equal(h.rec.spoken.length, 0, "hidden app: no voice, push only");
 });
