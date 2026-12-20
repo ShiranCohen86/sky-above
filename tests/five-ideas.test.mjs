@@ -112,7 +112,7 @@ test("album: a new type is a new sticker, the same plane counts once", () => {
   assert.equal(add({ hex: "a2", t: "B738" }), false);
   assert.equal(stored.B738.n, 2);
   assert.equal(add({ hex: "a3", t: "ZZZZ" }), false, "unknown types are not stickers");
-  assert.match(app, /localStorage\.removeItem\("sky-album"\)/, "delete my data clears the album");
+  assert.match(app, /Object\.keys\(s\)\.filter\(k => k\.startsWith\("sky-"\)\)/, "delete my data clears the album (every sky-* key, finding 35)");
   assert.match(html, /id="album-sheet" hidden/);
   assert.doesNotMatch(html, /id="album-open"/, "album moved out of main settings to the kids center (2.24.0)");
   assert.match(html, /id="album-open2"/);
