@@ -34,11 +34,12 @@ test("alert banners and toasts sit at the top, never the bottom", () => {
   assert.match(css, /\.legend\{top:calc\(172px \+ var\(--st\)\)\}/, "legend top is fixed");
   assert.match(css, /\.areanote\{[^}]*top:calc\(66px \+ var\(--st\)\);/, "area note top is fixed");
   assert.match(css, /\.alerts\{position:fixed;z-index:1600/, "banner stack overlays the HUD");
-  assert.match(css, /\.note\{--k:#[0-9a-f]{6};position:absolute;z-index:1590/, "toast overlays the HUD");
+  assert.match(css, /\.note\{--k:#[0-9a-f]{6};position:fixed;z-index:1590/, "toast overlays the HUD and settings (outside main)");
   // הסתרה מעל כרטיס/הגדרות נשמרת, SOS תמיד נראה
   assert.match(css, /body:has\(:is\(\.sheet,#settings\):not\(\[hidden\]\)\) \.alert:not\(:has\(\.alert-sos\)\)\{display:none\}/);
   assert.match(html, /id="alerts" aria-live="polite"/);
   assert.match(html, /id="note" role="status" aria-live="polite"/);
+  assert.ok(html.indexOf('</main>') < html.indexOf('id="note"'), "note outside main: visible in settings too (voice diagnostic)");
 });
 
 test("soft severity surfaces pass AA contrast; SOS stays the one bold block", () => {
@@ -131,9 +132,10 @@ function soundSandbox() {
       rec.gains.push(g); return g;
     }
   };
-  const speechSynthesis = {
-    getVoices: () => [], speak: u => rec.spoken.push(u.text),
-    cancel: () => rec.cancels++, resume: () => {}
+  const speechSynthesis = { // מנוע אמיתי: speak מתחיל לדבר, אחרת watchdog ההתראה האמיתית מסיים כבלוע
+    speaking: false, pending: false, paused: false, getVoices: () => [],
+    speak: u => { rec.spoken.push(u.text); speechSynthesis.speaking = true; u.onstart && u.onstart(); },
+    cancel: () => { rec.cancels++; speechSynthesis.speaking = false; }, resume: () => {}
   };
   const sandbox = {
     S: { sound: true, voice: true, lang: "en" }, actx, speechSynthesis,
@@ -217,9 +219,10 @@ function watchSandbox(over = {}) {
       rec.gains.push(g); return g;
     }
   };
-  const speechSynthesis = {
-    getVoices: () => [], speak: u => rec.spoken.push(u.text),
-    cancel: () => rec.cancels++, resume: () => {}
+  const speechSynthesis = { // מנוע אמיתי: speak מתחיל לדבר, אחרת watchdog ההתראה האמיתית מסיים כבלוע
+    speaking: false, pending: false, paused: false, getVoices: () => [],
+    speak: u => { rec.spoken.push(u.text); speechSynthesis.speaking = true; u.onstart && u.onstart(); },
+    cancel: () => { rec.cancels++; speechSynthesis.speaking = false; }, resume: () => {}
   };
   const S = { sound: true, voice: true, lang: "he", flights: [], watchHex: [], ...over };
   const sandbox = {
