@@ -150,11 +150,11 @@ test("users audit log is separate: successes never evict failure evidence", asyn
   const s = memStorage();
   await auditLog(s, "attacker", false, "login", NOW);
   for (let i = 0; i < 80; i++) await auditUsersLog(s, "admin", NOW + i);
-  const fails = await listAudit(s, NOW), users = await listUsersAudit(s);
+  const fails = await listAudit(s, NOW), users = await listUsersAudit(s, NOW);
   assert.equal(fails.length, 1); assert.equal(fails[0].who, "attacker");
   assert.equal(users.length, 80);
   for (let i = 0; i < 200; i++) await auditUsersLog(s, "admin", NOW + 1000 + i);
-  assert.equal((await listUsersAudit(s)).length, 200); // תקרה נפרדת וגדולה יותר
+  assert.equal((await listUsersAudit(s, NOW)).length, 200); // תקרה נפרדת וגדולה יותר
 });
 
 test("low fixes: acc 0 dropped, ver bounded, projection sanitizes alerts/flights", async () => {

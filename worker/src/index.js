@@ -62,8 +62,17 @@ export class Hub extends DurableObject {
   // מעקב שימוש לשיפור (57): מנות מהאפליקציה, דוח יומי ותצוגה למנהל
   // נתוני שימוש נצברים בזיכרון ונכתבים לכל היותר פעם ב-5 דקות (מכסת הכתיבות של החשבון החינמי)
   async usage(batch) { this.ugMem ||= {}; return addUsage(this.ctx.storage, batch, Date.now(), this.ugMem); }
-  async usageView() { if (this.ugMem) await flushUsage(this.ctx.storage, this.ugMem, Date.now(), true); return usageView(this.ctx.storage); }
-  async notes() {
+  async usageView(who) { await this.auditRead(who, "usage"); if (this.ugMem) await flushUsage(this.ctx.storage, this.ugMem, Date.now(), true); return usageView(this.ctx.storage); }
+  // קריאת נתוני מנהל נרשמת ביומן (ממצא 14: notes נקרא בלי רישום), פעם ב-5
+  // דקות לאותה כתובת+פעולה כדי לא לדחוק ראיות כשל מהיומן
+  async auditRead(who, action) {
+    if (!who) return;
+    const last = (await listUsersAudit(this.ctx.storage)).find(e => e.action === action);
+    if (!(last && last.who === who && Date.now() - last.at < 300000))
+      await auditUsersLog(this.ctx.storage, who, Date.now(), action);
+  }
+  async notes(who) {
+    await this.auditRead(who, "notes");
     // כניסות מוצלחות נשמרות ביומן נפרד; מוצגות כאן יחד עם הכשלונות, לפי זמן
     const logins = (await listUsersAudit(this.ctx.storage)).filter(e => e.action === "login");
     const audit = [...await listAudit(this.ctx.storage), ...logins].sort((a, b) => b.at - a.at).slice(0, 60);
@@ -71,9 +80,7 @@ export class Hub extends DurableObject {
   }
   // מסך משתמשים: גישה נרשמת ביומן הביקורת (פעם ב-5 דקות לאותה כתובת, כדי לא לדחוק ראיות כשל)
   async users(who) {
-    const last = (await listUsersAudit(this.ctx.storage)).find(e => e.action === "users");
-    if (!(last && last.who === who && Date.now() - last.at < 300000))
-      await auditUsersLog(this.ctx.storage, who);
+    await this.auditRead(who, "users");
     return adminUsers(this.ctx.storage);
   }
   async backup(who) { await auditLog(this.ctx.storage, who, true, "backup"); return backup(this.ctx.storage); }
@@ -261,8 +268,8 @@ export default {
       const auth = await hub(env).adminAuth(who, key, env.ADMIN_KEY);
       if (auth === "blocked") return json(req, { error: "too many" }, 429);
       if (auth !== "ok") return json(req, { error: "wrong key" }, 401);
-      if (u.pathname === "/admin/usage" && req.method === "GET") return json(req, await hub(env).usageView(), 200, { "Cache-Control": "no-store" });
-      if (u.pathname === "/admin/notes" && req.method === "GET") return json(req, { ...(await hub(env).notes()), ai: !!env.ANTHROPIC_API_KEY }, 200, { "Cache-Control": "no-store" });
+      if (u.pathname === "/admin/usage" && req.method === "GET") return json(req, await hub(env).usageView(who), 200, { "Cache-Control": "no-store" });
+      if (u.pathname === "/admin/notes" && req.method === "GET") return json(req, { ...(await hub(env).notes(who)), ai: !!env.ANTHROPIC_API_KEY }, 200, { "Cache-Control": "no-store" });
       // משתמשים: מיקום אחרון מדויק, הגדרות, מכשיר ופעילות. רק אחרי אימות מנהל, בלי מטמון
       if (u.pathname === "/admin/users" && req.method === "GET") return json(req, await hub(env).users(who), 200, { "Cache-Control": "no-store" });
       // המכשיר של המנהל נרשם לקבל התראה על כל תגובה חדשה

@@ -283,7 +283,7 @@ test("worker readJson: oversize restore body rejected before overwrite, stream s
 
 test("version 2.31.3, changelog HE/EN, 2.31.2 moved to head of lazy OLD_NEWS", async () => {
   const cl = await read("changelog.js"), more = await read("more.js");
-  assert.match(cl, /APP_VERSION = "2\.35\.0"/);
-  assert.match(cl, /version: "2\.35\.0"[^}]*he: \[[^\]]*מעליי[^\]]*\], en: \[[^\]]*Overhead[^\]]*\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
+  assert.match(cl, /APP_VERSION = "2\.36\.0"/);
+  assert.match(cl, /version: "2\.36\.0"[^}]*he: \[[^\]]*צרפתית[^\]]*\], en: \[[^\]]*French[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
 });

@@ -90,7 +90,7 @@ test("client: emergency default for new and existing users, flights cleaned", ()
 test("client: spoken alert is a full sentence and share sends text with the link", () => {
   const sandbox = { t: (k, v = {}) => `${k}(${Object.values(v).join(",")})`, label: () => "El Al", airline: () => "El Al", typeName: () => "Boeing 737-800", dir: () => "north" };
   const lookLine = extractFn("lookLine", { ...sandbox, lookUpOf: globalThis.lookUpOf });
-  const say = extractFn("spokenAlert", { ...sandbox, lookLine, S: { lang: "en" }, OVER_KM: 3 });
+  const say = extractFn("spokenAlert", { ...sandbox, lookLine, S: { lang: "en" }, OVER_KM: 3, voiceLangOf: () => "en", stSay: (l, k) => k });
   const s = say({ cpaT: 120, cpaKm: 1, km: 20, bearing: 0, sos: "", pre: "ELY", call: "ELY517" }, "in 2 minutes", true);
   assert.equal(s, "El Al, sayFlight(5 1 7). Boeing 737-800. pnOverIn(,1,in 2 minutes). look(north)"); // 2.30.4: חברה+מספר, סוג, זמן, כיוון
   assert.match(say({ cpaT: -1, km: 1, sos: "general", pre: "ELY", call: "ELY517" }, "now", false), /^sosSay\(\)\. El Al, sayFlight\(5 1 7\)\. Boeing 737-800\. pnOverNow/); // SOS ראשון, נקי

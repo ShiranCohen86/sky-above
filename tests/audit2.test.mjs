@@ -33,7 +33,7 @@ test("A2-02 approaching alert fires once over 10 ticks, not every second", () =>
     alertedAt: new Map(), planes: new Map([["abc123", p]]), S: { lead: 3, near: 5, me: [32, 34.8], alerts: ["wide"] }, DEMO: false,
     CATS: [{ id: "wide" }, { id: "over" }],
     alertCooldown: () => 20 * 60000,
-    alertDecision: () => "soon", alertStage: (p, l, n, done) => done.length ? null : "t180", nearFor: () => 5, alertLocs: () => [{ id: "me", name: "me", ll: [32, 34.8] }], geom: p => p, movedKm: () => 99, FLIGHT_CAT: { id: "flight" }, store: { get: () => ({}), set: () => {} }, SOS_ONCE_MS: 86400000,
+    alertDecision: () => "soon", alertStageDue: (p, l, n, done) => done.length ? null : "t180", nearFor: () => 5, alertLocs: () => [{ id: "me", name: "me", ll: [32, 34.8] }], geom: p => p, movedKm: () => 99, FLIGHT_CAT: { id: "flight" }, store: { get: () => ({}), set: () => {} }, SOS_ONCE_MS: 86400000,
     loadPhoto: () => {}, showAlert: () => shown++, t: k => k, mins: () => "x", $: () => ({ hidden: true }), document: { hidden: false }, canNotify: () => true
   };
   const check = extractFn("checkAlerts", sandbox);
@@ -47,7 +47,7 @@ test("A2-06 no location: no alerts at all", () => {
   const sandbox = {
     alertedAt: new Map(), planes: new Map([["abc123", p]]), S: { lead: 3, near: 5, me: null, alerts: ["wide"] }, DEMO: false,
     CATS: [{ id: "wide" }, { id: "over" }], alertCooldown: () => 0,
-    alertDecision: () => "soon", alertStage: () => "t180", nearFor: () => 5, alertLocs: () => [], geom: p => p, movedKm: () => 99, FLIGHT_CAT: { id: "flight" }, store: { get: () => ({}), set: () => {} }, SOS_ONCE_MS: 86400000, loadPhoto: () => {}, showAlert: () => shown++, t: k => k, mins: () => "x", $: () => ({ hidden: true }), document: { hidden: false }, canNotify: () => true
+    alertDecision: () => "soon", alertStageDue: () => "t180", nearFor: () => 5, alertLocs: () => [], geom: p => p, movedKm: () => 99, FLIGHT_CAT: { id: "flight" }, store: { get: () => ({}), set: () => {} }, SOS_ONCE_MS: 86400000, loadPhoto: () => {}, showAlert: () => shown++, t: k => k, mins: () => "x", $: () => ({ hidden: true }), document: { hidden: false }, canNotify: () => true
   };
   extractFn("checkAlerts", sandbox)();
   assert.equal(shown, 0);

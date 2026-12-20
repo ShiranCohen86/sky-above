@@ -35,7 +35,7 @@ function clientDecision(a, alerts, flights = [], near = 5) {
   const enrich = extractFn("enrich", { PREDICT_MAX_S: 60, cpaOf: globalThis.cpaOf, dlon, pos, geom, alertLocs: () => [{ id: "me", ll: ME }], me: ME, CATS, S, matchFlight, nearFor, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), kyAt, kxAt, KY: () => kyAt(ME[0]) });
   enrich(p);
   if (!p.hot) return null;
-  return globalThis.alertDecide(p, 180, nearFor(p)); // אותה החלטה משותפת (cats.js)
+  return globalThis.alertStageDue(p, 180, nearFor(p), []); // אותה החלטה אמיתית כמו checkAlerts ב-app.js (ממצא 12)
 }
 const serverDecision = (a, alerts, flights = [], near = 5) =>
   pick({ lat: ME[0], lon: ME[1], lead: 3, near, alerts, flights, lang: "he" }, [a], () => 0).length ? "alert" : null;

@@ -167,7 +167,7 @@ test("client fixes: GPS, updates, labels, sheets, voice, IAF chip", async () => 
   assert.match(app, /view\.contains\(\[p\.lat, p\.lon\]\)/);
   assert.match(app, /else if \(!\$\("album-sheet"\)\.hidden\) \{ \$\("album-x"\)\.click\(\); \}/);
   assert.equal((app.match(/speechSynthesis\.cancel\(\)/g) || []).length, 1, "cancel only when handling an alert (stopAlertSound), never before a new utterance");
-  assert.match(app, /S\.voice && !document\.hidden/);
+  assert.match(app, /if \(!S\.voice \|\| document\.hidden\) return;/); // speak guard (רעיון 30)
   assert.match(html, /id="album-sheet" hidden role="dialog"/);
   assert.match(html, /id="album-open2"/);
   assert.doesNotMatch(css, /body\.sheet-open \.alerts\{display:none\}/);

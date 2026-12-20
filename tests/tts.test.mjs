@@ -32,7 +32,7 @@ test("tts 501 honest without key/region, 403 foreign origin, 405 GET, 400 bad in
   const get = new Request(ORIGIN + "/api/tts", { headers: { origin: ORIGIN } });
   assert.equal((await handleApi(get, ENV, { cache: null, fetcher: f })).status, 405);
   for (const body of [{ text: "", lang: "he" }, { text: "x".repeat(121), lang: "he" },
-    { text: "שלום", lang: "fr" }, { text: "שלום", lang: "constructor" },
+    { text: "שלום", lang: "de" }, { text: "שלום", lang: "constructor" },
     { text: "שלום", lang: "toString" }, { lang: "he" }, "not json"]) {
     const r = await handleApi(ttsReq(body, "10.9.0.3"), ENV, { cache: null, fetcher: f });
     assert.equal(r.status, 400, JSON.stringify(body).slice(0, 40));
