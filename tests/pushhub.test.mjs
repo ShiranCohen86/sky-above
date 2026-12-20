@@ -232,7 +232,8 @@ test("2.10.8: quiet hours follow the zone name across daylight saving", async ()
   // יולי: UTC+3. 20:30 UTC הוא 23:30 בישראל, שעת שקט, גם אם ההפרש השמור הוא עוד של החורף
   assert.equal(localTime(z, Date.UTC(2026, 6, 1, 20, 30)).hour, 23);
   assert.equal(inQuiet(z, Date.UTC(2026, 6, 1, 20, 30)), true);
-  assert.equal(inQuiet({ ...z, zone: undefined }, Date.UTC(2026, 6, 1, 20, 30)), false);
+  assert.equal(inQuiet({ ...z, zone: undefined }, Date.UTC(2026, 6, 1, 20, 30)), true); // ותיק בלי שם אזור בהפרש ישראלי: שעון ישראל (ממצא 54)
+  assert.equal(inQuiet({ ...z, zone: undefined, tz: 60 }, Date.UTC(2026, 6, 1, 20, 30)), false); // הפרש אחר נשאר קבוע
   assert.equal(inQuiet({ ...z, quiet: false }, Date.UTC(2026, 6, 1, 20, 30)), false);
 });
 

@@ -206,7 +206,7 @@ const t = (k, v = {}) => String(TXT[S.lang][k] ?? TXT.he[k] ?? k).replace(/\{(\w
 const fmt = n => Math.round(n).toLocaleString(S.lang === "he" ? "he-IL" : "en-US");
 const catName = c => S.lang === "en" ? c.en : c.name;
 const typeName = p => p.info.en || p.desc || p.t || t("aircraft"); // דגם ויצרן תמיד באנגלית
-const mins = s => s < 60 ? t("lt1") : s < 120 ? t("m1") : t("mN", { n: Math.round(s / 60) });
+const mins = s => s < 60 ? t("lt1") : s < 90 ? t("m1") : t("mN", { n: Math.round(s / 60) });
 const dur = s => { if (s < 5400) return mins(s); const m = Math.round(s / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} ${S.lang === "he" ? "שעות" : "h"}`; };
 const zoneName = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } };
 
