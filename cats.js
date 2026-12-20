@@ -67,6 +67,7 @@ window.alertStageDue=(p,lead,near,done=[])=>{
   return due.length && !(done.length && p.kmh < 50) ? "t" + Math.min(...due) : null;
 };
 // חיזוי מתעקם x0.94/ש'
+window.PREDICT_MAX_S=60;
 window.pathOf=(k,tr,r,secs,step=5)=>{r=Math.max(-3,Math.min(3,r||0));const pts=[[0,0]];let x=0,y=0;
 for(let t=0;t<secs;t+=step){const s=Math.min(step,secs-t),a=(tr+r*(1-.94**(t+s/2))/.061875)*Math.PI/180;x+=k*s*Math.sin(a)/3600;y+=k*s*Math.cos(a)/3600;pts.push([x,y]);}return pts;};
 // CPA מתעקם [שניות,ק"מ]

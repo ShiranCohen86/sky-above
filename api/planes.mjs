@@ -6,7 +6,7 @@
 // ברירת המחדל הבטוחה למכסה; העשרת lol חייבת לבקש אותה במפורש.
 import { planes } from "../lib/flights.mjs";
 
-import { allow, clientIp } from "../lib/ratelimit.mjs";
+import { allow, vercelIp, ipKey } from "../lib/ratelimit.mjs";
 import { corsHeaders } from "../lib/cors.mjs";
 
 const json = (req, body, status = 200, extra = {}) =>
@@ -22,7 +22,7 @@ export async function GET(request) {
   // יכול להשתמש ביציאת הגיבוי. לא מוגדר = כמו קודם (הבעלים מגדיר בשני הצדדים).
   const want = globalThis.process?.env?.PLANES_API_KEY || "";
   if (want && request.headers.get("x-sky-key") !== want) return json(request, { error: "forbidden" }, 403);
-  if (!allow("planes:" + clientIp(request), 60)) return json(request, { error: "too many requests" }, 429, { "Retry-After": "60" });
+  if (!allow("planes:" + ipKey(vercelIp(request)), 60)) return json(request, { error: "too many requests" }, 429, { "Retry-After": "60" });
   const u = new URL(request.url);
   const la = Number(u.searchParams.get("lat")), lo = Number(u.searchParams.get("lon"));
   if (!u.searchParams.get("lat") || !u.searchParams.get("lon") || !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180)

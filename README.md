@@ -29,6 +29,18 @@ node scripts/bump-cache.mjs   # after changing any shell file: sets sw.js CACHE 
 
 CI (`.github/workflows/ci.yml`) syntax-checks every JS/MJS file and runs the tests on each PR.
 
+Two browser agents (Playwright, mocked flight data, no live servers):
+- `scripts/user-sim.mjs` — fixed scenarios on 10 devices × 2 personas (`user-sim.yml`).
+- `scripts/explorer.mjs` — the explorer agent: every run draws a device, language, place, data mode
+  (normal, empty, busy, emergency, slow, flaky, partial) and a different sequence of actions, then checks
+  for JS errors, dead taps, windows that Escape/Back don't close, Back leaving the app, broken text,
+  covered buttons and slow steps. It learns which actions find problems (`explorer-memory.json`, kept in
+  the Actions cache). Replay a run: `node scripts/explorer.mjs --sessions=1 --seed=<seed>`.
+  Runs on screen PRs (12 runs) and daily (40 runs, report as an issue labelled `explorer`).
+
+Usage data (`usage.js`, `lib/usage.mjs`): only with the user's consent, no location or lasting ID.
+Daily counts (`ug:` keys, 14 days) become a numbered report for the admin page and an admin push.
+
 ## Architecture
 
 - Front end at the repo root, plain scripts, no build: `lang.js` (language/dir
@@ -52,6 +64,8 @@ CI (`.github/workflows/ci.yml`) syntax-checks every JS/MJS file and runs the tes
   Measured live on 2026-12-19 (2.17.1): adsb.fi/adsb.lol block or rate-limit
   Cloudflare egress on most requests, so when both sources fail from the
   Worker it fetches planes through the old Vercel address (`PLANES_API` var).
+  Only `api/planes.mjs` is left there; with the optional `PLANES_API_KEY`
+  secret set on both sides it answers only the Worker.
   The client never calls it; the app itself redirects to the Worker, and
   `/sw.js` serves a cleanup worker for old PWAs. Delete all of this once the
   sources allow Cloudflare egress (an adsb.lol key may help) — until then

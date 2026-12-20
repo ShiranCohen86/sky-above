@@ -45,3 +45,5 @@
   Cache-Control: no-cache
 /admin.js
   Cache-Control: no-cache
+/usage.js
+  Cache-Control: no-cache

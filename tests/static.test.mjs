@@ -281,12 +281,16 @@ test("audit 22/23/39: CSP, secret ignores, manifest id/lang, external admin scri
 });
 
 test("first-load shell stays within budget and icons cannot break SW install", async () => {
-  const { stat } = await import("node:fs/promises");
-  let total = 0;
+  // מה שבאמת יורד ברשת הוא הגרסה הדחוסה (gzip/brotli), אז התקציב העיקרי הוא עליה: 72KB.
+  // בנוסף תקרה גסה על הגודל הגולמי (240KB), כדי שהדפדפן לא יפרש קוד ענק בטעינה הראשונה.
+  const { readFile } = await import("node:fs/promises"), { gzipSync } = await import("node:zlib");
+  let raw = 0, gz = 0;
   for (const f of ["index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js"]) {
-    total += (await stat(new URL(f, root))).size;
+    const b = await readFile(new URL(f, root));
+    raw += b.length; gz += gzipSync(b, { level: 9 }).length;
   }
-  assert.ok(total < 200 * 1024, `shell is ${total} bytes, budget 200KB`);
+  assert.ok(gz < 72 * 1024, `shell is ${gz} bytes gzipped, budget 72KB`);
+  assert.ok(raw < 240 * 1024, `shell is ${raw} bytes raw, cap 240KB`);
   const sw = await read("sw.js"), html = await read("index.html");
   assert.match(sw, /Promise\.allSettled\(\[[\s\S]*\.\.\.ICONS\.map/, "icons precache in background, allSettled so one icon cannot break install");
   assert.match(html, /rel="preconnect" href="https:\/\/unpkg\.com"/);

@@ -13,9 +13,9 @@
       my: "✈️ הטיסות שלי", myTitle: "✈️ הטיסות שלי", myHint: "מספר הטיסה כמו שהוא בכרטיס, למשל LY315, והתאריך. נשמר רק בטלפון שלך.",
       myPh: "מספר טיסה", myFind: "לחפש", myAdd: "להוסיף ליומן", myBad: "זה לא נראה כמו מספר טיסה. נסו למשל LY315.",
       myLoading: "מחפש את המסלול…", myNone: "לא מצאתי מסלול לטיסה הזו. אולי מספר הטיסה השתנה מאז. נסו את המספר שבכרטיס.",
-      myFound: "{f}: {a} ← {b}, {km} ק\"מ", myEmpty: "עוד אין טיסות ביומן. הוסיפו את הטיסה הראשונה למעלה.",
+      myFound: "{f}: {r}, {km} ק\"מ", myEmpty: "עוד אין טיסות ביומן. הוסיפו את הטיסה הראשונה למעלה.",
       myStats: "{n} טיסות · {km} ק\"מ · {c} מדינות", myCountries: "מדינות: {c}", myDel: "למחוק את {f}", myDup: "הטיסה הזו כבר ביומן בתאריך הזה.",
-      myDate: "תאריך",
+      myDate: "תאריך", myGone: "{f} נמחקה מהיומן.", myUndo: "לבטל", busyNowLbl: "עכשיו", busySum: "הכי עמוס ב-{h}, בערך {n} מטוסים",
       srchBtn: "חיפוש טיסה", srchTitle: "חיפוש במטוסים החיים", srchPh: "טיסה, חברה, רישום או דגם — למשל ELY001",
       srchHint: "כתבו מספר טיסה, חברת תעופה, רישום או דגם. שמות ומושגים באנגלית: ELY001, El Al, 4X-xxx, Boeing 787.",
       srchLive: "{n} מטוסים חיים באזור", srchFound: "{n} תוצאות · מתעדכן חי", srchFound1: "תוצאה אחת · מתעדכן חי", srchNone: "לא נמצא במטוסים החיים כרגע",
@@ -33,9 +33,9 @@
       my: "✈️ My flights", myTitle: "✈️ My flights", myHint: "The flight number as on your ticket, like LY315, and the date. Kept only on your phone.",
       myPh: "Flight number", myFind: "Look up", myAdd: "Add to my log", myBad: "That doesn't look like a flight number. Try LY315.",
       myLoading: "Looking up the route…", myNone: "I couldn't find a route for this flight. The number may have changed since. Try the number on your ticket.",
-      myFound: "{f}: {a} → {b}, {km} km", myEmpty: "No flights in your log yet. Add your first one above.",
+      myFound: "{f}: {r}, {km} km", myEmpty: "No flights in your log yet. Add your first one above.",
       myStats: "{n} flights · {km} km · {c} countries", myCountries: "Countries: {c}", myDel: "Delete {f}", myDup: "This flight is already in your log for that date.",
-      myDate: "Date",
+      myDate: "Date", myGone: "{f} was removed from your log.", myUndo: "Undo", busyNowLbl: "now", busySum: "Busiest at {h}, about {n} planes",
       srchBtn: "Search flights", srchTitle: "Search live planes", srchPh: "Flight, airline, registration or model — e.g. ELY001",
       srchHint: "Type a flight number, airline, registration or model: ELY001, El Al, 4X-xxx, Boeing 787.",
       srchLive: "{n} live planes in the area", srchFound: "{n} results · updating live", srchFound1: "1 result · updating live", srchNone: "Not among the live planes right now",
@@ -43,8 +43,8 @@
       srchMore: "and {n} more — narrow the search", srchWait: "Still loading live planes…", srchClose: "Close"
     }
   };
-  const L = () => TX[S.lang] || TX.he;
-  const tx = (k, v = {}) => String(L()[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
+  const LX = () => TX[S.lang] || TX.he; // לא L: השם הזה שייך לספריית המפה (Leaflet)
+  const tx = (k, v = {}) => String(LX()[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
   const fmt = n => Math.round(n).toLocaleString(S.lang === "en" ? "en-US" : "he-IL");
   const modal = (...a) => window.skyIdeas2.modal(...a);
   const hh = h => `${String(h).padStart(2, "0")}:00`;
@@ -106,10 +106,16 @@
     const max = Math.max(1, ...avg.map(v => v || 0)), now = new Date().getHours(), W = 24 * 12;
     const bars = avg.map((v, h) => {
       const ht = v == null ? 2 : Math.max(2, Math.round(v / max * 100));
-      return `<rect x="${h * 12 + 1}" y="${110 - ht}" width="10" height="${ht}" rx="2" fill="${h === now ? "#eda100" : v == null ? "var(--line)" : "var(--accent, #3b82f6)"}"><title>${hh(h)}: ${v == null ? esc(tx("busyNoData")) : fmt(v)}</title></rect>`;
+      // שעה בלי נתונים: מסגרת מקווקות שנראית, לא פס אפור כמעט שקוף
+      const look = v == null ? `fill="none" stroke="currentColor" stroke-dasharray="2 2" stroke-width="1"` : `fill="${h === now ? "#eda100" : "var(--acc, #3b82f6)"}"`;
+      return `<rect x="${h * 12 + 1}" y="${110 - ht}" width="10" height="${v == null ? 8 : ht}" rx="2" ${look}><title>${hh(h)}: ${v == null ? esc(tx("busyNoData")) : fmt(v)}</title></rect>`;
     }).join("");
     const lbl = [0, 6, 12, 18].map(h => `<text x="${h * 12 + 6}" y="126" font-size="11" text-anchor="middle" fill="currentColor">${hh(h)}</text>`).join("");
-    return `<svg class="i3-chart" viewBox="0 0 ${W} 130" role="img" aria-label="${esc(tx("busyTitle"))}" dir="ltr">${bars}${lbl}</svg>`;
+    // השעה הנוכחית מסומנת גם במילה, לא רק בצבע
+    const nowLbl = `<text x="${now * 12 + 6}" y="10" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor">${esc(tx("busyNowLbl"))}</text>`;
+    const have = avg.map((v, h) => [v, h]).filter(([v]) => v != null), top = have.length ? have.reduce((a, b) => b[0] > a[0] ? b : a) : null;
+    const sum = tx("busyTitle") + (top ? ". " + tx("busySum", { h: hh(top[1]), n: fmt(top[0]) }) : "");
+    return `<svg class="i3-chart" viewBox="0 0 ${W} 130" role="img" aria-label="${esc(sum)}" dir="ltr">${bars}${lbl}${nowLbl}</svg>`;
   }
   async function busy() {
     const box = modal(tx("busyTitle"), `<p class="i3-muted">${esc(tx("busyHint"))}</p><div class="i3-busy">${chartSvg(busyAvg(localBusy()).avg)}</div>`);
@@ -165,7 +171,9 @@
     return { n: list.length, km, countries: [...cs.values()] };
   }
   const place = a => a.city || a.name || a.iata || "";
-  const cleanAp = a => a && Number.isFinite(+a.lat) && Number.isFinite(+a.lon) ? { iata: String(a.iata || "").slice(0, 4), city: String(a.city || a.name || "").slice(0, 60), cc: /^[A-Z]{2}$/.test(a.cc || "") ? a.cc : "", country: String(a.country || "").slice(0, 60), lat: +a.lat, lon: +a.lon } : null;
+  const coord = v => v != null && v !== "" && Number.isFinite(+v);
+  // שדה בלי קואורדינטות (null נהפך ל-0) לא מצויר באמצע האוקיינוס
+  const cleanAp = a => a && coord(a.lat) && coord(a.lon) && !(+a.lat === 0 && +a.lon === 0) ? { iata: String(a.iata || "").slice(0, 4), city: String(a.city || a.name || "").slice(0, 60), cc: /^[A-Z]{2}$/.test(a.cc || "") ? a.cc : "", country: String(a.country || "").slice(0, 60), lat: +a.lat, lon: +a.lon } : null;
   async function lookup(f) {
     const call = window.skyIdeas2?.icaoCall ? window.skyIdeas2.icaoCall(f) : f;
     const r = await fetch(`${API()}/route?call=${encodeURIComponent(call)}`, { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
@@ -178,7 +186,7 @@
     if (!list.length) return `<p class="i3-muted">${esc(tx("myEmpty"))}</p>`;
     const st = myStats(list);
     return `<p class="i2-rec"><b>${esc(tx("myStats", { n: st.n, km: fmt(st.km), c: st.countries.length }))}</b>${st.countries.length ? `<small>${esc(tx("myCountries", { c: st.countries.join(", ") }))}</small>` : ""}</p>
-      <div id="i3-map" class="i3-map"></div>` + list.map(x => `<p class="i2-rec i3-row"><span><b><bdi>${esc(x.f)}</bdi></b> · ${esc(x.date || "")}<br><bdi>${esc(place(x.from))} (${esc(x.from.iata)}) ${S.lang === "en" ? "→" : "←"} ${esc(place(x.to))} (${esc(x.to.iata)})</bdi></span><button class="i3-del" data-del="${esc(x.id)}" aria-label="${esc(tx("myDel", { f: x.f }))}">✕</button></p>`).join("");
+      <div id="i3-map" class="i3-map"></div>` + list.map(x => `<p class="i2-rec i3-row"><span><b><bdi>${esc(x.f)}</bdi></b> · ${esc(x.date || "")}<br><bdi dir="ltr">${esc(place(x.from))} (${esc(x.from.iata)}) → ${esc(place(x.to))} (${esc(x.to.iata)})</bdi></span><button class="i3-del" data-del="${esc(x.id)}" aria-label="${esc(tx("myDel", { f: x.f }))}">✕</button></p>`).join("");
   }
   let mapObj = null;
   function drawMap(box) {
@@ -188,21 +196,28 @@
     const list = mine();
     mapObj = L.map(el, { zoomControl: false, attributionControl: true, worldCopyJump: true });
     const l = (typeof LAYERS === "object" && (LAYERS[S.layer] || LAYERS.terrain)) || null;
-    if (l) L.tileLayer(l.url, { maxZoom: 8 }).addTo(mapObj);
+    if (l) L.tileLayer(l.url, { maxZoom: 8, attribution: l.attr || "" }).addTo(mapObj);
     const all = [];
     for (const x of list) { const pts = gcPath(x.from, x.to); all.push(...pts); L.polyline(pts, { color: "#eda100", weight: 3, opacity: .9 }).addTo(mapObj); for (const a of [x.from, x.to]) L.circleMarker([a.lat, a.lon], { radius: 4, color: "#1e3a8a", fillOpacity: 1 }).addTo(mapObj).bindTooltip(a.iata || place(a)); }
     if (all.length) mapObj.fitBounds(all, { padding: [16, 16], maxZoom: 6 }); else mapObj.setView([32, 34.8], 3);
   }
   function myFlights() {
-    let pending = null;
+    let pending = null, seq = 0, undo = null;
     const today = dayStr();
     const box = modal(tx("myTitle"), `<p class="i3-muted">${esc(tx("myHint"))}</p>
-      <div class="i3-form"><input id="i3-f" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="${esc(tx("myPh"))}" aria-label="${esc(tx("myPh"))}"><input id="i3-d" type="date" value="${today}" max="${today}" aria-label="${esc(tx("myDate"))}"><button id="i3-go">${esc(tx("myFind"))}</button></div>
+      <div class="i3-form"><input id="i3-f" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="${esc(tx("myPh"))}" aria-label="${esc(tx("myPh"))}"><input id="i3-d" type="date" value="${today}" aria-label="${esc(tx("myDate"))}"><button id="i3-go">${esc(tx("myFind"))}</button></div>
       <p id="i3-msg" role="status" aria-live="polite"></p><div id="i3-list">${myList()}</div>`, async (e, b) => {
       const msg = b.querySelector("#i3-msg");
       const del = e.target.closest("[data-del]");
-      if (del) { store.set(MK, mine().filter(x => x.id !== del.dataset.del)); b.querySelector("#i3-list").innerHTML = myList(); drawMap(b); return; }
+      if (del) {
+        const gone = mine().find(x => x.id === del.dataset.del);
+        store.set(MK, mine().filter(x => x.id !== del.dataset.del)); b.querySelector("#i3-list").innerHTML = myList(); drawMap(b);
+        if (gone) { undo = gone; msg.innerHTML = `${esc(tx("myGone", { f: gone.f }))} <button id="i3-undo">${esc(tx("myUndo"))}</button>`; b.querySelector("#i3-undo").focus(); }
+        return;
+      }
+      if (e.target.closest("#i3-undo") && undo) { store.set(MK, [...mine(), undo].slice(-500)); undo = null; msg.textContent = ""; b.querySelector("#i3-list").innerHTML = myList(); drawMap(b); b.querySelector("#i3-f").focus(); return; }
       if (e.target.closest("#i3-add") && pending) {
+        pending.date = b.querySelector("#i3-d").value || pending.date; // התאריך כמו שהוא עכשיו, גם אם שונה אחרי החיפוש
         if (mine().some(x => x.f === pending.f && x.date === pending.date)) { msg.textContent = tx("myDup"); return; }
         store.set(MK, [...mine(), pending].slice(-500)); pending = null; msg.textContent = "";
         b.querySelector("#i3-f").value = ""; b.querySelector("#i3-list").innerHTML = myList(); drawMap(b); return;
@@ -211,11 +226,14 @@
       const f = String(b.querySelector("#i3-f").value || "").toUpperCase().replace(/\s+/g, ""), date = b.querySelector("#i3-d").value || today;
       if (!/^[A-Z0-9]{2,3}\d{1,4}[A-Z]?$/.test(f)) { msg.textContent = tx("myBad"); return; }
       msg.textContent = tx("myLoading"); pending = null;
+      const my = ++seq; // רק החיפוש האחרון נחשב, גם אם תשובה ישנה מגיעה אחריו
       let r = null;
       try { r = await lookup(f); } catch {}
+      if (my !== seq) return;
       if (!r) { msg.textContent = tx("myNone"); return; }
       pending = { id: f + "-" + date + "-" + Date.now().toString(36), f, date, from: r.from, to: r.to, at: Date.now() };
-      msg.innerHTML = `<bdi>${esc(tx("myFound", { f, a: place(r.from), b: place(r.to), km: fmt(gcKm(r.from, r.to)) }))}</bdi> <button id="i3-add">${esc(tx("myAdd"))}</button>`;
+      const route = `<bdi dir="ltr">${esc(place(r.from))} → ${esc(place(r.to))}</bdi>`;
+      msg.innerHTML = esc(tx("myFound", { f, r: "\u0001", km: fmt(gcKm(r.from, r.to)) })).replace("\u0001", route) + ` <button id="i3-add">${esc(tx("myAdd"))}</button>`;
       b.querySelector("#i3-add").focus();
     });
     box.querySelector("#i3-f").addEventListener("keydown", e => { if (e.key === "Enter") box.querySelector("#i3-go").click(); });
@@ -381,10 +399,12 @@
 
   // ---------- כפתורים וקיצורים ----------
   const ACT = { busy, my: myFlights };
+  const lab = s => esc(s).replace(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u, '<span aria-hidden="true">$1</span> ');
+  addEventListener("skylang", () => { for (const b of document.querySelectorAll("[data-i3]")) b.innerHTML = lab(tx(b.dataset.i3)); });
   function buildButtons() {
     const row = $("i2-row");
     if (!row || row.querySelector("[data-i3]")) return;
-    row.insertAdjacentHTML("beforeend", ["busy", "my"].map(k => `<button data-i3="${k}" aria-haspopup="dialog">${esc(tx(k))}</button>`).join(""));
+    row.insertAdjacentHTML("beforeend", ["busy", "my"].map(k => `<button data-i3="${k}" aria-haspopup="dialog">${lab(tx(k))}</button>`).join(""));
     row.addEventListener("click", e => { const b = e.target.closest("[data-i3]"); if (b) ACT[b.dataset.i3](); });
   }
   function shortcut() {

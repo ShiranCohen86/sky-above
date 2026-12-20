@@ -31,7 +31,7 @@
 .tlvboard .tb-q{width:100%;min-height:44px;border:1px solid var(--line,#e3eaf4);border-radius:12px;padding:0 14px;font:inherit;background:var(--solid,#fff);color:inherit;margin-bottom:8px}
 .tlvboard .tb-list{flex:1;overflow-y:auto;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
 .tlvboard .tb-row{display:grid;grid-template-columns:76px 1fr auto;gap:2px 12px;align-items:start;background:var(--solid,#fff);border-radius:14px;padding:12px;margin-bottom:8px;box-shadow:0 1px 3px rgba(22,35,63,.06)}
-.tlvboard .tb-row.past{opacity:.55}
+.tlvboard .tb-row.past{opacity:.75}
 .tlvboard .tb-time{font-size:22px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
 .tlvboard .tb-delta{font-size:12px;font-weight:600;margin-top:4px}
 .tlvboard .tb-city{font-size:18px;font-weight:700;line-height:1.25}

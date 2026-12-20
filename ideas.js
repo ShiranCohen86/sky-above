@@ -476,3 +476,29 @@
   if (IS().kid && !DEMO && location.hash !== "#settings") openKid();
   window.skyIdeas = { quiz, openKid, closeKid, openKids, closeKids, passportHtml, recordPassport, buildQuiz, quizPick, QUIZ_KINDS };
 })();
+
+(() => {
+  if (typeof history === "undefined" || typeof MutationObserver === "undefined" || !document.body) return;
+  // ---------- כפתור "חזור" באנדרואיד ----------
+  // כל חלון שנפתח מוסיף צעד בהיסטוריה, ו"חזור" סוגר את החלון העליון (כמו Escape) במקום לצאת מהאפליקציה.
+  // ההגדרות כבר עובדות דרך #settings. צעד שנשאר אחרי סגירה בכפתור מדולג לבד.
+  const BACK_OVERLAYS = "#sheet,#nearlist,#alerts-sheet,#album-sheet,#feedback-modal,#welcome,#whatsnew,#legend,#layers,#infobox,.kid,#kids-panel,#search-panel,.tlvboard,.skyptr";
+  const openOverlays = () => [...document.querySelectorAll(BACK_OVERLAYS)].filter(el => !el.hidden).length + document.querySelectorAll(".modal-backdrop:not([hidden]),.i2-cam").length;
+  let backOpen = openOverlays(), backDepth = history.state?.skyBack || 0, backHref = location.href;
+  // חלון שכבר פתוח כשהקובץ נטען (למשל מסך הפתיחה) מקבל גם הוא צעד, כדי ש"חזור" יסגור אותו ולא יצא מהאפליקציה
+  if (backOpen) { backDepth++; history.pushState({ ...(history.state || {}), skyBack: backDepth }, ""); }
+  new MutationObserver(() => {
+    const n = openOverlays();
+    if (n > backOpen) { backDepth++; history.pushState({ ...(history.state || {}), skyBack: backDepth }, ""); }
+    backOpen = n;
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
+  addEventListener("popstate", e => {
+    const n = e.state?.skyBack || 0;
+    // מעבר בין כתובות (#settings, #home) הוא ניווט רגיל, לא צעד של חלון: צעדי החלונות לא משנים את הכתובת
+    if (location.href !== backHref) { backHref = location.href; backDepth = n; return; }
+    if (n >= backDepth) return;
+    backDepth = n;
+    if (openOverlays()) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    else history.back(); // צעד ישן של חלון שכבר נסגר: ממשיכים אחורה
+  });
+})();

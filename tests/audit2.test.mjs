@@ -30,7 +30,7 @@ test("A2-02 approaching alert fires once over 10 ticks, not every second", () =>
   let shown = 0;
   const p = { hex: "abc123", hot: true, suspect: false, t0: Date.now(), alerted: 0, km: 30, cpaT: 150, cpaKm: 2, kmh: 800, gsKnown: true, motionKnown: true, cats: ["wide"] };
   const sandbox = {
-    planes: new Map([["abc123", p]]), S: { lead: 3, near: 5, me: [32, 34.8], alerts: ["wide"] }, DEMO: false,
+    alertedAt: new Map(), planes: new Map([["abc123", p]]), S: { lead: 3, near: 5, me: [32, 34.8], alerts: ["wide"] }, DEMO: false,
     CATS: [{ id: "wide" }, { id: "over" }],
     alertCooldown: () => 20 * 60000,
     alertDecision: () => "soon", alertStage: (p, l, n, done) => done.length ? null : "t180", nearFor: () => 5, alertLocs: () => [{ id: "me", name: "me", ll: [32, 34.8] }], geom: p => p, movedKm: () => 99, FLIGHT_CAT: { id: "flight" }, store: { get: () => ({}), set: () => {} }, SOS_ONCE_MS: 86400000,
@@ -45,7 +45,7 @@ test("A2-06 no location: no alerts at all", () => {
   let shown = 0;
   const p = { hex: "abc123", hot: true, suspect: false, t0: Date.now(), alerted: 0, km: 1, cpaT: 10, cpaKm: 0, kmh: 800, gsKnown: true, motionKnown: true, cats: ["wide"] };
   const sandbox = {
-    planes: new Map([["abc123", p]]), S: { lead: 3, near: 5, me: null, alerts: ["wide"] }, DEMO: false,
+    alertedAt: new Map(), planes: new Map([["abc123", p]]), S: { lead: 3, near: 5, me: null, alerts: ["wide"] }, DEMO: false,
     CATS: [{ id: "wide" }, { id: "over" }], alertCooldown: () => 0,
     alertDecision: () => "soon", alertStage: () => "t180", nearFor: () => 5, alertLocs: () => [], geom: p => p, movedKm: () => 99, FLIGHT_CAT: { id: "flight" }, store: { get: () => ({}), set: () => {} }, SOS_ONCE_MS: 86400000, loadPhoto: () => {}, showAlert: () => shown++, t: k => k, mins: () => "x", $: () => ({ hidden: true }), document: { hidden: false }, canNotify: () => true
   };
@@ -80,7 +80,7 @@ test("A2-03/21 cleanRecord drops malformed, normalizes case, bounds sanity", () 
 test("A2-04/20/21 ingest: jump needs confirmation, stale flagged, missing vs unknown", () => {
   const planes = new Map();
   const kyAt = () => 111, kxAt = () => 94;
-  const ingest = extractFn("ingest", { planes, cleanRecord: extractFn("cleanRecord", {}), dlon,
+  const ingest = extractFn("ingest", { alertedAt: new Map(), planes, cleanRecord: extractFn("cleanRecord", {}), dlon,
     infoFor: () => ({ name: "x", cats: [] }), title: s => s || "", tracked: null, DEMO: false,
     map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "", sosSeen: () => "" });
   const base = { hex: "abc123", flight: "ELY1", lat: 32, lon: 34.8, gs: 400, track: 90, alt_baro: 10000, seen_pos: 0 };
