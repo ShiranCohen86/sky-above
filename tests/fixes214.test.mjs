@@ -56,7 +56,8 @@ test("admin: strangers cannot lock out an address that signed in before", async 
   const s = memStorage();
   assert.equal(await adminAttempt(s, "owner", true, NOW), "ok");
   for (let i = 0; i < 10; i++) for (let j = 0; j < 5; j++) await adminAttempt(s, "attacker" + i, false, NOW + 1000);
-  assert.equal(await adminAttempt(s, "stranger", true, NOW + 2000), "blocked"); // תקרה גלובלית לזרים
+  assert.equal(await adminAttempt(s, "stranger", false, NOW + 2000), "blocked"); // תקרה גלובלית לניחושים של זרים
+  assert.equal(await adminAttempt(s, "stranger2", true, NOW + 2000), "ok"); // הסיסמה הנכונה מכתובת חדשה עוברת (ממצא 73)
   assert.equal(await adminAttempt(s, "owner", true, NOW + 2000), "ok");
   // כתובת מוכרת משותפת (סלולרי): 5 ניחושים לא נועלים אותה
   for (let j = 0; j < 6; j++) await adminAttempt(s, "owner", false, NOW + 3000);

@@ -86,7 +86,7 @@ test("a queued stage is re-checked before sending: category still picked, you di
   const base = { at: NOW, cat: "narrow", near: 5, call: "ELY1", lat: ME[0], lon: ME[1], p: { title: "t", body: "b", hex: "abc123", st: "t60" } };
   const cases = [[sub({ alerts: ["fighter"] }), 0], [sub({ lat: ME[0] + 0.1 }), 0], [sub({ lead: 1 }), 0], [sub(), 1]];
   for (const [c, want] of cases) {
-    const s = memStorage({ "sub:test1": c, "q:test1:abc123:t60": base });
+    const s = memStorage({ "sub:test1": c, "q:test1:abc123:t60": base, "pos:abc123": { at: NOW } });
     let n = 0;
     await flushTests(s, async () => { n++; return 201; }, NOW);
     assert.equal(n, want, JSON.stringify(c).slice(0, 80));

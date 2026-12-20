@@ -48,7 +48,7 @@ test("flight alert vs plane alert are not duplicates: plane alert folded with a 
   assert.ok(box.indexOf('class="pwatch"') < box.indexOf('class="smhint"'));
   assert.match(app, /pwatchHint: "בכל טיסה של המטוס הזה, גם במספר אחר"/);
   assert.match(app, /pwatchHint: "Every flight of this plane, any flight number"/);
-  assert.match(app, /querySelector\("\.smhint"\)\.textContent = t\("pwatchHint"\)/);
+  assert.match(app, /put\(sh\.querySelector\("\.smhint"\), t\("pwatchHint"\)\)/); // כתיבה רק כשהטקסט השתנה (ממצא 113)
 });
 
 test("secondary actions and details folded behind aria-expanded, closed per plane", () => {

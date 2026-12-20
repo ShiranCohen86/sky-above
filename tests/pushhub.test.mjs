@@ -68,12 +68,13 @@ test("run releases the claim when sending fails, so the next run retries", async
 });
 
 test("scheduled overhead alert retries once after a transient failure", async () => {
-  const s = memStorage({ "sub:test1": sub, "q:test1:abc123": { at: NOW, p: { title: "t", body: "b", hex: "abc123" } } });
+  const s = memStorage({ "sub:test1": sub, "q:test1:abc123": { at: NOW, p: { title: "t", body: "b", hex: "abc123" } }, "pos:abc123": { at: NOW } });
   let calls = 0;
   const send = async () => (++calls === 1 ? 500 : 201);
   const next = await flushTests(s, send, NOW);
   assert.equal(next, NOW + 60000);
   assert.equal((await s.get("q:test1:abc123")).tries, 1);
+  await s.put("pos:abc123", { at: NOW + 50000 }); // המטוס עדיין בסריקות
   await flushTests(s, send, NOW + 60000);
   assert.equal(calls, 2);
   assert.equal(await s.get("q:test1:abc123"), undefined);
@@ -231,7 +232,8 @@ test("2.10.8: quiet hours follow the zone name across daylight saving", async ()
   // יולי: UTC+3. 20:30 UTC הוא 23:30 בישראל, שעת שקט, גם אם ההפרש השמור הוא עוד של החורף
   assert.equal(localTime(z, Date.UTC(2026, 6, 1, 20, 30)).hour, 23);
   assert.equal(inQuiet(z, Date.UTC(2026, 6, 1, 20, 30)), true);
-  assert.equal(inQuiet({ ...z, zone: undefined }, Date.UTC(2026, 6, 1, 20, 30)), false);
+  assert.equal(inQuiet({ ...z, zone: undefined }, Date.UTC(2026, 6, 1, 20, 30)), true); // ותיק בלי שם אזור בהפרש ישראלי: שעון ישראל (ממצא 54)
+  assert.equal(inQuiet({ ...z, zone: undefined, tz: 60 }, Date.UTC(2026, 6, 1, 20, 30)), false); // הפרש אחר נשאר קבוע
   assert.equal(inQuiet({ ...z, quiet: false }, Date.UTC(2026, 6, 1, 20, 30)), false);
 });
 
@@ -263,7 +265,7 @@ test("2.10.8: the second push is dropped when the subscriber paused, went quiet,
   const { localTime } = await import("../lib/pushhub.mjs");
   // התקרה כבר נספרה בשלב הראשון של אותו מטוס: השלב השני לא נחסם ולא נספר שוב
   const ck = `cap:test1:${localTime(sub, NOW).day}`;
-  const s = memStorage({ "sub:test1": sub, "q:test1:abc123": q, [ck]: DAILY_CAP });
+  const s = memStorage({ "sub:test1": sub, "q:test1:abc123": q, [ck]: DAILY_CAP, "pos:abc123": { at: NOW } });
   let sends = 0;
   await flushTests(s, async () => { sends++; return 201; }, NOW);
   assert.equal(sends, 1);

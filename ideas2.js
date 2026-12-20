@@ -262,11 +262,14 @@
       cal = 0; sel = null; say(tx("camCalDone")); box.querySelector(".i2-cam-cal").textContent = tx("camCalReset");
     });
     box.querySelector(".i2-cam-x").focus();
+    // באייפון בקשת המצפן חייבת לצאת עוד בתוך הלחיצה, לפני שמחכים למצלמה (ממצא 88)
+    const oriPerm = typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function" ? DeviceOrientationEvent.requestPermission().catch(() => {}) : null;
     try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }); video.srcObject = stream; }
     catch { hint.textContent = tx("camNo"); }
-    try {
-      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") await DeviceOrientationEvent.requestPermission();
-    } catch {}
+    // נסגר בזמן שחיכינו לאישור הרשאה: המצלמה נכבית ולא נשארת דולקת ברקע (ממצא 85), ולא נרשם מאזין מצפן (ממצא 93)
+    if (!box.isConnected) { stream?.getTracks().forEach(t => t.stop()); return; }
+    await oriPerm;
+    if (!box.isConnected) return;
     function onOri(e) {
       let h = null;
       if (typeof e.webkitCompassHeading === "number") h = e.webkitCompassHeading; // iOS: מעלות מהצפון
@@ -294,7 +297,7 @@
         if (x < 0 || x > W || y < 0 || y > H) { out++; continue; }
         html += `<span class="i2-tag${sel && sel.hex === p.hex ? " sel" : ""}" data-hex="${esc(p.hex)}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px"><b>✈️ <bdi>${esc(nameOf(p))}</bdi></b><small>${esc(tx("camDist", { k: p.km.toFixed(1), a: fmt(p.altM) }))}</small></span>`;
       }
-      layer.innerHTML = html;
+      if (layer.dataset.k !== html) { layer.dataset.k = html; layer.innerHTML = html; }
       if (got && Date.now() > msgUntil) hint.textContent = out && !html ? tx("camOff", { n: out }) : tx("camHint");
     };
     raf = requestAnimationFrame(frame);
@@ -380,6 +383,7 @@
     for (const b of document.querySelectorAll("[data-i2]")) b.innerHTML = lab(tx(b.dataset.i2));
     $("i2-row")?.setAttribute("aria-label", tx("more"));
     const nb = $("noise-btn"); if (nb) { nb.setAttribute("aria-label", tx("noise")); nb.title = tx("noise"); }
+    const sh = $("i2-share"); if (sh) sh.textContent = tx("share"); // "לשתף את האפליקציה" בשפה החדשה (ממצא 89)
   }
   if (typeof addEventListener === "function") addEventListener("skylang", relabel);
   function buildButtons() {

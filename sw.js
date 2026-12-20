@@ -3,8 +3,8 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-32b899588b";
-const VERSION = "2.32.0"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-c9b0e5b810";
+const VERSION = "2.33.0"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
@@ -165,9 +165,22 @@ self.addEventListener("push", e => {
   // כיוון מפורש מהשרת; מטען ישן בלי dir נגזר מהשפה, ורק בלי שניהם auto
   const dir = d.dir === "rtl" || d.dir === "ltr" ? d.dir : d.lang === "he" ? "rtl" : d.lang === "en" ? "ltr" : "auto";
   const o = { body: d.body || "", tag, renotify: true, vibrate: [300, 150, 300], timestamp: Date.now(), dir, ...(d.lang === "he" || d.lang === "en" ? { lang: d.lang } : {}), icon, ...(imgOk(d.image) ? { image: d.image } : {}), badge, data: { hex: d.hex, st, ctx: d.ctx, url: d.url === "admin.html" ? "admin.html" : "" } };
-  // האפליקציה הפתוחה כבר הציגה את אותו שלב: מחליפים בשקט, בלי רטט שני
-  e.waitUntil(self.registration.getNotifications({ tag }).then(ns => { if (st && ns.some(n => n.data?.st === st && Date.now() - n.timestamp < 3e5)) { o.renotify = false; o.silent = true; delete o.vibrate; } }).catch(() => {})
-    .then(() => self.registration.showNotification(d.title || "מטוס מתקרב", o)));
+  // האפליקציה הפתוחה כבר הציגה את אותו שלב: מחליפים בשקט, בלי רטט שני.
+  // גם כשסגרת אותו כבר (ממצא 60): סגירות מ-5 הדקות האחרונות נשמרות
+  const quiet = () => { o.renotify = false; o.silent = true; delete o.vibrate; };
+  e.waitUntil(Promise.all([self.registration.getNotifications({ tag }).catch(() => []), closedRecently()]).then(([ns, closed]) => {
+    if (st && (ns.some(n => n.data?.st === st && Date.now() - n.timestamp < 3e5) || Date.now() - (closed[tag + "|" + st] || 0) < 3e5)) quiet();
+  }).catch(() => {}).then(() => self.registration.showNotification(d.title || "מטוס מתקרב", o)));
+});
+const closedRecently = () => caches.open(RECENT).then(c => c.match("closed")).then(r => r ? r.json() : {}).catch(() => ({}));
+self.addEventListener("notificationclose", e => {
+  const { tag } = e.notification, st = e.notification.data?.st;
+  if (!tag || !st) return;
+  e.waitUntil(closedRecently().then(async m => {
+    const now = Date.now(), out = { [tag + "|" + st]: now };
+    for (const k in m) if (now - m[k] < 3e5 && Object.keys(out).length < 30) out[k] = m[k];
+    await (await caches.open(RECENT)).put("closed", new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json" } }));
+  }).catch(() => {}));
 });
 // הדפדפן החליף את מינוי הפוש (פג תוקף/סובב): נרשמים מחדש לבד עם ההגדרות של הסנכרון האחרון,
 // כדי שההתראות ימשיכו להגיע גם אם לא פותחים את האפליקציה. בלי העתק שמור (כיבוי/מחיקה) לא עושים כלום.
@@ -192,7 +205,8 @@ self.addEventListener("notificationclick", e => {
   }
   const hex = e.notification.data?.hex;
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
-    for (const c of cs) { c.postMessage({ hex, ctx: e.notification.data?.ctx }); return c.focus(); }
+    // רק חלון של האפליקציה עצמה, לא דף המנהל שבמקרה פתוח (ממצא 92)
+    for (const c of cs) { if (/\/admin\.html([?#]|$)/.test(c.url || "")) continue; c.postMessage({ hex, ctx: e.notification.data?.ctx }); return c.focus(); }
     return self.clients.openWindow("./" + (hex ? "?focus=" + hex : ""));
   }));
 });

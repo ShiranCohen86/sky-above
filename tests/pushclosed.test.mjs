@@ -99,10 +99,10 @@ test("diag: capped / no-plane / location age are visible without personal data",
 
 test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, CACHE/VERSION in sync", async () => {
   const cl = await read("changelog.js"), more = await read("more.js"), sw = await read("sw.js");
-  assert.match(cl, /APP_VERSION = "2\.32\.0"/);
-  assert.match(cl, /version: "2\.32\.0", date: "2026-12-20", he: \[[^\]]*חזור סוגר[^\]]*\], en: \[[^\]]*Back closes[^\]]*\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
-  assert.match(sw, /const VERSION = "2\.32\.0"/);
+  assert.match(cl, /APP_VERSION = "2\.33\.0"/);
+  assert.match(cl, /version: "2\.33\.0", date: "2026-12-20", he: \[[^\]]*נגיש[^\]]*\], en: \[[^\]]*Easier to read[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
+  assert.match(sw, /const VERSION = "2\.33\.0"/);
   const { shellHash, SHELL_FILES } = await import("../scripts/check.mjs");
   assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE is the shell content hash");
   let total = 0;
@@ -177,7 +177,8 @@ test("test / queued-test / stage success clears error state and updates lastPush
   // שלב מתוזמן (בלי השעיה פעילה, אחרת השלב מדולג בכוונה)
   const st3 = mem({ "sub:good": sub({ pushError: 400, badStreak: 2 }),
     "q:good:abc123:over": { at: NOW, cat: "wide", near: 20, call: "ELY1", lat: 32, lon: 34.8, locId: "me",
-      p: { title: "t", body: "b", hex: "abc123", tag: "abc123", st: "over" } } });
+      p: { title: "t", body: "b", hex: "abc123", tag: "abc123", st: "over" } },
+    "pos:abc123": { lat: 32, lon: 34.8, at: NOW - 30000, kmh: 700 } }); // המטוס נראה בסריקה האחרונה
   await flushTests(st3, async () => 201, NOW);
   cleared(st3.map.get("sub:good"));
   assert.equal(st3.map.has("q:good:abc123:over"), false);

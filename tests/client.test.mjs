@@ -203,7 +203,7 @@ test("2.11.1: planes are placed by the real age of a cached server answer", () =
   const now = 1_700_000_000_000;
   assert.equal(cacheAgeSec("25", now - 999999, now), 25); // כותרת Age קודמת לשעון
   assert.equal(cacheAgeSec("500", now, now), 180);
-  assert.equal(cacheAgeSec(null, now - 20000, now), 20);
+  assert.equal(cacheAgeSec(null, now - 20000, now), 0); // בלי Age לא מנחשים לפי שעון המכשיר: שעון שמקדים הזיז מטוסים (ממצאים 20-21)
   assert.equal(cacheAgeSec(null, now - 300000, now), 0); // שעון מכשיר לא מדויק: לא מתקנים
   assert.equal(cacheAgeSec(null, now + 5000, now), 0);
   assert.equal(cacheAgeSec(null, undefined, now), 0);

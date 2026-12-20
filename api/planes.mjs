@@ -14,6 +14,13 @@ const json = (req, body, status = 200, extra = {}) =>
 
 export function OPTIONS(request) { return new Response(null, { headers: corsHeaders(request) }); }
 
+// השוואה בזמן קבוע, כדי שזמן התשובה לא יסגיר כמה תווים של המפתח נכונים
+export function sameKey(a, b) {
+  let d = a.length ^ b.length;
+  for (let i = 0; i < b.length; i++) d |= (a.charCodeAt(i) || 0) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
 export const sourcesForSrc = src =>
   src === "lol" ? ["adsb.lol"] : src === "both" ? ["adsb.fi", "adsb.lol"] : ["adsb.fi"];
 
@@ -21,14 +28,16 @@ export async function GET(request) {
   // סוד משותף אופציונלי: כש-PLANES_API_KEY מוגדר כאן וב-Worker, רק ה-Worker
   // יכול להשתמש ביציאת הגיבוי. לא מוגדר = כמו קודם (הבעלים מגדיר בשני הצדדים).
   const want = globalThis.process?.env?.PLANES_API_KEY || "";
-  if (want && request.headers.get("x-sky-key") !== want) return json(request, { error: "forbidden" }, 403);
-  if (!allow("planes:" + ipKey(vercelIp(request)), 60)) return json(request, { error: "too many requests" }, 429, { "Retry-After": "60" });
+  const keyed = !!want && sameKey(request.headers.get("x-sky-key") || "", want);
+  if (want && !keyed) return json(request, { error: "forbidden" }, 403);
+  // ה-Worker עם המפתח יוצא מכתובות משותפות של Cloudflare, אז המגבלה לפי כתובת חלה רק על בקשה בלי מפתח
+  if (!keyed && !allow("planes:" + ipKey(vercelIp(request)), 60)) return json(request, { error: "too many requests" }, 429, { "Retry-After": "60" });
   const u = new URL(request.url);
   const la = Number(u.searchParams.get("lat")), lo = Number(u.searchParams.get("lon"));
   if (!u.searchParams.get("lat") || !u.searchParams.get("lon") || !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180)
     return json(request, { error: "lat and lon are required" }, 400);
   // מיקום מוצמד לרשת של 0.05 מעלות (כ-5 ק"מ): קואורדינטות אקראיות לא מייצרות פנייה חדשה למקורות על כל בקשה,
-  // ומשתמשים קרובים חולקים את אותה תשובה במטמון. הרדיוס של 92 ק"מ מכסה את ההפרש
+  // ומשתמשים קרובים חולקים את אותה תשובה במטמון. הרדיוס של 111 ק"מ מכסה את ההפרש
   const snap = v => (Math.round(v * 20) / 20).toFixed(2);
   const data = await planes(snap(la), snap(lo), {
     key: (globalThis.process?.env?.ADSB_LOL_API_KEY) || "",

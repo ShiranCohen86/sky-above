@@ -66,7 +66,7 @@ test("a new note is triaged once, saved with the verdict, and pushed to the admi
   assert.equal(sent.length, 1);
   assert.equal(sent[0].target.endpoint, sub(1).endpoint);
   assert.match(sent[0].payload.title, /צריך תיקון · בינוני/);
-  assert.match(sent[0].payload.body, /מה לעשות: לבדוק את דחיפות הפוש/);
+  assert.match(sent[0].payload.body, /הצעה לבדוק: לבדוק את דחיפות הפוש/);
   assert.equal(sent[0].payload.url, "admin.html");
   assert.equal(sent[0].payload.tag, "fb-" + id);
   // תור ריק: אין בדיקה שנייה ואין עוד כסף

@@ -61,7 +61,7 @@ function triageView(t) {
   box.classList.add(t.needsFix ? "fix" : "ok");
   head.textContent = t.needsFix ? `🔧 צריך תיקון · ${URG[t.urgency] || ""} · ${KIND[t.kind] || ""}` : `✅ לא צריך תיקון · ${KIND[t.kind] || ""}`;
   box.append(head);
-  for (const [label, text] of [["", t.summary], ["מה לעשות: ", t.fix]]) {
+  for (const [label, text] of [["", t.summary], ["הצעה לבדוק: ", t.fix]]) {
     if (!text) continue;
     const p = document.createElement("p"); p.textContent = label + text; box.append(p);
   }

@@ -169,6 +169,7 @@ test("review3: a scheduled stage that is actually sent still names the place in 
   const first = [], staged = [];
   await run(st, async la => [inboundTo([+la, +la > 32 ? TLV[1] : JLM[1]])], async (x, p) => { first.push(p); return 201; }, NOW, null, null, undefined, { groupCap: 99 });
   assert.ok([...st.map.keys()].some(k => k.startsWith("q:")), "stages queued");
+  for (const k of [...st.map.keys()].filter(k => k.startsWith("pos:"))) st.map.set(k, { ...st.map.get(k), at: NOW + 100000 }); // המטוס עדיין בסריקות
   await flushTests(st, async (x, p) => { staged.push(p); return 201; }, NOW + 120000);
   assert.ok(staged.length >= 1, "a staged push was sent");
   for (const p of staged) assert.match(p.body, /ירושלים|המיקום שלי/, "staged body names its place: " + p.body);

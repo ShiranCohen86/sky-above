@@ -21,7 +21,7 @@ test("known airliner inbound alerts, with current distance and category in the b
 test("friendly title says what happens, in Hebrew order, with the plane's shape as the icon", () => {
   const out = pick(sub(["narrow"]), [inbound()], () => 0);
   const { title, body, icon, badge } = out[0].payload;
-  assert.match(title, /^\u200FEl Al יעבור מעליך בעוד דקה$/); // ישר מעל המשתמש, 22 ק"מ ב-741 קמ"ש
+  assert.match(title, /^\u200FEl Al יעבור מעליך בעוד 2 דקות$/); // 22 ק"מ ב-741 קמ"ש = 107 שניות, קרוב יותר לשתי דקות (ממצא 57)
   assert.ok(body.split("\n").every(l => l.startsWith("\u200F")), body); // כל שורה עברית נשארת מימין לשמאל
   assert.match(body, /Boeing 737-800 · גובה 3,048 מ' · 741 קמ"ש/);
   assert.equal(icon, "icons/n-jet.png");

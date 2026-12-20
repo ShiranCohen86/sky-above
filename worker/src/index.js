@@ -62,10 +62,15 @@ export class Hub extends DurableObject {
   // נתוני שימוש נצברים בזיכרון ונכתבים לכל היותר פעם ב-5 דקות (מכסת הכתיבות של החשבון החינמי)
   async usage(batch) { this.ugMem ||= {}; return addUsage(this.ctx.storage, batch, Date.now(), this.ugMem); }
   async usageView() { if (this.ugMem) await flushUsage(this.ctx.storage, this.ugMem, Date.now(), true); return usageView(this.ctx.storage); }
-  async notes() { return { notes: await listNotes(this.ctx.storage), audit: await listAudit(this.ctx.storage), stats: await stats(this.ctx.storage) }; }
+  async notes() {
+    // כניסות מוצלחות נשמרות ביומן נפרד; מוצגות כאן יחד עם הכשלונות, לפי זמן
+    const logins = (await listUsersAudit(this.ctx.storage)).filter(e => e.action === "login");
+    const audit = [...await listAudit(this.ctx.storage), ...logins].sort((a, b) => b.at - a.at).slice(0, 60);
+    return { notes: await listNotes(this.ctx.storage), audit, stats: await stats(this.ctx.storage) };
+  }
   // מסך משתמשים: גישה נרשמת ביומן הביקורת (פעם ב-5 דקות לאותה כתובת, כדי לא לדחוק ראיות כשל)
   async users(who) {
-    const last = (await listUsersAudit(this.ctx.storage))[0];
+    const last = (await listUsersAudit(this.ctx.storage)).find(e => e.action === "users");
     if (!(last && last.who === who && Date.now() - last.at < 300000))
       await auditUsersLog(this.ctx.storage, who);
     return adminUsers(this.ctx.storage);
@@ -188,7 +193,12 @@ async function readJson(req, max = 4000) {
 }
 
 export default {
+  // ערך מוזר בבקשה (סוג לא צפוי) מחזיר "בקשה שגויה" ולא שגיאת שרת כללית
   async fetch(req, env, ctx) {
+    try { return await this.route(req, env, ctx); }
+    catch (e) { console.log(JSON.stringify({ event: "fetch-error", error: String(e) })); return json(req, { error: e instanceof TypeError ? "bad request" : "server error" }, e instanceof TypeError ? 400 : 500); }
+  },
+  async route(req, env, ctx) {
     if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders(req) });
     // כתיבות רק מהאפליקציה הרשמית: preview או אתר זר לא כותבים ל-production
     if (req.method === "POST" && !writeAllowed(req)) return json(req, { error: "origin not allowed" }, 403);
@@ -225,6 +235,8 @@ export default {
     }
     // תיבת תגובות: נשמר בשרת, ורק המנהל קורא
     if (u.pathname === "/usage" && req.method === "POST") {
+      // האפליקציה שולחת מנה כל 5 דקות; כתובת ששולחת הרבה יותר לא ממלאת את הדוח בזבל
+      if (!allow("usage:" + ipKey(clientIp(req)), 4, 300000)) return json(req, { error: "too many" }, 429, { "Retry-After": "300" });
       const body = await readJson(req, 16000);
       if (!body) return json(req, { error: "bad request" }, 400);
       const r = await hub(env).usage(body);
@@ -273,6 +285,7 @@ export default {
     // נתוני טיסות: /api/planes, /api/route, /api/track, /api/tlv (lib/api.mjs)
     if (u.pathname.startsWith("/api/")) return handleApi(req, env);
     if (u.pathname === "/health") {
+      if (!allow("health:" + ipKey(clientIp(req)), 20)) return json(req, { error: "too many" }, 429, { "Retry-After": "60" });
       const m = await hub(env).health().catch(() => null);
       const h = healthOf(m, Date.now(), sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY)); // cron מת או משיכות שנכשלות כל הזמן = לא בריא, לא ירוק קבוע
       return json(req, { ...h, service: "sky-above", subs: m?.subs ?? null, quotaWarn: !!m?.quotaWarn }, h.ok ? 200 : 503, { "Cache-Control": "no-store" });

@@ -150,14 +150,14 @@ test("rejections on test/admin paths are recorded too; success does not overwrit
 
 test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, CACHE/VERSION in sync", async () => {
   const cl = await read("changelog.js"), more = await read("more.js"), sw = await read("sw.js");
-  assert.match(cl, /APP_VERSION = "2\.32\.0"/);
-  assert.match(cl, /version: "2\.32\.0", date: "2026-12-20", he: \[[^\]]*חזור סוגר[^\]]*\], en: \[[^\]]*Back closes[^\]]*\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
-  assert.match(sw, /const VERSION = "2\.32\.0"/);
+  assert.match(cl, /APP_VERSION = "2\.33\.0"/);
+  assert.match(cl, /version: "2\.33\.0", date: "2026-12-20", he: \[[^\]]*נגיש[^\]]*\], en: \[[^\]]*Easier to read[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
+  assert.match(sw, /const VERSION = "2\.33\.0"/);
   const { shellHash, SHELL_FILES } = await import("../scripts/check.mjs");
   assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE is the shell content hash");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
   assert.equal(204800 - total, SHELL_FREE, `shell ${total}/204800`);
 });
-const SHELL_FREE = 160; // נמדד אחרי bump ל-2.31.3: רשומת changelog קצרה ב-5 בתים מהקודמת (96 -> 101)
+const SHELL_FREE = 134; // נמדד אחרי bump ל-2.31.3: רשומת changelog קצרה ב-5 בתים מהקודמת (96 -> 101)
