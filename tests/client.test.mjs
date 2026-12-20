@@ -208,7 +208,7 @@ test("2.11.1: planes are placed by the real age of a cached server answer", () =
   assert.equal(cacheAgeSec(null, now + 5000, now), 0);
   assert.equal(cacheAgeSec(null, undefined, now), 0);
   assert.match(app, /ingest\(res\.ac, res\.age \|\| 0, !res\.stale\)/);
-  assert.match(app, /\(\(a\.seen_pos \|\| 0\) \+ extraAge\) \* 1000/);
+  assert.match(app, /\(\(a\.seen_pos \|\| 0\) \+ recAge\) \* 1000/);
 });
 
 test("2.11.1: a short message closes by itself or on a tap, and sits above the plane sheet", async () => {

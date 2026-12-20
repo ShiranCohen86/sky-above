@@ -54,6 +54,9 @@ async function main() {
     const text = await read(f);
     if (/<script(?![^>]*\bsrc=)[^>]*>/.test(text)) fail(`inline <script> in ${f} — CSP will block it`);
   }
+  // 6) גיבוי פוש לעולם לא מתפרסם (ממצא 6): התבנית חייבת להיות בכל ignore
+  for (const f of [".gitignore", ".assetsignore", ".vercelignore"])
+    if (!(await read(f)).includes("*backup*.json")) fail(`${f} missing *backup*.json ignore`);
   console.log(failed ? `check: ${failed} failures` : "check: ok");
   process.exit(failed ? 1 : 0);
 }

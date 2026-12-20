@@ -36,7 +36,7 @@ test("159: client sends and keeps quiet hours, settings have from/until pickers"
   assert.match(app, /quietFrom: 23, quietTo: 7/);
   assert.match(html, /id="qf"/); assert.match(html, /id="qt"/);
   assert.match(hub, /quietFrom/);
-  assert.match(app, /quietNow && !p\.followed && !p\.sos\) continue/);
+  assert.match(app, /quietNow && !p\.followed && !\(p\.sos && S\.alerts\.includes\("sos"\)\)\) continue/);
 });
 
 test("49: a turning plane says it may pass near you, server and client", async () => {
@@ -64,7 +64,7 @@ test("81/115: Rubik is served locally, no Google Fonts", async () => {
 
 test("72, 134, 149: backup warning, darker plane outline, admin link only on admin device", async () => {
   const priv = await read("privacy.js"), admin = await read("admin.html"), adminJs = await read("admin.js");
-  assert.match(priv, /לא מוצפן/); assert.match(priv, /not encrypted/); assert.match(admin, /בלי הצפנה/);
+  assert.match(priv, /מוצפן בסיסמת המנהל/); assert.match(priv, /encrypted with the admin password/); assert.match(admin, /מוצפן בסיסמת המנהל/);
   assert.match(await read("style.css"), /\.ac svg path,\.ac svg \.eng\{fill:var\(--c\);stroke:rgba\(22,35,63,\.85\);stroke-width:\.8/);
   assert.match(await read("index.html"), /<span id="adm" hidden>/);
   assert.match(await read("app.js"), /\$\("adm"\)\.hidden = !store\.get\("sky-admin-dev", 0\)/);

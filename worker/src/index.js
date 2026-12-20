@@ -5,6 +5,7 @@ import { DurableObject } from "cloudflare:workers";
 import { vapid, upsert, remove, run, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, CALL_BUDGET, sourceDailyFor } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
 import { handleApi } from "../../lib/api.mjs";
+import { spendGlobal } from "../../lib/budget.mjs";
 import { planesCached } from "../../lib/flights.mjs";
 import { route } from "../../lib/route.mjs";
 import { tlvBoard } from "../../lib/tlv.mjs";
@@ -108,6 +109,8 @@ export class Hub extends DurableObject {
     if (next != null) await this.ctx.storage.setAlarm(next);
   }
   async health() { return metrics(this.ctx.storage); }
+  // תקציב גלובלי לקריאות upstream יקרות (ממצאים 7/13/17)
+  async spend(entries) { return spendGlobal(this.ctx.storage, entries); }
   async check() {
     const res = await this.scan();
     if (res && res.authFault && Date.now() - ((await this.ctx.storage.get("authAlertAt")) || 0) > 3600000) {
@@ -283,7 +286,7 @@ export default {
       return json(req, { error: "not found" }, 404);
     }
     // נתוני טיסות: /api/planes, /api/route, /api/track, /api/tlv (lib/api.mjs)
-    if (u.pathname.startsWith("/api/")) return handleApi(req, env);
+    if (u.pathname.startsWith("/api/")) return handleApi(req, env, { spend: entries => hub(env).spend(entries) });
     if (u.pathname === "/health") {
       if (!allow("health:" + ipKey(clientIp(req)), 20)) return json(req, { error: "too many" }, 429, { "Retry-After": "60" });
       const m = await hub(env).health().catch(() => null);
