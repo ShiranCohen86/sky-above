@@ -65,7 +65,7 @@ test("finding 4: count, status and closest list show loading/error instead of a 
   assert.match(app, /dataState\(\) === "error" \? `<p class="hint">\$\{esc\(t\("noData"\)\)\}<\/p><button class="wide" data-retry="1">/);
   assert.match(app, /\[data-retry\]"\)\) \{ load\(true\)/);
   assert.match(app, /id="retry-btn"/);
-  assert.match(app, /e\.target\.id === "retry-btn"\) \{ \$\("note"\)\.hidden = true; load\(true\); \}/);
+  assert.match(app, /e\.target\.id === "retry-btn"\) \{ hideNote\(\); load\(true\); \}/);
   // הכרזת מעברי מצב לקורא מסך, בלי להפוך את המונה/סטטוס המתעדכן כל שנייה ל-live
   assert.match(html, /id="data-live" aria-live="polite"/);
   assert.doesNotMatch(html, /id="count"[^>]*aria-live/);

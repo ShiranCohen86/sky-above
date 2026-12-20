@@ -216,7 +216,7 @@ test("2.11.1: a short message closes by itself or on a tap, and sits above the p
   const css = await readFile(new URL("../style.css", import.meta.url), "utf8");
   assert.match(html, /id="note" role="status" aria-live="polite"/);
   assert.match(app, /noteTimer = setTimeout\(\(\) => \{ if \(!\$\("note"\)\.querySelector\("button"\)\) \$\("note"\)\.hidden = true; \}, 5000\)/);
-  assert.match(app, /if \(!e\.target\.closest\("button"\)\) \{ \$\("note"\)\.hidden = true; return; \}/);
+  assert.match(app, /if \(!e\.target\.closest\("button"\)\) \{ hideNote\(\); return; \}/);
   const z = sel => Number(css.match(new RegExp("\\." + sel + "\\{[^}]*z-index:(\\d+)"))[1]);
   assert.ok(z("note") > z("sheet"));
 });
