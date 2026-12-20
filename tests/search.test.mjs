@@ -182,5 +182,6 @@ test("wiring: clear entry on the map, lazy code, version and changelog HE/EN", a
   const { SHELL_FILES } = await import("../scripts/check.mjs");
   assert.ok(!SHELL_FILES.includes("ideas3.js"));
   assert.match(cl, /APP_VERSION = "2.27.0"/);
-  assert.match(cl, /version: "2\.26\.0"[^}]*חיפוש חי[^}]*Live search/);
+  const more = await read("more.js"); // רשומת 2.26.0 עברה ל-OLD_NEWS העצל (תקציב shell ב-2.27.0)
+  assert.match(more, /"version": "2\.26\.0"[^}]*חיפוש חי[^}]*Live search/);
 });

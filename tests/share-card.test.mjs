@@ -35,7 +35,7 @@ const plane = { hex: "abc123", call: "ELY001", reg: "4X-EDA", km: 12.34, altM: 1
 const route = { from: { iata: "TLV", city: "Tel Aviv", country: "Israel", lat: 32, lon: 34.9 }, to: { iata: "LHR", city: "London", country: "United Kingdom", lat: 51.5, lon: -0.45 } };
 
 test("card data: English names, route, distance/altitude/speed, photo credit", () => {
-  const fn = extractFn("shareCardData", dataSandbox("he", { route, photo: { src: "https://cdn.plnspttrs.net/x.jpg", by: "Jane Doe" } }));
+  const fn = extractFn("shareCardData", dataSandbox("he", { route, photo: { src: "https://cdn.plnspttrs.net/x.jpg", by: "Jane Doe", link: "https://www.planespotters.net/photo/123" } }));
   const d = fn(plane);
   assert.equal(d.name, "El Al");
   assert.equal(d.sub, "Boeing 787-9 · ELY001 · 4X-EDA");
@@ -49,6 +49,7 @@ test("card data: English names, route, distance/altitude/speed, photo credit", (
     { label: "מהירות", value: "912 קמ\"ש" }
   ]);
   assert.equal(d.credit, "צילום: Jane Doe · Planespotters"); // קרדיט צלם + מקור על הכרטיס
+  assert.equal(d.photo.link, "https://www.planespotters.net/photo/123"); // קישור הצלם עובר לכיתוב (תנאי Planespotters)
   assert.equal(d.app, "השמיים מעלינו");
   assert.equal(d.shape, "M0-9.9L1 2z");
 });
@@ -138,7 +139,7 @@ test("loadSharePhoto: CORS mode on, failure/timeout resolve null (graceful no-ph
 });
 
 // sharePlane עם סביבה מבוקרת: בודקים את מסלולי השיתוף עצמם
-function shareEnv({ canShareFiles = true, shareImpl, blobSeq = [{ type: "image/png" }], clipboardOk = true } = {}) {
+function shareEnv({ canShareFiles = true, shareImpl, blobSeq = [{ type: "image/png" }], clipboardOk = true, card = { photo: { src: "https://cdn.plnspttrs.net/x.jpg" } } } = {}) {
   const events = { share: [], downloads: [], copied: [], notes: [], draws: [] };
   let blobI = 0;
   const sandbox = {
@@ -146,7 +147,7 @@ function shareEnv({ canShareFiles = true, shareImpl, blobSeq = [{ type: "image/p
     label: () => "El Al",
     t: k => k,
     shareText: () => "✈️ El Al in the sky right now",
-    shareCardData: () => ({ photo: { src: "https://cdn.plnspttrs.net/x.jpg" } }),
+    shareCardData: () => card,
     loadSharePhoto: async () => ({ naturalWidth: 420 }),
     drawShareCard: (d, img) => { events.draws.push(!!img); return {}; },
     canvasBlob: async () => blobSeq[Math.min(blobI++, blobSeq.length - 1)],
@@ -179,6 +180,18 @@ test("share: Web Share with PNG file, text and focus link when supported", async
   assert.match(d.text, /El Al/);
   assert.match(d.text, /\?focus=abc123/, "link survives inside the caption");
   assert.deepEqual(events.downloads, []);
+});
+
+test("share caption: photographer credit+link included only when the photo is on the card", async () => {
+  const card = { photo: { src: "https://cdn.plnspttrs.net/x.jpg", link: "https://www.planespotters.net/photo/123" }, credit: "Photo: Jane Doe · Planespotters" };
+  const ok = shareEnv({ card });
+  await ok.fn("abc123");
+  assert.match(ok.events.share[0].text, /Photo: Jane Doe · Planespotters: https:\/\/www\.planespotters\.net\/photo\/123/, "credit+link in caption");
+  assert.match(ok.events.share[0].text, /\?focus=abc123/, "app link still there");
+  const tainted = shareEnv({ card, blobSeq: [null, { type: "image/png" }] }); // ציור מחדש בלי תמונה
+  await tainted.fn("abc123");
+  assert.deepEqual(tainted.events.draws, [true, false]);
+  assert.doesNotMatch(tainted.events.share[0].text, /planespotters\.net\/photo/, "no photo on card, no photographer link");
 });
 
 test("share: user cancelling the share sheet does not trigger a download", async () => {
