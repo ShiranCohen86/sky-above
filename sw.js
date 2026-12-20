@@ -3,12 +3,12 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-c9b0e5b810";
-const VERSION = "2.33.0"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-c36d5e54d3";
+const VERSION = "2.34.0"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
-const NOTIF_ICONS = ["jet", "wide", "fighter", "prop", "heli"].flatMap(s => [`icons/n-${s}.png`, `icons/b-${s}.png`]);
+const NOTIF_ICONS = ["jet", "wide", "fighter", "prop", "heli"].flatMap(s => [`icons/n-${s}.png`, `icons/b-${s}.png`]).concat("fonts/rubik.css", ...[400, 500, 700].flatMap(w => [`fonts/rubik-hebrew-${w}-normal.woff2`, `fonts/rubik-latin-${w}-normal.woff2`])); // גופן מקומי (81)
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
 // כדי שתגובות פרטיות או שגיאות לא יישמרו במכשיר.
 const SHELL_PATHS = new Set(SHELL.map(p => p === "./" ? "" : p));
