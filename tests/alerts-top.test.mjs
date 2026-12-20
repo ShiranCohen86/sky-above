@@ -289,13 +289,13 @@ test("2.22.4 reproduction: active sound -> tap Alert on WMT621 -> stops, green t
   assert.equal(rec.cancels, 2, "removal also stops speech");
   assert.ok(rec.osc[1].stops.some(t => t <= 10.02));
   // התראה על המטוס עצמו: הוספה win + עצירה, הסרה + עצירה
-  beep(); speak({}, "now", false);
+  beep(); speak({}, "now", false); fireTimers(); // אחרי cancel הדיבור ממתין 350ms; מריצים כדי שידבר
   togglePlaneWatch(wmt);
   assert.equal(S.watchHex.length, 1);
   assert.equal(rec.notes.at(-1).kind, "win");
   assert.match(rec.notes.at(-1).text, /WMT621/);
   assert.equal(rec.cancels, 3);
-  beep(); speak({}, "now", false);
+  beep(); speak({}, "now", false); fireTimers();
   assert.equal(rec.osc.length, 4, "future alert still rings after plane-watch");
   togglePlaneWatch(wmt);
   assert.equal(S.watchHex.length, 0);
