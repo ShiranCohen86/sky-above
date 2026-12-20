@@ -189,6 +189,6 @@ test("showAlert keeps the (long) place name and SOS label in the clamped banner;
   assert.deepEqual(dismissed, ["old2"], "באנר שלישי דוחק את הישן דרך dismissAlert (פוקוס לא נופל)");
 });
 
-test("2.31.0 changelog entry moved to head of lazy OLD_NEWS (2.31.1)", () => {
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.31\.0"[^}]*פתיחת האפליקציה נבדקת באמת[^}]*Real boot check/);
+test("2.31.1 changelog entry moved to head of lazy OLD_NEWS (2.31.2)", () => {
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.31\.1"[^}]*מחיקת נתונים מוחקת הכול[^}]*Delete-my-data wipes the device/);
 });
