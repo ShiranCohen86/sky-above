@@ -10,7 +10,7 @@ const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
 const [app, html, cl, more] = await Promise.all(["app.js", "index.html", "changelog.js", "more.js"].map(read));
 
 function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buffer = false, extra = new Map(), actxFail = false } = {}) {
-  const rec = { osc: [], gains: [], spoken: [], dropped: [], cancels: 0, resumes: 0, notes: [], timers: new Map(), now: 1000000, voices, hint: { hidden: true, textContent: "" }, vcHandler: null };
+  const rec = { osc: [], gains: [], spoken: [], dropped: [], cancels: 0, resumes: 0, notes: [], timers: new Map(), now: 1000000, voices, hint: { hidden: true, textContent: "" }, vcHandler: null, lazy: [] };
   let justCancelled = false; // Chrome/Android: speak באותו tick אחרי cancel נבלע בשקט
   let timerId = 0;
   const actx = {
@@ -58,7 +58,8 @@ function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buff
     airline: p => ({ ELY: "El Al", WMT: "Wizz Air" })[p.pre] || "",
     typeName: p => p.info?.en || (lang === "he" ? "מטוס" : "Aircraft"),
     lookLine: () => lang === "he" ? "הסתכל לכיוון צפון-מזרח" : "look northeast", OVER_KM: 3,
-    EXTRA: extra, mins: () => lang === "he" ? "2 דקות" : "2 minutes"
+    EXTRA: extra, mins: () => lang === "he" ? "2 דקות" : "2 minutes",
+    loadJs: f => { rec.lazy.push(f); return Promise.resolve(); }
   };
   const seg = (from, to) => app.slice(app.indexOf(from), app.indexOf(to, app.indexOf(from)));
   const code = seg("const beepNodes", "// הקראה קולית") +
@@ -153,20 +154,22 @@ test("handling stops click + pending/speaking tower voice at once; next alert st
   assert.equal(rec.osc.length, 4);
 });
 
-test("sound off, voice+tower on: alert speaks with no radio clicks, preview still clicks", () => {
+test("sound off, voice+tower on: squelch is part of the voice, heard in alert and preview", () => {
   const { rec, fireTimers, speak, sayText } = sandbox({ sound: false, voices: [V("Microsoft Asaf", "he-IL")] });
   speak({ cpaKm: 1, km: 20, sos: "" }, "in 2 minutes", true); // התראה אמיתית, בלי דגל preview
-  assert.equal(rec.osc.length, 0, "no click oscillator before alert speech when S.sound=false");
+  assert.equal(rec.osc.length, 1, "squelch before alert speech even when S.sound=false: it is part of the voice");
   fireTimers();
   assert.equal(rec.spoken.length, 1, "voice itself still speaks");
-  rec.spoken[0].onend();
-  assert.equal(rec.osc.length, 0, "no trailing click after alert speech either");
+  for (let i = 0; i < 6; i++) { rec.spoken.at(-1).onend(); fireTimers(); } // כל משפטי ההתראה
+  assert.ok(rec.spoken.length > 1, "alert split into sentences");
+  assert.ok(rec.osc.length >= rec.spoken.length + 1, "squelch before/between/after alert sentences, sound off");
+  const before = rec.spoken.length, oscBefore = rec.osc.length;
   sayText("הכרזת מגדל פיקוח: מטוס מתקרב", true); // דוגמה/שינוי סגנון מההגדרות
-  assert.equal(rec.osc.length, 1, "preview click heard even with sound off");
+  assert.equal(rec.osc.length, oscBefore + 1, "preview click heard even with sound off");
   fireTimers();
-  assert.equal(rec.spoken.length, 2);
-  rec.spoken[1].onend();
-  assert.equal(rec.osc.length, 2, "preview trailing click heard too");
+  assert.equal(rec.spoken.length, before + 1);
+  rec.spoken.at(-1).onend();
+  assert.equal(rec.osc.length, oscBefore + 2, "preview trailing click heard too");
 });
 
 test("2.30.4 spoken text HE/EN full: airline + spaced flight digits, type, route, when, direction", () => {
@@ -214,14 +217,16 @@ test("setting: default tower, saved choice survives cleanSettings, UI + sample i
   assert.ok(set.indexOf('id="voice"') < set.indexOf('id="voice-style"'), "style picker under the voice toggle");
   assert.ok(set.indexOf('id="voice-style"') < set.indexOf('id="voice-sample"'), "sample button under the picker");
   assert.ok(set.indexOf('id="voice-sample"') < set.indexOf('id="quiet"'), "still inside alert settings");
-  assert.match(app, /\$\("voice-style"\)\.addEventListener\("change", e => \{ S\.voiceStyle = e\.target\.value; save\(\); sayText\(sampleSay\(\), true\); \}\);/, "style change always previews full sample, queue replaces, no stop+cancel");
-  assert.match(app, /\$\("voice-sample"\)\.addEventListener\("click", \(\) => sayText\(sampleSay\(\), true\)\);/);
+  assert.match(app, /\$\("voice-style"\)\.addEventListener\("change", e => \{ S\.voiceStyle = e\.target\.value; save\(\); towerSample\(\); \}\);/, "style change previews full sample, preloading server voice first");
+  assert.match(app, /\$\("voice-sample"\)\.addEventListener\("click", \(\) => towerSample\(\)\);/);
+  assert.match(app, /if \(id === "voice" && S\.voice\) towerSample\(\);/, "voice on also preloads before first sample");
   for (const k of ["voiceNormal", "voiceTower", "voiceSampleBtn", "sayFlight", "sayRoute", "towerHead", "voiceFail", "voiceNoLang"])
     assert.equal((app.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);
   assert.equal((app.match(/\bvoiceStyle: "/g) || []).length, 3, "voiceStyle label in he+en, plus DEF default");
-  assert.match(more, /לא שידור אמיתי/); assert.match(more, /not a real transmission/); assert.match(more, /הכרזה מלאה לדוגמה/); assert.match(more, /full example announcement/); // voiceHint עצל ב-more.js
-  assert.match(cl, /APP_VERSION = "2.34.0"/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"/, "2.31.3 moved to head of OLD_NEWS");
+  assert.match(more, /לא שידור אמיתי/); assert.match(more, /not a real transmission/);
+  assert.match(more, /קשש לפני, בין כל משפט ובסיום/); assert.match(more, /squelch before, between every sentence and at the end/); assert.match(more, /הכרזה מלאה לדוגמה/); assert.match(more, /full example announcement/); // voiceHint עצל ב-more.js
+  assert.match(cl, /APP_VERSION = "2.34.1"/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"/, "2.31.3 moved to head of OLD_NEWS");
   assert.match(more, /"version": "2\.26\.1"[^]*רגיל כבר לא שותק[^]*Normal no longer silent/); // תיקון הקול נשמר, רשומתו ב-OLD_NEWS (תקציב shell)
   // רשומת 2.25.0 ב-OLD_NEWS העצל (תקציב shell)
   assert.match(more, /"version": "2\.25\.0"[^]*מגדל פיקוח/);
@@ -387,7 +392,7 @@ test("2.30.4 rapid style switch: last sample always speaks, never silenced, no s
   assert.equal(s.rec.cancels, 1, "speaking preview preempted once");
   s.fireTimers();
   assert.equal(s.rec.spoken.length, 2, "tower sample speaks after cancel cooldown");
-  assert.equal(s.rec.spoken[1].pitch, .85); assert.match(s.rec.spoken[1].text, /^הכרזת מגדל פיקוח\. El Al, טיסה 5 1 7\./);
+  assert.equal(s.rec.spoken[1].pitch, .85); assert.equal(s.rec.spoken[1].text, "הכרזת מגדל פיקוח.", "first sentence first, squelch between sentences");
   s.S.voiceStyle = "normal"; s.sayText(s.sampleSay(), true); // ועוד מעבר, בזמן דיבור מגדל
   s.fireTimers();
   assert.equal(s.rec.spoken.length, 3, "third switch still speaks");
@@ -421,14 +426,22 @@ test("2.30.4 sample and alert share one path and one text builder", () => {
   const s = sandbox({ style: "tower", voices: [V("Microsoft Asaf", "he-IL")] });
   const text = s.sampleSay();
   assert.equal(text, "הכרזת מגדל פיקוח. El Al, טיסה 5 1 7. Boeing 787 Dreamliner. מ-Tel Aviv ל-London. יעבור מעליך בעוד 2 דקות. הסתכל לכיוון צפון-מזרח");
-  s.sayText(text, true); s.fireTimers();
-  assert.equal(s.rec.spoken[0].text, text);
-  s.rec.spoken[0].onend(); s.speechSynthesis.speaking = false;
+  const drain = () => { const parts = [], off = s.rec.spoken.length; s.fireTimers();
+    for (let i = 0; i < 10 && s.rec.spoken.length > off + parts.length; i++) {
+      const u = s.rec.spoken[off + parts.length]; parts.push(u.text); u.onend(); s.fireTimers(); }
+    return parts; };
+  s.sayText(text, true);
+  const sampleParts = drain();
+  assert.equal(sampleParts.join(" "), text, "sample sentences reassemble to the full announcement");
+  assert.equal(s.rec.osc.length, sampleParts.length + 1, "squelch before, between every sentence, and after");
+  s.speechSynthesis.speaking = false;
+  const spokenBefore = s.rec.spoken.length, oscBefore = s.rec.osc.length;
   s.speak({ hex: "sample", pre: "ELY", call: "ELY517", sos: "", km: 12, cpaKm: 1, info: { en: "Boeing 787 Dreamliner" },
     route: { from: { city: "Tel Aviv" }, to: { city: "London" } } }, "בעוד 2 דקות", true);
-  s.fireTimers();
-  assert.equal(s.rec.spoken[1].text, text, "real alert with same data sounds exactly like the sample");
-  assert.equal(s.rec.spoken[1].pitch, s.rec.spoken[0].pitch);
+  const alertParts = drain();
+  assert.deepEqual(alertParts, sampleParts, "real alert with same data sounds exactly like the sample");
+  assert.equal(s.rec.osc.length - oscBefore, alertParts.length + 1, "same squelch pattern on a real alert");
+  assert.equal(s.rec.spoken.at(-1).pitch, s.rec.spoken[0].pitch);
 });
 
 test("2.30.4 SOS speaks clean in tower style: pitch 1, slower, no radio click/hiss", () => {

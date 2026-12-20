@@ -358,15 +358,15 @@ test("51: HSTS on every static response, without includeSubDomains/preload", asy
 
 test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, CACHE/VERSION in sync, shell 101 bytes free", async () => {
   const cl = await read("changelog.js"), more = await read("more.js"), sw = await read("sw.js");
-  assert.equal(APP_VERSION, "2.34.0");
-  assert.match(cl, /version: "2\.34\.0", date: "2026-12-20", he: \[[^\]]*שעות שקט[^\]]*\], en: \[[^\]]*quiet hours[^\]]*\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
-  assert.match(sw, /const VERSION = "2\.34\.0"/);
+  assert.equal(APP_VERSION, "2.34.1");
+  assert.match(cl, /version: "2\.34\.1", date: "2026-12-20", he: \[[^\]]*קול מגדל[^\]]*\], en: \[[^\]]*tower radio[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
+  assert.match(sw, /const VERSION = "2\.34\.1"/);
   const { shellHash, SHELL_FILES } = await import("../scripts/check.mjs");
   assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE is the shell content hash");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
   // פין מדויק, עודכן במכוון בקבוצה I: היה 35 פנויים ב-2.31.0; שורת המחיקה
   // קוצרה (ממצא 35) ורשומת ה-changelog קצרה מהקודמת, אז התפנו 63 בתים.
-  assert.equal(204800 - total, 521, `shell ${total}/204800`);
+  assert.equal(204800 - total, 415, `shell ${total}/204800`);
 });

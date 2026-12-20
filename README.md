@@ -56,6 +56,11 @@ Daily counts (`ug:` keys, 14 days) become a numbered report for the admin page a
 - `lib/api.mjs` — the flight-data API (`/api/planes`, `/api/route`,
   `/api/track`, `/api/tlv`), served by the same Worker: per-IP rate limits,
   location-cell cache + Cache API so upstream sources are not flooded.
+  `POST /api/tts` (`lib/tts.mjs`) is the Tower voice: one sentence per
+  request to Azure Speech, cached by text+language; without the Azure
+  secrets it answers 501 and the client falls back to the device voice
+  with the same sentence split and squelch. Client side is lazy `voice.js`
+  (Web Audio radio processing), preloaded when Tower voice is on.
 - `worker/src/index.js` + `wrangler.jsonc` — Cloudflare Worker: static assets,
   the API above, one Durable Object (`Hub`) for subscriptions/VAPID/feedback,
   per-minute cron that reads the flight sources directly, `/admin/*` behind
@@ -83,7 +88,8 @@ from shell content (`scripts/bump-cache.mjs`), so a rollback also rolls the cach
 VAPID backup/rotation procedure: `.claude/OPS.md`.
 
 Secrets live only in the Cloudflare Worker settings (`ADMIN_KEY`, optional
-`ADSB_LOL_API_KEY`) — never in this public repo.
+`ADSB_LOL_API_KEY`, `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION`) — never in
+this public repo.
 
 Optional data-source key (Cloudflare Dashboard → Workers & Pages → `sky-above`
 → Settings → Variables and Secrets → add secret, then it applies on the next
@@ -126,5 +132,15 @@ Third-party data and tiles remain under their own terms above.
 - `ANTHROPIC_API_KEY` (optional): lets Claude sort new feedback and tell the admin which notes need a fix. Without it the admin still gets every note.
 - `CALL_BUDGET`, `SOURCE_DAILY` (optional): raise the per-call and daily source-fetch limits on a paid plan.
 - `ADSB_LOL_API_KEY` (optional secret): see the adsb.lol key above.
+- `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` (optional secrets): Azure Speech
+  for the real Tower radio voice (`he-IL-AvriNeural` /
+  `en-US-ChristopherNeural`). **Use the Free F0 tier only — never S0 /
+  pay-as-you-go.** `/api/tts` is a public proxy with in-isolate char budgets
+  (per-IP and global, per-minute and per-day), not a persistent billing
+  guard; on F0 the worst case is the free quota running out and Tower
+  falling back to the device voice, never a bill. Create a Speech resource
+  on F0 in the Azure portal, copy KEY 1 and the region (e.g. `westeurope`)
+  into the Worker's Variables and Secrets. Without them Tower uses the
+  device voice with squelch.
 
 The admin page has a "backup" button that downloads the push keys and subscriptions; keep that file somewhere private.

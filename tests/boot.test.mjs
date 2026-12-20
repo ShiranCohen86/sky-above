@@ -18,7 +18,7 @@ const read = p => readFile(new URL(p, root), "utf8");
 const exec = promisify(execFile);
 const html = await read("index.html");
 const APP_VERSION = (await read("changelog.js")).match(/APP_VERSION = "([\d.]+)"/)[1];
-const LAZY = ["more.js", "ideas.js", "ideas2.js", "ideas3.js", "pointer.js", "board.js"];
+const LAZY = ["more.js", "ideas.js", "ideas2.js", "ideas3.js", "pointer.js", "board.js", "voice.js"];
 
 test("boot: every JS/MJS file in the repo parses", async () => {
   const files = [];
@@ -325,14 +325,14 @@ test("39/41: single yellow is owner decision everywhere; help names only live so
 
 test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, shell 101 bytes free", async () => {
   const cl = await read("changelog.js"), more = await read("more.js"), sw = await read("sw.js");
-  assert.match(cl, /APP_VERSION = "2\.34\.0"/);
-  assert.match(cl, /version: "2\.34\.0", date: "2026-12-20", he: \[[^\]]*שעות שקט[^\]]*\], en: \[[^\]]*quiet hours[^\]]*\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
-  assert.match(sw, /const VERSION = "2\.34\.0"/);
+  assert.match(cl, /APP_VERSION = "2\.34\.1"/);
+  assert.match(cl, /version: "2\.34\.1", date: "2026-12-20", he: \[[^\]]*קול מגדל[^\]]*\], en: \[[^\]]*tower radio[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
+  assert.match(sw, /const VERSION = "2\.34\.1"/);
   const { shellHash, SHELL_FILES } = await import("../scripts/check.mjs");
   assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE is the shell content hash");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
-  assert.equal(204800 - total, 521, // פין עודכן במכוון בקבוצה I: היה 35, שורת המחיקה קוצרה (35) ורשומת changelog קצרה יותר
+  assert.equal(204800 - total, 415, // פין עודכן במכוון בקבוצה I: היה 35, שורת המחיקה קוצרה (35) ורשומת changelog קצרה יותר
     `shell ${total}/204800`);
 });

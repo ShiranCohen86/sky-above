@@ -11,7 +11,6 @@ window.TYPES = {
   CL60:"Bombardier Challenger", EC35:"Airbus H135 helicopter", EC45:"Airbus H145 helicopter", AS50:"Ecureuil helicopter",
   R44:"Robinson R44 helicopter", H60:"Black Hawk helicopter", C130:"C-130 Hercules"
 };
-
 window.AIRLINES_EN = {
   ELY:"El Al", ISR:"Israir", AIZ:"Arkia", RYR:"Ryanair", WZZ:"Wizz Air", WMT:"Wizz Air", WUK:"Wizz Air",
   EZY:"easyJet", EJU:"easyJet", EZS:"easyJet", THY:"Turkish Airlines", PGT:"Pegasus", UAE:"Emirates",

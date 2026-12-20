@@ -31,162 +31,158 @@
 </head>
 <body>
 <main id="main">
-  <div class="hud top-start"><button class="pill" id="count" aria-expanded="false" aria-controls="nearlist">Loading…</button><p class="status" id="status">Waiting for flight data…</p><p class="sr-only" id="data-live" aria-live="polite"></p><button class="status inactive" id="inactive" hidden></button></div>
-  <div class="hud top-end">
-    <button class="fab" id="layers-btn" data-i18n-aria="mapType" aria-expanded="false" aria-controls="layers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 13l9 5 9-5"/></svg></button>
-    <button class="fab legend-fab" id="legend-btn" data-i18n-aria="legend" aria-expanded="false" aria-controls="legend"><svg class="lg-ico" viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-9.8c.55.9.8 2.1.8 3.6v4l7.1 4.6v1.6L.8 2.7v3.4l2.3 2.1v1.1L.7 8.5 0 9.6-.7 8.5l-2.4.8V8.2L-.8 6.1V2.7L-7.9 5V3.4L-.8-1.2v-4c0-1.5.25-2.7.8-3.6z"/></svg><span data-i18n="legend">Legend</span></button>
-    <button class="fab" id="locate" data-i18n-aria="myLocation"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></svg></button>
-  </div>
-  <div class="menu" id="layers" hidden role="menu"></div>
-  <div class="legend" id="legend" role="dialog" aria-labelledby="lg-h" tabindex="-1" hidden></div>
-  <div class="demobar" id="demo-bar" hidden><span data-i18n="demoBar"></span><button id="demo-exit" data-i18n="demoExit"></button></div>
-  <div class="zoomctl"><button id="zoom-in" data-i18n-aria="zoomIn">+</button><button id="zoom-out" data-i18n-aria="zoomOut">−</button></div>
-  <p class="credit" id="credit" dir="ltr"></p>
-  <button class="info" id="info-btn" aria-expanded="false" aria-controls="infobox" data-i18n-aria="infoLabel">i</button>
-  <p class="areanote" id="area-note" hidden><span data-i18n="areaNote"></span> <button id="area-back" data-i18n="areaBack"></button></p>
-  <p class="infobox" id="infobox" hidden></p>
-  <section class="sheet" id="sheet" hidden role="dialog" aria-modal="false" aria-labelledby="sheet-t"></section>
-  <section class="sheet nearlist" id="nearlist" hidden role="dialog" aria-modal="false" aria-labelledby="nearlist-title">
-    <button class="x" id="nearlist-x" data-i18n-aria="close">✕</button>
-    <h2 id="nearlist-title" data-i18n="nearest"></h2>
-    <button class="wide" id="tlv-open" data-i18n="tlvOpen"></button>
-    <button class="wide" id="album-open2" data-i18n="albumOpen"></button>
-    <div id="nearlist-body"></div>
-  </section>
-  <section class="sheet nearlist" id="alerts-sheet" hidden role="dialog" aria-modal="false" aria-labelledby="alerts-sheet-title">
-    <button class="x" id="alerts-x" data-i18n-aria="close">✕</button>
-    <h2 id="alerts-sheet-title" data-i18n="recent"></h2>
-    <div id="recent"></div>
-  </section>
-  <section class="sheet nearlist" id="album-sheet" hidden role="dialog" aria-modal="false" aria-labelledby="album-sheet-title">
-    <button class="x" id="album-x" data-i18n-aria="close">✕</button>
-    <h2 id="album-sheet-title" data-i18n="album"></h2>
-    <div id="album-body"></div>
-  </section>
-  <section class="sheet welcome" id="welcome" hidden role="dialog" aria-modal="false" aria-labelledby="welcome-title">
-    <p class="welcome-step"><span id="welcome-step"></span><span class="welcome-dots" id="welcome-dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
-    <h2 id="welcome-title" tabindex="-1"></h2>
-    <button class="welcome-lang" id="welcome-lang"></button>
-    <p class="welcome-sub" id="welcome-sub"></p>
-    <div class="welcome-plane" id="welcome-plane" hidden></div>
-    <p class="hint warn" id="welcome-warn" hidden role="status"></p>
-    <label class="welcome-city" id="welcome-city-wrap" hidden><span data-i18n="city"></span><select id="welcome-city"></select></label>
-    <h3 class="welcome-h" id="welcome-cats-h" hidden></h3>
-    <div class="welcome-cats" id="welcome-cats" hidden role="group" aria-labelledby="welcome-cats-h"></div>
-    <h3 class="welcome-h" id="welcome-lead-h" hidden></h3>
-    <div class="welcome-cats" id="welcome-lead" hidden role="group" aria-labelledby="welcome-lead-h"></div>
-    <button class="wide welcome-go" id="welcome-go"></button>
-    <button class="wide welcome-skip" id="welcome-skip"></button>
-  </section>
-  <section class="sheet whatsnew" id="whatsnew" hidden role="dialog" aria-modal="false" aria-labelledby="whatsnew-title">
-    <h2 id="whatsnew-title" data-i18n="whatsNew"></h2>
-    <div id="whatsnew-body"></div>
-    <button class="wide" id="whatsnew-ok" data-i18n="gotIt"></button>
-  </section>
-  <button class="feedback-fab" id="feedback-fab" aria-haspopup="dialog" aria-controls="feedback-modal" data-i18n-aria="fbOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 10.5h8M8 13.5h5"/></svg></button>
-  <div class="demobar updatebar" id="update-bar" hidden><span id="update-text" data-i18n="appUpdated"></span><button id="update-refresh" data-i18n="refresh"></button><button id="update-dismiss" data-i18n="close"></button></div>
-  <div id="map" dir="ltr" data-i18n-aria="mapLabel"></div>
+<div class="hud top-start"><button class="pill" id="count" aria-expanded="false" aria-controls="nearlist">Loading…</button><p class="status" id="status">Waiting for flight data…</p><p class="sr-only" id="data-live" aria-live="polite"></p><button class="status inactive" id="inactive" hidden></button></div>
+<div class="hud top-end">
+<button class="fab" id="layers-btn" data-i18n-aria="mapType" aria-expanded="false" aria-controls="layers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 13l9 5 9-5"/></svg></button>
+<button class="fab legend-fab" id="legend-btn" data-i18n-aria="legend" aria-expanded="false" aria-controls="legend"><svg class="lg-ico" viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-9.8c.55.9.8 2.1.8 3.6v4l7.1 4.6v1.6L.8 2.7v3.4l2.3 2.1v1.1L.7 8.5 0 9.6-.7 8.5l-2.4.8V8.2L-.8 6.1V2.7L-7.9 5V3.4L-.8-1.2v-4c0-1.5.25-2.7.8-3.6z"/></svg><span data-i18n="legend">Legend</span></button>
+<button class="fab" id="locate" data-i18n-aria="myLocation"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></svg></button>
+</div>
+<div class="menu" id="layers" hidden role="menu"></div>
+<div class="legend" id="legend" role="dialog" aria-labelledby="lg-h" tabindex="-1" hidden></div>
+<div class="demobar" id="demo-bar" hidden><span data-i18n="demoBar"></span><button id="demo-exit" data-i18n="demoExit"></button></div>
+<div class="zoomctl"><button id="zoom-in" data-i18n-aria="zoomIn">+</button><button id="zoom-out" data-i18n-aria="zoomOut">−</button></div>
+<p class="credit" id="credit" dir="ltr"></p>
+<button class="info" id="info-btn" aria-expanded="false" aria-controls="infobox" data-i18n-aria="infoLabel">i</button>
+<p class="areanote" id="area-note" hidden><span data-i18n="areaNote"></span> <button id="area-back" data-i18n="areaBack"></button></p>
+<p class="infobox" id="infobox" hidden></p>
+<section class="sheet" id="sheet" hidden role="dialog" aria-modal="false" aria-labelledby="sheet-t"></section>
+<section class="sheet nearlist" id="nearlist" hidden role="dialog" aria-modal="false" aria-labelledby="nearlist-title">
+<button class="x" id="nearlist-x" data-i18n-aria="close">✕</button>
+<h2 id="nearlist-title" data-i18n="nearest"></h2>
+<button class="wide" id="tlv-open" data-i18n="tlvOpen"></button>
+<button class="wide" id="album-open2" data-i18n="albumOpen"></button>
+<div id="nearlist-body"></div>
+</section>
+<section class="sheet nearlist" id="alerts-sheet" hidden role="dialog" aria-modal="false" aria-labelledby="alerts-sheet-title">
+<button class="x" id="alerts-x" data-i18n-aria="close">✕</button>
+<h2 id="alerts-sheet-title" data-i18n="recent"></h2>
+<div id="recent"></div>
+</section>
+<section class="sheet nearlist" id="album-sheet" hidden role="dialog" aria-modal="false" aria-labelledby="album-sheet-title">
+<button class="x" id="album-x" data-i18n-aria="close">✕</button>
+<h2 id="album-sheet-title" data-i18n="album"></h2>
+<div id="album-body"></div>
+</section>
+<section class="sheet welcome" id="welcome" hidden role="dialog" aria-modal="false" aria-labelledby="welcome-title">
+<p class="welcome-step"><span id="welcome-step"></span><span class="welcome-dots" id="welcome-dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
+<h2 id="welcome-title" tabindex="-1"></h2>
+<button class="welcome-lang" id="welcome-lang"></button>
+<p class="welcome-sub" id="welcome-sub"></p>
+<div class="welcome-plane" id="welcome-plane" hidden></div>
+<p class="hint warn" id="welcome-warn" hidden role="status"></p>
+<label class="welcome-city" id="welcome-city-wrap" hidden><span data-i18n="city"></span><select id="welcome-city"></select></label>
+<h3 class="welcome-h" id="welcome-cats-h" hidden></h3>
+<div class="welcome-cats" id="welcome-cats" hidden role="group" aria-labelledby="welcome-cats-h"></div>
+<h3 class="welcome-h" id="welcome-lead-h" hidden></h3>
+<div class="welcome-cats" id="welcome-lead" hidden role="group" aria-labelledby="welcome-lead-h"></div>
+<button class="wide welcome-go" id="welcome-go"></button>
+<button class="wide welcome-skip" id="welcome-skip"></button>
+</section>
+<section class="sheet whatsnew" id="whatsnew" hidden role="dialog" aria-modal="false" aria-labelledby="whatsnew-title">
+<h2 id="whatsnew-title" data-i18n="whatsNew"></h2>
+<div id="whatsnew-body"></div>
+<button class="wide" id="whatsnew-ok" data-i18n="gotIt"></button>
+</section>
+<button class="feedback-fab" id="feedback-fab" aria-haspopup="dialog" aria-controls="feedback-modal" data-i18n-aria="fbOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 10.5h8M8 13.5h5"/></svg></button>
+<div class="demobar updatebar" id="update-bar" hidden><span id="update-text" data-i18n="appUpdated"></span><button id="update-refresh" data-i18n="refresh"></button><button id="update-dismiss" data-i18n="close"></button></div>
+<div id="map" dir="ltr" data-i18n-aria="mapLabel"></div>
 </main>
 <p class="note" id="note" role="status" aria-live="polite" hidden></p>
 <div class="alerts" id="alerts" aria-live="polite"></div>
 <nav class="bottomnav" data-i18n-aria="navLabel">
-  <a href="#home" id="nav-map" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg><span data-i18n="map"></span></a>
-  <button id="nav-closest" aria-expanded="false" aria-controls="nearlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i18n="closest"></span></button>
-  <button id="nav-alerts" aria-expanded="false" aria-controls="alerts-sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span data-i18n="alerts"></span></button>
-  <a href="#settings" id="nav-settings" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-2.6-1.5L14 2.5h-4L9.6 5a7.7 7.7 0 0 0-2.6 1.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.7 7.7 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"/></svg><span data-i18n="settings"></span></a>
+<a href="#home" id="nav-map" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg><span data-i18n="map"></span></a>
+<button id="nav-closest" aria-expanded="false" aria-controls="nearlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i18n="closest"></span></button>
+<button id="nav-alerts" aria-expanded="false" aria-controls="alerts-sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span data-i18n="alerts"></span></button>
+<a href="#settings" id="nav-settings" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-2.6-1.5L14 2.5h-4L9.6 5a7.7 7.7 0 0 0-2.6 1.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.7 7.7 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"/></svg><span data-i18n="settings"></span></a>
 </nav>
-
-
 <section id="settings" hidden>
-  <header class="sethead">
-    <a href="#home" class="back" data-i18n-aria="back"><span aria-hidden="true" id="back-arrow">→</span></a>
-    <h1 data-i18n="settings"></h1>
-  </header>
-  <div class="setbody">
-    <div class="group lang-group">
-      <label class="line"><span>Language · <span lang="he">שפה</span></span>
-        <select id="lang"><option value="en">English</option><option value="he">עברית</option></select></label>
-    </div>
-    <details class="group" open>
-      <summary><h2 data-i18n="alerts"></h2></summary>
-      <p class="hint" id="push-status"></p>
-      <button class="wide" id="push-btn" data-i18n="pushBtn"></button>
-      <button class="wide" id="test-btn" hidden data-i18n="testBtn"></button>
-      <button class="wide" id="push-off" hidden data-i18n="pushOff"></button>
-      <p class="hint" id="ios-tip" hidden data-i18n="iosTip"></p>
-      <p class="hint" data-i18n="pushKeep"></p>
-      <details class="sub"><summary data-i18n="whichPlanes"></summary>
-      <p class="hint warn" id="cats-warn" hidden data-i18n="catsWarn"></p><div id="cats"></div></details>
-      <details class="sub"><summary data-i18n="flightsTitle"></summary>
-      <p class="hint" data-i18n="flightsHint"></p>
-      <div id="flights-list" class="flights-list"></div>
-      <label for="flight-in" class="hint" data-i18n="flightsAdd"></label><form id="flight-form" class="flight-form"><input id="flight-in" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" dir="ltr" data-i18n-ph="flightsPh" aria-describedby="flights-status"><button type="submit" data-i18n="flightsAddBtn"></button></form>
-      <p class="hint" id="flights-status" role="status"></p></details>
-      <label class="line"><span data-i18n="lead"></span><select id="lead"></select></label>
-      <label class="line"><span data-i18n="near"></span><select id="near"></select></label>
-      <label class="line"><span data-i18n="sound"></span><input type="checkbox" class="sw" id="sound"></label>
-      <label class="line"><span data-i18n="voice"></span><input type="checkbox" class="sw" id="voice"></label>
-      <p class="hint" data-i18n="voiceHint"></p>
-      <label class="line"><span data-i18n="voiceStyle"></span><select id="voice-style"></select></label>
-      <button type="button" class="wide" id="voice-sample" data-i18n="voiceSampleBtn"></button>
-      <p class="hint warn" id="voice-nolang" hidden></p>
-      <label class="line"><span data-i18n="quiet"></span><input type="checkbox" class="sw" id="quiet"></label>
-      <label class="line"><span data-i18n="qFrom"></span><select id="qf"></select></label>
-      <label class="line"><span data-i18n="qTo"></span><select id="qt"></select></label>
-    </details>
-    <details class="group">
-      <summary><h2 data-i18n="map"></h2></summary>
-      <label class="line"><span data-i18n="mapType"></span><select id="layer"></select></label>
-      <label class="line"><span data-i18n="labels"></span><input type="checkbox" class="sw" id="labels"></label>
-      <label class="line"><span data-i18n="only"></span><input type="checkbox" class="sw" id="only"></label>
-      <label class="line"><span data-i18n="colorByType"></span><input type="checkbox" class="sw" id="colorByType"></label>
-      <p class="hint" data-i18n="colorByTypeHint"></p>
-    </details>
-    <details class="group">
-      <summary><h2 data-i18n="location"></h2></summary>
-      <p class="hint" id="where"></p><p class="hint warn" id="loc-hint" hidden></p>
-      <button class="wide" id="use-gps" data-i18n="useGps"></button>
-      <label class="line"><span data-i18n="city"></span><select id="city"></select></label>
-      <button class="wide" id="use-center" data-i18n="useCenter"></button>
-    </details>
-    <details class="group">
-      <summary><h2 data-i18n="about"></h2></summary>
-      <p class="hint" data-i18n="fbHint"></p>
-      <button class="wide" id="fb-open-settings" aria-haspopup="dialog" aria-controls="feedback-modal" data-i18n="fbOpenBtn"></button>
-      <p class="hint"><a href="privacy.html" data-i18n="privacyLink"></a><span id="adm" hidden> · <a href="admin.html" data-i18n="adminLink"></a></span></p>
-      <button class="wide" id="delete-data" data-i18n="deleteData"></button>
-      <div id="install-box" hidden>
-      <button class="wide" id="install-btn" data-i18n="install"></button>
-      </div>
-      <details class="about-help"><summary data-i18n="help"></summary>
-      <p class="hint" data-i18n="helpText"></p>
-      <p class="hint" data-i18n="disclaimer"></p>
-      </details>
-      <p class="hint" id="version"></p>
-    </details>
-  </div>
-</section>
-
-<div class="modal-backdrop" id="feedback-modal" hidden>
-  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="fb-modal-title">
-    <button class="x" id="fb-close" data-i18n-aria="close">✕</button>
-    <h2 id="fb-modal-title" data-i18n="fbTitle"></h2>
-    <p class="hint" data-i18n="fbHint"></p>
-    <fieldset class="fb-kinds">
-      <legend data-i18n="fbKind"></legend>
-      <label class="fb-kind"><input type="radio" name="fb-kind" value="bug"><span data-i18n="fbBug"></span></label>
-      <label class="fb-kind"><input type="radio" name="fb-kind" value="idea" checked><span data-i18n="fbIdea"></span></label>
-      <label class="fb-kind"><input type="radio" name="fb-kind" value="review"><span data-i18n="fbReview"></span></label>
-    </fieldset>
-    <textarea id="fb-text" rows="4" maxlength="1000" data-i18n-ph="fbPh"></textarea>
-    <p class="hint" id="fb-status" aria-live="polite"></p>
-    <div class="modal-actions">
-      <button id="fb-cancel" data-i18n="fbCancel"></button>
-      <button class="primary" id="fb-btn" data-i18n="fbBtn"></button>
-    </div>
-  </section>
+<header class="sethead">
+<a href="#home" class="back" data-i18n-aria="back"><span aria-hidden="true" id="back-arrow">→</span></a>
+<h1 data-i18n="settings"></h1>
+</header>
+<div class="setbody">
+<div class="group lang-group">
+<label class="line"><span>Language · <span lang="he">שפה</span></span>
+<select id="lang"><option value="en">English</option><option value="he">עברית</option></select></label>
 </div>
-
+<details class="group" open>
+<summary><h2 data-i18n="alerts"></h2></summary>
+<p class="hint" id="push-status"></p>
+<button class="wide" id="push-btn" data-i18n="pushBtn"></button>
+<button class="wide" id="test-btn" hidden data-i18n="testBtn"></button>
+<button class="wide" id="push-off" hidden data-i18n="pushOff"></button>
+<p class="hint" id="ios-tip" hidden data-i18n="iosTip"></p>
+<p class="hint" data-i18n="pushKeep"></p>
+<details class="sub"><summary data-i18n="whichPlanes"></summary>
+<p class="hint warn" id="cats-warn" hidden data-i18n="catsWarn"></p><div id="cats"></div></details>
+<details class="sub"><summary data-i18n="flightsTitle"></summary>
+<p class="hint" data-i18n="flightsHint"></p>
+<div id="flights-list" class="flights-list"></div>
+<label for="flight-in" class="hint" data-i18n="flightsAdd"></label><form id="flight-form" class="flight-form"><input id="flight-in" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" dir="ltr" data-i18n-ph="flightsPh" aria-describedby="flights-status"><button type="submit" data-i18n="flightsAddBtn"></button></form>
+<p class="hint" id="flights-status" role="status"></p></details>
+<label class="line"><span data-i18n="lead"></span><select id="lead"></select></label>
+<label class="line"><span data-i18n="near"></span><select id="near"></select></label>
+<label class="line"><span data-i18n="sound"></span><input type="checkbox" class="sw" id="sound"></label>
+<label class="line"><span data-i18n="voice"></span><input type="checkbox" class="sw" id="voice"></label>
+<p class="hint" data-i18n="voiceHint"></p>
+<label class="line"><span data-i18n="voiceStyle"></span><select id="voice-style"></select></label>
+<button type="button" class="wide" id="voice-sample" data-i18n="voiceSampleBtn"></button>
+<p class="hint warn" id="voice-nolang" hidden></p>
+<label class="line"><span data-i18n="quiet"></span><input type="checkbox" class="sw" id="quiet"></label>
+<label class="line"><span data-i18n="qFrom"></span><select id="qf"></select></label>
+<label class="line"><span data-i18n="qTo"></span><select id="qt"></select></label>
+</details>
+<details class="group">
+<summary><h2 data-i18n="map"></h2></summary>
+<label class="line"><span data-i18n="mapType"></span><select id="layer"></select></label>
+<label class="line"><span data-i18n="labels"></span><input type="checkbox" class="sw" id="labels"></label>
+<label class="line"><span data-i18n="only"></span><input type="checkbox" class="sw" id="only"></label>
+<label class="line"><span data-i18n="colorByType"></span><input type="checkbox" class="sw" id="colorByType"></label>
+<p class="hint" data-i18n="colorByTypeHint"></p>
+</details>
+<details class="group">
+<summary><h2 data-i18n="location"></h2></summary>
+<p class="hint" id="where"></p><p class="hint warn" id="loc-hint" hidden></p>
+<button class="wide" id="use-gps" data-i18n="useGps"></button>
+<label class="line"><span data-i18n="city"></span><select id="city"></select></label>
+<button class="wide" id="use-center" data-i18n="useCenter"></button>
+</details>
+<details class="group">
+<summary><h2 data-i18n="about"></h2></summary>
+<p class="hint" data-i18n="fbHint"></p>
+<button class="wide" id="fb-open-settings" aria-haspopup="dialog" aria-controls="feedback-modal" data-i18n="fbOpenBtn"></button>
+<p class="hint"><a href="privacy.html" data-i18n="privacyLink"></a><span id="adm" hidden> · <a href="admin.html" data-i18n="adminLink"></a></span></p>
+<button class="wide" id="delete-data" data-i18n="deleteData"></button>
+<div id="install-box" hidden>
+<button class="wide" id="install-btn" data-i18n="install"></button>
+</div>
+<details class="about-help"><summary data-i18n="help"></summary>
+<p class="hint" data-i18n="helpText"></p>
+<p class="hint" data-i18n="disclaimer"></p>
+</details>
+<p class="hint" id="version"></p>
+</details>
+</div>
+</section>
+<div class="modal-backdrop" id="feedback-modal" hidden>
+<section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="fb-modal-title">
+<button class="x" id="fb-close" data-i18n-aria="close">✕</button>
+<h2 id="fb-modal-title" data-i18n="fbTitle"></h2>
+<p class="hint" data-i18n="fbHint"></p>
+<fieldset class="fb-kinds">
+<legend data-i18n="fbKind"></legend>
+<label class="fb-kind"><input type="radio" name="fb-kind" value="bug"><span data-i18n="fbBug"></span></label>
+<label class="fb-kind"><input type="radio" name="fb-kind" value="idea" checked><span data-i18n="fbIdea"></span></label>
+<label class="fb-kind"><input type="radio" name="fb-kind" value="review"><span data-i18n="fbReview"></span></label>
+</fieldset>
+<textarea id="fb-text" rows="4" maxlength="1000" data-i18n-ph="fbPh"></textarea>
+<p class="hint" id="fb-status" aria-live="polite"></p>
+<div class="modal-actions">
+<button id="fb-cancel" data-i18n="fbCancel"></button>
+<button class="primary" id="fb-btn" data-i18n="fbBtn"></button>
+</div>
+</section>
+</div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="data.js"></script>
 <script src="config.js"></script>
