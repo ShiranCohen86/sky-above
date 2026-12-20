@@ -618,7 +618,7 @@ function tick() {
   }
   const view = map.getBounds().pad(.25); // סמנים מחוץ למסך לא ב-DOM
   let n = 0;
-  for (const [hex, p] of planes) if (Date.now() - p.seen > 90000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); }
+  for (const [hex, p] of planes) if (Date.now() - p.seen > 90000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); sosFirst.delete(hex); }
   for (const p of planes.values()) {
     enrich(p);
     if (p.km <= 90 && !p.stale) n++; // אותו רדיוס כמו רשימת הקרובים
@@ -1175,7 +1175,7 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null) {
   b.className = "alert" + (p.sos ? " sos" : stage === "over" ? " over" : ""); b.dataset.hex = p.hex;
   if (p.sos) b.setAttribute("role", "alert"); // SOS מוכרז מיד, לא polite
   b.innerHTML = `<button class="alert-main"><span aria-hidden="true">${cat.icon}</span><span class="alert-txt">${p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b> ` : ""}<bdi>📍 ${esc(loc?.name || t("myLoc"))}</bdi> · ${alertWording(p, when, soon, g)}${g.km >= 2 ? " · " + esc(lookLine(p, g)) : ""}</span></button><button class="alert-x" aria-label="${esc(t("dismiss"))}">✕</button>`;
-  const ctx = ctxOf(p, cat, g, loc); alertCtxByHex.set(p.hex, ctx);
+  const ctx = ctxOf(p, cat, g, loc); alertCtxByHex.delete(p.hex); alertCtxByHex.set(p.hex, ctx); if (alertCtxByHex.size > 50) alertCtxByHex.delete(alertCtxByHex.keys().next().value);
   if (!DEMO) saveRecent(p, cat, ctx);
   $("alerts").prepend(b);
   while ($("alerts").children.length > 2) dismissAlert($("alerts").lastChild);

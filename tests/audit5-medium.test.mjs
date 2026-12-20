@@ -368,5 +368,5 @@ test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, CACHE/VE
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
   // פין מדויק, עודכן במכוון בקבוצה I: היה 35 פנויים ב-2.31.0; שורת המחיקה
   // קוצרה (ממצא 35) ורשומת ה-changelog קצרה מהקודמת, אז התפנו 63 בתים.
-  assert.equal(204800 - total, 262, `shell ${total}/204800`);
+  assert.equal(204800 - total, 125, `shell ${total}/204800`);
 });
