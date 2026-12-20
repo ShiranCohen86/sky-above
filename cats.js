@@ -91,8 +91,8 @@ window.phaseOf = p => p && p.altM > 0 && p.altM < 3000 && p.vs != null ? p.vs < 
 window.SOS_CONFIRM_MS = 20000;
 // "מעליך" עד 3 ק"מ; צורת סמל (משותף לשרת)
 window.OVER_KM = 3;
-window.alertShape = p => { const c = p?.info?.c;
-  return c === "fighter" || p?.mil || p?.info?.mil ? "fighter" : c === "heli" ? "heli" : c === "wide" || c === "giant" || p?.info?.cargo || CARGO.has(p?.pre) ? "wide" : c === "small" || c === "prop" ? "prop" : "jet"; };
+window.alertShape = p => { const c = p?.info?.c; // לפי סוג, לא בעלות (19)
+  return c === "heli" ? "heli" : c === "wide" || c === "giant" || p?.info?.cargo || CARGO.has(p?.pre) ? "wide" : c === "small" || c === "prop" ? "prop" : c === "fighter" || p?.mil || p?.info?.mil ? "fighter" : "jet"; };
 window.SOS_ONCE_MS = 24 * 3600000;
 // טיסות מיוחדות
 window.FIRE = new Set(["AT8T","AT6T","CL2T","CL4T"]);
