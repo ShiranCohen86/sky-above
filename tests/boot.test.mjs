@@ -46,8 +46,8 @@ test("boot: every JS/MJS file in the repo parses", async () => {
 // ---------- DOM/Leaflet מדומים ----------
 const indexIds = new Set([...html.matchAll(/id="([^"]+)"/g)].map(m => m[1]));
 
-function makeBoot({ seed = {}, fetchImpl, leaflet = true } = {}) {
-  const els = new Map(), timers = [], fetches = [], markers = [];
+function makeBoot({ seed = {}, fetchImpl, leaflet = true, hash = "" } = {}) {
+  const els = new Map(), timers = [], fetches = [], markers = [], winListeners = {};
   const registerIds = text => {
     for (const m of String(text).matchAll(/id="([^"]+)"/g))
       if (!els.has(m[1])) els.set(m[1], new El(m[1]));
@@ -122,7 +122,7 @@ function makeBoot({ seed = {}, fetchImpl, leaflet = true } = {}) {
     project: () => ({ x: 195, y: 350 }), unproject: () => ({ lat: 32, lng: 34.8 }),
     zoomIn() {}, zoomOut() {}, invalidateSize() {},
     dragging: { enable() {}, disable() {} }, scrollWheelZoom: { enable() {}, disable() {} } };
-  const L = { map: () => mapObj, tileLayer: () => layer(),
+  const L = { map: leaflet === "map-throws" ? () => { throw new Error("map boom"); } : () => mapObj, tileLayer: () => layer(),
     marker: () => { const m = layer(); markers.push(m); return m; },
     circle: () => layer(), polyline: () => layer(), polygon: () => layer(), layerGroup: () => layer(),
     divIcon: o => o, icon: o => o, latLng: (a, b) => ({ lat: a, lng: b }) };
@@ -140,11 +140,14 @@ function makeBoot({ seed = {}, fetchImpl, leaflet = true } = {}) {
     navigator: { language: "he-IL", userAgent: "boot-test", onLine: true, geolocation: null,
       permissions: null, vibrate: () => true },
     localStorage: storage(seed), sessionStorage: storage(),
-    location: { search: "", hash: "", href: "https://sky-above.shiranc86.workers.dev/",
+    location: { search: "", hash, href: "https://sky-above.shiranc86.workers.dev/",
       origin: "https://sky-above.shiranc86.workers.dev", pathname: "/", reload() {}, assign() {} },
     history: { pushState() {}, replaceState() {}, back() {} },
     matchMedia: q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }),
-    addEventListener() {}, removeEventListener() {}, dispatchEvent: () => true,
+    addEventListener: (ev, fn) => { (winListeners[ev] ||= []).push(fn); },
+    removeEventListener: (ev, fn) => { winListeners[ev] = (winListeners[ev] || []).filter(f => f !== fn); },
+    dispatchEvent: ev => { for (const fn of winListeners[ev.type] || []) fn(ev); return true; },
+    scrollTo() {},
     innerWidth: 390, innerHeight: 700, devicePixelRatio: 2,
     AbortController,
     // בלי AbortSignal.timeout האמיתי: הוא טיימר unref'd, לא התעוררות בטסט.
@@ -177,7 +180,8 @@ function makeBoot({ seed = {}, fetchImpl, leaflet = true } = {}) {
   vm.createContext(sandbox);
   const run = async file => vm.runInContext(await read(file), sandbox, { filename: file });
   const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
-  return { sandbox, els, timers, fetches, markers, getEl, run, flush };
+  const hashTo = h => { sandbox.location.hash = h; for (const fn of winListeners.hashchange || []) fn({ type: "hashchange" }); };
+  return { sandbox, els, timers, fetches, markers, getEl, run, flush, winListeners, hashTo };
 }
 
 const shellOrder = () => [...html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map(m => m[1]);
@@ -256,6 +260,114 @@ test("boot: Leaflet missing fails honestly with retry, not a stuck loading scree
   assert.ok(b.getEl("map-retry"), "כפתור ניסיון חוזר נוצר");
 });
 
+test("boot: choosing Hebrew works even when Leaflet fails (UI not stuck in English)", async () => {
+  // רגרסיה 2.37.1: מאזין השפה נרשם רק אחרי אתחול המפה, אז כשל Leaflet
+  // השאיר ממשק אנגלית ובחירת עברית לא עשתה כלום ולא נשמרה.
+  const b = makeBoot({ fetchImpl: noData, leaflet: false,
+    seed: { "sky-settings": JSON.stringify({ lang: "en" }), "sky-welcomed": "true" } });
+  for (const f of ["lang.js", "data.js", "config.js", "cats.js", "changelog.js"]) await b.run(f);
+  await assert.rejects(() => b.run("app.js"), /Leaflet failed to load/);
+  const sel = b.getEl("lang");
+  assert.equal(sel.value, "en");
+  assert.ok(sel.listeners.change?.length, "מאזין שפה נרשם לפני אתחול המפה");
+  sel.value = "he";
+  for (const fn of sel.listeners.change) fn({ target: sel });
+  assert.equal(b.sandbox.document.documentElement.lang, "he");
+  assert.equal(b.sandbox.document.documentElement.dir, "rtl");
+  assert.equal(b.sandbox.document.title, "השמיים מעלינו");
+  assert.equal(b.getEl("count").textContent, "אין חיבור לנתוני טיסות");
+  assert.equal(JSON.parse(b.sandbox.localStorage.getItem("sky-settings")).lang, "he",
+    "הבחירה נשמרת ותחזיק אחרי רענון");
+  // וחזרה לאנגלית באותו מסלול
+  sel.value = "en";
+  for (const fn of sel.listeners.change) fn({ target: sel });
+  assert.equal(b.sandbox.document.documentElement.dir, "ltr");
+  assert.equal(JSON.parse(b.sandbox.localStorage.getItem("sky-settings")).lang, "en");
+});
+
+test("boot: Leaflet fails, settings still opens via nav/hashchange and Hebrew select is reachable and saves", async () => {
+  // BLOCK סקירת עברית: route/hashchange נרשמו רק אחרי אתחול המפה, אז בכשל
+  // Leaflet ‏#settings נשאר hidden ובחירת השפה לא הייתה נגישה בכלל.
+  const seed = { "sky-settings": JSON.stringify({ lang: "en" }), "sky-welcomed": "true" };
+  const shell = ["lang.js", "data.js", "config.js", "cats.js", "changelog.js"];
+  const b = makeBoot({ fetchImpl: noData, leaflet: false, seed });
+  for (const f of shell) await b.run(f);
+  await assert.rejects(() => b.run("app.js"), /Leaflet failed to load/);
+  assert.equal(b.getEl("settings").hidden, true);
+  assert.equal(b.getEl("main").hidden, false);
+  assert.ok(b.winListeners.hashchange?.length, "hashchange מוקדם נרשם לפני כשל המפה");
+  // ניווט כמו לחיצה על טאב ההגדרות: ה-anchor משנה hash, הדפדפן יורה hashchange
+  b.hashTo("#settings");
+  assert.equal(b.getEl("settings").hidden, false, "הגדרות נראות בכשל Leaflet");
+  assert.equal(b.getEl("main").hidden, true);
+  assert.equal(String(b.getEl("nav-settings").getAttribute("aria-expanded")), "true");
+  assert.equal(b.getEl("nav-settings").getAttribute("aria-current"), "page");
+  // ה-select נגיש בתוך ההגדרות הנראות, ובחירת עברית נשמרת ומתרגמת שגיאה/נסה-שוב
+  const sel = b.getEl("lang");
+  sel.value = "he";
+  for (const fn of sel.listeners.change) fn({ target: sel });
+  assert.equal(JSON.parse(b.sandbox.localStorage.getItem("sky-settings")).lang, "he");
+  assert.equal(b.sandbox.document.documentElement.dir, "rtl");
+  assert.equal(b.getEl("count").textContent, "אין חיבור לנתוני טיסות");
+  assert.match(b.getEl("status").textContent, /המפה לא נטענה/);
+  assert.match(b.getEl("note").firstChild.textContent, /המפה לא נטענה/);
+  assert.equal(b.getEl("note").querySelector("button").textContent, "לנסות שוב");
+  // לחיצה שנייה על טאב ההגדרות סוגרת גם בכשל (toggle), וחזרה למפה
+  const nav = b.getEl("nav-settings");
+  let prevented = false;
+  nav.onclick({ preventDefault: () => { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(b.sandbox.location.hash, "#home");
+  b.hashTo("#home");
+  assert.equal(b.getEl("settings").hidden, true);
+  assert.equal(b.getEl("main").hidden, false);
+  assert.equal(String(nav.getAttribute("aria-expanded")), "false");
+  // כניסה ישירה עם #settings בכשל: ההגדרות פתוחות מיד, וגם אם applyLang
+  // נופל (אלמנט חסר) השגיאה/נסה-שוב וההגדרות לא נופלות איתו
+  const b2 = makeBoot({ fetchImpl: noData, leaflet: false, seed, hash: "#settings" });
+  for (const f of shell) await b2.run(f);
+  b2.els.set("lead", null); // applyLang יזרוק על $("lead")
+  await assert.rejects(() => b2.run("app.js"), /Leaflet failed to load/);
+  assert.equal(b2.getEl("settings").hidden, false, "הגדרות פתוחות בכניסה ישירה ל-#settings");
+  assert.equal(b2.getEl("note").hidden, false, "שגיאה מוצגת גם כש-applyLang נופל");
+  assert.ok(b2.getEl("map-retry"), "נסה-שוב נוצר גם כש-applyLang נופל");
+  const sel2 = b2.getEl("lang");
+  sel2.value = "he";
+  for (const fn of sel2.listeners.change) fn({ target: sel2 });
+  assert.equal(JSON.parse(b2.sandbox.localStorage.getItem("sky-settings")).lang, "he");
+  assert.equal(b2.getEl("count").textContent, "אין חיבור לנתוני טיסות",
+    "count מתורגם לפני applyLang, גם כשהוא נופל");
+  assert.match(b2.getEl("status").textContent, /המפה לא נטענה/);
+  // כשל מאוחר (Leaflet נטען, L.map זורק): אותה נגישות, count/status מתורגמים
+  const b3 = makeBoot({ fetchImpl: noData, leaflet: "map-throws", seed });
+  for (const f of shell) await b3.run(f);
+  await assert.rejects(() => b3.run("app.js"), /map boom/);
+  b3.hashTo("#settings");
+  assert.equal(b3.getEl("settings").hidden, false, "הגדרות נראות גם בכשל מאוחר");
+  const sel3 = b3.getEl("lang");
+  sel3.value = "he";
+  for (const fn of sel3.listeners.change) fn({ target: sel3 });
+  assert.equal(JSON.parse(b3.sandbox.localStorage.getItem("sky-settings")).lang, "he");
+  assert.equal(b3.getEl("count").textContent, "אין חיבור לנתוני טיסות");
+  assert.match(b3.getEl("status").textContent, /המפה לא נטענה/);
+  // boot תקין: ה-route הרגיל שולט, ה-handler המוקדם לא מתערב ב-toggle
+  const b4 = makeBoot({ fetchImpl: noData, seed: {
+    "sky-settings": JSON.stringify({ lang: "en", me: [32.0853, 34.7818], meManual: true }),
+    "sky-welcomed": "true", "sky-seen-version": JSON.stringify(APP_VERSION) } });
+  for (const f of [...shell, "app.js"]) await b4.run(f);
+  await b4.flush();
+  b4.hashTo("#settings");
+  assert.equal(b4.getEl("settings").hidden, false);
+  assert.equal(b4.getEl("main").hidden, true);
+  let prevented4 = false;
+  b4.getEl("nav-settings").onclick({ preventDefault: () => { prevented4 = true; } });
+  assert.equal(prevented4, false, "ב-boot תקין ה-onclick המוקדם לא חוטף את ה-toggle הרגיל");
+  assert.equal(b4.sandbox.location.hash, "#settings");
+  b4.hashTo("#home");
+  assert.equal(b4.getEl("settings").hidden, true);
+  assert.equal(b4.getEl("main").hidden, false);
+});
+
 test("boot: every $(\"id\") in app+lazy exists in index.html or is created dynamically", async () => {
   const sources = {};
   for (const f of ["app.js", ...LAZY]) sources[f] = await read(f);
@@ -323,16 +435,16 @@ test("39/41: single yellow is owner decision everywhere; help names only live so
   assert.match(more, /helpText: "Planes come from open ADS-B sources \(adsb\.fi and adsb\.lol\)/);
 });
 
-test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, shell 103 bytes free", async () => {
+test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, shell 101 bytes free", async () => {
   const cl = await read("changelog.js"), more = await read("more.js"), sw = await read("sw.js");
-  assert.match(cl, /APP_VERSION = "2\.37\.0"/);
-  assert.match(cl, /version: "2\.37\.0", date: "2026-12-20", he: \[[^\]]*חלון[^\]]*\], en: \[[^\]]*Window[^\]]*\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
-  assert.match(sw, /const VERSION = "2\.37\.0"/);
+  assert.match(cl, /APP_VERSION = "2\.37\.1"/);
+  assert.match(cl, /version: "2\.37\.1", date: "2026-12-20", he: \[[^\]]*עברית[^\]]*\], en: \[[^\]]*Hebrew[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
+  assert.match(sw, /const VERSION = "2\.37\.1"/);
   const { shellHash, SHELL_FILES } = await import("../scripts/check.mjs");
   assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE is the shell content hash");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
-  assert.equal(204800 - total, 103, // פין עודכן במכוון: אינטגרציה B על A/D (2.37.0), קוצצו הערות shell
+  assert.equal(204800 - total, 101, // פין עודכן במכוון: אינטגרציה B על A/D (2.37.0), קוצצו הערות shell
     `shell ${total}/204800`);
 });

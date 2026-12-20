@@ -362,7 +362,7 @@ test("no duplicate element ids, and demo planes pass record validation", async (
 test("language: English by default, airline and model names always English", async () => {
   const lang = await read("lang.js"), app = (await read("app.js")) + "\n" + (await read("more.js")), data = await read("data.js"),
     alerts = await read("lib/alerts.mjs"), html = await read("index.html");
-  assert.match(lang, /had && \/\^he/, "new user must default to English, existing kept");
+  assert.match(lang, /had\s*&&\s*\/\^he/, "new user must default to English, existing kept");
   assert.match(app, /HAD_SETTINGS_EARLY && \/\^he/);
   assert.match(html, /<html lang="en" dir="ltr">/);
   assert.ok(html.indexOf('value="en"') < html.indexOf('value="he"'), "English first in selector");

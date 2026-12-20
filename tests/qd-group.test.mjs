@@ -108,7 +108,7 @@ function voiceSandbox({ voiceLang = "fr", style = "normal", voices = [], loadVoi
     loadJs: loadJsImpl || (() => Promise.resolve())
   };
   const seg = (from, to) => app.slice(app.indexOf(from), app.indexOf(to, app.indexOf(from)));
-  const code = seg("const beepNodes", "// הקראה קולית") + seg("function sayText(", "// soon") +
+  const code = seg("var VOICE_LANG_NAMES", "function applyLang") + seg("const beepNodes", "// הקראה קולית") + seg("function sayText(", "// soon") +
     seg("function spokenAlert(", 'if ("speechSynthesis" in window) try') +
     seg('if ("speechSynthesis" in window) try', "function speak(") + seg("function speak(", "const canNotify") +
     "\n({ sayText, speak, spokenAlert, sampleSay, towerSample, sayWhen, pickVoice, voiceMissing, voiceLangOf });";
