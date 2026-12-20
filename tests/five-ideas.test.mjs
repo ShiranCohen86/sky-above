@@ -88,14 +88,14 @@ test("client: emergency default for new and existing users, flights cleaned", ()
 });
 
 test("client: spoken alert is a full sentence and share sends text with the link", () => {
-  const sandbox = { t: (k, v = {}) => `${k}(${Object.values(v).join(",")})`, label: () => "El Al", typeName: () => "Boeing 737-800", dir: () => "north" };
+  const sandbox = { t: (k, v = {}) => `${k}(${Object.values(v).join(",")})`, label: () => "El Al", airline: () => "El Al", typeName: () => "Boeing 737-800", dir: () => "north" };
   const lookLine = extractFn("lookLine", { ...sandbox, lookUpOf: globalThis.lookUpOf });
   const say = extractFn("spokenAlert", { ...sandbox, lookLine, S: { lang: "en" }, OVER_KM: 3 });
-  const s = say({ cpaT: 120, cpaKm: 1, km: 20, bearing: 0, sos: "" }, "in 2 minutes", true);
-  assert.equal(s, "pnOverIn(El Al,1,in 2 minutes). Boeing 737-800. look(north)");
-  assert.match(say({ cpaT: -1, km: 1, sos: "general" }, "now", false), /^sosSay\(\)\. pnOverNow/);
+  const s = say({ cpaT: 120, cpaKm: 1, km: 20, bearing: 0, sos: "", pre: "ELY", call: "ELY517" }, "in 2 minutes", true);
+  assert.equal(s, "El Al, sayFlight(5 1 7). Boeing 737-800. pnOverIn(,1,in 2 minutes). look(north)"); // 2.30.4: חברה+מספר, סוג, זמן, כיוון
+  assert.match(say({ cpaT: -1, km: 1, sos: "general", pre: "ELY", call: "ELY517" }, "now", false), /^sosSay\(\)\. El Al, sayFlight\(5 1 7\)\. Boeing 737-800\. pnOverNow/); // SOS ראשון, נקי
   assert.match(app, /pickVoice\(speechSynthesis\.getVoices\(\), lang, tower \? "tower" : "normal"\)/); // lang/style נתפסים בתחילת sayText, לא בזמן ירי הטיימר
-  assert.match(app, /if \(id === "voice" && S\.voice\) \{ stopAlertSound\(\); sayText\(t\(S\.voiceStyle === "tower" \? "voiceSampleTower" : "voiceSample"\), true\); \}/); // QA-1: הדלקת מתג עוצרת דוגמה קודמת, בלי כפילות
+  assert.match(app, /if \(id === "voice" && S\.voice\) sayText\(sampleSay\(\), true\);/); // 2.30.4: הדלקת מתג משמיעה דוגמה מלאה, התור מחליף קודמת בלי cancel
   const share = extractFn("shareText", { ...sandbox, EXTRA: new Map([["abc123", { route: { from: { city: "Tel Aviv" }, to: { city: "London" } } }]]), dirLine: s => s });
   assert.equal(share({ hex: "abc123", call: "ELY517", altM: 3000, kmh: 640, gsKnown: true }), "shareHead(El Al)\nBoeing 737-800 · ELY517\npnRoute(Tel Aviv,London)\npnAlt(3,000,640)");
   assert.match(app, /navigator\.share\(\{ title, text, url \}\)/);
