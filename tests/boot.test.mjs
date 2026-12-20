@@ -323,16 +323,16 @@ test("39/41: single yellow is owner decision everywhere; help names only live so
   assert.match(more, /helpText: "Planes come from open ADS-B sources \(adsb\.fi and adsb\.lol\)/);
 });
 
-test("version 2.31.2, changelog HE/EN, 2.31.1 at head of lazy OLD_NEWS, shell 96 bytes free", async () => {
+test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, shell 101 bytes free", async () => {
   const cl = await read("changelog.js"), more = await read("more.js"), sw = await read("sw.js");
-  assert.match(cl, /APP_VERSION = "2\.31\.2"/);
-  assert.match(cl, /version: "2\.31\.2", date: "2026-12-20", he: \[[^\]]*כבר לא נדחות[^\]]*\], en: \[[^\]]*alerts no longer rejected[^\]]*\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.31\.1"[^}]*מחיקת נתונים מוחקת הכול[^}]*Delete-my-data wipes the device/);
-  assert.match(sw, /const VERSION = "2\.31\.2"/);
+  assert.match(cl, /APP_VERSION = "2\.31\.3"/);
+  assert.match(cl, /version: "2\.31\.3", date: "2026-12-20", he: \[[^\]]*מסך סגור[^\]]*\], en: \[[^\]]*Closed-screen[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.31\.2"[^}]*כבר לא נדחות[^}]*no longer rejected/);
+  assert.match(sw, /const VERSION = "2\.31\.3"/);
   const { shellHash, SHELL_FILES } = await import("../scripts/check.mjs");
   assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE is the shell content hash");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
-  assert.equal(204800 - total, 96, // פין עודכן במכוון בקבוצה I: היה 35, שורת המחיקה קוצרה (35) ורשומת changelog קצרה יותר
+  assert.equal(204800 - total, 101, // פין עודכן במכוון בקבוצה I: היה 35, שורת המחיקה קוצרה (35) ורשומת changelog קצרה יותר
     `shell ${total}/204800`);
 });
