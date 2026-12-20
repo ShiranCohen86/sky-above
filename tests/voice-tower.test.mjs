@@ -161,7 +161,7 @@ test("spoken alert: tower wording keeps flight/time/direction; normal unchanged"
   assert.match(tower.spokenAlert({ ...p, sos: "general" }, "now", false), /^sosSay\(\)\. pnNearNow/, "SOS first, no tower prefix delaying it");
 });
 
-test("setting: default tower, saved choice survives cleanSettings, UI + sample in alerts settings", () => {
+test("setting: default tower, saved choice survives cleanSettings, UI + sample in alerts settings", async () => {
   const src = app.slice(app.indexOf("const HAD_SETTINGS_EARLY = "), app.indexOf("const HAD_SETTINGS = "));
   const { DEF, cleanSettings } = vm.runInNewContext(`${src}\n({ DEF, cleanSettings });`, {
     CATS: [], flightNorm: x => x, FLIGHTS_MAX: 10, navigator: { language: "he" }, localStorage: { getItem: () => null }
@@ -181,8 +181,8 @@ test("setting: default tower, saved choice survives cleanSettings, UI + sample i
     assert.equal((app.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);
   assert.equal((app.match(/\bvoiceStyle: "/g) || []).length, 3, "voiceStyle label in he+en, plus DEF default");
   assert.match(app, /לא שידור אמיתי/); assert.match(app, /not a real transmission/);
-  assert.match(cl, /APP_VERSION = "2\.27\.0"/);
-  assert.match(cl, /version: "2\.26\.1"[^]*רגיל כבר לא שותק[^]*Normal no longer silent/); // תיקון הקול נשמר אחרי rebase על 2.26.1
+  assert.match(cl, /APP_VERSION = "2\.28\.0"/);
+  assert.match(more, /"version": "2\.26\.1"[^]*רגיל כבר לא שותק[^]*Normal no longer silent/); // תיקון הקול נשמר, רשומתו ב-OLD_NEWS (תקציב shell)
   // רשומת 2.25.0 ב-OLD_NEWS העצל (תקציב shell)
   assert.match(more, /"version": "2\.25\.0"[^]*מגדל פיקוח/);
   assert.match(more, /"version": "2\.25\.0"[^]*Tower/);
