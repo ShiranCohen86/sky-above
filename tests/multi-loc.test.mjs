@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { pick } from "../lib/alerts.mjs";
 import { clean, cleanPlaces, locsOf, run, queuedStillWanted, DAILY_CAP, backup, restore, flushTests } from "../lib/pushhub.mjs";
+import { b64u, newVapidKeys } from "../lib/webpush.mjs";
 
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
 const TLV = [32.0853, 34.7818], JLM = [31.7683, 35.2137]; // ~54 ק"מ
@@ -252,11 +253,14 @@ test("review7: admin backup omits places; restore passes places through cleanPla
   assert.equal(b.subs[0].places, undefined);
   assert.ok(!JSON.stringify(b).includes("בית"), "place names/locations do not leave in a backup");
   const fresh = memStorage();
-  const evil = { ...liveSub(undefined), places: [
+  // 2.30.8: שחזור עובר ולידציית הרשמה מלאה, אז המפתחות חייבים להיות בצורת P-256 אמיתית
+  const evil = { ...liveSub(undefined),
+    keys: { p256dh: b64u(Uint8Array.from({ length: 65 }, (_, i) => (i === 0 ? 4 : i))), auth: b64u(new Uint8Array(16).fill(7)) },
+    places: [
     { n: "בית<script>\u202e", lat: JLM[0], lon: JLM[1], id: "x:y:z" },
     { n: "עבודה", lat: 32, lon: 34.8, id: "me" }, { n: "אמא", lat: 32.7, lon: 35 },
     { n: "רביעי", lat: 32.7, lon: 35 }, { n: "רע", lat: 999, lon: 35 }] };
-  const r = await restore(fresh, { kind: "push-backup", vapid: { publicKey: "k", privateJwk: {} }, subs: [evil] });
+  const r = await restore(fresh, { kind: "push-backup", vapid: await newVapidKeys(), subs: [evil] }); // 2.30.8: זוג VAPID מזויף נדחה (ממצא 8)
   assert.equal(r.added, 1);
   const stored = [...fresh.map.values()].find(v => v && v.endpoint);
   assert.equal(stored.places.length, 3);

@@ -134,9 +134,17 @@ $("restore").addEventListener("change", async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = "";
   if (!f) return;
   if (!confirm("לשחזר את מפתחות הפוש מהקובץ? אם המפתחות שונים מהנוכחיים, מי שנרשם מאז הגיבוי יצטרך להפעיל התראות מחדש.")) return;
-  const r = await call("/admin/restore", { method: "POST", body: await f.text() }).catch(() => null);
-  const j = r ? await r.json().catch(() => ({})) : {};
-  $("msg").textContent = j.ok ? `שוחזר. נוספו ${j.added} מנויים שחסרו.` : "הקובץ לא נראה כמו גיבוי של האפליקציה.";
+  let body;
+  try { body = await f.text(); } catch { $("msg").textContent = "לא הצלחתי לקרוא את הקובץ. לא שונה כלום."; return; }
+  const r = await call("/admin/restore", { method: "POST", body }).catch(() => null);
+  // כשל רשת אינו "קובץ פגום": ייתכן שהשחזור כבר בוצע ורק התשובה אבדה.
+  if (!r) { $("msg").textContent = "החיבור נכשל באמצע השחזור — לא ידוע אם בוצע. בדוק את המנויים לפני ניסיון חוזר (שחזור חוזר של אותו קובץ לא דורס את preRestore)."; return; }
+  const j = await r.json().catch(() => null);
+  if (j && j.ok) $("msg").textContent = `שוחזר. נוספו ${j.added} מנויים שחסרו${j.rejected ? `, ${j.rejected} נדחו (לא תקינים או מעבר לתקרה)` : ""}. ${j.preRestoreSaved === false ? "המפתחות זהים לנוכחיים, אז preRestore הקיים לא נדרס." : "המצב שלפני השחזור נשמר בשרת (preRestore)."}`;
+  else if (j && j.error === "bad backup") $("msg").textContent = "הקובץ לא נראה כמו גיבוי תקין של האפליקציה. לא שונה כלום.";
+  else if (r.status === 401) $("msg").textContent = "הסיסמה לא נכונה. השחזור לא בוצע.";
+  else if (r.status === 429 || r.status === 503) $("msg").textContent = "השרת חסם את הבקשה לפני הביצוע. השחזור לא בוצע.";
+  else $("msg").textContent = "השרת החזיר שגיאה — לא ידוע אם השחזור בוצע. בדוק את המנויים לפני ניסיון חוזר.";
 });
 $("out").addEventListener("click", () => { key = ""; sessionStorage.removeItem("sky-admin"); $("list").textContent = ""; $("msg").textContent = ""; $("stats").textContent = ""; $("bar").hidden = true; $("fb-push").hidden = true; $("login").hidden = false; clearUsers(); });
 // מסך משתמשים: מיקום אחרון מדויק, הגדרות, מכשיר מה-request ופעילות. הכול textContent.

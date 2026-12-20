@@ -165,9 +165,17 @@ export class Hub extends DurableObject {
 const hub = env => env.HUB.get(env.HUB.idFromName("hub"));
 
 async function readJson(req, max = 4000) {
-  const text = await req.text();
-  if (text.length > max) return null;
-  try { return JSON.parse(text); } catch { return null; }
+  // תקרת גודל לפני/תוך כדי קריאה, לא אחרי שהגוף כולו בזיכרון (ממצא 38):
+  // content-length גדול נדחה מיד, וגוף בלי כותרת נעצר באמצע הקריאה.
+  if (Number(req.headers.get("content-length")) > max) return null;
+  if (!req.body) return null;
+  const reader = req.body.getReader(), chunks = []; let size = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break;
+    size += value.length; if (size > max) { await reader.cancel().catch(() => {}); return null; }
+    chunks.push(value); }
+  const buf = new Uint8Array(size); let o = 0;
+  for (const c of chunks) { buf.set(c, o); o += c.length; }
+  try { return JSON.parse(new TextDecoder().decode(buf)); } catch { return null; }
 }
 
 export default {
