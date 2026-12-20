@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { upsert, run, groupOf, groupCap, SOURCE_DAILY, CALL_BUDGET, welcome, WELCOME } from "../lib/pushhub.mjs";
+import { upsert, run, groupOf, groupCap, pacingFor, SOURCE_DAILY, CALL_BUDGET, welcome, WELCOME } from "../lib/pushhub.mjs";
 import { b64u } from "../lib/webpush.mjs";
 import { fromSource, retryAfterMs, coolingUntil } from "../lib/flights.mjs";
 
@@ -38,17 +38,21 @@ test("Source budget: a flight's route is kept between runs", async () => {
   await run(s, async () => plane, async () => 201, NOW, fetchRoute);
   assert.equal(routes, 1);
   assert.ok(s.map.get("rt:ELY1"));
-  // מנוי שני בדקה הבאה: אותה טיסה, בלי לשאול שוב
+  // מנוי שני אחרי סלוט ה-pacing הבא (900/יום, 2 לקבוצה = סריקה כל ~1.6 דקות בצהריים):
+  // אותה טיסה, בלי לשאול שוב על המסלול
   await s.put("sub:b", { ...sub(32, 34.8), endpoint: "https://fcm.googleapis.com/fcm/send/y" });
-  const r2 = await run(s, async () => plane, async () => 201, NOW + 60000, fetchRoute);
+  const r2 = await run(s, async () => plane, async () => 201, NOW + 120000, fetchRoute);
   assert.equal(routes, 1);
   assert.equal(r2.upstream, 2); // רק משיכת המטוסים (2 מקורות)
 });
 
 test("Source budget: the daily limit slows each group down instead of stopping", async () => {
   const fresh = memStorage();
-  const minsLeft = 12 * 60;
-  assert.equal(await groupCap(fresh, NOW), Math.floor(SOURCE_DAILY / minsLeft));
+  // אין רצפת קבוצה־לדקה: בצהריים 900/(720*2)=0.625 קבוצות לדקה, אז cap=0
+  // והסריקה מחכה לסלוט הבא כל ~1.6 דקות במקום לשרוף את התקציב בבוקר
+  assert.equal(await groupCap(fresh, NOW), 0);
+  const pacing = pacingFor({ used: 0, daily: SOURCE_DAILY, now: NOW, callsPerGroup: 2 });
+  assert.ok(Math.abs(pacing.slotIntervalMin - 1.6) < 0.01, `slot=${pacing.slotIntervalMin}`);
   const busy = memStorage({ metrics: { day: "2026-12-19", vercel: SOURCE_DAILY } }); // שם ישן של המונה, לפני המעבר
   assert.equal(await groupCap(busy, NOW), 0); // תקציב נגמר = עוצרים (ממצא 2)
   // תקרה של קבוצה אחת: נמשכת אחת, והבאה בתור בדקה הבאה, בלי המשך מיידי
