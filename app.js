@@ -195,11 +195,13 @@ const typeName = p => p.info.en || p.desc || p.t || t("aircraft"); // דגם ב�
 const mins = s => s < 60 ? t("lt1") : s < 90 ? t("m1") : t("mN", { n: Math.round(s / 60) });
 const dur = s => { if (s < 5400) return mins(s); const m = Math.round(s / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} ${S.lang === "he" ? "שעות" : "h"}`; };
 const zoneName = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } };
+var VOICE_LANG_NAMES={he:"עברית",en:"English",fr:"Français",ru:"Русский",ar:"العربية"};
+function drawLegend(){globalThis.__legend?.()}function drawVoiceHint(){window.__skyVoiceLib?.drawVoiceHint()}
 function applyLang() {
   const he = S.lang === "he";
   document.documentElement.lang = S.lang; document.documentElement.dir = he ? "rtl" : "ltr";
   document.title = t("title");
-  $("back-arrow").textContent = he ? "→" : "←";
+  const ba=$("back-arrow");if(ba)ba.textContent = he ? "→" : "←";
   for (const el of document.querySelectorAll("[data-i18n]")) { const v = TXT[S.lang][el.dataset.i18n] ?? TXT.he[el.dataset.i18n]; if (v != null) el.textContent = v; }
   for (const el of document.querySelectorAll("[data-i18n-aria]")) el.setAttribute("aria-label", t(el.dataset.i18nAria));
   for (const el of document.querySelectorAll("[data-i18n-ph]")) { el.placeholder = t(el.dataset.i18nPh); if (!el.dataset.i18nAria) el.setAttribute("aria-label", t("fbTitle")); }
@@ -209,8 +211,8 @@ function applyLang() {
   $("layers").innerHTML = Object.keys(LAYERS).map(id => `<button role="menuitemradio" data-id="${id}" aria-checked="${id === S.layer}">${tx("layers")[id]}</button>`).join("");
   $("layer").innerHTML = Object.keys(LAYERS).map(id => `<option value="${id}">${tx("layers")[id]}</option>`).join("");
   $("layer").value = S.layer;
-  $("voice-style").innerHTML = ["normal", "tower"].map(id => `<option value="${id}">${t(id === "tower" ? "voiceTower" : "voiceNormal")}</option>`).join(""); $("voice-style").value = S.voiceStyle;
-  $("voice-lang").innerHTML=[["auto",t("voiceAuto")],...Object.entries(VOICE_LANG_NAMES)].map(([id,n])=>`<option value="${id}">${n}</option>`).join("");$("voice-lang").value=S.voiceLang||"auto";
+  const vs=$("voice-style");if(vs){vs.innerHTML= ["normal", "tower"].map(id => `<option value="${id}">${t(id === "tower" ? "voiceTower" : "voiceNormal")}</option>`).join(""); vs.value = S.voiceStyle; }
+  const vl=$("voice-lang");if(vl){vl.innerHTML=[["auto",t("voiceAuto")],...Object.entries(VOICE_LANG_NAMES)].map(([id,n])=>`<option value="${id}">${n}</option>`).join("");vl.value=S.voiceLang||"auto";}
   $("lang").value = S.lang;
   drawLegend(); drawVoiceHint();
   if (pendingVersion && !$("update-bar").hidden) showUpdateBar(pendingVersion);
@@ -223,15 +225,24 @@ const LAYERS = {
   topo: { url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", attr: "© OpenTopoMap (CC-BY-SA) © OpenStreetMap contributors", max: 17 },
   dark: { url: ESRI + "Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", attr: "Tiles © Esri — Esri, HERE, Garmin", max: 16, labels: ESRI + "Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}" }
 };
+let booted;const failRoute=()=>{if(booted)return;const s=location.hash==="#settings";$("settings").hidden=!s;$("main").hidden=s;setNav(s?"nav-settings":"nav-map");if(s)scrollTo(0,0)};
+addEventListener("hashchange",failRoute);
+$("nav-settings").onclick=e=>{if(!booted&&location.hash==="#settings"){e.preventDefault();location.hash="#home"}};
+$("lang").addEventListener("change",e=>{S.lang=e.target.value;save();
+if(!booted){$("count").textContent=t("statusError");$("status").textContent=t("mapFail");const n=$("note");if(!n.hidden){n.firstChild.textContent=t("mapFail");n.querySelector("button").textContent=t("retry");}try{applyLang();}catch{}return;}
+applyLang();
+pushSync(true);dispatchEvent(new Event("skylang"));drawCats();pushStatus();drawWhere();drawExtra();drawInactive();
+$("alerts").innerHTML="";$("note").hidden=true;
+if(!$("welcome").hidden){window.welcomeMsg="";window.drawWelcome?.();}if(!$("nearlist").hidden)drawNearList();drawSheet();tick();});
 if (typeof L === "undefined") {
-  for (const el of document.querySelectorAll("[data-i18n],[data-i18n-aria]"))
-    if (el.dataset.i18n) el.textContent = t(el.dataset.i18n); else el.setAttribute("aria-label", t(el.dataset.i18nAria));
   $("count").textContent = t("statusError");
   $("status").textContent = t("mapFail");
   const n = $("note"); n.dataset.kind = "data";
   n.innerHTML = esc(t("mapFail")) + `<br><button id="map-retry">${esc(t("retry"))}</button>`;
   n.hidden = false;
   n.querySelector("button").addEventListener("click", () => location.reload());
+  failRoute();
+  try{applyLang();}catch{}
   throw new Error("Leaflet failed to load");
 }
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -302,7 +313,6 @@ function startWatch() {
     const ll = [pos.coords.latitude, pos.coords.longitude];
     if (pos.coords.accuracy > 1000) return;
     if (movedKm(me, ll) < .05) return; // רעש GPS
-    // קפיצת GPS לא סבירה נדחית
     if (movedKm(me, ll) > 10 && Date.now() - watchAt < 60000 && pos.coords.accuracy > 100) return;
     watchAt = Date.now();
     S.me = ll; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; save(); moveMe(ll, false);
@@ -387,7 +397,6 @@ function infoFor(a) {
   const c = { A1: "small", A2: "biz", A3: "narrow", A4: "narrow", A5: "wide", A6: "fighter", A7: "heli" }[a.category] || null;
   return { n: TYPES[a.t] || a.t, en: TYPES[a.t] || title(a.desc) || a.t, e: 0, c };
 }
-// חירום רק אחרי אישור 20ש'
 const sosFirst = new Map();
 function sosSeen(a, now, fresh = true) {
   const k = sosOf(a);
@@ -517,7 +526,6 @@ function enrich(p) {
   p.approaching = p.hot && alertLocs().some(l => { const g = l.id === "me" ? p : geom(p, l.ll); return g.km <= nk || (g.cpaT > 0 && g.cpaT <= S.lead * 60 + 120 && g.cpaKm <= nk); });
   return p;
 }
-// מצוקה/מעקב: רדיוס כשרת
 function nearFor(p) {
   const h = c => S.alerts.includes(c);
   return Math.max(S.near, p.followed || p.sos && h("sos") ? SOS_KM : h("over") && p.cats.includes("over") ? OVER_KM : 0);
@@ -567,7 +575,6 @@ function labelDetail(p) {
   const spd = p.gsKnown ? Math.round(p.kmh) + "" : "";
   return [p.sos ? "🆘" : "", alt + trend, spd].filter(Boolean).join(" · ");
 }
-const drawLegend = () => globalThis.__legend?.();
 $("legend-btn").addEventListener("click", e => { togglePanel("legend")(e); more().then(() => drawLegend()).catch(() => {}); });
 let picked = null, tracked = null;
 let tickN = 0;
@@ -925,7 +932,7 @@ function openPointer(hex) {
 }
 function togglePlaneWatch(p) {
   stopAlertSound();
-  if (DEMO) return; // בדוגמה לא נוגעים בהגדרות
+  if (DEMO) return;
   if (hexWatched(p.hex)) S.watchHex = S.watchHex.filter(w => w.h !== p.hex);
   else if (S.watchHex.length >= HEX_MAX) { note(t("flightsFull", { n: HEX_MAX }), false, "explain"); return; }
   else { const n = String(p.reg || label(p) || p.hex.toUpperCase()).slice(0, 24); S.watchHex = [...S.watchHex, { h: p.hex, n }]; note(t("pwatchAdded", { f: n }), false, "win"); }
@@ -964,12 +971,12 @@ addEventListener("visibilitychange", () => { if (document.hidden) { stopAlertSou
 addEventListener("pagehide", () => stopAlertSound());
 // שפת קול נפרדת (30)
 const VOICE_LOCALE={he:"he-IL",en:"en-US",fr:"fr-FR",ru:"ru-RU",ar:"ar-EG"},
-VOICE_LANG_NAMES={he:"עברית",en:"English",fr:"Français",ru:"Русский",ar:"العربية"},voiceLangOf=()=>VOICE_LOCALE[S.voiceLang]?S.voiceLang:S.lang,
+voiceLangOf=()=>VOICE_LOCALE[S.voiceLang]?S.voiceLang:S.lang,
 sayTpl=l=>(window.__skySayTemplates||{})[l]||(typeof TXT!=="undefined"?TXT[l]:null),stSay=(l,k,v={})=>String((sayTpl(l)||{})[k]??k).replace(/\{(\w+)\}/g,(_,x)=>v[x]??""),
 sayMins=(l,s,n=Math.round(s/60))=>l===S.lang?mins(s):s<60?stSay(l,"lt1"):s<90?stSay(l,"m1"):stSay(l,window.__skyMinKey?.(l,n)||"mN",{n}),
 sayWhen=(l,s)=>l===S.lang?t("in",{t:mins(s)}):stSay(l,"in",{t:sayMins(l,s)});
 const pickVoice=(...a)=>window.__skyVoiceLib?.pickVoice(...a),voiceMissing=l=>!!window.__skyVoiceLib?.voiceMissing(l),
-drawVoiceHint=()=>window.__skyVoiceLib?.drawVoiceHint(),radioNoise=h=>window.__skyVoiceLib?.radioNoise(h)||(()=>{}),radioClick=()=>radioNoise(false);
+radioNoise=h=>window.__skyVoiceLib?.radioNoise(h)||(()=>{}),radioClick=()=>radioNoise(false);
 function launchVoice(j, retry) {
   if (j.done || voiceCur !== j) return;
   if (document.hidden) return endVoice(j, false);
@@ -1173,7 +1180,7 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null) {
   while ($("alerts").children.length > 2) dismissAlert($("alerts").lastChild);
   armTop(b, 15000, 60000, () => dismissAlert(b));
   if (!DEMO && !document.hidden) { beep(); speak(p, when, soon, g, loc); }
-  if (!DEMO && !S.pushOff && swReg && canNotify() && !classOn()) { // כיבוי ידני/כיתה מכובדים
+  if (!DEMO && !S.pushOff && swReg && canNotify() && !classOn()) {
     const photo = EXTRA.get(p.hex)?.photo?.src, credit = EXTRA.get(p.hex)?.photo?.by; // תמונת המטוס עצמו
     const [h, o] = pushNote(p, cat, when, photo, credit, soon, g, loc); o.data.st = stage === "over" || stage === "t60" ? stage : "a";
     // שלב שכבר בפוש
@@ -1353,9 +1360,6 @@ for (const [id, k] of [["qf", "quietFrom"], ["qt", "quietTo"]]) { const el = $(i
 $("voice-style").addEventListener("change", e => { S.voiceStyle = e.target.value; save(); towerSample(); });
 $("voice-lang").addEventListener("change", e => { S.voiceLang = e.target.value; save(); drawVoiceHint(); towerSample(); });
 $("voice-sample").addEventListener("click", () => towerSample());
-$("lang").addEventListener("change", e => { S.lang = e.target.value; save(); pushSync(true); applyLang(); dispatchEvent(new Event("skylang")); drawCats(); pushStatus(); drawWhere(); drawExtra(); drawInactive();
-  $("alerts").innerHTML = ""; $("note").hidden = true; // בלי שפה קודמת
-  if (!$("welcome").hidden) { window.welcomeMsg = ""; window.drawWelcome?.(); } if (!$("nearlist").hidden) drawNearList(); drawSheet(); tick(); });
 $("layer").addEventListener("change", e => setLayer(e.target.value));
 $("use-gps").addEventListener("click", () => locate(true));
 const CITIES = [["תל אביב · Tel Aviv",32.0853,34.7818],["ירושלים · Jerusalem",31.7683,35.2137],["חיפה · Haifa",32.794,34.9896],["באר שבע · Beersheba",31.2518,34.7913],["נתניה · Netanya",32.3215,34.8532],["אשדוד · Ashdod",31.8044,34.6553],["אילת · Eilat",29.5577,34.9519],["טבריה · Tiberias",32.7959,35.531],["עפולה · Afula",32.6078,35.2892],["מודיעין · Modi'in",31.8969,35.0104]];
@@ -1609,6 +1613,7 @@ setLayer(S.layer);
 moveMe(me);
 $("count").textContent = t("loading");
 route();
+booted=true;
 if (DEMO) { $("demo-bar").hidden = false; $("demo-exit").addEventListener("click", () => { location.search = ""; }); }
 const welcomeShown = showWelcome(); // onboarding קודם
 if (welcomeShown) store.set("sky-seen-version", APP_VERSION);

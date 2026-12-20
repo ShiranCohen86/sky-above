@@ -23,7 +23,7 @@ test("finding 2: update check, controllerchange and refresh button are wired bef
 
 test("finding 2/4: Leaflet failure shows translated UI, honest status and a retry button", () => {
   const fb = app.slice(app.indexOf('if (typeof L === "undefined")'), app.indexOf('throw new Error("Leaflet failed to load")'));
-  assert.match(fb, /data-i18n/);
+  assert.match(fb, /applyLang\(\);/);
   assert.match(fb, /\$\("count"\)\.textContent = t\("statusError"\)/);
   assert.match(fb, /t\("retry"\)/);
   assert.match(fb, /location\.reload\(\)/);

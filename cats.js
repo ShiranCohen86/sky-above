@@ -81,7 +81,6 @@ window.lookUpOf = (altM, km) => {
 };
 window.SOS_KM = 30;
 window.phaseOf = p => p && p.altM > 0 && p.altM < 3000 && p.vs != null ? p.vs < -2.5 ? "land" : p.vs > 2.5 ? "up" : "" : "";
-// חירום: 2 דיווחים/20ש', אחת ביממה
 window.SOS_CONFIRM_MS = 20000;
 // "מעליך" עד 3 ק"מ; צורת סמל
 window.OVER_KM = 3;
@@ -122,7 +121,6 @@ function fltParts(s) {
   const pre = m[1].length === 3 ? [m[1]] : [].concat(map[m[1]] || []);
   return { pre, n: +m[2], suf: m[3] };
 }
-// אות קריאה ברשימת הטיסות?
 // מפוענח פעם אחת
 const fltCache = new WeakMap();
 const fltList = list => { let v = fltCache.get(list); if (!v) { v = list.map(raw => { const f = flightNorm(raw); return [f, f && fltParts(f)]; }).filter(x => x[0]); fltCache.set(list, v); } return v; };

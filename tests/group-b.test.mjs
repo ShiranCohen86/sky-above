@@ -225,13 +225,13 @@ test("ageS uses recAge (raw._age), reliability tag is bdi + nowrap", async () =>
   assert.match(small.children[0].textContent, /ADS-B/);
 });
 
-test("version 2.37.0, shell within budget, legend lazy", async () => {
-  assert.match(cl, /APP_VERSION = "2\.37\.0"/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.36\.0"[^}]*צרפתית[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*\},\{"version": "2\.34\.1"/);
-  assert.match(app, /const drawLegend = \(\) => globalThis\.__legend\?\.\(\);/);
+test("version 2.37.1, shell within budget, legend lazy", async () => {
+  assert.match(cl, /APP_VERSION = "2\.37\.1"/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*\},\{"version": "2\.34\.1"/);
+  assert.match(app, /function drawLegend\(\)\{globalThis\.__legend\?\.\(\)\}/);
   assert.match(more, /window\.__legend = function/);
   const { SHELL_FILES } = await import("../scripts/check.mjs");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
-  assert.equal(204800 - total, 103, `shell ${total}/204800`);
+  assert.equal(204800 - total, 101, `shell ${total}/204800`);
 });
