@@ -53,3 +53,18 @@ test("91: iOS 15 has what the shell calls (AbortSignal.timeout fallback, no Arra
   assert.match(app, /AbortSignal\.timeout\|\|=/);
   assert.doesNotMatch(app, /\.at\(-?\d+\)/);
 });
+
+test("scan state is written only when it changed (125)", async () => {
+  const { putIfChanged } = await import("../lib/pushhub.mjs");
+  const ops = []; const m = new Map();
+  const storage = { put: async (k, v) => { ops.push("put:" + k); m.set(k, v); }, delete: async k => { ops.push("del:" + k); m.delete(k); } };
+  await putIfChanged(storage, "scanLeft", 0); await putIfChanged(storage, "scanLeft", 0); await putIfChanged(storage, "scanLeft", 2);
+  await putIfChanged(storage, "scanCursor", undefined); await putIfChanged(storage, "scanCursor", undefined);
+  assert.deepEqual(ops, ["put:scanLeft", "put:scanLeft", "del:scanCursor"]);
+});
+
+test("a short IP hash secret still keys the hash (130)", async () => {
+  const { hashIp } = await import("../lib/feedback.mjs");
+  const w = console.warn; console.warn = () => {};
+  try { assert.notEqual(await hashIp("1.2.3.4", "short"), await hashIp("1.2.3.4")); } finally { console.warn = w; }
+});
