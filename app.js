@@ -785,7 +785,7 @@ function alertStatusHtml(p) {
 }
 function pick(hex, ctx) {
   stopAlertSound(); // פתיחת מטוס = טיפול בהתראה: הצליל נפסק מיד
-  picked = tracked = hex; following = false; smOpen = false; ptrOpen = false;
+  picked = tracked = hex; following = false; smOpen = false; ptrOpen = false; window.closeSkyPointer?.();
   alertCtx = ctx || alertCtxByHex.get(hex) || (alertCtx?.hex === hex ? alertCtx : null);
   if (LISTS.some(id => !$(id).hidden)) closeLists();
   shutPanels();$("sheet").hidden=false; $("sheet").classList.remove("min"); document.body.classList.add("sheet-open");
@@ -815,7 +815,7 @@ function drawSheet() {
   btn(".share", t("shareShort"), t("share"), null, !p); // שיתוף בשורה הראשית: פעולה אחת ברורה, לא קבור ב"עוד"
   btn(".follow", t("followShort"), t("follow"), following, !p);
   btn(".watch", t("watchShort"), t("watchBtn"), !!(p && isWatched(p)), DEMO || !p || flightNorm(p.call).length < 3); // קצרה/דוגמה: לא נשמר
-  btn(".skyptr-btn", t("ptrShort"), t("ptrBtn"), ptrOpen, !p || !("DeviceOrientationEvent" in window) || !matchMedia("(pointer: coarse)").matches); // מצפן: מגע+חיישן
+  btn(".skyptr-btn", t("ptrShort"), t("ptrBtn"), ptrOpen, !p);
   btn(".pwatch", t("pwatchBtn"), null, !!(p && hexWatched(p.hex)), DEMO || !p);
   sh.querySelector(".sheet-btns").hidden = !p; sh.querySelector(".smhint").textContent = t("pwatchHint");
   const mb = sh.querySelector(".smore"), mbox = sh.querySelector(".smbox");
@@ -951,11 +951,14 @@ function loadJs(f) {
   }, 10000))]);
 }
 function openPointer(hex) {
+  if (ptrOpen) { ptrOpen = false; window.closeSkyPointer?.(true); drawSheet(); return; }
   ptrOpen = true; drawSheet();
   const lastFocusPtr = document.activeElement;
-  loadJs("pointer.js").then(() => window.openSkyPointer({
-    target: () => { const p = planes.get(hex); return p ? { bearing: p.bearing, elev: p.altM > 0 && p.km > 0 ? Math.atan2(p.altM, p.km * 1000) * 180 / Math.PI : 0, name: label(p) } : null; },
-    lang: S.lang, close: t("close"), noSensor: t("ptrNoSensor"),
+  // הרשאת iOS בלחיצה, לפני loadJs
+  const doe = window.DeviceOrientationEvent, permission = doe?.requestPermission ? doe.requestPermission().catch(() => "denied") : null;
+  loadJs("pointer.js").then(() => ptrOpen && window.openSkyPointer({
+    target: () => { const p = planes.get(hex); return p ? { bearing: p.bearing, elev: p.altM != null && p.km > 0 ? Math.atan2(p.altM, p.km * 1000) * 180 / Math.PI : null, km: p.km, name: [AIRLINES_EN[p.pre], code(p), typeName(p)].filter(Boolean).join(" · ") } : null; },
+    lang: S.lang, close: t("close"), noSensor: t("ptrNoSensor"), permission,
     onClose: () => { ptrOpen = false; drawSheet(); const f = lastFocusPtr; (f && f.isConnected && !f.closest("[hidden]") ? f : $("count")).focus(); }
   })).catch(lazyFail);
 }
