@@ -1,5 +1,5 @@
 // השמיים מעלינו ב-Cloudflare: קבצי האפליקציה, ה-API של נתוני הטיסות (/api/*) והתראות פוש - הכול כאן.
-// סודות ב-Worker בלבד (Settings -> Variables and Secrets): ADMIN_KEY, ובאופן אופציונלי ADSB_LOL_API_KEY.
+// סודות ב-Worker בלבד (Settings -> Variables and Secrets): ADMIN_KEY, ובאופן אופציונלי ADSB_LOL_API_KEY, AZURE_SPEECH_KEY+AZURE_SPEECH_REGION (קול מגדל).
 // כל דקה השרת בודק מה מתקרב לכל מנוי ושולח פוש, גם כשהאפליקציה סגורה.
 {
   "name": "sky-above",
