@@ -42,7 +42,7 @@ function harness() {
     location: { hash: "#home" },
     lastFocus: null,
     drawNearList() {}, drawCats() {}, pushStatus() {}, scrollTo() {},
-    map: { invalidateSize() {} },
+    map: { invalidateSize() {} }, tick() {},
     more: () => new Promise(() => {}), // ציור אלבום/היסטוריה אסינכרוני, לא חלק מה-toggle
     unpick() { make("sheet").hidden = true; },
     closeFeedback() {}, closeWelcome() {}, lazyFail() {},

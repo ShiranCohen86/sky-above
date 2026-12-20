@@ -333,6 +333,6 @@ test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, shell 10
   assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE is the shell content hash");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
-  assert.equal(204800 - total, 143, // פין עודכן במכוון בקבוצה I: היה 35, שורת המחיקה קוצרה (35) ורשומת changelog קצרה יותר
+  assert.equal(204800 - total, 118, // פין עודכן במכוון בקבוצה I: היה 35, שורת המחיקה קוצרה (35) ורשומת changelog קצרה יותר
     `shell ${total}/204800`);
 });
