@@ -126,7 +126,8 @@ test("worker /admin/users fails closed, no-store, audited, no secrets", async ()
   assert.doesNotMatch(text, /fcm\.googleapis|p256dh|tokenHash|privateJwk/);
   // גישות users ביומן נפרד, לא ביומן הכשלונות
   const audit = await s.get("audit-users");
-  assert.equal(audit[0].action, "users"); assert.equal(audit[0].ok, true);
+  const users = audit.find(e => e.action === "users"); assert.ok(users); assert.equal(users.ok, true);
+  assert.ok(audit.some(e => e.action === "login")); // כניסה מוצלחת נרשמת (ממצא 76)
   assert.ok(!(await s.get("audit"))?.some(e => e.action === "users"));
 });
 
