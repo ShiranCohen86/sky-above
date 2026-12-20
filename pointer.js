@@ -85,12 +85,13 @@
       arrow = q(".sp-arrow"), roseG = q(".sp-rose"), retry = q(".sp-retry"), letters = [...el.querySelectorAll(".sp-rose text")];
     let heading = null, tilt = null, mode = "wait", inacc = false, lastSay = "", listening = false;
     stop = () => document.removeEventListener("keydown", onTab, true);
+    const put = (n, v) => { if (n.textContent !== v) n.textContent = v; }; // רק כשהטקסט השתנה (ממצא 118)
     const render = () => {
       if (!el) return;
       const tg = opts.target();
-      if (!tg) { turn.textContent = tx.gone; sub.textContent = up.textContent = note.textContent = ""; retry.hidden = true; arrow.setAttribute("opacity", ".25"); return; }
+      if (!tg) { put(turn, tx.gone); put(sub, ""); put(up, ""); put(note, ""); retry.hidden = true; arrow.setAttribute("opacity", ".25"); return; }
       arrow.removeAttribute("opacity"); retry.hidden = mode !== "denied";
-      q(".sp-name").textContent = tg.name || "";
+      put(q(".sp-name"), tg.name || "");
       const b = Math.round(((tg.bearing % 360) + 360) % 360) % 360;
       let say;
       if (mode === "live" && heading != null) {
@@ -100,22 +101,22 @@
         letters.forEach((t, i) => { const a = i * 45 * Math.PI / 180; t.setAttribute("transform", `rotate(${heading.toFixed(1)} ${(Math.sin(a) * 42).toFixed(1)} ${(-Math.cos(a) * 42).toFixed(1)})`); }); // letters stay upright
         arrow.firstChild.setAttribute("fill", Math.abs(diff) <= 12 ? "#3f9e4d" : "#eda100");
         say = Math.abs(diff) <= 12 ? tx.ahead : fill(diff > 0 ? tx.right : tx.left, { d: Math.round(Math.abs(diff)) });
-        sub.textContent = fill(tx.face, { dir: dirName(heading), d: Math.round(heading) % 360 }) + " · " + fill(tx.plane, { dir: dirName(b), d: b });
-        note.textContent = inacc ? tx.calib : "";
+        put(sub, fill(tx.face, { dir: dirName(heading), d: Math.round(heading) % 360 }) + " · " + fill(tx.plane, { dir: dirName(b), d: b }));
+        put(note, inacc ? tx.calib : "");
       } else { // static / waiting: north-up, honest about not tracking
         arrow.setAttribute("transform", `rotate(${b})`);
         roseG.removeAttribute("transform"); letters.forEach(t => t.removeAttribute("transform"));
         arrow.firstChild.setAttribute("fill", "#eda100");
         say = fill(tx.lookTo, { dir: dirName(b), d: b });
-        sub.textContent = fill(tx.plane, { dir: dirName(b), d: b });
-        note.textContent = mode === "wait" ? tx.waiting : mode === "denied" ? tx.denied : tx.statik;
+        put(sub, fill(tx.plane, { dir: dirName(b), d: b }));
+        put(note, mode === "wait" ? tx.waiting : mode === "denied" ? tx.denied : tx.statik);
       }
       if (tg.elev != null && Number.isFinite(tg.elev) && tg.elev >= 65) say = tx.overhead;
-      turn.textContent = say;
+      put(turn, say);
       const bucket = say.replace(/\d+°/g, "°");
       if (bucket !== lastSay) { q(".sp-live").textContent = say; lastSay = bucket; }
       const dist = Number.isFinite(tg.km) ? " · " + fill(tx.dist, { d: tg.km.toFixed(1) }) : "";
-      if (tg.elev == null || !Number.isFinite(tg.elev)) up.textContent = tx.noElev + dist;
+      if (tg.elev == null || !Number.isFinite(tg.elev)) put(up, tx.noElev + dist);
       else {
         const want = Math.max(0, Math.round(tg.elev));
         let tiltSay = "";
@@ -123,7 +124,7 @@
           const d = Math.round(want - tilt);
           tiltSay = Math.abs(d) <= 8 ? " · " + tx.tiltOk : " · " + fill(d > 0 ? tx.raise : tx.lower, { d: Math.abs(d) });
         }
-        up.textContent = band(want) + " · " + fill(tx.up, { d: want }) + (tiltSay || dist ? "\n" + (tiltSay.replace(/^ · /, "") + dist).replace(/^ · /, "") : "");
+        put(up, band(want) + " · " + fill(tx.up, { d: want }) + (tiltSay || dist ? "\n" + (tiltSay.replace(/^ · /, "") + dist).replace(/^ · /, "") : ""));
       }
     };
     render();

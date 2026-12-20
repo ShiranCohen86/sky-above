@@ -446,7 +446,7 @@ function ingest(list, extraAge = 0, fresh = true) {
       if (p.est != null && Math.sign(est) === Math.sign(p.est) && Math.abs(est) <= 3) rate = Math.max(-.5, Math.min(.5, (p.est + est) / 2));
       p.est = Math.abs(est) <= 3 ? est : null;
     } else p.est = null;
-    p.stale = (a.seen_pos || 0) + extraAge > 60; // מיקום ישן לא מוצג כחי ולא נספר
+    p.stale = (a.seen_pos || 0) + extraAge > 60;
     let was = null; if (p.marker && p.lat0 != null) { [p.lat, p.lon] = pos(p); was = shown(p); } // איפה הסמן עכשיו, להחלקה
     Object.assign(p, {
       call, reg: a.r || "", t: a.t || "", desc: title(a.desc), pre: call.slice(0, 3), mil: !!(a.dbFlags & 1), info: infoFor(a),
@@ -611,7 +611,7 @@ function tick() {
   if (welcomeStep === 0 && !$("welcome").hidden) window.drawWelcomePlane?.();
   // ברקע לא מציירים
   if (document.hidden || !$("settings").hidden) {
-    if (document.hidden && (!canNotify() || tickN % 5)) return;
+    if (document.hidden && (!canNotify() || tickN % 5 || Date.now() - lastDataAt > 6e4)) return;
     for (const p of planes.values()) enrich(p);
     checkAlerts();
     return;
@@ -656,7 +656,7 @@ function tick() {
       if (cs.dataset.c !== lc) { cs.dataset.c = lc; cs.style.setProperty("--c", lc); }
       // סמן מוסתר מחוץ לטאב
       if (el.title !== name) el.title = name;
-      const aria = `${name}, ${typeName(p)}, ${p.km.toFixed(1)} ${t("km")}${p.sos ? ", " + t("sos_" + p.sos).replace(/^🆘\s*/, "") : ""}`;
+      const aria = `${name}, ${typeName(p)}, ${p.km < 10 ? p.km.toFixed(1) : Math.round(p.km)} ${t("km")}${p.sos ? ", " + t("sos_" + p.sos).replace(/^🆘\s*/, "") : ""}`;
       if (el.getAttribute("aria-label") !== aria) el.setAttribute("aria-label", aria);
       const tab = dim ? -1 : 0;
       if (el.tabIndex !== tab) { el.tabIndex = tab; if (dim && document.activeElement === el) el.blur(); }
@@ -679,7 +679,7 @@ function tick() {
   if (picked) { drawSheet(); if (tickN % 10 === 0) loadExtra(picked); } // אות קריאה מאוחר/כשל קודם
   retryFocus();
   if (following && picked && planes.has(picked)) { const fp = planes.get(picked); centerAbove([fp.lat, fp.lon], { animate: false }); }
-  if (tracked) drawTrackSoon();
+  if (tracked && (picked || tickN % 5 == 0)) drawTrackSoon();
 }
 function layoutLabels() {
   const zoom = map.getZoom();
@@ -808,6 +808,7 @@ function routeProgress(from, to, here, kmh) {
 function drawSheet() {
   const p = planes.get(picked), sh = $("sheet"), top = sh.querySelector(".thead"), live = sh.querySelector(".live");
   if (!top) return;
+  const put = (n, v) => { if (n.textContent !== v) n.textContent = v; };
   sh.querySelector(".x").setAttribute("aria-label", t("close"));
   const btn = (sel, txt, label, pressed, hidden) => { const b = sh.querySelector(sel); if (!b) return; b.textContent = txt; b.setAttribute("aria-label", (label || txt).replace(/^\P{L}+/u, "")); if (pressed != null) b.setAttribute("aria-pressed", pressed); b.hidden = hidden; };
   btn(".share", t("shareShort"), t("share"), null, !p); // שיתוף בשורה הראשית
@@ -815,9 +816,9 @@ function drawSheet() {
   btn(".watch", t("watchShort"), t("watchBtn"), !!(p && isWatched(p)), DEMO || !p || flightNorm(p.call).length < 3); // קצרה/דוגמה: לא נשמר
   btn(".skyptr-btn", t("ptrShort"), t("ptrBtn"), ptrOpen, !p);
   btn(".pwatch", t("pwatchBtn"), null, !!(p && hexWatched(p.hex)), DEMO || !p);
-  sh.querySelector(".sheet-btns").hidden = !p; sh.querySelector(".smhint").textContent = t("pwatchHint");
+  sh.querySelector(".sheet-btns").hidden = !p; put(sh.querySelector(".smhint"), t("pwatchHint"));
   const mb = sh.querySelector(".smore"), mbox = sh.querySelector(".smbox");
-  if (mb && mbox) { mb.textContent = t("sheetMore"); mb.setAttribute("aria-expanded", smOpen); mb.hidden = !p; mbox.hidden = !p || !smOpen; }
+  if (mb && mbox) { put(mb, t("sheetMore")); mb.setAttribute("aria-expanded", smOpen); mb.hidden = !p; mbox.hidden = !p || !smOpen; }
   if (!p) { // מטוס שעזב: פרטי התראה אחרונה
     const c = alertCtx?.hex === picked ? alertCtx : null;
     top.dataset.k = "";
@@ -1195,7 +1196,7 @@ $("alerts").addEventListener("click", e => {
   const b = e.target.closest(".alert"); if (!b) return;
   stopAlertSound();
   if (e.target.closest(".alert-x")) { dismissAlert(b); return; }
-  if (location.hash === "#settings") location.hash = "#home"; // באנר מההגדרות פותח מפה עם מטוס
+  if (location.hash === "#settings") location.hash = "#home";
   pick(b.dataset.hex, alertCtxByHex.get(b.dataset.hex)); b.remove();
 });
 
@@ -1364,7 +1365,7 @@ $("cats").addEventListener("change", e => {
 });
 for (const id of ["lead", "near"]) $(id).addEventListener("change", e => { S[id] = +e.target.value; save(); pushSync(true); if (id === "near") ring.setRadius(S.near * 1000); });
 for (const id of ["sound", "voice", "labels", "only", "colorByType", "quiet"]) { $(id).checked = S[id]; $(id).addEventListener("change", e => { S[id] = e.target.checked; save(); if (id === "quiet" || id === "sound" || id === "voice") pushSync(true); if (id === "voice" && S.voice) sayText(sampleSay(), true); if ((id === "sound" && !S.sound) || (id === "voice" && !S.voice)) stopAlertSound(); if (id === "voice") drawVoiceHint(); if (id === "colorByType") { drawLegend(); tick(); } document.body.classList.toggle("nolabels", !S.labels); }); }
-$("voice-style").addEventListener("change", e => { S.voiceStyle = e.target.value; save(); sayText(sampleSay(), true); }); // דוגמה תמיד; התור מחליף בלי cancel
+$("voice-style").addEventListener("change", e => { S.voiceStyle = e.target.value; save(); sayText(sampleSay(), true); });
 $("voice-sample").addEventListener("click", () => sayText(sampleSay(), true));
 $("lang").addEventListener("change", e => { S.lang = e.target.value; save(); pushSync(true); applyLang(); dispatchEvent(new Event("skylang")); drawCats(); pushStatus(); drawWhere(); drawExtra(); drawInactive();
   $("alerts").innerHTML = ""; $("note").hidden = true; // בלי הודעות בשפה הקודמת

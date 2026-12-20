@@ -297,7 +297,7 @@
         if (x < 0 || x > W || y < 0 || y > H) { out++; continue; }
         html += `<span class="i2-tag${sel && sel.hex === p.hex ? " sel" : ""}" data-hex="${esc(p.hex)}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px"><b>✈️ <bdi>${esc(nameOf(p))}</bdi></b><small>${esc(tx("camDist", { k: p.km.toFixed(1), a: fmt(p.altM) }))}</small></span>`;
       }
-      layer.innerHTML = html;
+      if (layer.dataset.k !== html) { layer.dataset.k = html; layer.innerHTML = html; }
       if (got && Date.now() > msgUntil) hint.textContent = out && !html ? tx("camOff", { n: out }) : tx("camHint");
     };
     raf = requestAnimationFrame(frame);
