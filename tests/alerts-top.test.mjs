@@ -21,18 +21,18 @@ const contrast = (a, b) => {
 const bgOf = re => css.match(re)[1];
 
 test("alert banners and toasts sit at the top, never the bottom", () => {
-  assert.match(css, /\.alerts\{[^}]*top:calc\(10px \+ var\(--st\)\);inset-inline:10px/);
+  assert.match(css, /\.alerts\{[^}]*top:calc\(66px \+ var\(--st\)\);inset-inline:10px 112px/);
   assert.doesNotMatch(css, /176px/, "banners no longer hide under the button column");
-  assert.match(css, /\.note\{[^}]*top:calc\(10px \+ var\(--st\) \+ var\(--alerth,0px\)\)/);
+  assert.match(css, /\.note\{[^}]*top:calc\(66px \+ var\(--st\) \+ var\(--alerth,0px\)\)/);
   assert.doesNotMatch(css, /\.note\{[^}]*bottom:/, "toast is not at the bottom");
-  assert.match(css, /\.updatebar\{top:calc\(10px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\)\);bottom:auto/);
+  assert.match(css, /\.updatebar\{top:calc\(66px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\)\);bottom:auto;inset-inline-start:10px;max-width:calc\(100vw - 122px\)/);
   // 2.22.4 (משוב שירן): overlay קבוע למעלה בלי layout shift —
   // HUD/כפתורים/תפריטים לא זזים כשבאנר/טוסט מופיע, אין topoff שדוחף אותם
   assert.doesNotMatch(css, /topoff/, "nothing pushes the HUD down for an alert");
   assert.match(css, /\.hud\{[^}]*top:calc\(12px \+ var\(--st\)\)\}/, "HUD top is fixed");
   assert.match(css, /\.menu\{top:calc\(120px \+ var\(--st\)\)\}/, "menu top is fixed");
   assert.match(css, /\.legend\{top:calc\(172px \+ var\(--st\)\)\}/, "legend top is fixed");
-  assert.match(css, /\.areanote\{[^}]*top:calc\(66px \+ var\(--st\)\);/, "area note top is fixed");
+  assert.match(css, /\.areanote\{[^}]*top:calc\(66px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\) \+ var\(--updh,0px\)\);/, "area note below banner stack; HUD never moves");
   assert.match(css, /\.alerts\{position:fixed;z-index:1600/, "banner stack overlays the HUD");
   assert.match(css, /\.note\{--k:#[0-9a-f]{6};position:fixed;z-index:1590/, "toast overlays the HUD and settings (outside main)");
   // הסתרה מעל כרטיס/הגדרות נשמרת, SOS תמיד נראה
@@ -178,9 +178,9 @@ test("every handling path stops the sound; alert tap still opens the plane with 
     "alert-main still picks the plane with the alert context (why you were alerted)");
   assert.match(app, /function pick\(hex, ctx\) \{\n  stopAlertSound\(\);/);
   assert.match(app, /\$\("note"\)\.addEventListener\("click", e => \{ stopAlertSound\(\);/);
-  assert.match(app, /else if \(\$\("alerts"\)\.firstChild\) \{ stopAlertSound\(\); \$\("alerts"\)\.firstChild\.remove\(\); \}/);
-  assert.match(app, /else if \(!\$\("note"\)\.hidden\) \{ stopAlertSound\(\); \$\("note"\)\.hidden = true; \}/);
-  assert.match(app, /\$\("update-dismiss"\)\.addEventListener\("click", \(\) => \{ stopAlertSound\(\);/);
+  assert.match(app, /else if \(\$\("alerts"\)\.firstChild\) \{ stopAlertSound\(\); dismissAlert\(\$\("alerts"\)\.firstChild\); \}/);
+  assert.match(app, /else if \(!\$\("note"\)\.hidden\) \{ stopAlertSound\(\); hideNote\(\); \}/);
+  assert.match(app, /\$\("update-dismiss"\)\.addEventListener\("click", \(\) => \{ stopAlertSound\(\); dropTop\(\$\("update-bar"\)/);
   assert.match(app, /\(id === "sound" && !S\.sound\) \|\| \(id === "voice" && !S\.voice\)\) stopAlertSound\(\);/);
   assert.match(more, /\$\("whatsnew-ok"\)\.addEventListener\("click", \(\) => \{\n  stopAlertSound\(\);/);
   // הקראה חדשה לא קוטעת קודמת; cancel רק בטיפול
@@ -259,7 +259,7 @@ test("2.22.4: watchAdded/pwatchAdded are soft green 'win' toasts, never blue exp
   assert.doesNotMatch(app, /note\(t\("p?watchAdded"[^)]*\), false, "explain"\)/);
   // win = ירוק רך עם פס/אייקון ירוקים בולטים למעלה (לא למטה/חיוור כמו ב-2.22.2, לא בלוק מלא)
   assert.match(css, /\.note\[data-kind=win\]\{--k:#166534\}/);
-  assert.match(css, /\.note\{[^}]*top:calc\(10px \+ var\(--st\) \+ var\(--alerth,0px\)\)/);
+  assert.match(css, /\.note\{[^}]*top:calc\(66px \+ var\(--st\) \+ var\(--alerth,0px\)\)/);
   // עצירת צליל מפורשת ראשונה בכל מסלול, לפני כל return מוקדם
   assert.match(app, /function toggleWatch\(p\) \{\n  stopAlertSound\(\);/);
   assert.match(app, /function togglePlaneWatch\(p\) \{\n  stopAlertSound\(\);/);

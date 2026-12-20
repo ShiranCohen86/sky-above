@@ -58,8 +58,8 @@ test("album opened from kids center returns there; nearlist return unchanged", (
   assert.match(app, /albumReturn="nearlist"/);
 });
 
-test("version 2.30.6 and shell stays within budget (center code is lazy)", async () => {
-  assert.match(cl, /APP_VERSION = "2.30.6"/);
+test("version 2.30.7 and shell stays within budget (center code is lazy)", async () => {
+  assert.match(cl, /APP_VERSION = "2.30.7"/);
   const more = await read("more.js"); // רשומת 2.24.0 עברה ל-OLD_NEWS העצל (תקציב shell), "מה חדש" עדיין מציג אותה
   assert.match(more, /"version": "2\.24\.0"[^]*מרכז ילדים/);
   assert.match(more, /"version": "2\.24\.0"[^]*Kids center/);

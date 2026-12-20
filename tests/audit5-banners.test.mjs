@@ -1,0 +1,196 @@
+// קבוצה E (ממצא 6, חלקי 47) על 2.30.6 -> 2.30.7: באנרים מתחת למונה,
+// לפני עמודת הכפתורים, clamp 2 שורות, פוקוס חוזר בסגירה. רב-מיקומים
+// (שם מקום בבאנר), קול ו-SOS נשמרים.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+
+const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
+const [app, css, cl, more] = await Promise.all(["app.js", "style.css", "changelog.js", "more.js"].map(read));
+const rule = sel => css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\{([^}]*)\\}"))?.[1] || "";
+
+test("banner lane: below the counter, clear of the fab column, clicks pass through gaps", () => {
+  const alerts = rule(".alerts");
+  assert.match(alerts, /top:calc\(66px \+ var\(--st\)\)/, "מתחת למונה, עדיין למעלה");
+  assert.match(alerts, /inset-inline:10px 112px/, "לא על עמודת layers/legend/locate/noise/kids");
+  assert.match(alerts, /pointer-events:none/, "רווחים בין באנרים לא חוסמים מפה");
+  assert.match(rule(".alert"), /pointer-events:auto/, "הבאנר עצמו לחיץ");
+  assert.match(rule(".alert-txt"), /-webkit-line-clamp:2/, "עד 2 שורות, לא שליש מסך");
+  assert.match(rule(".alert-txt"), /max-height:2\.7em/);
+  // SOS: תווית החירום היא שורה בפני עצמה וגולשת בנתיב הצר — clamp 4 כדי שמקום+מטוס ייראו
+  assert.match(css, /\.alert\.sos \.alert-txt\{-webkit-line-clamp:4;max-height:5\.4em\}/);
+  // שם מקום ארוך נחתך חזותית ולא בולע את פרטי המטוס (הטקסט המלא נשאר לקורא מסך)
+  assert.match(css, /\.alert-txt bdi\{display:inline-block;max-width:10em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap\}/);
+  // פס עדכון מתקפל לשתי שורות במקום לחתוך את הטקסט
+  assert.match(css, /\.updatebar\{[^}]*flex-wrap:wrap/);
+  assert.match(css, /\.updatebar span\{flex:1 1 100%\}/);
+  const note = rule(".note");
+  assert.match(note, /top:calc\(66px \+ var\(--st\) \+ var\(--alerth,0px\)\)/, "טוסט מתחת לערימת הבאנרים");
+  assert.match(note, /inset-inline:10px 112px/, "טוסט באותו נתיב, לא על הכפתורים");
+  assert.match(css, /\.updatebar\{top:calc\(66px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\)\);bottom:auto;inset-inline-start:10px;max-width:calc\(100vw - 122px\)/,
+    "פס עדכון מתחת לבאנרים+טוסט ולא נכנס לעמודת הכפתורים");
+  assert.match(css, /\.areanote\{[^}]*top:calc\(66px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\) \+ var\(--updh,0px\)\)/,
+    "הערת אזור מתחת לכל הערימה");
+  // בלי הזזת אלמנטים: HUD/תפריט/מקרא קבועים, אין topoff
+  assert.match(css, /\.hud\{[^}]*top:calc\(12px \+ var\(--st\)\)\}/);
+  assert.match(css, /\.menu\{top:calc\(120px \+ var\(--st\)\)\}/);
+  assert.match(css, /\.legend\{top:calc\(172px \+ var\(--st\)\)\}/);
+  assert.doesNotMatch(css, /topoff/);
+  // חומרה בצבע נשמרת: רגיל/מעליך/SOS
+  assert.match(css, /\.alert\{--k:#92400e/);
+  assert.match(css, /\.alert\.over\{--k:#be123c\}/);
+  assert.match(css, /\.alert\.sos\{--k:#7f1d1d;background:#991b1b;color:#fff\}/);
+});
+
+// DOM מזויף מינימלי להרצת עוזרי הסגירה וה-handler האמיתי מהקוד
+function bannerSandbox() {
+  const rec = { focused: [], stopped: 0, picked: [] };
+  const el = (name, kids = []) => ({
+    name, kids, hidden: false, removed: false,
+    contains(x) { return x === this || this.kids.some(k => k.contains(x)); },
+    remove() { this.removed = true; },
+    focus() { rec.focused.push(name); },
+    querySelector(sel) { return kids.find(k => k.sel === sel) || null; },
+  });
+  const count = el("count"), note = el("note"), updateBar = el("update-bar");
+  const mkBanner = id => {
+    const main = el(id + "-main"); main.sel = ".alert-main";
+    const x = el(id + "-x");
+    const b = el(id, [main, x]); b.dataset = { hex: id };
+    return { b, main, x };
+  };
+  const alertsBox = el("alerts");
+  alertsBox.children = [];
+  Object.defineProperty(alertsBox, "firstChild", { get: () => alertsBox.children.find(c => !c.removed) || null });
+  const main = el("main"), navSettings = el("nav-settings");
+  const byId = { count, note, "update-bar": updateBar, alerts: alertsBox, main, "nav-settings": navSettings };
+  const handlers = {};
+  const sandbox = {
+    document: { activeElement: null },
+    $: id => Object.assign(byId[id], { addEventListener: (ev, fn) => { handlers[id + ":" + ev] = fn; } }),
+    stopAlertSound: () => { rec.stopped++; },
+    pick: (hex, ctx) => rec.picked.push([hex, ctx]),
+    alertCtxByHex: new Map([["a1", { loc: "home" }]]),
+    location: { hash: "#home" },
+  };
+  const seg = (from, to) => app.slice(app.indexOf(from), app.indexOf(to, app.indexOf(from)));
+  const code = seg("// פוקוס חוזר בסגירה", '$("alerts").addEventListener') +
+    seg('$("alerts").addEventListener', "\nlet noteKind") +
+    "\n({ dropTop, dismissAlert, hideNote });";
+  const api = vm.runInNewContext(code, sandbox);
+  return { rec, sandbox, handlers, count, note, updateBar, alertsBox, main, mkBanner, ...api };
+}
+
+test("dismissing the focused banner moves focus to the next banner, then to the counter", () => {
+  const { rec, sandbox, alertsBox, mkBanner, dismissAlert } = bannerSandbox();
+  const a = mkBanner("a1"), b = mkBanner("a2");
+  alertsBox.children = [a.b, b.b];
+  sandbox.document.activeElement = a.x; // פוקוס על כפתור הסגירה של הבאנר העליון
+  dismissAlert(a.b);
+  assert.equal(a.b.removed, true);
+  assert.deepEqual(rec.focused, ["a2-main"], "פוקוס לבאנר הבא, לא ל-body");
+  sandbox.document.activeElement = b.main;
+  dismissAlert(b.b);
+  assert.deepEqual(rec.focused, ["a2-main", "count"], "אין עוד באנר: פוקוס למונה");
+});
+
+test("dismissing an unfocused banner (Escape from elsewhere) never steals focus", () => {
+  const { rec, sandbox, alertsBox, mkBanner, dismissAlert, count } = bannerSandbox();
+  const a = mkBanner("a1");
+  alertsBox.children = [a.b];
+  sandbox.document.activeElement = count; // המשתמש במקום אחר
+  dismissAlert(a.b);
+  assert.equal(a.b.removed, true);
+  assert.deepEqual(rec.focused, [], "הפוקוס נשאר איפה שהיה");
+});
+
+test("alert-x click stops the sound, dismisses and refocuses; alert-main still picks the plane", () => {
+  const { rec, sandbox, handlers, alertsBox, mkBanner } = bannerSandbox();
+  const a = mkBanner("a1");
+  alertsBox.children = [a.b];
+  sandbox.document.activeElement = a.x;
+  const ev = target => ({ target: { closest: sel => sel === ".alert" ? a.b : sel === ".alert-x" ? a.x : null } });
+  handlers["alerts:click"](ev());
+  assert.equal(rec.stopped, 1, "צליל עוצר מיד באישור");
+  assert.equal(a.b.removed, true);
+  assert.deepEqual(rec.focused, ["count"]);
+  assert.deepEqual(rec.picked, [], "סגירה לא פותחת מטוס");
+  // לחיצה על גוף הבאנר: פותחת את המטוס עם ההקשר (שם מקום/סיבה)
+  const c = mkBanner("a1");
+  alertsBox.children = [c.b];
+  handlers["alerts:click"]({ target: { closest: sel => sel === ".alert" ? c.b : null } });
+  assert.deepEqual(rec.picked, [["a1", { loc: "home" }]]);
+  assert.equal(c.b.removed, true);
+  assert.equal(rec.stopped, 2);
+});
+
+test("dismissing an SOS banner over settings returns focus to the settings tab, not the hidden counter", () => {
+  const { rec, sandbox, alertsBox, main, mkBanner, dismissAlert } = bannerSandbox();
+  const a = mkBanner("a1");
+  alertsBox.children = [a.b];
+  main.hidden = true; // מסך הגדרות פתוח, המונה בתוך main מוסתר
+  sandbox.document.activeElement = a.x;
+  dismissAlert(a.b);
+  assert.deepEqual(rec.focused, ["nav-settings"]);
+});
+
+test("note and update bar return focus to the counter only when they held it", () => {
+  const { rec, sandbox, note, updateBar, count, hideNote, dropTop } = bannerSandbox();
+  const retry = { name: "retry-btn", contains: x => x === retry };
+  note.kids = [retry];
+  sandbox.document.activeElement = retry;
+  hideNote();
+  assert.equal(note.hidden, true);
+  assert.deepEqual(rec.focused, ["count"]);
+  // טוסט נסגר כשהפוקוס במקום אחר: לא גונבים
+  note.hidden = false; sandbox.document.activeElement = count;
+  hideNote();
+  assert.equal(note.hidden, true);
+  assert.deepEqual(rec.focused, ["count"], "בלי גניבת פוקוס");
+  // פס עדכון: כפתור הסגירה החזיק פוקוס
+  const dismiss = { name: "update-dismiss", contains: x => x === dismiss };
+  updateBar.kids = [dismiss];
+  sandbox.document.activeElement = dismiss;
+  dropTop(updateBar, () => { updateBar.hidden = true; });
+  assert.equal(updateBar.hidden, true);
+  assert.deepEqual(rec.focused, ["count", "count"]);
+});
+
+test("showAlert keeps the (long) place name and SOS label in the clamped banner; trim refocuses", () => {
+  const dismissed = [];
+  const mk = () => {
+    const el = { className: "", dataset: {}, innerHTML: "", attrs: {}, contains: () => false,
+      remove() {}, setAttribute(k, v) { this.attrs[k] = v; } };
+    const old1 = { id: "old1" }, old2 = { id: "old2" };
+    const box = { children: [old1, old2], prepend() { this.children.unshift(el); },
+      get lastChild() { return this.children.at(-1); } };
+    const sandbox = {
+      document: { hidden: false, createElement: () => el },
+      $: () => box, esc: s => s, t: k => k,
+      alertWording: () => "Boeing 787-9 passes over you now", lookLine: () => "Look north",
+      ctxOf: () => ({}), alertCtxByHex: new Map(),
+      saveRecent: () => {}, beep: () => {}, speak: () => {},
+      dismissAlert: b => { dismissed.push(b.id); box.children.pop(); },
+      DEMO: true, S: {}, setTimeout: () => 0,
+    };
+    const start = app.indexOf("function showAlert(");
+    const fn = vm.runInNewContext(app.slice(start, app.indexOf("\n}\n", start) + 3) + "\nshowAlert;", sandbox);
+    return { el, fn, box };
+  };
+  const { el, fn } = mk();
+  const longPlace = "הבית של סבתא בשכונת רמת החייל בתל אביב";
+  fn({ hex: "a1", km: 1, sos: "7700" }, { id: "sos", icon: "!" }, "now", false, "over",
+    { km: 1 }, { id: "p1", name: longPlace });
+  assert.equal(el.className, "alert sos");
+  assert.match(el.innerHTML, /alert-sos/, "תווית SOS נשמרת");
+  assert.ok(el.innerHTML.includes(longPlace), "שם מקום ארוך בבאנר (רב-מיקומים)");
+  assert.match(el.innerHTML, /class="alert-txt"/, "טקסט בתוך clamp של 2 שורות");
+  assert.deepEqual(dismissed, ["old2"], "באנר שלישי דוחק את הישן דרך dismissAlert (פוקוס לא נופל)");
+});
+
+test("version 2.30.7, changelog HE/EN, 2.30.6 moved to head of lazy OLD_NEWS", () => {
+  assert.match(cl, /APP_VERSION = "2\.30\.7"/);
+  assert.match(cl, /version: "2\.30\.7"[^}]*he: \[[^\]]*באנרי התראה[^\]]*\], en: \[[^\]]*Alert banners[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.30\.6"[^}]*קשש רדיו[^}]*Radio squelch/);
+});

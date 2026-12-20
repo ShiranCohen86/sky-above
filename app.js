@@ -86,7 +86,7 @@ async function checkForUpdate(force) {
   } catch {}
 }
 $("update-refresh").addEventListener("click", applyUpdate);
-$("update-dismiss").addEventListener("click", () => { stopAlertSound(); $("update-bar").hidden = true; });
+$("update-dismiss").addEventListener("click", () => { stopAlertSound(); dropTop($("update-bar"),()=>$("update-bar").hidden=true); });
 if ("serviceWorker" in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
@@ -895,7 +895,7 @@ function extraSweep(now = Date.now()) {
   for (const [hex, x] of EXTRA) if (hex !== picked && now - (x.at || 0) > EXTRA_TTL) EXTRA.delete(hex);
 }
 function loadExtra(hex) {
-  const p = planes.get(hex); // המטוס נשאר גלוי מעל הגיליון
+  const p = planes.get(hex);
   if (!p) return;
   const x = extraGet(hex);
   if (DEMO) { // בדוגמה מציגים מסלול לדוגמה
@@ -979,7 +979,7 @@ function openPointer(hex) {
 }
 // מטוס (hex): התראה בכל טיסה
 function togglePlaneWatch(p) {
-  stopAlertSound(); // פתיחת מטוס = טיפול בהתראה
+  stopAlertSound();
   if (DEMO) return; // בדוגמה לא נוגעים בהגדרות
   if (hexWatched(p.hex)) S.watchHex = S.watchHex.filter(w => w.h !== p.hex);
   else if (S.watchHex.length >= HEX_MAX) { note(t("flightsFull", { n: HEX_MAX }), false, "explain"); return; }
@@ -1196,7 +1196,7 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null) {
   const ctx = ctxOf(p, cat, g, loc); alertCtxByHex.set(p.hex, ctx);
   if (!DEMO) saveRecent(p, cat, ctx);
   $("alerts").prepend(b);
-  while ($("alerts").children.length > 2) $("alerts").lastChild.remove();
+  while ($("alerts").children.length > 2) dismissAlert($("alerts").lastChild);
   const expire=()=>{if(b.contains(document.activeElement)||(!b.querySelector(".alert-sos")&&document.querySelector(":is(.sheet,#settings):not([hidden])")))setTimeout(expire,5000);else b.remove()};setTimeout(expire,15000); // באנר מעל כרטיס לא פג לפני שנראה
   if (!DEMO) { beep(); speak(p, when, soon, g, loc); }
   if (!DEMO && !S.pushOff && swReg && canNotify()) { // כיבוי ידני מכובד
@@ -1207,10 +1207,13 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null) {
     swReg.getNotifications({ tag: o.tag }).then(ns => { if (ns.some(n => n.data?.st === o.data.st && Date.now() - n.timestamp < 3e5)) { o.renotify = false; o.silent = true; delete o.vibrate; } return go(); }).catch(go);
   }
 }
+// פוקוס חוזר בסגירה (47)
+const dropTop=(el,hide)=>{const f=el.contains(document.activeElement);hide();if(f)($("alerts").firstChild?.querySelector(".alert-main")||($("main").hidden?$("nav-settings"):$("count"))).focus()};
+const dismissAlert=b=>dropTop(b,()=>b.remove()), hideNote=()=>dropTop($("note"),()=>$("note").hidden=true);
 $("alerts").addEventListener("click", e => {
   const b = e.target.closest(".alert"); if (!b) return;
-  stopAlertSound(); // פתיחת מטוס = טיפול בהתראה
-  if (e.target.closest(".alert-x")) { b.remove(); return; }
+  stopAlertSound();
+  if (e.target.closest(".alert-x")) { dismissAlert(b); return; }
   if (location.hash === "#settings") location.hash = "#home"; // באנר מההגדרות פותח מפה עם מטוס
   pick(b.dataset.hex, alertCtxByHex.get(b.dataset.hex)); b.remove();
 });
@@ -1231,7 +1234,7 @@ function note(text, retry, kind = "data") {
 }
 const topRo = new ResizeObserver(() => { for (const [id, v] of [["note", "--noteh"], ["alerts", "--alerth"], ["update-bar", "--updh"]]) { const h = $(id).offsetHeight; document.body.style.setProperty(v, (h ? h + 8 : 0) + "px"); } });
 topRo.observe($("note")); topRo.observe($("alerts")); topRo.observe($("update-bar"));
-$("note").addEventListener("click", e => { stopAlertSound(); if (!e.target.closest("button")) { $("note").hidden = true; return; } if (e.target.id === "demo-btn") location.search = "?demo=1"; if (e.target.id === "retry-btn") { $("note").hidden = true; load(true); } if (e.target.id === "loc-btn") { $("note").hidden = true; locate(true); } });
+$("note").addEventListener("click", e => { stopAlertSound(); if (!e.target.closest("button")) { hideNote(); return; } if (e.target.id === "demo-btn") location.search = "?demo=1"; if (e.target.id === "retry-btn") { hideNote(); load(true); } if (e.target.id === "loc-btn") { hideNote(); locate(true); } });
 
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
@@ -1273,7 +1276,7 @@ function pushToken() {
 const pushApi = () => typeof PUSH_URL === "string" && PUSH_URL ? PUSH_URL.replace(/\/$/, "") : "";
 const keyBytes = k => Uint8Array.from(atob(k.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((k.length + 3) % 4)), c => c.charCodeAt(0));
 function pushSync(force) {
-  if (DEMO) return; // בדוגמה לא נוגעים בהגדרות
+  if (DEMO) return;
   pushForce = pushForce || !!force; // force לא הולך לאיבוד ב-debounce
   clearTimeout(pushTimer);
   pushTimer = setTimeout(async () => {
@@ -1314,7 +1317,7 @@ async function pushSend(force) {
 $("push-btn").addEventListener("click", async () => { if (S.pushOff) { S.pushOff = false; save(); } try { await Notification.requestPermission(); } catch {} pushStatus(); restartWatch(); if (!S.me) locate(false); pushSync(true); });
 $("test-btn").addEventListener("click", async () => {
   const b = $("test-btn"), el = $("push-status");
-  if (DEMO) return; // בדוגמה לא נוגעים בהגדרות
+  if (DEMO) return;
   if (!S.me) { el.textContent = t("pushNeedLoc"); locate(false); return; }
   b.disabled = true;
   try {
@@ -1348,7 +1351,7 @@ $("delete-data").addEventListener("click", async e => {
     const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
     if (sub) {
       const r = await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint, token: pushToken() }) });
-      if (!r.ok) throw new Error(r.status); // לא מכבים בלי אישור שרת
+      if (!r.ok) throw new Error(r.status);
       await sub.unsubscribe();
     }
   } catch { note(t("deleteFail"), false, "explain"); deleteArmed = 0; return; } // לא מוחקים בלי אישור שרת
@@ -1478,8 +1481,8 @@ document.addEventListener("keydown", e => {
   else if (!$("album-sheet").hidden) { $("album-x").click(); }
   else if (!$("layers").hidden) { shutPanels(); $("layers-btn").focus(); }
   else if (!$("infobox").hidden) { shutPanels(); $("info-btn").focus(); }
-  else if ($("alerts").firstChild) { stopAlertSound(); $("alerts").firstChild.remove(); }
-  else if (!$("note").hidden) { stopAlertSound(); $("note").hidden = true; }
+  else if ($("alerts").firstChild) { stopAlertSound(); dismissAlert($("alerts").firstChild); }
+  else if (!$("note").hidden) { stopAlertSound(); hideNote(); }
 });
 
 function nearestPlanes() {
@@ -1552,7 +1555,7 @@ async function recentCtx(hex) {
 async function enterFromAlert(hex, ctx) {
   if (!/^[0-9a-f]{6}$/i.test(hex || "")) return;
   hex = hex.toLowerCase();
-  if (location.hash === "#settings") location.hash = "#home"; // באנר מההגדרות פותח מפה עם מטוס
+  if (location.hash === "#settings") location.hash = "#home";
   const c = ctx || alertCtxByHex.get(hex) || await recentCtx(hex);
   if (c) alertCtxByHex.set(hex, c);
   if (planes.has(hex)) { pendingFocus = null; pick(hex, c || undefined); return; }
