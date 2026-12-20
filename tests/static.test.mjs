@@ -482,3 +482,19 @@ test("2.13.4: settings About links to the admin/reviews page in both languages",
   assert.match(app, /adminLink: "Admin \/ reviews"/);
   assert.match(app, /adminLink: "מנהל \/ ביקורות"/);
 });
+
+test("weekly agents & capabilities check lives in company-audit, roster stays 9", async () => {
+  const company = await read(".claude/agents/company-audit.md");
+  assert.match(company, /Agents & capabilities check/);
+  assert.match(company, /exactly 9 agents/);
+  for (const k of ["overlaps", "contradictions", "missing capabilities", "redundant or missing agents", "silent agents", "weekly"]) {
+    assert.ok(company.toLowerCase().includes(k), `agents-check missing ${k}`);
+  }
+  const cmd = await read(".claude/commands/agents-check.md");
+  assert.match(cmd, /company-audit/); assert.match(cmd, /QUALITY\.md/);
+  const daily = await read(".claude/commands/daily-review.md");
+  assert.match(daily, /Weekly agents & capabilities check/);
+  assert.match(daily, /agents-check: <today YYYY-MM-DD>/);
+  assert.equal((await readdir(new URL(".claude/agents/", root))).filter(f => f.endsWith(".md")).length, 9, "roster stays 9");
+  assert.match(await read(".claude/README.md"), /agents-check/);
+});
