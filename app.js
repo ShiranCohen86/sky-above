@@ -107,10 +107,8 @@ function cleanSettings(raw) {
   const s = { ...DEF };
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return s;
   if (Array.isArray(raw.alerts)) s.alerts = [...new Set(raw.alerts.filter(a => CATS.some(c => c.id === a)))];
-  // מעליך מתריע גם בלי בחירת סוג
   if (raw.overAdded !== true && CATS.some(c => c.id === "over") && !s.alerts.includes("over")) s.alerts.push("over");
   s.overAdded = true;
-  // מצוקה מתריעה כברירת מחדל
   if (raw.sosAdded !== true && CATS.some(c => c.id === "sos") && !s.alerts.includes("sos")) s.alerts.unshift("sos");
   s.sosAdded = true;
   if (Array.isArray(raw.flights)) s.flights = [...new Set(raw.flights.map(flightNorm).filter(f => /^[A-Z0-9]{3,8}$/.test(f)))].slice(0, FLIGHTS_MAX);
@@ -372,6 +370,7 @@ function cleanRecord(a) {
   if (typeof a.emergency === "string" && /^(general|lifeguard|minfuel|nordo|unlawful|downed)$/.test(a.emergency.trim().toLowerCase())) out.emergency = a.emergency.trim().toLowerCase();
   return out;
 }
+AbortSignal.timeout||=m=>{const c=new AbortController;setTimeout(()=>c.abort(),m);return c.signal};
 const anySignal = (a, ms) => { const t = AbortSignal.timeout(ms); return a && AbortSignal.any ? AbortSignal.any([a, t]) : t; };
 function cacheAgeSec(ageHeader, serverNow, clientNow) {
   const h = Number(ageHeader);
@@ -435,7 +434,6 @@ function ingest(list, extraAge = 0, fresh = true) {
       const dt = Math.max(0, (t0 - p.t0) / 1000);
       const dist = Math.hypot((a.lat - p.lat0) * kyAt(a.lat), dlon(a.lon, p.lon0) * kxAt(a.lat));
       if (dist > Math.max(p.kmh || 0, (a.gs || 0) * 1.852, 600) / 3600 * dt + 3 && dt < 300) {
-        // קפיצה בודדת נדחית גם אחרי 60ש'
         p.seen = now;
         if (p.pending && Math.hypot((a.lat - p.pending[0]) * kyAt(a.lat), dlon(a.lon, p.pending[1]) * kxAt(a.lat)) <= 5) {
           p.pending = null; // אושר: ממשיכים לקבל דיווח
@@ -508,10 +506,9 @@ function pos(p, cap = 90) {
   if (!p.trackKnown || !p.gsKnown) { p.hdg = p.track; p.rateNow = 0; return [p.lat0, p.lon0]; }
   const dt = Math.max(0, Math.min((Date.now() - p.t0) / 1000, cap)), rate = p.rate || 0;
   p.hdg = p.track + rate * (1 - .94 ** dt) / .061875; p.rateNow = rate * .94 ** dt;
-  const o = pathOf(p.kmh, p.track, rate, dt, 5).at(-1);
+  const o = pathOf(p.kmh, p.track, rate, dt, 5).slice(-1)[0];
   return [p.lat0 + o[1] / kyAt(p.lat0), p.lon0 + o[0] / kxAt(p.lat0)];
 }
-// מיקום סמן + תיקון דועך ~1.5ש'
 function shown(p) { const f = p.eAt && !REDUCED ? Math.exp((p.eAt - Date.now()) / 600) : 0; return f > .01 ? [p.lat + p.eLat * f, p.lon + p.eLon * f] : [p.lat, p.lon]; }
 let placesCache = null, placesAt = 0;
 // מזהה מקום כשרת (גם tag)
@@ -616,7 +613,6 @@ function tick() {
   tickN++;
   if (welcomeStep === 0 && !$("welcome").hidden) window.drawWelcomePlane?.(); // מטוס ראשון מתעדכן גם במפה גלויה
   // ברקע לא מציירים
-  // ברקע בלי הרשאה אין התראה
   if (document.hidden || !$("settings").hidden) {
     if (document.hidden && (!canNotify() || tickN % 5)) return;
     for (const p of planes.values()) enrich(p);
@@ -1020,7 +1016,6 @@ function noiseSrc() {
   if (!noiseBuf) { noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   const s = actx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; return s;
 }
-// אין קול בשפה? רשימה ריקה=לא נטענה
 function voiceMissing(lang) { try { const vs = speechSynthesis.getVoices() || []; return vs.length > 0 && !pickVoice(vs, lang, "normal"); } catch { return false; } }
 function drawVoiceHint() { const el = document.getElementById?.("voice-nolang"); if (!el) return; el.hidden = !(S.voice && voiceMissing(S.lang)); if (!el.hidden) el.textContent = t("voiceNoLang"); }
 function radioNoise(preview, hiss) {

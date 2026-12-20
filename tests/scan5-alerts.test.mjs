@@ -46,3 +46,10 @@ test("52: squawk and emergency status together confirm at once", async () => {
   const out = await confirmSos(memStorage(), [sos({ emergency: "general" })], NOW);
   assert.equal(out[0].squawk, "7700");
 });
+
+import { readFile } from "node:fs/promises";
+test("91: iOS 15 has what the shell calls (AbortSignal.timeout fallback, no Array.at)", async () => {
+  const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(app, /AbortSignal\.timeout\|\|=/);
+  assert.doesNotMatch(app, /\.at\(-?\d+\)/);
+});
