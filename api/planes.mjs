@@ -37,7 +37,7 @@ export async function GET(request) {
   if (!u.searchParams.get("lat") || !u.searchParams.get("lon") || !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180)
     return json(request, { error: "lat and lon are required" }, 400);
   // מיקום מוצמד לרשת של 0.05 מעלות (כ-5 ק"מ): קואורדינטות אקראיות לא מייצרות פנייה חדשה למקורות על כל בקשה,
-  // ומשתמשים קרובים חולקים את אותה תשובה במטמון. הרדיוס של 92 ק"מ מכסה את ההפרש
+  // ומשתמשים קרובים חולקים את אותה תשובה במטמון. הרדיוס של 111 ק"מ מכסה את ההפרש
   const snap = v => (Math.round(v * 20) / 20).toFixed(2);
   const data = await planes(snap(la), snap(lo), {
     key: (globalThis.process?.env?.ADSB_LOL_API_KEY) || "",
