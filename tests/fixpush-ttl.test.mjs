@@ -148,16 +148,16 @@ test("rejections on test/admin paths are recorded too; success does not overwrit
   assert.equal(as.map.get("pushErrLast").at, NOW + 5000, "last rejection time stays put after success");
 });
 
-test("version 2.31.2, changelog HE/EN, 2.31.1 at head of lazy OLD_NEWS, CACHE/VERSION in sync", async () => {
+test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, CACHE/VERSION in sync", async () => {
   const cl = await read("changelog.js"), more = await read("more.js"), sw = await read("sw.js");
-  assert.match(cl, /APP_VERSION = "2\.31\.2"/);
-  assert.match(cl, /version: "2\.31\.2", date: "2026-12-20", he: \[[^\]]*התראות[^\]]*כבר לא נדחות[^\]]*\], en: \[[^\]]*alerts no longer rejected[^\]]*\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.31\.1"[^}]*מחיקת נתונים מוחקת הכול[^}]*Delete-my-data wipes the device/);
-  assert.match(sw, /const VERSION = "2\.31\.2"/);
+  assert.match(cl, /APP_VERSION = "2\.31\.3"/);
+  assert.match(cl, /version: "2\.31\.3", date: "2026-12-20", he: \[[^\]]*מסך סגור[^\]]*\], en: \[[^\]]*Closed-screen[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.31\.2"[^}]*כבר לא נדחות[^}]*no longer rejected/);
+  assert.match(sw, /const VERSION = "2\.31\.3"/);
   const { shellHash, SHELL_FILES } = await import("../scripts/check.mjs");
   assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE is the shell content hash");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
   assert.equal(204800 - total, SHELL_FREE, `shell ${total}/204800`);
 });
-const SHELL_FREE = 96; // נמדד אחרי bump ל-2.31.2: רשומת changelog ארוכה ב-2 בתים מהקודמת (98 -> 96)
+const SHELL_FREE = 101; // נמדד אחרי bump ל-2.31.3: רשומת changelog קצרה ב-5 בתים מהקודמת (96 -> 101)

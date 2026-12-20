@@ -120,7 +120,7 @@ export class Hub extends DurableObject {
     // דחיות 400 חוזרות: הודעה למנהל פעם ב-6 שעות, לא בשקט (ממצא 1)
     if (res && res.pushErr && res.pushErr.bad > 0 && Date.now() - ((await this.ctx.storage.get("badAlertAt")) || 0) > 6 * 3600000) {
       await this.ctx.storage.put("badAlertAt", Date.now());
-      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "push-bad", title: "⚠️ שירות הפוש דוחה התראות (400)", body: "חלק מההתראות נדחות על ידי שירות הפוש. המנויים מושהים בהדרגה ויירשמו מחדש בפתיחה הבאה; /health מראה push-rejected כשרוב השליחות נדחות." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
+      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "push-bad", title: "⚠️ שירות הפוש דוחה התראות (400)", body: "חלק מההתראות נדחות על ידי שירות הפוש. המנויים מושהים עד 30 דקות לכל היותר (תקרה לדחיית 400) ויירשמו מחדש בפתיחה הבאה אם צריך; /health מראה push-rejected כשרוב השליחות נדחות." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
     }
     let n = await nextDue(this.ctx.storage);
     if (res && res.more) { const due = Date.now() + 1000; await this.ctx.storage.put("scanMore", { at: Date.now(), n: 0, due }); n = n == null ? due : Math.min(n, due); }
