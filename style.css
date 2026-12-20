@@ -1,9 +1,9 @@
 :root{color-scheme:light;
-  --bg:#f4f7fb;--panel:rgba(255,255,255,.94);--solid:#ffffff;--ink:#16233f;--muted:#5b6b8c;
+  --bg:#f4f7fb;--panel:rgba(255,255,255,.94);--solid:#fff;--ink:#16233f;--muted:#5b6b8c;
   --line:#cad5e4;--acc:#1d4ed8;--acc-soft:#e8effd;--hot:#e11d48;--hot-soft:#fdeef2;--sky:#2563eb;
-  --shadow:0 2px 12px rgba(22,35,63,.10);--shadow-lg:0 8px 32px rgba(22,35,63,.14);
+  --shadow:0 2px 12px rgba(22,35,63,.1);--shadow-lg:0 8px 32px rgba(22,35,63,.14);
   --r:16px;--r-sm:12px;
-  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+  --st:env(safe-area-inset-top,0);--sb:env(safe-area-inset-bottom,0)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,"Segoe UI",Arial,sans-serif}
 a{color:var(--acc)}

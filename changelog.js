@@ -1,5 +1,5 @@
 // גרסה ומה חדש; רשומה חדשה בראש בכל שחרור
-window.APP_VERSION = "2.37.1";
+window.APP_VERSION = "2.38.0";
 window.CHANGELOG = [
-  { version: "2.37.1", date: "2026-12-20", he: ["🇮🇱 עברית עובדת תמיד"], en: ["🇮🇱 Hebrew always works"] },
+  { version: "2.38.0", date: "2026-12-20", he: ["📸 לוח שמיים ויומן"], en: ["📸 Sky board & calendar"] },
 ];
