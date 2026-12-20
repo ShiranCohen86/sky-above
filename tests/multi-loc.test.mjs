@@ -128,14 +128,22 @@ test("client: parallel locations, place name everywhere, manual not overwritten 
 test("review1: no live location and no enabled places -> fetchLive uses a display cell, not an alert location", async () => {
   const app = await read("app.js");
   const src = app.slice(app.indexOf("async function fetchLive"), app.indexOf("\n}\n", app.indexOf("async function fetchLive")) + 3);
-  const cells = [];
-  const sandbox = { API_URL: "/api", me: TLV, alertLocs: () => [],
-    fetchServer: async (la, lo) => { cells.push([la, lo]); return { ac: [{ hex: "abc123", seen_pos: 1 }], now: 123, partial: false, stale: false, age: 0 }; } };
-  const fetchLive = vm.runInNewContext(src + "\nfetchLive;", sandbox);
-  const res = await fetchLive(undefined); // לפני התיקון: אפס תאים -> "no data"
-  assert.equal(cells.length, 1);
-  assert.deepEqual(cells[0], ["32.10", "34.80"]); // תא התצוגה של TLV/me
-  assert.equal(res.ac.length, 1);
+  const runFetch = async (me, S, locs) => {
+    const cells = [];
+    const sandbox = { API_URL: "/api", me, S, alertLocs: () => locs,
+      fetchServer: async (la, lo) => { cells.push([la, lo]); return { ac: [{ hex: "abc123", seen_pos: 1 }], now: 123, partial: false, stale: false, age: 0 }; } };
+    const res = await vm.runInNewContext(src + "\nfetchLive;", sandbox)(undefined);
+    return { cells, res };
+  };
+  const none = await runFetch(TLV, { me: null }, []); // לפני התיקון: אפס תאים -> "no data"
+  assert.deepEqual(none.cells, [["32.10", "34.80"]]); // תא התצוגה של TLV/me
+  assert.equal(none.res.ac.length, 1);
+  // בלי S.me תא התצוגה נמשך תמיד, גם כשיש מקומות מופעלים (המפה מציגה את אזור התצוגה)
+  const places = await runFetch(TLV, { me: null }, [{ id: "p1", name: "ירושלים", ll: JLM }]);
+  assert.deepEqual(places.cells, [["32.10", "34.80"], ["31.75", "35.20"]]);
+  // עם S.me אין תא תצוגה נוסף מעבר למיקומי ההתראה
+  const live = await runFetch(TLV, { me: JLM }, [{ id: "me", name: "המיקום שלי", ll: JLM }]);
+  assert.deepEqual(live.cells, [["31.75", "35.20"]]);
 });
 
 test("review2: server dedup picks smallest CPA in a <=12km cluster (home keeps its over stage)", async () => {
@@ -252,4 +260,24 @@ test("review7: admin backup omits places; restore passes places through cleanPla
   assert.equal(stored.places.length, 3);
   assert.ok(stored.places.every(x => /^p[0-9a-f]+$/.test(x.id)), "ids recomputed, no key injection");
   assert.ok(!/[<>\u202e]/.test(stored.places[0].n));
+});
+
+test("delta: close place whose group failed is still marked sent/sos1, no re-alert next run", async () => {
+  // חי ובית כ-4 ק"מ זה מזה אבל בתאי מקור שונים: כשל בקבוצת הבית מוציא אותו מהאשכול
+  const live = [TLV[0], 34.93], home = [TLV[0], 34.97];
+  const places = cleanPlaces([{ n: "בית", lat: home[0], lon: home[1] }]);
+  for (const sos of [false, true]) {
+    const s = { ...liveSub(places), lat: live[0], lon: live[1], ...(sos ? { alerts: ["sos"] } : {}) };
+    const st = memStorage({ "sub:a": s, ...(sos ? { "sosseen:abc123": NOW - 30000 } : {}) });
+    const sent = [], plane = { ...inboundTo(home), ...(sos ? { squawk: "7700" } : {}) };
+    const send = async (x, p) => { sent.push(p); return 201; };
+    // ריצה 1: קבוצת הבית (תא lon 35.10) נכשלת, רק החי נאסף ומתריע
+    await run(st, async (la, lo) => { if (lo === "35.10") throw new Error("source down"); return [plane]; }, send, NOW);
+    assert.equal(sent.length, 1, `sos=${sos} first run alerts once`);
+    assert.ok(st.map.has(`sent:a:${places[0].id}:abc123`), `sos=${sos} failed-group place marked sent: ` + [...st.map.keys()]);
+    if (sos) assert.ok(st.map.has(`sos1:a:${places[0].id}:abc123`), "failed-group place marked sos1");
+    // ריצה 2: שתי הקבוצות תקינות, אותו מטוס — הבית לא מתריע שוב על אותה התראה
+    await run(st, async () => [plane], send, NOW + 60000);
+    assert.equal(sent.length, 1, `sos=${sos} no duplicate alert next run`);
+  }
 });

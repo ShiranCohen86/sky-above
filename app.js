@@ -404,8 +404,8 @@ async function fetchServer(la, lo, signal) {
 }
 async function fetchLive(signal) {
   if (typeof API_URL !== "string" || !API_URL) throw new Error("no api");
-  // בלי מיקומי התראה: תא תצוגה (me/TLV) למשיכה בלבד
-  const locs = alertLocs(), cells = [...new Set((locs.length ? locs : [{ ll: me }]).map(l => (Math.round(l.ll[0] * 20) / 20).toFixed(2) + "," + (Math.round(l.ll[1] * 20) / 20).toFixed(2)))];
+  // בלי S.me תא התצוגה (me/TLV) תמיד נמשך, בנוסף למקומות
+  const locs = alertLocs(), cells = [...new Set([...(S.me ? [] : [{ ll: me }]), ...locs].map(l => (Math.round(l.ll[0] * 20) / 20).toFixed(2) + "," + (Math.round(l.ll[1] * 20) / 20).toFixed(2)))];
   const rs = await Promise.allSettled(cells.map(c => fetchServer(...c.split(","), signal))), ok = rs.flatMap(r => r.status === "fulfilled" ? [r.value] : []);
   if (!ok.length) throw new Error("no data");
   const byHex = new Map();
