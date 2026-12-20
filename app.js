@@ -41,7 +41,7 @@ async function applyUpdate() {
   try {
     const reg = swReg || await swReady;
     if (reg) {
-      await Promise.race([reg.update().catch(() => {}), new Promise(r => setTimeout(r, 4000))]); // update תקוע לא חוסם רענון
+      await Promise.race([reg.update().catch(() => {}), new Promise(r => setTimeout(r, 4000))]);
       const worker = reg.installing || reg.waiting;
       if (worker) worker.postMessage("SKIP_WAITING");
       if (worker) activated = await new Promise(res => {
@@ -71,7 +71,7 @@ async function checkForUpdate(force) {
   lastUpdateCheck = Date.now();
   (async () => { try { await (swReg || await swReady)?.update(); } catch {} })();
   try {
-    // timeout לבדיקת גרסה (ממצא 15)
+   
     const r = await fetch("changelog.js?nocache=" + Date.now(), { cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
     if (!r.ok) return;
     const m = (await r.text()).match(/APP_VERSION\s*=\s*"([\d.]+)"/);
@@ -136,7 +136,7 @@ const DEMO = new URLSearchParams(location.search).has("demo");
 const LISTS = ["nearlist", "alerts-sheet", "album-sheet"]; // חלונות הרשימה
 const isWatched = p => !!matchFlight(p.call, S.flights) || S.flights.includes(flightNorm(p.call));
 const hexWatched = hex => S.watchHex.some(w => w.h === hex);
-const albumSeen = new Set(); // נספרו באלבום בפתיחה זו
+const albumSeen = new Set();
 
 const TXT = {
   he: {
@@ -202,7 +202,7 @@ const tx = k => TXT[S.lang][k] ?? TXT.he[k];
 const t = (k, v = {}) => String(TXT[S.lang][k] ?? TXT.he[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
 const fmt = n => Math.round(n).toLocaleString(S.lang === "he" ? "he-IL" : "en-US");
 const catName = c => S.lang === "en" ? c.en : c.name;
-const typeName = p => p.info.en || p.desc || p.t || t("aircraft"); // דגם ויצרן תמיד באנגלית
+const typeName = p => p.info.en || p.desc || p.t || t("aircraft");
 const mins = s => s < 60 ? t("lt1") : s < 90 ? t("m1") : t("mN", { n: Math.round(s / 60) });
 const dur = s => { if (s < 5400) return mins(s); const m = Math.round(s / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} ${S.lang === "he" ? "שעות" : "h"}`; };
 const zoneName = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } };
@@ -317,16 +317,16 @@ function startWatch() {
   watchId = navigator.geolocation.watchPosition(pos => {
     if (S.meManual) return;
     const ll = [pos.coords.latitude, pos.coords.longitude];
-    if (pos.coords.accuracy > 1000) return; // תיקון לא מדויק לא מזיז
-    if (movedKm(me, ll) < .05) return; // רעש GPS קטן לא מזיז כלום
-    // קפיצת GPS לא סבירה נדחית
+    if (pos.coords.accuracy > 1000) return;
+    if (movedKm(me, ll) < .05) return;
+   
     if (movedKm(me, ll) > 10 && Date.now() - watchAt < 60000 && pos.coords.accuracy > 100) return;
     watchAt = Date.now();
     S.me = ll; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; save(); moveMe(ll, false);
     const d = watchDecision(watchSyncedMe, watchLoadMe, ll, Date.now(), watchSyncAt);
     if (d.reload) { watchLoadMe = ll; load(); }
     if (d.sync) { watchSyncedMe = ll; watchSyncAt = Date.now(); pushSync(); }
-    else if (movedKm(watchSyncedMe, ll) > .5 && !watchRetry) // זז ועצר בתוך דקת ה-throttle
+    else if (movedKm(watchSyncedMe, ll) > .5 && !watchRetry)
       watchRetry = setTimeout(() => { watchRetry = 0; pushSync(); }, 61000);
   }, err => { if (err.code === 1) { navigator.geolocation.clearWatch(watchId); watchId = null; } },
   { enableHighAccuracy: false, maximumAge: 30000, timeout: 20000 }); // דיוק רגיל מספיק
@@ -384,14 +384,14 @@ async function fetchServer(la, lo, signal) {
     if (!r.ok) throw new Error(r.status);
     const j = await r.json();
     const ok = SOURCES.filter(s => (j.sources || []).includes(s.name));
-    if (!j.stale && ok.map(s => s.name).join(",") !== srcList.map(s => s.name).join(",")) { srcList = ok; drawInfo(); } // stale: לא מעדכנים קרדיט
+    if (!j.stale && ok.map(s => s.name).join(",") !== srcList.map(s => s.name).join(",")) { srcList = ok; drawInfo(); }
     const age = Math.max(cacheAgeSec(r.headers.get("Age"), j.now, Date.now()), Math.min(180, Number(j.age) || 0));
     return { ac: (j.ac || []).map(cleanRecord).filter(Boolean), now: j.now || Date.now(), partial: (j.failed || []).length > 0, stale: !!j.stale, age };
   } finally { clearTimeout(timer); }
 }
 async function fetchLive(signal) {
   if (typeof API_URL !== "string" || !API_URL) throw new Error("no api");
-  // בלי S.me התצוגה נמשכת
+ 
   const locs = alertLocs(), cells = [...new Set([...(S.me ? [] : [{ ll: me }]), ...locs].map(l => (Math.round(l.ll[0] * 20) / 20).toFixed(2) + "," + (Math.round(l.ll[1] * 20) / 20).toFixed(2)))];
   const rs = await Promise.allSettled(cells.map(c => fetchServer(...c.split(","), signal))), ok = rs.flatMap(r => r.status === "fulfilled" ? [r.value] : []);
   if (!ok.length) throw new Error("no data");
@@ -435,7 +435,7 @@ function ingest(list, extraAge = 0, fresh = true) {
       if (dist > Math.max(p.kmh || 0, (a.gs || 0) * 1.852, 600) / 3600 * dt + 3 && dt < 300) {
         p.seen = now;
         if (p.pending && Math.hypot((a.lat - p.pending[0]) * kyAt(a.lat), dlon(a.lon, p.pending[1]) * kxAt(a.lat)) <= 5) {
-          p.pending = null; // אושר: ממשיכים לקבל דיווח
+          p.pending = null;
         } else { p.pending = [a.lat, a.lon]; p.suspect = true; continue; }
       }
     }
@@ -448,7 +448,7 @@ function ingest(list, extraAge = 0, fresh = true) {
       p.est = Math.abs(est) <= 3 ? est : null;
     } else p.est = null;
     p.stale = (a.seen_pos || 0) + extraAge > 60;
-    let was = null; if (p.marker && p.lat0 != null) { [p.lat, p.lon] = pos(p); was = shown(p); } // איפה הסמן עכשיו, להחלקה
+    let was = null; if (p.marker && p.lat0 != null) { [p.lat, p.lon] = pos(p); was = shown(p); }
     Object.assign(p, {
       call, reg: a.r || "", t: a.t || "", desc: title(a.desc), pre: call.slice(0, 3), mil: !!(a.dbFlags & 1), info: infoFor(a),
       lat0: a.lat, lon0: a.lon, t0, track: a.track ?? a.true_heading ?? 0, trackKnown: typeof (a.track ?? a.true_heading) === "number",
@@ -457,7 +457,7 @@ function ingest(list, extraAge = 0, fresh = true) {
       vsKnown: (a.baro_rate ?? a.geom_rate) != null, owner: a.ownOp || "", seen: now,
       sos: sosSeen(a, now, fresh), squawk: a.squawk || "", rate
     });
-    if (was) { const [la, lo] = pos(p); p.eLat = was[0] - la; p.eLon = dlon(was[1], lo); p.eAt = Math.hypot(p.eLat * 111, p.eLon * 94) > 6 ? 0 : now; } // עדכון מתקן את המיקום
+    if (was) { const [la, lo] = pos(p); p.eLat = was[0] - la; p.eLon = dlon(was[1], lo); p.eAt = Math.hypot(p.eLat * 111, p.eLon * 94) > 6 ? 0 : now; }
     const tr = p.trail || (p.trail = []);
     if (DEMO && !tr.length) {
       const r0 = p.track * Math.PI / 180;
@@ -492,7 +492,7 @@ async function load(force) {
   } catch {
     if (seq !== loadSeq || ctl.signal.aborted) return;
     fails++;
-    const delay = Math.min(2000 * 2 ** (fails - 1), 30000); // retry מהיר: 2, 4, 8… שניות
+    const delay = Math.min(2000 * 2 ** (fails - 1), 30000);
     nextLoadAt = Date.now() + delay;
     loadTimer = globalThis.setTimeout?.(() => { if (typeof document === "undefined" || !document.hidden) load(); }, delay);
     // באנר רק בכשל מתמשך
@@ -563,7 +563,7 @@ const GROUPS = {
   biz:     { color: "#2f7fc4", he: "מטוס מנהלים", en: "Business jet" },
   unknown: { color: "#7a8794", he: "לא ידוע", en: "Unknown" }
 };
-const PLANE_YELLOW = "#eda100", SELECTED_COLOR = "#f04e23", SOS_COLOR = "#dc2626"; // צהוב אחד לכולם כמו FR
+const PLANE_YELLOW = "#eda100", SELECTED_COLOR = "#f04e23", SOS_COLOR = "#dc2626";
 const groupColor = g => S.colorByType ? GROUPS[g].color : PLANE_YELLOW;
 function planeGroup(p) {
   const c = p.info.c;
@@ -604,7 +604,7 @@ function drawLegend() {
     + row(SELECTED_COLOR, t("lgSel"));
 }
 $("legend-btn").addEventListener("click", togglePanel("legend"));
-let picked = null, tracked = null; // tracked: עקבות גם אחרי סגירה
+let picked = null, tracked = null;
 
 let tickN = 0;
 function tick() {
@@ -617,7 +617,7 @@ function tick() {
     checkAlerts();
     return;
   }
-  const view = map.getBounds().pad(.25); // סמנים מחוץ למסך לא ב-DOM
+  const view = map.getBounds().pad(.25);
   let n = 0;
   for (const [hex, p] of planes) if (Date.now() - p.seen > 90000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); sosFirst.delete(hex); }
   for (const p of planes.values()) {
@@ -676,8 +676,8 @@ function tick() {
   st.classList.toggle("stale", state === "loading" || state === "error" || age > 30);
   layoutLabels();
   checkAlerts();
-  if (!$("nearlist").hidden && tickN % 3 === 0 && !document.activeElement?.closest?.("#nearlist-body")) drawNearList(); // מרחקים חיים כל 3 שניות
-  if (picked) { drawSheet(); if (tickN % 10 === 0) loadExtra(picked); } // אות קריאה מאוחר/כשל קודם
+  if (!$("nearlist").hidden && tickN % 3 === 0 && !document.activeElement?.closest?.("#nearlist-body")) drawNearList();
+  if (picked) { drawSheet(); if (tickN % 10 === 0) loadExtra(picked); }
   retryFocus();
   if (following && picked && planes.has(picked)) { const fp = planes.get(picked); centerAbove([fp.lat, fp.lon], { animate: false }); }
   if (tracked && (picked || tickN % 5 == 0)) drawTrackSoon();
@@ -730,7 +730,7 @@ function moveMarkers() {
   for (const p of planes.values()) {
     if (!p.marker) continue;
     [p.lat, p.lon] = pos(p);
-    if (!v.contains([p.lat, p.lon])) continue; // מחוץ למסך: בלי כתיבה ל-DOM
+    if (!v.contains([p.lat, p.lon])) continue;
     p.marker.setLatLng(shown(p));
   }
 }
@@ -898,7 +898,7 @@ function loadExtra(hex) {
       .then(j => { if (j?.track?.points?.length > 1) { x.track = j.track; redraw(); } }).catch(() => {});
   }
   const call = (p.call || "").toUpperCase();
-  if (x.routeCall && x.routeCall !== call) { x.route = null; x.routeAt = 0; } // אותה כתובת, טיסה אחרת
+  if (x.routeCall && x.routeCall !== call) { x.route = null; x.routeAt = 0; }
   x.routeCall = call;
   if (!x.route && now - x.routeAt > retryMs && typeof API_URL === "string" && API_URL && /^[A-Z0-9]{3,8}$/.test(call)) {
     x.routeAt = now;
@@ -941,7 +941,7 @@ function loadJs(f) {
   if (!lazyJs[f]) lazyJs[f] = new Promise((ok, bad) => {
     const sc = document.createElement("script"); sc.src = f; lazyJs[f + "#el"] = sc;
     sc.onload = () => { const w = { more: "__skyMore", ideas: "skyIdeas", ideas2: "skyIdeas2", ideas3: "skyIdeas3", pointer: "openSkyPointer", board: "openTlvBoard" }[f.slice(0, -3)];
-      if (w && !window[w]) { delete lazyJs[f]; sc.remove(); bad(new Error(f)); return; } // ריק לא נשמר כהצלחה (25)
+      if (w && !window[w]) { delete lazyJs[f]; sc.remove(); bad(new Error(f)); return; }
       sc.dataset.loaded = "1"; ok(); };
     sc.onerror = () => { delete lazyJs[f]; bad(new Error(f)); };
     document.head.appendChild(sc);
@@ -967,7 +967,7 @@ function openPointer(hex) {
 // מטוס (hex): התראה בכל טיסה
 function togglePlaneWatch(p) {
   stopAlertSound();
-  if (DEMO) return; // בדוגמה לא נוגעים בהגדרות
+  if (DEMO) return;
   if (hexWatched(p.hex)) S.watchHex = S.watchHex.filter(w => w.h !== p.hex);
   else if (S.watchHex.length >= HEX_MAX) { note(t("flightsFull", { n: HEX_MAX }), false, "explain"); return; }
   else { const n = String(p.reg || label(p) || p.hex.toUpperCase()).slice(0, 24); S.watchHex = [...S.watchHex, { h: p.hex, n }]; note(t("pwatchAdded", { f: n }), false, "win"); }
@@ -979,9 +979,9 @@ map.on("click", () => { if (picked) unpick(); shutPanels(); });
 let actx = null;
 const beepNodes = new Set();
 addEventListener("pointerdown", () => { try { actx = actx || new AudioContext(); } catch {} }, { once: true });
-function beep() {
+function beep(k) {
   if (!S.sound || !actx) return;
-  try { const o = actx.createOscillator(), g = actx.createGain(), n = { o, g }; o.frequency.value = 880; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .35); o.connect(g).connect(actx.destination); beepNodes.add(n); o.onended = () => beepNodes.delete(n); o.start(); o.stop(actx.currentTime + .35); } catch {}
+  try { const o = actx.createOscillator(), g = actx.createGain(), n = { o, g }; o.frequency.value = { sos: 1320, flight: 990, over: 660, fighter: 520, heli: 440 }[k] || 880; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .35); o.connect(g).connect(actx.destination); beepNodes.add(n); o.onended = () => beepNodes.delete(n); o.start(); o.stop(actx.currentTime + .35); } catch {}
 }
 let voiceQ = [], voiceCur = null, voiceActive = false, voiceCancelledAt = 0, voiceU = null, noiseBuf = null;
 const voiceTimers = new Set(), later = (fn, ms) => { const tm = setTimeout(() => { voiceTimers.delete(tm); fn(); }, ms); voiceTimers.add(tm); return tm; };
@@ -1055,7 +1055,7 @@ function launchVoice(j, retry) {
       if (!j.retried && u.voice) { j.retried = true; launchVoice(j, true); } else { endVoice(j, false); voiceFail(j); } return; }
     if (Date.now() - j.at > 8000 + j.text.length * 120) { killVoice(true); endVoice(j, false); if (!j.began) voiceFail(j); return; }
     arm(3000); }, ms); j.tm.add(tm); };
-  arm(1800); // watchdog גם להתראה אמיתית
+  arm(1800);
   try { speechSynthesis.speak(u); } catch { endVoice(j, false); voiceFail(j); }
 }
 function pumpVoice() {
@@ -1070,9 +1070,9 @@ function sayText(text, preview, sos) {
   const j = { text, pv: !!preview, sos: !!sos, tower: !sos && S.voiceStyle === "tower", lang: S.lang,
     done: false, began: false, retried: false, sent: false, n: 0, at: 0, tm: new Set(), hiss: () => {} };
   if (!("speechSynthesis" in window)) { voiceFail(j); return; }
-  if (preview) { drawVoiceHint(); if (voiceMissing(S.lang)) note(t("voiceNoLang"), false, "explain"); } // כן בדוגמה, לא בהתראה
+  if (preview) { drawVoiceHint(); if (voiceMissing(S.lang)) note(t("voiceNoLang"), false, "explain"); }
   if (sos) { voiceQ = []; preemptVoice(); }
-  else if (preview) { voiceQ = voiceQ.filter(q => !q.pv); if (voiceCur?.pv) preemptVoice(); } // מעבר סגנון: האחרון מנצח
+  else if (preview) { voiceQ = voiceQ.filter(q => !q.pv); if (voiceCur?.pv) preemptVoice(); }
   else { voiceQ = voiceQ.filter(q => !q.pv); if (voiceCur?.pv) preemptVoice(); if (voiceQ.length >= 2) voiceQ.shift(); }
   voiceQ.push(j); pumpVoice();
 }
@@ -1170,7 +1170,7 @@ function pushNote(p, cat, when, photo, credit, soon, g = p, loc = null) {
     credit ? t("photoBy", { n: credit }) : ""
   ].filter(Boolean).map(dirLine).join("\n");
   const k = alertShape(p);
-  return [dirLine(head), { body, tag: p.hex + (loc && loc.id !== "me" ? "|" + loc.id : ""), renotify: true, vibrate: [300, 150, 300], dir: S.lang === "en" ? "ltr" : "rtl", lang: S.lang === "en" ? "en" : "he", icon: `icons/n-${k}.png`, ...(photo ? { image: photo } : {}), badge: `icons/b-${k}.png`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
+  return [dirLine(head), { body, tag: p.hex + (loc && loc.id !== "me" ? "|" + loc.id : ""), renotify: true, vibrate: { sos: [600, 200, 600, 200, 600], flight: [150, 100, 150, 100, 150], over: [700], fighter: [100, 80, 100, 80, 400] }[p.sos ? "sos" : cat.id] || [300, 150, 300], dir: S.lang === "en" ? "ltr" : "rtl", lang: S.lang === "en" ? "en" : "he", icon: `icons/n-${k}.png`, ...(photo ? { image: photo } : {}), badge: `icons/b-${k}.png`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
 }
 function showAlert(p, cat, when, soon, stage, g = p, loc = null) {
   const b = document.createElement("div");
@@ -1182,7 +1182,7 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null) {
   $("alerts").prepend(b);
   while ($("alerts").children.length > 2) dismissAlert($("alerts").lastChild);
   const expire=()=>{if(b.contains(document.activeElement)||(!b.querySelector(".alert-sos")&&document.querySelector(":is(.sheet,#settings):not([hidden])")))setTimeout(expire,5000);else b.remove()};setTimeout(expire,15000);
-  if (!DEMO) { beep(); speak(p, when, soon, g, loc); }
+  if (!DEMO) { beep(p.sos ? "sos" : cat.id); speak(p, when, soon, g, loc); }
   if (!DEMO && !S.pushOff && swReg && canNotify()) { // כיבוי ידני מכובד
     const photo = EXTRA.get(p.hex)?.photo?.src, credit = EXTRA.get(p.hex)?.photo?.by; // תמונת המטוס עצמו
     const [h, o] = pushNote(p, cat, when, photo, credit, soon, g, loc); o.data.st = stage === "over" || stage === "t60" ? stage : "a";
@@ -1261,7 +1261,7 @@ const pushApi = () => typeof PUSH_URL === "string" && PUSH_URL ? PUSH_URL.replac
 const keyBytes = k => Uint8Array.from(atob(k.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((k.length + 3) % 4)), c => c.charCodeAt(0));
 function pushSync(force) {
   if (DEMO) return;
-  pushForce = pushForce || !!force; // force לא הולך לאיבוד ב-debounce
+  pushForce = pushForce || !!force;
   clearTimeout(pushTimer);
   pushTimer = setTimeout(async () => {
     try { await pushSend(pushForce); pushForce = false; pushRetryMs = 60000; if (pushErr) { pushErr = false; pushStatus(); } }
@@ -1269,7 +1269,7 @@ function pushSync(force) {
   }, 1500);
 }
 async function pushSend(force) {
-  if (DEMO || S.pushOff || !pushApi() || !S.me || !("PushManager" in window) || !canNotify()) return; // כיבוי ידני נשמר עד הפעלה
+  if (DEMO || S.pushOff || !pushApi() || !S.me || !("PushManager" in window) || !canNotify()) return;
   const sent = S.pushSent || {}, moved = !sent.at || movedKm(S.me, [sent.lat, sent.lon]) > .5;
   if (!force && !moved && Date.now() - sent.at < 6 * 3600000 && pushLive) return;
   const reg = await navigator.serviceWorker.ready;
@@ -1290,9 +1290,9 @@ async function pushSend(force) {
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
     r = await sendSub(sub);
   }
-  if (r.status === 503) { pushFull = true; pushStatus(); return; } // מכסה מלאה: הודעה ברורה
+  if (r.status === 503) { pushFull = true; pushStatus(); return; }
   if (!r.ok) throw new Error(r.status);
-  // עותק לרקע, גם אחרי 403
+ 
   await savePushSync(key);
   pushFull = false;
   S.pushSent = { at: Date.now(), lat: S.me[0], lon: S.me[1] }; save();
@@ -1317,7 +1317,7 @@ $("push-off").addEventListener("click", async () => {
     const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
     if (sub) {
       const r = await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint, token: pushToken() }) });
-      if (!r.ok) throw new Error(r.status); // לא מכבים בלי אישור שרת
+      if (!r.ok) throw new Error(r.status);
       await sub.unsubscribe();
     }
   } catch { $("push-status").textContent = t("deleteFail"); return; }
@@ -1338,7 +1338,7 @@ $("delete-data").addEventListener("click", async e => {
       if (!r.ok) throw new Error(r.status);
       await sub.unsubscribe();
     }
-  } catch { note(t("deleteFail"), false, "explain"); deleteArmed = 0; return; } // לא מוחקים בלי אישור שרת
+  } catch { note(t("deleteFail"), false, "explain"); deleteArmed = 0; return; }
   try { await caches.delete("sky-recent"); } catch {} // היסטוריית פוש ועותק סנכרון
   try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s).filter(k => k.startsWith("sky-"))) s.removeItem(k); } catch {} // כל sky-* במכשיר, לא מפתחות אחרים (35)
   location.href = "./";
@@ -1373,7 +1373,7 @@ for (const [id, k] of [["qf", "quietFrom"], ["qt", "quietTo"]]) { const el = $(i
 $("voice-style").addEventListener("change", e => { S.voiceStyle = e.target.value; save(); sayText(sampleSay(), true); });
 $("voice-sample").addEventListener("click", () => sayText(sampleSay(), true));
 $("lang").addEventListener("change", e => { S.lang = e.target.value; save(); pushSync(true); applyLang(); dispatchEvent(new Event("skylang")); drawCats(); pushStatus(); drawWhere(); drawExtra(); drawInactive();
-  $("alerts").innerHTML = ""; $("note").hidden = true; // בלי הודעות בשפה הקודמת
+  $("alerts").innerHTML = ""; $("note").hidden = true;
   if (!$("welcome").hidden) { window.welcomeMsg = ""; window.drawWelcome?.(); } if (!$("nearlist").hidden) drawNearList(); drawSheet(); tick(); });
 $("layer").addEventListener("change", e => setLayer(e.target.value));
 $("use-gps").addEventListener("click", () => locate(true));
@@ -1384,7 +1384,7 @@ $("city").addEventListener("change", e => { const c = CITIES[+e.target.value]; i
 $("use-center").addEventListener("click", () => { const c = map.getCenter(); setManual([+c.lat.toFixed(4), +c.lng.toFixed(4)]); location.hash = "#home"; });
 $("layers-btn").addEventListener("click", togglePanel("layers"));
 $("layers").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (b) { setLayer(b.dataset.id); shutPanels(); $("layers-btn").focus(); } });
-$("inactive").addEventListener("click", () => { location.hash = "#settings"; }); // שינוי הרשאות רק מהגדרות
+$("inactive").addEventListener("click", () => { location.hash = "#settings"; });
 $("locate").addEventListener("click", () => S.me ? map.setView(me, Math.max(map.getZoom(), 9)) : locate(true));
 
 function setNav(id) {
@@ -1440,7 +1440,7 @@ addEventListener("touchend", () => {
   const { el, dy } = drag; drag = null;
   el.style.transition = ""; el.style.transform = "";
   if (dy > 60) { if (el.classList.contains("min")) dismissPanel(el); else el.classList.add("min"); }
-  else if (el.classList.contains("min") && dy < 10) el.classList.remove("min"); // נגיעה/גרירה בפס מחזירה
+  else if (el.classList.contains("min") && dy < 10) el.classList.remove("min");
 }, { passive: true });
 addEventListener("touchcancel", () => { if (drag) { drag.el.style.transform = ""; drag = null; } });
 for (const id of SWIPE_SHEETS) $(id).addEventListener("click", e => { if ($(id).classList.contains("min") && !e.target.closest(".x")) { e.preventDefault(); $(id).classList.remove("min"); } });
@@ -1622,7 +1622,7 @@ $("recent").addEventListener("click", e => {
 $("zoom-in").addEventListener("click", () => map.zoomIn());
 $("zoom-out").addEventListener("click", () => map.zoomOut());
 function checkArea() {
-  const c = map.getCenter(); // כרטיס/מעקב: לא אזהרת אזור
+  const c = map.getCenter();
   $("area-note").hidden = following || !$("sheet").hidden || movedKm(me, [c.lat, c.lng]) <= 90;
 }
 map.on("moveend", checkArea);
