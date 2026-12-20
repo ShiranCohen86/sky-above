@@ -2,8 +2,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
-// רישום SW ראשון
-// updateViaCache:"no
+// רישום SW
 let swReg = null;
 const swReady = "serviceWorker" in navigator
   ? navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
@@ -37,13 +36,14 @@ let applyingUpdate = false;
 async function applyUpdate() {
   if (applyingUpdate) return;
   applyingUpdate = true;
-  // מחכים ל-SW חדש, אז טוענים מהמטמון
+  // מחכים ל-SW חדש
   let activated = false;
   try {
     const reg = swReg || await swReady;
     if (reg) {
       await Promise.race([reg.update().catch(() => {}), new Promise(r => setTimeout(r, 4000))]); // update תקוע לא חוסם רענון
       const worker = reg.installing || reg.waiting;
+      if (worker) worker.postMessage("SKIP_WAITING");
       if (worker) activated = await new Promise(res => {
         const done = v => { clearTimeout(to); res(v); };
         const to = setTimeout(() => done(false), 4000);
@@ -54,9 +54,7 @@ async function applyUpdate() {
       });
     }
   } catch {}
-  if (!activated) {
-    try { const ks = await caches.keys(); await Promise.all(ks.filter(k => k !== "sky-recent" && k !== "sky-static").map(k => caches.delete(k))); } catch {}
-  }
+  // לא מוחקים מטמוני shell (11): מחיקה הורסת offline
   location.reload();
 }
 function reloadOnceFor(v) {
@@ -90,7 +88,7 @@ $("update-dismiss").addEventListener("click", () => { stopAlertSound(); dropTop(
 if ("serviceWorker" in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    // SW חדש: טוענים מחדש פעם אחת
+    // SW חדש: רענון אחד
     if (!hadController) return;
     if (!uiBusy() && !document.hidden) reloadOnceFor(pendingVersion || "sw");
     else showUpdateBar(pendingVersion);
@@ -275,7 +273,7 @@ function setLayer(id) {
   drawInfo();
 }
 function drawInfo() { $("credit").textContent = LAYERS[S.layer].attr + (srcList.length ? " · " + srcList.map(s => s.name).join(" · ") : ""); $("infobox").innerHTML = `${esc(LAYERS[S.layer].attr)}${(srcList.length ? srcList : SOURCES).map(s => ` · <a href="${s.home}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join("")}`; }
-// תפריטי מפה: לחיצה חוזרת סוגרת
+// לחיצה חוזרת סוגרת
 const PANELS = [["layers", "layers-btn"], ["legend", "legend-btn"], ["infobox", "info-btn"]];
 const shutPanels = keep => { for (const [p, b] of PANELS) if (p !== keep) { $(p).hidden = true; $(b).setAttribute("aria-expanded", false); } };
 const togglePanel = p => e => { e.stopPropagation(); shutPanels(p); const h = !$(p).hidden; $(p).hidden = h; e.currentTarget.setAttribute("aria-expanded", !h); };
@@ -309,13 +307,12 @@ function locate(fly, done) {
     done?.(true);
   }, err => { if (fly && !done) note(t("gpsFail"), false, "explain"); done?.(false, err?.code); }, { timeout: 10000, maximumAge: 60000 });
 }
-// מיקום חי: סמן וטבעת
-// ק"מ למעלה לפי קו רוחב
+// מיקום חי
 const kyAt = lat => 111.13292 - 0.55982 * Math.cos(2 * lat * Math.PI / 180) + 0.00117 * Math.cos(4 * lat * Math.PI / 180);
 const kxAt = lat => Math.max(5, 111.32 * Math.cos(lat * Math.PI / 180));
 const dlon = (a, b) => ((a - b + 540) % 360) - 180; // קו תאריך: כמה ק"מ, לא 38,000
 function movedKm(a, b) { return Math.hypot((a[0] - b[0]) * kyAt(a[0]), dlon(a[1], b[1]) * kxAt(a[0])); }
-// סנכרון פוש: תזוזה >0.5 ק"מ
+// סנכרון פוש
 function watchDecision(syncedMe, loadMe, ll, now, lastSyncAt) {
   return { sync: movedKm(syncedMe, ll) > .5 && now - lastSyncAt > 60000, reload: movedKm(loadMe, ll) > 5 };
 }
@@ -345,7 +342,7 @@ function startWatch() {
 document.addEventListener("visibilitychange", () => { if (document.hidden) { if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } } else startWatch(); });
 function restartWatch() { if (watchId != null && navigator.geolocation) { navigator.geolocation.clearWatch(watchId); watchId = null; } startWatch(); }
 if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => { p.onchange = restartWatch; }).catch(() => {});
-// מסבירים לפני בקשת מיקום
+// הסבר לפני מיקום
 function showLocExplain() {
   noteKind = "explain"; clearTimeout(noteTimer); $("note").dataset.kind = "explain";
   $("note").innerHTML = esc(t("locExplain")) + `<br><button id="loc-btn">${esc(t("locBtn"))}</button>`;
@@ -955,7 +952,9 @@ function loadJs(f) {
   // timeout ללחיצה (ממצא 15)
   if (!lazyJs[f]) lazyJs[f] = new Promise((ok, bad) => {
     const sc = document.createElement("script"); sc.src = f; lazyJs[f + "#el"] = sc;
-    sc.onload = () => { sc.dataset.loaded = "1"; ok(); };
+    sc.onload = () => { const w = { more: "__skyMore", ideas: "skyIdeas", ideas2: "skyIdeas2", ideas3: "skyIdeas3", pointer: "openSkyPointer", board: "openTlvBoard" }[f.slice(0, -3)];
+      if (w && !window[w]) { delete lazyJs[f]; sc.remove(); bad(new Error(f)); return; } // ריק לא נשמר כהצלחה (25)
+      sc.dataset.loaded = "1"; ok(); };
     sc.onerror = () => { delete lazyJs[f]; bad(new Error(f)); };
     document.head.appendChild(sc);
   });

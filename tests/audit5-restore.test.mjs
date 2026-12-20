@@ -281,9 +281,9 @@ test("worker readJson: oversize restore body rejected before overwrite, stream s
   assert.equal((await r3.json()).error, "bad endpoint");
 });
 
-test("version 2.30.8, changelog HE/EN, 2.30.7 moved to head of lazy OLD_NEWS", async () => {
+test("version 2.30.9, changelog HE/EN, 2.30.8 moved to head of lazy OLD_NEWS", async () => {
   const cl = await read("changelog.js"), more = await read("more.js");
-  assert.match(cl, /APP_VERSION = "2\.30\.8"/);
-  assert.match(cl, /version: "2\.30\.8"[^}]*he: \[[^\]]*שחזור גיבוי בטוח[^\]]*\], en: \[[^\]]*Safer backup restore[^\]]*\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.30\.7"[^}]*באנרי התראה[^}]*Alert banners/);
+  assert.match(cl, /APP_VERSION = "2\.30\.9"/);
+  assert.match(cl, /version: "2\.30\.9"[^}]*he: \[[^\]]*עדכון בטוח[^\]]*\], en: \[[^\]]*Safer updates[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.30\.8"[^}]*שחזור גיבוי בטוח[^}]*Safer backup restore/);
 });

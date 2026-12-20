@@ -18,6 +18,7 @@ function loadSw({ fetchImpl, seed = {} } = {}) {
   const cacheOf = name => ({
     match: async key => store(name).get(typeof key === "string" ? key : key.url),
     put: async (key, res) => { store(name).set(typeof key === "string" ? key : key.url, res); },
+    delete: async key => store(name).delete(typeof key === "string" ? key : key.url),
     keys: async () => [...store(name).keys()].map(url => ({ url: url.startsWith("http") ? url : "https://example.com/sky-above/" + url }))
   });
   const self = {
@@ -39,7 +40,8 @@ function loadSw({ fetchImpl, seed = {} } = {}) {
     handlers.fetch(e);
     return e;
   };
-  const fire = async name => { const e = { p: null, waitUntil(p) { this.p = p; } }; handlers[name](e); await e.p; };
+  // waitUntil יכול להיקרא כמה פעמים (install: עיקרי + prefetch); מחכים לעיקרי
+  const fire = async name => { const ps = []; const e = { waitUntil(p) { ps.push(p); } }; handlers[name](e); await ps[0]; return ps; };
   return { request, fire, stores, skipped: () => skipped };
 }
 const okRes = (body = "") => ({ ok: true, status: 200, body, clone() { return okRes(body); } });
@@ -66,10 +68,15 @@ test("shell is served from the version cache only, with no background revalidati
   assert.equal(stores.get(CACHE).get("app.js"), cached, "cache entry untouched");
 });
 
-test("shell cache miss goes to network but is not written into the version cache", async () => {
-  const { request, stores } = loadSw({ fetchImpl: async () => okRes("net") });
+test("shell cache miss goes to network, is kept in static (not the version cache), and serves offline", async () => {
+  let online = true;
+  const { request, stores } = loadSw({ fetchImpl: async () => { if (!online) throw new Error("offline"); return okRes("net"); } });
   assert.equal((await request("style.css").response).body, "net");
-  assert.equal(stores.get(CACHE)?.size ?? 0, 0, "a possibly-newer file must not mix into this version cache");
+  await new Promise(r => setImmediate(r));
+  assert.equal(stores.get(CACHE)?.size ?? 0, 0, "a possibly-newer file must not mix into this version cache (finding 3)");
+  assert.equal(stores.get("sky-static")?.get("style.css")?.body, "net", "miss kept for the next offline open (finding 11)");
+  online = false;
+  assert.equal((await request("style.css").response).body, "net", "offline open survives a partially evicted version cache");
 });
 
 test("error responses are not cached", async () => {
@@ -109,10 +116,12 @@ test("Leaflet is served from the static cache without network", async () => {
 test("activate deletes old version caches but keeps static and recent", async () => {
   const { fire, stores } = loadSw({
     fetchImpl: async () => okRes(),
-    seed: { [CACHE]: {}, "sky-static": {}, "sky-recent": {}, "sky-oldversion": {} }
+    seed: { [CACHE]: {}, "sky-static": { "app.js": okRes("old-shell"), "more.js": okRes("lazy") }, "sky-recent": {}, "sky-oldversion": {} }
   });
   await fire("activate");
   assert.deepEqual([...stores.keys()].sort(), [CACHE, "sky-recent", "sky-static"].sort());
+  assert.equal(stores.get("sky-static").has("app.js"), false, "previous version's shell copy never serves in place of the new one");
+  assert.equal(stores.get("sky-static").get("more.js").body, "lazy", "lazy fallback survives activation");
 });
 
 test("install precaches the core atomically and migrates Leaflet/lazy/icons to the static cache", async () => {
