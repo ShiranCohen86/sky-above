@@ -227,8 +227,8 @@ test("setting: default tower, saved choice survives cleanSettings, UI + sample i
   assert.equal((app.match(/\bvoiceStyle: "/g) || []).length, 3, "voiceStyle label in he+en, plus DEF default");
   assert.match(more, /לא שידור אמיתי/); assert.match(more, /not a real transmission/);
   assert.match(more, /קשש לפני, בין כל משפט ובסיום/); assert.match(more, /squelch before, between every sentence and at the end/); assert.match(more, /הכרזה מלאה לדוגמה/); assert.match(more, /full example announcement/); // voiceHint עצל ב-more.js
-  assert.match(cl, /APP_VERSION = "2.38.0"/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"/, "2.31.3 moved to head of OLD_NEWS");
+  assert.match(cl, /APP_VERSION = "2.39.0"/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"/, "2.31.3 moved to head of OLD_NEWS");
   assert.match(more, /"version": "2\.26\.1"[^]*רגיל כבר לא שותק[^]*Normal no longer silent/); // תיקון הקול נשמר, רשומתו ב-OLD_NEWS (תקציב shell)
   // רשומת 2.25.0 ב-OLD_NEWS העצל (תקציב shell)
   assert.match(more, /"version": "2\.25\.0"[^]*מגדל פיקוח/);

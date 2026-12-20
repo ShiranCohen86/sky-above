@@ -86,9 +86,9 @@
   const fmt = n => Math.round(n).toLocaleString(S.lang === "en" ? "en-US" : "he-IL");
   const live = () => [...planes.values()].filter(p => !p.stale);
   const dirName = az => LX().dirs[Math.round(((az % 360) + 360) % 360 / 45) % 8];
-  // כיול מצפן עתידי/מצלמה: אותו sky-ideas.camOff.h (מתוקן = גולמי + h).
+  // כיול מצפן/מצלמה: אותו sky-ideas.camOff.h (מתוקן = גולמי + h), נכתב בכיול ב-pointer.js.
   // כיוון העולם לא משתנה; רק קריאת המצפן שהטלפון יציג כשמכוונים אליו.
-  // |h|>60 לא מופעל, כמו תקרה בכיול המצפן המתוכנן.
+  // |h|>60 לא מופעל, כמו התקרה בכיול המצפן.
   const calH = () => { const h = IS().camOff?.h; if (!Number.isFinite(h)) return 0;
     const n = ((h % 360) + 540) % 360 - 180; return Math.abs(n) > 60 ? 0 : n; };
   const compassAz = az => ((az - calH()) % 360 + 360) % 360;

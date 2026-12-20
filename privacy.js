@@ -1,7 +1,7 @@
 // פרטיות HE/EN
 const HE = {
   t: "פרטיות",
-  body: `<p><b>במכשיר:</b> הגדרות, מיקום וסיכום מעברי מטוסים (סימולטור, מקומי) ב-localStorage. מחיקה בהגדרות ← "למחוק את הנתונים שלי".</p>
+  body: `<p><b>במכשיר:</b> הגדרות, מיקום, סיכום מעברי מטוסים (סימולטור, מקומי) וכיול מצפן ב-localStorage. מחיקה בהגדרות ← "למחוק את הנתונים שלי".</p>
   <p><b>מה נשלח לשרת ההתראות:</b> רק עם התראות לטלפון — כתובת ההתראות של הדפדפן, המיקום האחרון המדויק שלך (נקודה אחת עם זמן ודיוק; כל עדכון דורס את הקודם, אין היסטוריית מיקום), מקומות מופעלים (שם, מיקום ושעות, עד 3; נמחקים בכיבוי/מחיקה), סוגי המטוסים והטיסות שבחרת, ההגדרות (כולל אזור הזמן ושעות השקט) וגרסת האפליקציה, תאריכי יצירה/עדכון, ומונה התראות עם ההתראה האחרונה (כולל מספר טיסה). מהבקשה האחרונה נשמרים גם מכשיר, מערכת הפעלה, דפדפן וגרסתו, שפה ועיר/מדינה/ספק מ-Cloudflare — בלי IP ובלי fingerprinting. המנהל (אדם אחד, עם סיסמה) רואה את זה במסך ניהול פרטי; כניסות וקריאות (משתמשים, תגובות, שימוש) נרשמות ביומן ביקורת נפרד (עד אחת ל-5 דקות), שנמחק אחרי 30 יום. נמחק אחרי 45 יום בלי עדכון, או מיד בכיבוי התראות — אבל עותק גיבוי שהמנהל הוריד שורד מחיקה מהשרת. קובץ הגיבוי כולל את המיקומים ואת מפתח ההתראות, מוצפן בסיסמת המנהל, ונשמר רק במכשיר של המנהל. עותק לפני שחזור: עד 7 ימים.</p>
   <p><b>נתוני טיסות:</b> אזור מעוגל (כ-5 ק"מ) נשלח לשרת ולמקורות הטיסות (adsb.fi, adsb.lol, OpenSky) (או דרך גיבוי ב-Vercel), לא המיקום המדויק.</p>
   <p><b>כתובת IP:</b> נגד שימוש לרעה נשמר hash חד-כיווני שלה עד שעה, בלי הכתובת. Cloudflare רואה אותה ביומני הבקשות הרגילים.</p>
@@ -13,7 +13,7 @@ const HE = {
 };
 const EN = {
   t: "Privacy",
-  body: `<p><b>On device:</b> settings, location and a close-pass summary (simulator, local) in localStorage. Delete in Settings → "Delete my data".</p>
+  body: `<p><b>On device:</b> settings, location, a close-pass summary (simulator, local) and compass calibration in localStorage. Delete in Settings → "Delete my data".</p>
   <p><b>Sent to the alert server:</b> only with phone notifications — your push address, your exact last location (one point with time and accuracy; overwritten each update, no location history), enabled saved places (name, location, hours, up to 3; removed when turned off or deleted), plane types and flights you chose, your settings (including time zone and quiet hours) and app version, created/updated dates, and an alert counter with the last alert (including flight number). From your last request: device, operating system, browser and its version, language and coarse city/country/provider from Cloudflare — no IP, no fingerprinting. The admin (one person, password-protected) sees this on a private admin screen; visits and reads (users, feedback, usage) are written to a separate audit log (at most one per 5 minutes), deleted after 30 days. Deleted after 45 days without an update, or immediately when notifications are turned off — but a backup copy the admin downloaded survives server deletion. The backup file includes locations and the push key, is encrypted with the admin password, and is kept only on the admin's device. Pre-restore copy: up to 7 days.</p>
   <p><b>Flight data:</b> a rounded area (about 5 km) goes to our server and flight-data sources (adsb.fi, adsb.lol, OpenSky) (or via a Vercel backup), not your exact location.</p>
   <p><b>IP address:</b> against abuse, a one-way hash of it is kept up to an hour, not the address. Cloudflare sees it in standard request logs.</p>

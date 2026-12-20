@@ -324,7 +324,7 @@
   function kidCards() {
     const list = nearestPlanes().filter(p => !p.stale).slice(0, 3);
     if (!list.length) return `<p class="kid-none">${esc(tx("kidNone"))}</p>`;
-    const p0 = list[0]; // חץ ענק למטוס הקרוב: כיוון לפי צפון, מרחק במילים
+    const p0 = list[0]; // חץ ענק למטוס הקרוב: אזימוט עולמי לפי צפון (N), בלי חיישן — כיול מצפן (camOff) לא חל כאן, הוא מתקן קריאת כיוון של הטלפון בלבד; הזזת החץ בו הייתה מצביעה למקום הלא נכון
     const arrow = `<div class="kid-arrow" role="img" aria-label="${esc(tx("kidLook", { d: dir(p0.bearing) }))}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(${Math.round(p0.bearing)})"><path d="M0-44 14-14H5V40H-5V-14H-14Z"/></g><text x="38" y="-38" text-anchor="middle">N</text></svg><b>${esc(tx("kidLook", { d: dir(p0.bearing) }))}</b><small>${esc(p0.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p0.km) }))}</small></div>`;
     return arrow + list.map(p => {
       const g = planeGroup(p), el = p.altM > 0 && p.km > 0 ? Math.atan2(p.altM, p.km * 1000) / R : 0;

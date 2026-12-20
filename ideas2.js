@@ -28,7 +28,7 @@
       pkBar: "🛬 {f} · {t} · {s}", pkBarLanded: "✅ {f} נחתה · {t}",
       share: "📤 לשתף את האפליקציה", shareText: "כל מטוס שעובר מעליך, בזמן אמת, והתראה רגע לפני שהוא מגיע", shareCopied: "הקישור הועתק. אפשר להדביק אותו בכל מקום.",
       dxRec: "🏆 השבוע: הכי גבוה {h}, הכי מהיר {f}", dxDone: "🏅 מצאתם היום את האתגר: {x}", dxTodo: "🏅 האתגר של היום עוד מחכה: {x}",
-      camCal: "🎯 לכייל", camCalPick: "נגעו בשם של מטוס שאתם רואים, ואז במקום שבו הוא באמת נמצא בתמונה.", camCalWhere: "עכשיו נגעו במקום שבו {n} באמת נמצא.", camCalDone: "כויל. השמות יושבים עכשיו במקום.", camCalReset: "איפוס כיול", camCalStop: "ביטול", camCalCancel: "הכיול בוטל. הכיול השמור נשאר.", camCalCleared: "הכיול אופס.", camDist: "{k} ק\"מ · {a} מ'"
+      camCal: "🎯 לכייל", camCalPick: "נגעו בשם של מטוס שאתם רואים, ואז במקום שבו הוא באמת נמצא בתמונה.", camCalWhere: "עכשיו נגעו במקום שבו {n} באמת נמצא.", camCalDone: "כויל. השמות יושבים עכשיו במקום.", camCalReset: "איפוס כיול", camCalStop: "ביטול", camCalCancel: "הכיול בוטל. הכיול השמור נשאר.", camCalCleared: "הכיול אופס.", camCalBad: "הסטייה גדולה מדי, אז לא שמרנו אותה — כנראה נגעתם במטוס אחר. הכיול הקודם נשאר.", camDist: "{k} ק\"מ · {a} מ'"
     },
     en: {
       noise: "What's that noise?", noiseIs: "Probably {n}: {d} km from you, {a} m up", noiseNone: "No plane is close enough to hear right now.",
@@ -55,7 +55,7 @@
       pkBar: "🛬 {f} · {t} · {s}", pkBarLanded: "✅ {f} has landed · {t}",
       share: "📤 Share the app", shareText: "Every plane passing over you, live, with an alert just before it arrives", shareCopied: "Link copied. You can paste it anywhere.",
       dxRec: "🏆 This week: highest {h}, fastest {f}", dxDone: "🏅 Today's challenge found: {x}", dxTodo: "🏅 Today's challenge is still waiting: {x}",
-      camCal: "🎯 Calibrate", camCalPick: "Tap the name of a plane you can see, then tap where it really is in the picture.", camCalWhere: "Now tap where {n} really is.", camCalDone: "Calibrated. The names now sit in place.", camCalReset: "Reset calibration", camCalStop: "Cancel", camCalCancel: "Calibration cancelled. The saved one is kept.", camCalCleared: "Calibration reset.", camDist: "{k} km · {a} m"
+      camCal: "🎯 Calibrate", camCalPick: "Tap the name of a plane you can see, then tap where it really is in the picture.", camCalWhere: "Now tap where {n} really is.", camCalDone: "Calibrated. The names now sit in place.", camCalReset: "Reset calibration", camCalStop: "Cancel", camCalCancel: "Calibration cancelled. The saved one is kept.", camCalCleared: "Calibration reset.", camCalBad: "That deviation is too large, so we didn't save it — you probably tapped a different plane. Your previous calibration stays.", camDist: "{k} km · {a} m"
     }
   };
   const L = () => TX[S.lang] || TX.he;
@@ -241,7 +241,9 @@
     const video = box.querySelector("video"), layer = box.querySelector(".i2-cam-l"), hint = box.querySelector(".i2-cam-h");
     const HF = 55, tH = Math.tan(HF / 2 * R); // שדה הראייה האופקי של מצלמה אחורית בטלפון לאורך
     let stream = null, heading = null, pitch = 0, raf = 0, last = 0, got = false, cal = 0, sel = null, msgUntil = 0;
-    const off = () => { const o = IS().camOff; return o && Number.isFinite(o.h) && Number.isFinite(o.p) ? o : { h: 0, p: 0 }; };
+    // תקרה 60° כמו בכיול המצפן: ערך שמור פגום לא מסובב את המצלמה
+    const off = () => { const o = IS().camOff; if (!o || !Number.isFinite(o.h) || !Number.isFinite(o.p)) return { h: 0, p: 0 };
+      const h = norm(o.h); return { h: Math.abs(h) > 60 ? 0 : h, p: Math.max(-60, Math.min(60, o.p)) }; };
     const say = (t, ms = 4000) => { hint.textContent = t; msgUntil = Date.now() + ms; };
     const evName = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
     const back = document.activeElement;
@@ -265,8 +267,11 @@
       const ax = Math.atan((e.clientX - r.left - W / 2) / (W / 2) * tH) / R, ay = Math.atan((H / 2 - (e.clientY - r.top)) / (H / 2) * tV) / R;
       const el = Math.atan2(sel.altM, sel.km * 1000) / R;
       // השמות מצוירים לפי heading+o.h; מחפשים את התיקון שמביא את המטוס לנקודה שנגעו בה
-      setIS("camOff", { h: norm(sel.bearing - ax - heading), p: el - ay - pitch });
-      cal = 0; sel = null; say(tx("camCalDone")); box.querySelector(".i2-cam-cal").textContent = tx("camCalReset");
+      const nh = norm(sel.bearing - ax - heading), np = el - ay - pitch;
+      cal = 0; sel = null;
+      if (Math.abs(nh) > 60 || Math.abs(np) > 60) { say(tx("camCalBad"), 8000); box.querySelector(".i2-cam-cal").textContent = off().h || off().p ? tx("camCalReset") : tx("camCal"); return; } // כנראה מטוס אחר: לא דורסים
+      setIS("camOff", { h: nh, p: np });
+      say(tx("camCalDone")); box.querySelector(".i2-cam-cal").textContent = tx("camCalReset");
     });
     box.querySelector(".i2-cam-x").focus();
     // באייפון בקשת המצפן חייבת לצאת עוד בתוך הלחיצה, לפני שמחכים למצלמה (ממצא 88)
