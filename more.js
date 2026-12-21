@@ -72,8 +72,13 @@ function showWhatsNew() {
   if (seen == null && !HAD_SETTINGS) { store.set("sky-seen-version", APP_VERSION); return; } // משתמש חדש: לא מציקים
   const entries = whatsNewEntries(seen);
   if (!entries.length) return;
-  $("whatsnew-body").innerHTML = entries.map(e =>
-    `<p class="ver">${esc(e.version)} · ${esc(e.date)}</p><ul>${(e[S.lang] || e.he).map(i => `<li>${esc(i)}</li>`).join("")}</ul>`).join("");
+  // סיכום אחד מאז הביקור הקודם (174): כל החידושים ברשימה אחת, בלי כפילויות ובלי כותרת לכל גרסה
+  const he = S.lang !== "en", items = [...new Set(entries.flatMap(e => e[S.lang] || e.he))], MAX = 8;
+  const last = store.get("sky-last-visit", 0), days = last ? Math.round((Date.now() - last) / 864e5) : 0;
+  const head = entries.length === 1 ? `${entries[0].version} · ${entries[0].date}`
+    : (he ? `${entries.length} עדכונים` : `${entries.length} updates`) + (days >= 1 ? (he ? ` מאז הביקור הקודם, לפני ${days === 1 ? "יום" : days + " ימים"}` : ` since your last visit ${days === 1 ? "a day" : days + " days"} ago`) : (he ? " מאז הביקור הקודם" : " since your last visit"));
+  $("whatsnew-body").innerHTML = `<p class="ver">${esc(head)}</p><ul>${items.slice(0, MAX).map(i => `<li>${esc(i)}</li>`).join("")}</ul>`
+    + (items.length > MAX ? `<p class="hint">${esc(he ? `ועוד ${items.length - MAX} שיפורים קטנים` : `and ${items.length - MAX} smaller improvements`)}</p>` : "");
   $("whatsnew").hidden = false;
   $("whatsnew-ok").focus();
 }

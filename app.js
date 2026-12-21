@@ -1652,6 +1652,7 @@ $("count").textContent = t("loading");
 route();
 if (DEMO) { $("demo-bar").hidden = false; $("demo-exit").addEventListener("click", () => { location.search = ""; }); }
 const welcomeShown = showWelcome(); // onboarding לפני מה חדש
+addEventListener("pagehide", () => store.set("sky-last-visit", Date.now()));
 if (welcomeShown) store.set("sky-seen-version", APP_VERSION);
 if (!welcomeShown && !DEMO && typeof APP_VERSION !== "undefined" && whatsNewEntries(store.get("sky-seen-version", null)).length) more().then(() => showWhatsNew()).catch(() => {});
 if (welcomeShown) { if (S.me && !S.meManual) locate(false); }
