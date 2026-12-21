@@ -435,16 +435,16 @@ test("39/41: single yellow is owner decision everywhere; help names only live so
   assert.match(more, /helpText: "Planes come from open ADS-B sources \(adsb\.fi and adsb\.lol\)/);
 });
 
-test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, shell 393 bytes free", async () => {
+test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, shell 110 bytes free", async () => {
   const cl = await read("changelog.js"), more = await read("more.js"), sw = await read("sw.js");
-  assert.match(cl, /APP_VERSION = "2\.39\.1"/);
-  assert.match(cl, /version: "2\.39\.1", date: "2026-12-20", he: \[[^\]]*קול עברי[^\]]*\], en: \[[^\]]*Hebrew voice[^\]]*\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.39\.0"[^}]*כיול מצפן[^}]*Compass calibration[^}]*\},\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
-  assert.match(sw, /const VERSION = "2\.39\.1"/);
+  assert.match(cl, /APP_VERSION = "2\.39\.2"/);
+  assert.match(cl, /version: "2\.39\.2", date: "2026-12-21", he: \[[^\]]*קול עברית\/ערבית[^\]]*\], en: \[[^\]]*Hebrew\/Arabic voice[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.39\.1"[^}]*קול עברי[^}]*Hebrew voice[^}]*\},\{"version": "2\.39\.0"[^}]*כיול מצפן[^}]*Compass calibration[^}]*\},\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
+  assert.match(sw, /const VERSION = "2\.39\.2"/);
   const { shellHash, SHELL_FILES } = await import("../scripts/check.mjs");
   assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE is the shell content hash");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
-  assert.equal(204800 - total, 393, // פין עודכן במכוון: קול עברי 2.39.1, הערות קוצרו לתקציב
+  assert.equal(204800 - total, 110, // פין עודכן במכוון: קול עברי 2.39.1, הערות קוצרו לתקציב
     `shell ${total}/204800`);
 });

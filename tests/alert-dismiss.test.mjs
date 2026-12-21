@@ -200,8 +200,8 @@ test("every voice start point guards hidden; SW push is system notification only
     /if\(document\.hidden\)return endVoice\(j,false\);/, // nextPart: בלי קשש ברקע
     /function pumpVoice\(\) \{\n  if \(document\.hidden\) \{ voiceQ = \[\]; return; \}/,
     /const go = \(\) => \{ if \(document\.hidden\) return endVoice\(j, false\);/,
-    /function sayText\(text, preview, sos, lang = voiceLangOf\(\), alt = null\) \{\n  if \(document\.hidden \|\| classOn\(\)\) return;/,
-    /function speak\(p, when, soon, g, loc\) \{\n  if \(!S\.voice \|\| document\.hidden \|\| classOn\(\)\) return;/,
+    /function sayText\(text, preview, sos, lang = voiceLangOf\(\), alt = null, hex = null\) \{\n  if \(document\.hidden \|\| classOn\(\)\) return;/,
+    /function speak\(p, when, soon, g, loc, waited\) \{\n  if \(!S\.voice \|\| document\.hidden \|\| classOn\(\)\) return;/,
     /addEventListener\("visibilitychange", \(\) => \{ if \(document\.hidden\) \{ stopAlertSound\(\);/,
     /addEventListener\("pagehide", \(\) => stopAlertSound\(\)\);/,
   ]) assert.match(app, re, String(re));

@@ -99,7 +99,7 @@ test("pushhub: followed flight in SOS suppressed for a close place also marks it
 // לקוח: מריצים את checkAlerts האמיתי מ-app.js עם alertStageDue האמיתי מ-cats.js
 async function client(plane, { alerts = ["sos"], storeSeed = {}, locs = null, geom = null } = {}) {
   const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
-  const seg = app.slice(app.indexOf("function checkAlerts()"), app.indexOf("\n// \"מעליך\""));
+  const seg = app.slice(app.indexOf("function checkAlerts()"), app.indexOf("\nfunction alertWording("));
   const storeMap = new Map(Object.entries(storeSeed)), shown = [];
   const S = { quiet: false, lead: 3, near: 5, alerts };
   const sandbox = { planes: new Map([[plane.hex, plane]]),

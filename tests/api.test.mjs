@@ -66,9 +66,14 @@ test("api/planes reports fi failure honestly and 502s only when fi (and fallback
   assert.deepEqual(pj.failed, []);
   clearPlanesCache();
   const dead = await handleApi(req("/api/planes?lat=29.05&lon=34.80", "10.0.0.4"), {},
-    { cache: null, fetcher: sourceFetcher([], { fiOk: false, lolOk: true }) });
-  assert.equal(dead.status, 502, "no silent lol rescue on the public API: that would burn the alert quota");
+    { cache: null, fetcher: sourceFetcher([], { fiOk: false, lolOk: false }) });
+  assert.equal(dead.status, 502, "502 only when every source fails");
   assert.deepEqual((await dead.json()).failed, ["adsb.fi"]);
+  clearPlanesCache();
+  const rescued = await handleApi(req("/api/planes?lat=28.05&lon=34.80", "10.0.0.4"), {},
+    { cache: null, fetcher: sourceFetcher([], { fiOk: false, lolOk: true }), spend: async () => true });
+  assert.equal(rescued.status, 200, "budgeted lol rescue instead of אין חיבור");
+  const rj = await rescued.json(); assert.equal(rj.via, "rescue"); assert.deepEqual(rj.sources, ["adsb.lol"]);
 });
 
 test("api/planes validates input, method and unknown routes", async () => {

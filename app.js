@@ -191,7 +191,7 @@ const tx = k => TXT[S.lang][k] ?? TXT.he[k];
 const t = (k, v = {}) => String(TXT[S.lang][k] ?? TXT.he[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
 const fmt = n => Math.round(n).toLocaleString(S.lang === "he" ? "he-IL" : "en-US");
 const catName = c => S.lang === "en" ? c.en : c.name;
-const typeName = p => p.info.en || p.desc || p.t || t("aircraft"); // דגם באנגלית
+const typeName = p => p.info.en || p.desc || p.t || t("aircraft");
 const mins = s => s < 60 ? t("lt1") : s < 90 ? t("m1") : t("mN", { n: Math.round(s / 60) });
 const dur = s => { if (s < 5400) return mins(s); const m = Math.round(s / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} ${S.lang === "he" ? "שעות" : "h"}`; };
 const zoneName = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } };
@@ -380,7 +380,7 @@ async function fetchServer(la, lo, signal) {
 }
 async function fetchLive(signal) {
   if (typeof API_URL !== "string" || !API_URL) throw new Error("no api");
-  // בלי S.me ממשיכים
+
   const locs = alertLocs(), cells = [...new Set([...(S.me ? [] : [{ ll: me }]), ...locs].map(l => (Math.round(l.ll[0] * 20) / 20).toFixed(2) + "," + (Math.round(l.ll[1] * 20) / 20).toFixed(2)))];
   const rs = await Promise.allSettled(cells.map(c => fetchServer(...c.split(","), signal))), ok = rs.flatMap(r => r.status === "fulfilled" ? [r.value] : []);
   if (!ok.length) throw new Error("no data");
@@ -415,7 +415,6 @@ function ingest(list, extraAge = 0, fresh = true) {
     let p = planes.get(a.hex);
     if (!p) { p = { hex: a.hex, alerted: 0 }; planes.set(a.hex, p); }
     const t0 = now - ((a.seen_pos || 0) + recAge) * 1000;
-// קפיצת מיקום נדחית
     if (p.lat0 != null) {
       const dt = Math.max(0, (t0 - p.t0) / 1000);
       const dist = Math.hypot((a.lat - p.lat0) * kyAt(a.lat), dlon(a.lon, p.lon0) * kxAt(a.lat));
@@ -481,7 +480,7 @@ async function load(force) {
     const delay = Math.min(2000 * 2 ** (fails - 1), 30000);
     nextLoadAt = Date.now() + delay;
     loadTimer = globalThis.setTimeout?.(() => { if (typeof document === "undefined" || !document.hidden) load(); }, delay);
-    // באנר בכשל מתמשך
+
     if (!lastDataAt || fails >= 3) note(t("noData"), true);
   } finally { if (seq === loadSeq) loadInFlight = false; }
 }
@@ -625,7 +624,7 @@ function tick() {
       if (cs.lastChild.textContent !== detail) cs.lastChild.textContent = detail;
       const lc = picked === p.hex ? SELECTED_COLOR : groupColor(g);
       if (cs.dataset.c !== lc) { cs.dataset.c = lc; cs.style.setProperty("--c", lc); }
-      // מחוץ לטאב
+
       if (el.title !== name) el.title = name;
       const aria = `${name}, ${typeName(p)}, ${p.km < 10 ? p.km.toFixed(1) : Math.round(p.km)} ${t("km")}${p.sos ? ", " + t("sos_" + p.sos).replace(/^🆘\s*/, "") : ""}`;
       if (el.getAttribute("aria-label") !== aria) el.setAttribute("aria-label", aria);
@@ -752,7 +751,7 @@ function alertStatusHtml(p) {
   return `<div class="alert-status">${lines.join(" · ")}</div>`;
 }
 function pick(hex, ctx) {
-  stopAlertSound();
+  stopAlertSound(true, hex);
   picked = tracked = hex; following = false; smOpen = false; ptrOpen = false; window.closeSkyPointer?.();
   alertCtx = ctx || alertCtxByHex.get(hex) || (alertCtx?.hex === hex ? alertCtx : null);
   if (LISTS.some(id => !$(id).hidden)) closeLists();
@@ -907,7 +906,7 @@ function loadJs(f) {
   if (!lazyJs[f]) lazyJs[f] = new Promise((ok, bad) => {
     const sc = document.createElement("script"); sc.src = f; lazyJs[f + "#el"] = sc;
     sc.onload = () => { const w = { more: "__skyMore", ideas: "skyIdeas", ideas2: "skyIdeas2", ideas3: "skyIdeas3", ideas4: "skyIdeas4", pointer: "openSkyPointer", board: "openTlvBoard", voice: "__skyTowerSay" }[f.slice(0, -3)];
-      if (w && !window[w]) { delete lazyJs[f]; sc.remove(); bad(new Error(f)); return; } // ריק ≠ הצלחה (25)
+      if (w && !window[w]) { delete lazyJs[f]; sc.remove(); bad(new Error(f)); return; }
       sc.dataset.loaded = "1"; ok(); };
     sc.onerror = () => { delete lazyJs[f]; bad(new Error(f)); };
     document.head.appendChild(sc);
@@ -948,8 +947,8 @@ function beep() {
   if (!S.sound || !actx || document.hidden || classOn()) return;
   try { const o = actx.createOscillator(), g = actx.createGain(), n = { o, g }; o.frequency.value = 880; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .35); o.connect(g).connect(actx.destination); beepNodes.add(n); o.onended = () => beepNodes.delete(n); o.start(); o.stop(actx.currentTime + .35); } catch {}
 }
-let voiceQ = [], voiceCur = null, voiceActive = false, voiceCancelledAt = 0, voiceU = null, noiseBuf = null;
-const voiceTimers = new Set(), later = (fn, ms) => { const tm = setTimeout(() => { voiceTimers.delete(tm); fn(); }, ms); voiceTimers.add(tm); return tm; };
+var voiceQ = [], voiceCur = null, voiceActive = false, voiceCancelledAt = 0, voiceU = null, noiseBuf = null;
+const voiceTimers = new Set(), voicePend = new Set(), later = (fn, ms) => { const tm = setTimeout(() => { voiceTimers.delete(tm); fn(); }, ms); voiceTimers.add(tm); return tm; };
 const voiceFail = j => { if (j.pv && typeof note === "function") note(t("voiceFail"), false, "explain"); };
 function killVoice(sent) {
   try { if (sent || speechSynthesis.speaking || speechSynthesis.pending || speechSynthesis.paused) { voiceCancelledAt = Date.now(); speechSynthesis.cancel(); } } catch {}
@@ -962,33 +961,36 @@ function dropVoice(j) {
 }
 function endVoice(j, click) { const was = voiceCur === j; dropVoice(j); if (was && click && j.tower) radioClick(j.pv); pumpVoice(); }
 function preemptVoice() { const j = voiceCur; if (j) { dropVoice(j); killVoice(j.sent); } }
-function stopAlertSound() {
+function stopAlertSound(keep, hex) { // keep+hex: רק שטופלה
   try { const t = actx.currentTime; for (const n of beepNodes) { n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(0, t + .01); n.o.stop(t + .02); } beepNodes.clear(); } catch {}
-  voiceQ = []; preemptVoice();
+  if (!keep) voiceQ = [], voicePend.clear();
+  else if (hex) { voiceQ = voiceQ.filter(q => q.hex !== hex);
+    for (const p of voicePend) if (p.hex === hex) voicePend.delete(p);
+    if (voiceCur?.hex !== hex) return pumpVoice(); }
+  preemptVoice(); if (keep) pumpVoice();
 }
-// מזעור עוצר קול
 addEventListener("visibilitychange", () => { if (document.hidden) { stopAlertSound(); try { speechSynthesis.cancel(); } catch {} } });
 addEventListener("pagehide", () => stopAlertSound());
-// שפת קול נפרדת (30)
 const VOICE_LOCALE={he:"he-IL",en:"en-US",fr:"fr-FR",ru:"ru-RU",ar:"ar-EG"},
 voiceLangOf=()=>VOICE_LOCALE[S.voiceLang]?S.voiceLang:S.lang,
 sayTpl=l=>(window.__skySayTemplates||{})[l]||(typeof TXT!=="undefined"?TXT[l]:null),stSay=(l,k,v={})=>String((sayTpl(l)||{})[k]??k).replace(/\{(\w+)\}/g,(_,x)=>v[x]??""),
 sayMins=(l,s,n=Math.round(s/60))=>l===S.lang?mins(s):s<60?stSay(l,"lt1"):s<90?stSay(l,"m1"):stSay(l,window.__skyMinKey?.(l,n)||"mN",{n}),
 sayWhen=(l,s)=>l===S.lang?t("in",{t:mins(s)}):stSay(l,"in",{t:sayMins(l,s)});
-// קול בשפת ההכרזה גם לפני ש-voice.js העצל נטען: בלי u.voice המכשיר
-// מדבר בקול ברירת המחדל (אנגלית) גם לטקסט עברי עם lang=he-IL (2.39.1)
-const pickVoice=(vs,l,s,x)=>window.__skyVoiceLib?.pickVoice(vs,l,s,x)||(vs||[]).filter(v=>v&&v.name!==x&&new RegExp(l==="he"?"^(he|iw)":"^"+l,"i").test(v.lang||"")).sort((a,b)=>!!b.localService-!!a.localService)[0],
+const pickVoice=(vs,l,s,x)=>window.__skyVoiceLib?.pickVoice(vs,l,s,x)||(()=>{const inL=(vs||[]).filter(v=>v&&new RegExp(l==="he"?"^(he|iw)":"^"+l,"i").test(v.lang||""));return inL.filter(v=>v.name!==x).sort((a,b)=>!!b.localService-!!a.localService)[0]||inL[0]})(),
 voiceMissing=l=>{try{const vs=speechSynthesis.getVoices()||[];return vs.length>0&&!pickVoice(vs,l,"normal")}catch{return false}},
 radioNoise=h=>window.__skyVoiceLib?.radioNoise(h)||(()=>{}),radioClick=()=>radioNoise(false);
 function launchVoice(j, retry) {
   if (j.done || voiceCur !== j) return;
   if (document.hidden) return endVoice(j, false);
+  if (!retry && !j.voiceWait && j.lang!=="en" && !(speechSynthesis.getVoices()||[]).length) { // קרה: מחכים לקולות, לא אנגלית
+    j.voiceWait=true; let d=false; const go=()=>{if(!d&&!j.done&&voiceCur===j){d=true;launchVoice(j,false)}};
+    try{speechSynthesis.addEventListener("voiceschanged",go,{once:true})}catch{} j.tm.add(later(go,1200)); return; }
   const lang = j.lang, tower = j.tower, mine = ++j.n;
   j.sent = true; j.began = false; j.at = Date.now();
   const u = new SpeechSynthesisUtterance(j.parts[j.i]);
   u.lang = VOICE_LOCALE[lang] || "en-US"; u.volume = 1;
-  u.pitch = tower ? .85 : 1; u.rate = tower ? 1.02 : j.sos ? .98 : 1; // ATC מתון; SOS נקי
-  const v = pickVoice(speechSynthesis.getVoices(), lang, tower ? "tower" : "normal", retry ? j.badVoice : null); // retry: קול אחר באותה שפה
+  u.pitch = tower ? .85 : 1; u.rate = tower ? 1.02 : j.sos ? .98 : 1;
+  const v = pickVoice(speechSynthesis.getVoices(), lang, tower ? "tower" : "normal", retry ? j.badVoice : null);
   if (v) { u.voice = v; j.badVoice = v.name; }
   u.onstart = () => { j.began = true; };
   u.onend = () => { if (mine === j.n) nextPart(j); };
@@ -1006,15 +1008,15 @@ function launchVoice(j, retry) {
     if (Date.now() - j.at > 8000 + j.parts[j.i].length * 120) { killVoice(true); endVoice(j, false); if (!j.began) voiceFail(j); return; }
     arm(3000); }, ms); j.tm.add(tm); };
   arm(1800);
-  try { speechSynthesis.speak(u); } catch { endVoice(j, false); voiceFail(j); }
+  try { speechSynthesis.speak(u); if(speechSynthesis.paused)speechSynthesis.resume(); } catch { endVoice(j, false); voiceFail(j); }
 }
-function nextPart(j){ // קשש בין כל משפט
+function nextPart(j){
  if(j.done||voiceCur!==j)return;
  if(document.hidden)return endVoice(j,false);
  j.hiss(); j.hiss=()=>{};
  for(const tm of j.tm){clearTimeout(tm);voiceTimers.delete(tm)} j.tm.clear();
  if(++j.i>=j.parts.length)return endVoice(j,true);
- j.retried=false; radioClick(j.pv); j.tm.add(later(()=>launchVoice(j,false),140));
+ j.retried=false; j.voiceWait=false; radioClick(j.pv); j.tm.add(later(()=>launchVoice(j,false),140));
 }
 function pumpVoice() {
   if (document.hidden) { voiceQ = []; return; }
@@ -1023,7 +1025,7 @@ function pumpVoice() {
   if (j.tower) radioClick(j.pv);
   const wait = Math.max(j.tower ? 140 : 0, 350 - (Date.now() - voiceCancelledAt));
   const go = () => { if (document.hidden) return endVoice(j, false); if (j.tower && window.__skyTowerSay) return window.__skyTowerSay(j);
-    if (j.tower) { // מחכים חסום ל-voice.js, אחרת קול מכשיר
+    if (j.tower) {
       let done = false; const dev = () => { if (done || j.done || voiceCur !== j) return; done = true;
         if (window.__skyTowerSay) window.__skyTowerSay(j);
         else if ("speechSynthesis" in window) launchVoice(j, false);
@@ -1032,21 +1034,24 @@ function pumpVoice() {
     launchVoice(j, false); };
   if (wait > 0) j.tm.add(later(go, wait)); else go();
 }
-// הקראה קולית; pv=דוגמה, sos נקי ועוקף
-function sayText(text, preview, sos, lang = voiceLangOf(), alt = null) {
+// הקראה קולית
+function sayText(text, preview, sos, lang = voiceLangOf(), alt = null, hex = null) {
   if (document.hidden || classOn()) return; // קול רק באפליקציה פתוחה, לא בכיתה
   const tower = !sos && S.voiceStyle === "tower";
-  // alt בשפת ממשק
+
   if (!tower && alt && lang !== alt.lang && voiceMissing(lang)) { text = alt.text; lang = alt.lang; alt = null; }
-  const j = { text, pv: !!preview, sos: !!sos, tower, lang, alt, i: 0,
+  const j = { text, pv: !!preview, sos: !!sos, tower, lang, alt, hex, i: 0,
     parts: tower ? text.match(/[^.!?]+[.!?]?/g).map(x => x.trim()).filter(Boolean) : [text],
     done: false, began: false, retried: false, sent: false, n: 0, at: 0, tm: new Set(), hiss: () => {} };
   if (!("speechSynthesis" in window) && !tower) { voiceFail(j); return; }
   if (preview) { drawVoiceHint(); if (voiceMissing(lang)) note(t("voiceNoLang", { lang: VOICE_LANG_NAMES[lang] || lang }), false, "explain"); }
-  if (sos) { voiceQ = []; preemptVoice(); }
-  else if (preview) { voiceQ = voiceQ.filter(q => !q.pv); if (voiceCur?.pv) preemptVoice(); }
+  let vic = null;
+  if (sos) { voiceQ = []; voicePend.clear(); preemptVoice(); }
+  else if (preview) { voiceQ = voiceQ.filter(q => !q.pv); if (voiceCur && !voiceCur.sos) { if (!voiceCur.pv) vic = voiceCur; preemptVoice(); } }
   else { voiceQ = voiceQ.filter(q => !q.pv); if (voiceCur?.pv) preemptVoice(); if (voiceQ.length >= 2) voiceQ.shift(); }
-  voiceQ.push(j); pumpVoice();
+  preview?voiceQ.unshift(j):voiceQ.push(j);
+  if (vic) voiceQ.splice(1, 0, { ...vic, i: 0, done: false, retried: false, tm: new Set(), hiss: () => {}, voiceWait: false });
+  pumpVoice();
 }
 // soon
 function spokenAlert(p, when, soon, g = p, loc = null, lang = voiceLangOf()) {
@@ -1061,7 +1066,7 @@ function spokenAlert(p, when, soon, g = p, loc = null, lang = voiceLangOf()) {
   const route = from && to ? tt("sayRoute", { a: from, b: to }) : from ? tt("from") + " " + from : to ? tt("to") + " " + to : "";
   const type = typeName(p), head = (soon ? tt(Math.abs(p.rateNow ?? p.rate ?? 0) > .3 ? "pnMayIn" : over ? "pnOverIn" : "pnNearIn", { call: "", d, when }) : tt(over ? "pnOverNow" : "pnNearNow", { call: "", d })).trim();
   const body = [loc?.name || "", p.sos ? tt("sosSay") : "", who, type && type !== tt("aircraft") && type !== t("aircraft") ? type : "", route, head, lookLine(p, g, lang)].filter(Boolean).join(". ");
-  return S.voiceStyle === "tower" && !p.sos ? tt("towerHead") + ". " + body : body; // SOS נקי, בלי קידומת
+  return S.voiceStyle === "tower" && !p.sos ? tt("towerHead") + ". " + body : body;
 }
 const sampleSay = (lang = voiceLangOf()) => spokenAlert({ hex: "sample", pre: "ELY", call: "ELY517", sos: "", km: 12, cpaKm: 1, bearing: 45, altM: 3000,
   info: { en: "Boeing 787 Dreamliner" }, route: { from: { city: "Tel Aviv" }, to: { city: "London" } } }, sayWhen(lang, 120), true, undefined, null, lang);
@@ -1072,13 +1077,14 @@ const towerSample = () => { const n = ++sampleN, go = () => { if (n !== sampleN)
     let vl = voiceLangOf(); if (vl !== S.lang && !sayTpl(vl)) vl = S.lang;
     sayText(sampleSay(vl), true, false, vl, vl !== S.lang ? { text: sampleSay(S.lang), lang: S.lang } : null); };
   window.__skyTowerSay ? go() : Promise.race([loadJs("voice.js"), new Promise(r => setTimeout(r, 800))]).catch(() => {}).then(go); };
-function speak(p, when, soon, g, loc) {
+function speak(p, when, soon, g, loc, waited) {
   if (!S.voice || document.hidden || classOn()) return;
   let vl = voiceLangOf();
-  if (vl !== S.lang && !sayTpl(vl)) { loadJs("voice.js").catch(() => {}); vl = S.lang; } // בלי תבניות: שפת ממשק
+  if (vl !== S.lang && !sayTpl(vl)) { if (!waited) { const pend = { hex: p.hex }; voicePend.add(pend);
+    Promise.race([loadJs("voice.js"),new Promise(r=>setTimeout(r,1200))]).catch(()=>{}).then(()=>voicePend.delete(pend)&&speak(p,when,soon,g,loc,true)); return; } vl=S.lang; }
   const whenVl = soon ? sayWhen(vl, g?.cpaT > 0 ? g.cpaT : 120) : vl === S.lang ? when : stSay(vl, "now");
   sayText(spokenAlert(p, whenVl, soon, g, loc, vl), false, !!p.sos, vl,
-    vl !== S.lang ? { text: spokenAlert(p, when, soon, g, loc, S.lang), lang: S.lang } : null);
+    vl !== S.lang ? { text: spokenAlert(p, when, soon, g, loc, S.lang), lang: S.lang } : null, p.hex);
 }
 const canNotify = () => "Notification" in window && Notification.permission === "granted";
 function alertCooldown(kmh, motionKnown) { return alertCooldownMin(kmh, motionKnown) * 60000; }
@@ -1130,13 +1136,12 @@ function checkAlerts() {
     }
   }
 }
-// "מעליך" רק אם באמת קרוב
 function alertWording(p, when, soon, g = p) {
   const d = soon ? g.cpaKm : g.km;
   return d <= OVER_KM ? t("alertLine", { name: esc(typeName(p)), when }) : t("alertNear", { name: esc(typeName(p)), d: Math.max(1, Math.round(d)), when });
 }
 const RLM = "\u200F";
-const dirLine = s => S.lang === "en" || !s ? s : RLM + s; // שורה עברית נשארת RTL
+const dirLine = s => S.lang === "en" || !s ? s : RLM + s;
 const reasonLine = (p, cat) => cat?.id === "flight" ? [p.planeWatch && !matchFlight(p.call, S.flights) ? t("followedPlane") : t("followedFlight", { f: p.call || p.followed }), p.sos ? t("sos_" + p.sos) : ""].filter(Boolean).join("\n") : cat?.id === "sos" && p.sos ? t("sos_" + p.sos) : t("pnChose", { c: catName(cat) });
 function pushNote(p, cat, when, photo, credit, soon, g = p, loc = null) {
   const d = Math.max(1, Math.round(soon ? g.cpaKm : g.km)), over = d <= OVER_KM, call = label(p);
@@ -1155,7 +1160,6 @@ function pushNote(p, cat, when, photo, credit, soon, g = p, loc = null) {
   const k = alertShape(p);
   return [dirLine(head), { body, tag: p.hex + (loc && loc.id !== "me" ? "|" + loc.id : ""), renotify: true, vibrate: [300, 150, 300], dir: S.lang === "en" ? "ltr" : "rtl", lang: S.lang === "en" ? "en" : "he", icon: `icons/n-${k}.png`, ...(photo ? { image: photo } : {}), badge: `icons/b-${k}.png`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
 }
-// סגירת התראות
 function armTop(el,ms,cap,close){
  const st=el.__top={born:Date.now(),last:Date.now(),remain:ms,cap:Date.now()+cap,held:0,was:1},on=(ev,fn)=>el.addEventListener(ev,fn);
  if(!el.__topOn){el.__topOn=1;
@@ -1180,7 +1184,7 @@ function topTap(el,e){const q=el.__top;if(!q||!e.detail)return true;
 function showAlert(p, cat, when, soon, stage, g = p, loc = null) {
   const b = document.createElement("div");
   b.className = "alert" + (p.sos ? " sos" : stage === "over" ? " over" : ""); b.dataset.hex = p.hex;
-  if (p.sos) b.setAttribute("role", "alert"); // SOS מוכרז מיד, לא polite
+  if (p.sos) b.setAttribute("role", "alert");
   const ak = alertShape(p); b.innerHTML = `<button class="alert-main"><span aria-hidden="true"><svg viewBox="-10 -10 20 20" width="22" height="22">${shapeFor({ fighter: "mil", prop: "small" }[ak] || ak)}</svg></span><span class="alert-txt">${p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b> ` : ""}<bdi>${esc(loc?.name || t("myLoc"))}</bdi><br>${alertWording(p, when, soon, g)}${g.km >= 2 ? "<br>" + esc(t("look", { d: dir(g.bearing) })) : ""}</span></button><button class="alert-x" aria-label="${esc(t("dismiss"))}">✕</button>`;
   const ctx = ctxOf(p, cat, g, loc); alertCtxByHex.delete(p.hex); alertCtxByHex.set(p.hex, ctx); if (alertCtxByHex.size > 50) alertCtxByHex.delete(alertCtxByHex.keys().next().value);
   if (DEMO) (globalThis.__demoRecent ??= []).unshift({ ...ctx, cat: cat.id, at: Date.now() }); else saveRecent(p, cat, ctx);
@@ -1191,18 +1195,17 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null) {
   if (!DEMO && !S.pushOff && swReg && canNotify() && !classOn()) {
     const photo = EXTRA.get(p.hex)?.photo?.src, credit = EXTRA.get(p.hex)?.photo?.by;
     const [h, o] = pushNote(p, cat, when, photo, credit, soon, g, loc); o.data.st = stage === "over" || stage === "t60" ? stage : "a";
-    // שלב שכבר בפוש
+
     const go = () => swReg.showNotification(h, o);
     swReg.getNotifications({ tag: o.tag }).then(ns => { if (ns.some(n => n.data?.st === o.data.st && Date.now() - n.timestamp < 3e5)) { o.renotify = false; o.silent = true; delete o.vibrate; } return go(); }).catch(go);
   }
 }
-// פוקוס חוזר בסגירה (47)
+// פוקוס חוזר בסגירה
 const dropTop=(el,hide)=>{const f=el.contains(document.activeElement);hide();if(f)($("alerts").firstChild?.querySelector(".alert-main")||($("main").hidden?$("nav-settings"):$("count"))).focus()};
 const dismissAlert=b=>dropTop(b,()=>b.remove()), hideNote=()=>dropTop($("note"),()=>$("note").hidden=true);
 $("alerts").addEventListener("click", e => {
   const b = e.target.closest(".alert"); if (!b || !topTap(b, e)) return;
-  stopAlertSound();
-  if (e.target.closest(".alert-x")) { dismissAlert(b); return; }
+  if (e.target.closest(".alert-x")) { stopAlertSound(true, b.dataset.hex); dismissAlert(b); return; }
   if (location.hash === "#settings") location.hash = "#home";
   pick(b.dataset.hex, alertCtxByHex.get(b.dataset.hex)); b.remove();
 });
@@ -1221,7 +1224,7 @@ function note(text, retry, kind = "data") {
 }
 const topRo = new ResizeObserver(() => { for (const [id, v] of [["note", "--noteh"], ["alerts", "--alerth"], ["update-bar", "--updh"]]) { const h = $(id).offsetHeight; document.body.style.setProperty(v, (h ? h + 8 : 0) + "px"); } });
 topRo.observe($("note")); topRo.observe($("alerts")); topRo.observe($("update-bar"));
-$("note").addEventListener("click", e => { if (!topTap($("note"), e)) return; stopAlertSound(); if (!e.target.closest("button") || e.target.closest(".note-x")) { hideNote(); return; } if (e.target.id === "demo-btn") location.search = "?demo=1"; if (e.target.id === "retry-btn") { hideNote(); load(true); } if (e.target.id === "loc-btn") { hideNote(); locate(true); } });
+$("note").addEventListener("click", e => { if (!topTap($("note"), e)) return; stopAlertSound(true); if (!e.target.closest("button") || e.target.closest(".note-x")) { hideNote(); return; } if (e.target.id === "demo-btn") location.search = "?demo=1"; if (e.target.id === "retry-btn") { hideNote(); load(true); } if (e.target.id === "loc-btn") { hideNote(); locate(true); } });
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
 function pushStatus() {
@@ -1289,7 +1292,7 @@ async function pushSend(force) {
   }
   if (r.status === 503) { pushFull = true; pushStatus(); return; }
   if (!r.ok) throw new Error(r.status);
-  // עותק לרקע
+
   await savePushSync(key);
   pushFull = false;
   S.pushSent = { at: Date.now(), lat: S.me[0], lon: S.me[1] }; save();
@@ -1437,7 +1440,6 @@ addEventListener("touchcancel", () => { if (drag) { drag.el.style.transform = ""
 for (const id of SWIPE_SHEETS) $(id).addEventListener("click", e => { if ($(id).classList.contains("min") && !e.target.closest(".x")) { e.preventDefault(); $(id).classList.remove("min"); } });
 $("alerts-x").addEventListener("click", () => shutToMap("nav-alerts"));
 addEventListener("hashchange", route);
-// חוזה פוקוס ו-Escape
 let lastFocus = null;
 function focusBack(fb="count"){const f=lastFocus;lastFocus=null;(f&&f.isConnected&&f!==document.body&&!f.closest("[hidden]")?f:$(fb)).focus()}
 document.addEventListener("keydown", e => {
@@ -1453,7 +1455,7 @@ document.addEventListener("keydown", e => {
   else if (!$("album-sheet").hidden) { $("album-x").click(); }
   else if (!$("layers").hidden) { shutPanels(); $("layers-btn").focus(); }
   else if (!$("infobox").hidden) { shutPanels(); $("info-btn").focus(); }
-  else if ($("alerts").firstChild) { stopAlertSound(); dismissAlert($("alerts").firstChild); }
+  else if ($("alerts").firstChild) { stopAlertSound(true, $("alerts").firstChild.dataset.hex); dismissAlert($("alerts").firstChild); }
   else if (!$("note").hidden) { stopAlertSound(); hideNote(); }
 });
 function nearestPlanes() {
@@ -1533,8 +1535,8 @@ function retryFocus() {
   if (planes.has(hex)) { pendingFocus = null; pick(hex, ctx || undefined); return; }
   if (Date.now() > until) {
     pendingFocus = null;
-    if (ctx) pick(hex, ctx); // גיליון מהתראה
-    else note(t("focusGone"), false, "explain"); // קישור חיצוני
+    if (ctx) pick(hex, ctx);
+    else note(t("focusGone"), false, "explain");
   }
 }
 function saveRecent(p, cat, ctx) {

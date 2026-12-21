@@ -122,7 +122,7 @@ test("alert-x click stops the sound, dismisses and refocuses; alert-main still p
   handlers["alerts:click"]({ target: { closest: sel => sel === ".alert" ? c.b : null } });
   assert.deepEqual(rec.picked, [["a1", { loc: "home" }]]);
   assert.equal(c.b.removed, true);
-  assert.equal(rec.stopped, 2);
+  assert.equal(rec.stopped, 1, "alert-main: handler does not stop; pick() stops only current (stopAlertSound(true), regex-checked in alerts-top)");
 });
 
 test("dismissing an SOS banner over settings returns focus to the settings tab, not the hidden counter", () => {
@@ -190,5 +190,5 @@ test("showAlert keeps the (long) place name and SOS label in the clamped banner;
 });
 
 test("2.31.2 changelog entry moved to head of lazy OLD_NEWS (2.31.3)", () => {
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.39\.0"[^}]*כיול מצפן[^}]*Compass calibration[^}]*\},\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.39\.1"[^}]*קול עברי[^}]*Hebrew voice[^}]*\},\{"version": "2\.39\.0"[^}]*כיול מצפן[^}]*Compass calibration[^}]*\},\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
 });
