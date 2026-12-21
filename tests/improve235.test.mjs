@@ -77,7 +77,7 @@ test("169: departure takeoff alert from the board, pushed before takeoff and whe
   assert.match(board, /data-tk=/); assert.match(board, /new CustomEvent\("skytakeoff"/);
   assert.match(board, /\["il", tx\.fIl\], \["late", tx\.fLate\], \["hour", tx\.fHour\]/);
   assert.match(i2, /addEventListener\("skytakeoff"/);
-  assert.match(await read("app.js"), /\(\{ digest, pickup, takeoff, dx \}\)/);
+  assert.match(await read("app.js"), /\(\{ digest, pickup, takeoff, dx, watch \}\)/);
 });
 
 test("175: an admin marks a note fixed and its writer can ask by id only", async () => {
