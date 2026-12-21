@@ -1244,7 +1244,7 @@ let pushLive = false, pushTimer = 0, pushForce = false, pushRetryMs = 60000, pus
 // עותק סנכרון לרישום SW
 // נשלח לשרת (גם מעותק SW)
 const syncPlaces = () => alertLocs(true).filter(l => l.id !== "me").map(({ name: n, ll }) => ({ n, lat: +ll[0].toFixed(4), lon: +ll[1].toFixed(4) })); // תמיד טרי
-const syncBody = () => ({ places: syncPlaces(), token: pushToken(), lat: +S.me[0].toFixed(6), lon: +S.me[1].toFixed(6), acc: S.meAcc ?? null, locAt: S.meAt || Date.now(), alerts: S.alerts, flights: S.flights, hexes: S.watchHex.map(w => w.h), lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, quietFrom: S.quietFrom, quietTo: S.quietTo, sound: S.sound, voice: S.voice, ver: APP_VERSION, tz: -new Date().getTimezoneOffset(), zone: zoneName(), ...(({ digest, pickup, dx }) => ({ digest: !!digest, pickup, dx }))(store.get("sky-ideas", {}) || {}) });
+const syncBody = () => ({ places: syncPlaces(), token: pushToken(), lat: +S.me[0].toFixed(6), lon: +S.me[1].toFixed(6), acc: S.meAcc ?? null, locAt: S.meAt || Date.now(), alerts: S.alerts, flights: S.flights, hexes: S.watchHex.map(w => w.h), lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, quietFrom: S.quietFrom, quietTo: S.quietTo, sound: S.sound, voice: S.voice, ver: APP_VERSION, tz: -new Date().getTimezoneOffset(), zone: zoneName(), ...(({ digest, pickup, takeoff, dx }) => ({ digest: !!digest, pickup, takeoff, dx }))(store.get("sky-ideas", {}) || {}) });
 async function savePushSync(key) {
   try {
     const body = syncBody();

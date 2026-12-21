@@ -171,9 +171,9 @@ export class Hub extends DurableObject {
       return out;
     }, undefined, Date.now(), async call => {
       try { return await route(call); } catch { return null; } // מסלול הוא תוספת, כשל לא עוצר התראה
-    }, hex => photoFor(hex), budget, { ...opts, daily, fetchBoard: async () => {
-      // "אוספים מהשדה": לוח הנחיתות של נתב"ג ישירות מ-data.gov.il
-      return (await tlvBoard("A")).flights;
+    }, hex => photoFor(hex), budget, { ...opts, daily, fetchBoard: async (dir = "A") => {
+      // "אוספים מהשדה" (נחיתות) והתראת המראה (המראות): לוח נתב"ג ישירות מ-data.gov.il
+      return (await tlvBoard(dir === "D" ? "D" : "A")).flights;
     } });
   }
 }

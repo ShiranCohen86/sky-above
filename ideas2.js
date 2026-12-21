@@ -192,6 +192,12 @@
     });
     drawPickup(box);
   }
+  // התראת המראה מלוח נתב"ג (169): הלוח שולח את הטיסה, כאן נשמרת ונשלחת לשרת
+  addEventListener("skytakeoff", e => {
+    const f = flightNorm(e.detail?.f || "");
+    setIS("takeoff", /^[A-Z0-9]{3,8}$/.test(f) && /\d/.test(f) ? { f, at: Date.now() } : undefined);
+    if (typeof pushSync === "function") pushSync(true);
+  });
   // כשהאפליקציה פתוחה: הודעה קצרה כשהטיסה נחתה (הפוש מהשרת מכסה את הזמן שהיא סגורה)
   let pkCheck = 0, pkRow = null, pkKey = "";
   async function watchPickup() {

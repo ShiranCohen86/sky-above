@@ -3,8 +3,8 @@
 // openTlvBoard({ api, lang, onClose })
 (function () {
   const TX = {
-    he: { title: "לוח נתב\"ג", arr: "נחיתות", dep: "המראות", from: "מוצא", to: "יעד", close: "סגור", refresh: "רענון", loading: "טוען את הלוח…", none: "אין טיסות בשעות הקרובות", noMatch: "לא נמצאה טיסה כזו", fail: "הלוח לא זמין כרגע. נסה שוב בעוד כמה דקות.", term: "טרמינל {t}", src: "רשות שדות התעופה · עודכן ב-{t}", search: "חיפוש עיר, חברה או מספר טיסה", now: "עכשיו", late: "באיחור של {m}", early: "מוקדם ב-{m}", onTime: "בזמן", was: "במקום {t}", min: "{n} דק'", hr: "{h} שע' {n} דק'", also: "גם {f}" },
-    en: { title: "Ben Gurion board", arr: "Arrivals", dep: "Departures", from: "From", to: "To", close: "Close", refresh: "Refresh", loading: "Loading the board…", none: "No flights in the next few hours", noMatch: "No matching flight", fail: "The board isn't available right now. Try again in a few minutes.", term: "Terminal {t}", src: "Israel Airports Authority · updated {t}", search: "Search city, airline or flight", now: "Now", late: "{m} late", early: "{m} early", onTime: "On time", was: "was {t}", min: "{n} min", hr: "{h} h {n} min", also: "also {f}" }
+    he: { title: "לוח נתב\"ג", arr: "נחיתות", dep: "המראות", from: "מוצא", to: "יעד", close: "סגור", refresh: "רענון", loading: "טוען את הלוח…", none: "אין טיסות בשעות הקרובות", noMatch: "לא נמצאה טיסה כזו", fail: "הלוח לא זמין כרגע. נסה שוב בעוד כמה דקות.", term: "טרמינל {t}", src: "רשות שדות התעופה · עודכן ב-{t}", search: "חיפוש עיר, חברה או מספר טיסה", fAll: "הכל", fIl: "חברות ישראליות", fLate: "מתעכבות ובוטלו", fHour: "בשעה הקרובה", fLbl: "סינון", tkOn: "🔔 להתריע כשהיא ממריאה", tkOff: "🔕 לא להתריע", tkLbl: "התראה כש-{f} ממריאה", tkSet: "נודיע לך לפני ש-{f} ממריאה וכשהיא המריאה.", tkNoPush: "כדי לקבל את ההתראה גם כשהאפליקציה סגורה, צריך להפעיל התראות לטלפון בהגדרות.", now: "עכשיו", late: "באיחור של {m}", early: "מוקדם ב-{m}", onTime: "בזמן", was: "במקום {t}", min: "{n} דק'", hr: "{h} שע' {n} דק'", also: "גם {f}" },
+    en: { title: "Ben Gurion board", arr: "Arrivals", dep: "Departures", from: "From", to: "To", close: "Close", refresh: "Refresh", loading: "Loading the board…", none: "No flights in the next few hours", noMatch: "No matching flight", fail: "The board isn't available right now. Try again in a few minutes.", term: "Terminal {t}", src: "Israel Airports Authority · updated {t}", search: "Search city, airline or flight", fAll: "All", fIl: "Israeli airlines", fLate: "Delayed or cancelled", fHour: "Next hour", fLbl: "Filter", tkOn: "🔔 Alert me at takeoff", tkOff: "🔕 Stop alert", tkLbl: "Alert when {f} takes off", tkSet: "We'll tell you before {f} takes off and when it has.", tkNoPush: "To get it while the app is closed, turn on phone alerts in settings.", now: "Now", late: "{m} late", early: "{m} early", onTime: "On time", was: "was {t}", min: "{n} min", hr: "{h} h {n} min", also: "also {f}" }
   };
   // סטטוסים של רשות שדות התעופה במילים פשוטות, עם צבע
   const STATUS = {
@@ -43,6 +43,12 @@
 .tlvboard .c-warn{color:#8a4b00}.tlvboard .c-ok{color:#05603a}.tlvboard .c-muted{color:var(--muted,#5b6b8c)}
 .tlvboard .tb-now{display:flex;align-items:center;gap:8px;margin:6px 0 10px;color:var(--hot,#e11d48);font-size:13px;font-weight:700}
 .tlvboard .tb-now::before,.tlvboard .tb-now::after{content:"";flex:1;height:2px;background:currentColor;opacity:.5}
+.tlvboard .tb-chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;padding-bottom:2px}
+.tlvboard .tb-chip{flex:none;min-height:40px;padding:4px 12px;border-radius:999px;border:1px solid var(--line,#e3eaf4);background:var(--solid,#fff);color:inherit;font:inherit;font-size:14px}
+.tlvboard .tb-chip[aria-pressed=true]{background:var(--acc,#1d4ed8);border-color:var(--acc,#1d4ed8);color:#fff}
+.tlvboard .tb-tk{grid-column:2 / 4;justify-self:start;min-height:40px;margin-top:6px;padding:4px 12px;border-radius:999px;font-size:14px}
+.tlvboard .tb-tk[aria-pressed=true]{background:var(--acc-soft,#e8effd);border-color:var(--acc,#1d4ed8)}
+.tlvboard .tb-note{margin:0 2px 8px;font-size:13px;color:var(--muted,#5b6b8c)}
 .tlvboard .tb-msg{text-align:center;color:var(--muted,#5b6b8c);padding:32px 12px}`;
   let el = null, timer = 0, lastFocus = null, onKey = null;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -52,8 +58,11 @@
   const ilNow = ms => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; };
   const statusOf = (f, lang) => { const k = String(f.status && f.status.en || "").trim().toUpperCase(), s = STATUS[k]; return s ? { text: s[lang], tone: s.tone } : { text: (f.status && (f.status[lang] || f.status.en)) || "", tone: "muted" }; };
   const dur = (n, tx) => n >= 60 ? tx.hr.replace("{h}", Math.floor(n / 60)).replace("{n}", n % 60) : tx.min.replace("{n}", n);
+  // התראת המראה (169): טיסה אחת מלוח ההמראות, נשמרת עם שאר ההגדרות ונשלחת לשרת בסנכרון הבא
+  const takeoffNow = () => { try { const o = JSON.parse(localStorage.getItem("sky-ideas")) || {}, t = o.takeoff; return t && typeof t.f === "string" && Date.now() - t.at < 30 * 3600000 ? t.f : ""; } catch { return ""; } };
+  const IL_AIR = /^(EL AL|ISRAIR|ARKIA|AIR HAIFA|SUNDOR)/i;
   // שורה בלוח: שעה מעודכנת גדולה, כמה דקות איחור או הקדמה, העיר, החברה והמספר, וסטטוס במילים
-  function rowHtml(f, dir, lang, tx, nowMin) {
+  function rowHtml(f, dir, lang, tx, nowMin, tk) {
     const st = statusOf(f, lang), est = f.est || f.sched, delta = Math.round(mins(est) - mins(f.sched));
     const was = `<div class="tb-delta c-muted">${esc(tx.was.replace("{t}", f.sched.slice(11, 16)))}</div>`;
     const deltaHtml = !Number.isFinite(delta) ? "" : delta >= 5 ? `<div class="tb-delta c-warn">${esc(tx.late.replace("{m}", dur(delta, tx)))}</div>${was}`
@@ -64,13 +73,16 @@
     return `<div class="tb-row${past ? " past" : ""}"><div><div class="tb-time">${esc(est.slice(11, 16))}</div>${deltaHtml}</div>`
       + `<div><div class="tb-city"><span class="tb-dirlbl">${esc(dir === "A" ? tx.from : tx.to)}</span>${esc(city)}</div>`
       + `<div class="tb-meta">${esc(titleCase(f.airline))} · <bdi>${esc(f.flight)}</bdi>${also}</div>${f.terminal ? `<div class="tb-meta">${esc(tx.term.replace("{t}", f.terminal))}</div>` : ""}</div>`
-      + `<span class="tb-pill t-${st.tone}">${esc(st.text)}</span></div>`;
+      + `<span class="tb-pill t-${st.tone}">${esc(st.text)}</span>`
+      + (dir === "D" && !/DEPARTED|CANCEL/.test(String(f.status && f.status.en || "").toUpperCase()) && mins(est) >= nowMin - 5
+        ? `<button class="tb-tk" data-tk="${esc(f.flight)}" aria-pressed="${tk === f.flight}" aria-label="${esc(TX[lang].tkLbl.replace("{f}", f.flight))}">${esc(tk === f.flight ? TX[lang].tkOff : TX[lang].tkOn)}</button>` : "")
+      + `</div>`;
   }
 
   window.openTlvBoard = function (opts) {
     closeTlvBoard();
     const lang = opts.lang === "en" ? "en" : "he", tx = TX[lang];
-    let dir = "A", q = "";
+    let dir = "A", q = "", flt = "";
     const data = { A: null, D: null };
     lastFocus = document.activeElement;
     el = document.createElement("section");
@@ -83,6 +95,8 @@
       + `<button class="tb-icon tb-refresh" aria-label="${esc(tx.refresh)}">↻</button><button class="tb-icon tb-x" aria-label="${esc(tx.close)}">✕</button></div>`
       + `<div class="tb-tabs" role="tablist"><button role="tab" class="tb-tab" data-d="A">🛬 ${esc(tx.arr)}</button><button role="tab" class="tb-tab" data-d="D">🛫 ${esc(tx.dep)}</button></div>`
       + (opts.runway ? `<p class="tb-rwy">${esc(opts.runway)}</p>` : "") // המסלול הפעיל לפי המטוסים שעל המפה (ideas.js)
+      + `<div class="tb-chips" role="group" aria-label="${esc(tx.fLbl)}">${[["", tx.fAll], ["il", tx.fIl], ["late", tx.fLate], ["hour", tx.fHour]].map(([k, n]) => `<button class="tb-chip" data-f="${k}" aria-pressed="${k === ""}">${esc(n)}</button>`).join("")}</div>`
+      + `<p class="tb-note" role="status"></p>`
       + `<input class="tb-q" type="search" enterkeyhint="search" placeholder="${esc(tx.search)}" aria-label="${esc(tx.search)}">`
       + `<div class="tb-list" role="tabpanel"></div>`;
     document.body.appendChild(el);
@@ -94,14 +108,15 @@
       if (!j) return;
       if (j.error) { list.innerHTML = `<p class="tb-msg">${esc(tx.fail)}</p>`; return; }
       const words = q.trim().toLowerCase();
-      const rows = (Array.isArray(j.flights) ? j.flights : []).filter(f => !words || [f.flight, f.airline, f.city && f.city.en, f.city && f.city.he, ...(f.also || [])].join(" ").toLowerCase().includes(words));
-      const nowMin = mins(ilNow(j.now || Date.now()));
+      const nowMin = mins(ilNow(j.now || Date.now())), tk = takeoffNow();
+      const keep = f => !flt || (flt === "il" ? IL_AIR.test(String(f.airline || "")) : flt === "late" ? ["warn", "bad"].includes(statusOf(f, lang).tone) : Math.abs(mins(f.est || f.sched) - nowMin) <= 60);
+      const rows = (Array.isArray(j.flights) ? j.flights : []).filter(f => keep(f) && (!words || [f.flight, f.airline, f.city && f.city.en, f.city && f.city.he, ...(f.also || [])].join(" ").toLowerCase().includes(words)));
       let html = "", nowShown = false;
       for (const f of rows) {
         if (!nowShown && mins(f.est || f.sched) >= nowMin) { if (html) html += `<div class="tb-now">${esc(tx.now)}</div>`; nowShown = true; }
-        html += rowHtml(f, dir, lang, tx, nowMin);
+        html += rowHtml(f, dir, lang, tx, nowMin, tk);
       }
-      list.innerHTML = html || `<p class="tb-msg">${esc(words ? tx.noMatch : tx.none)}</p>`;
+      list.innerHTML = html || `<p class="tb-msg">${esc(words || flt ? tx.noMatch : tx.none)}</p>`;
       // שעת העדכון בשעון ישראל, כמו שעות הלוח עצמו, גם כשהמכשיר בחו"ל
       sub.textContent = tx.src.replace("{t}", new Date(j.now || Date.now()).toLocaleTimeString(lang === "he" ? "he-IL" : "en-US", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }));
       // גוללים לטיסות של עכשיו רק בפתיחה, במעבר לשונית או ברענון ידני; רענון אוטומטי לא מזיז את המשתמש
@@ -123,6 +138,18 @@
     el.querySelector(".tb-x").addEventListener("click", close);
     el.querySelector(".tb-refresh").addEventListener("click", () => { if (data[dir] && data[dir].error) data[dir] = null; load(true); });
     el.querySelector(".tb-q").addEventListener("input", e => { q = e.target.value; draw(); });
+    el.querySelector(".tb-chips").addEventListener("click", e => {
+      const b = e.target.closest("[data-f]"); if (!b) return;
+      flt = b.dataset.f; el.querySelectorAll(".tb-chip").forEach(c => c.setAttribute("aria-pressed", c === b)); draw(true);
+    });
+    list.addEventListener("click", e => {
+      const b = e.target.closest("[data-tk]"); if (!b) return;
+      const f = b.getAttribute("aria-pressed") === "true" ? "" : b.dataset.tk;
+      dispatchEvent(new CustomEvent("skytakeoff", { detail: { f } })); // ideas2.js שומר ומסנכרן
+      const push = typeof Notification !== "undefined" && Notification.permission === "granted";
+      el.querySelector(".tb-note").textContent = f ? tx.tkSet.replace("{f}", f) + (push ? "" : " " + tx.tkNoPush) : "";
+      draw();
+    });
     el.querySelectorAll(".tb-tab").forEach(b => b.addEventListener("click", () => { dir = b.dataset.d; tabs(); if (data[dir] && !data[dir].error) draw(true); load(true); }));
     onKey = e => { if (e.key === "Escape") { e.stopImmediatePropagation(); e.preventDefault(); close(); } }; // Escape סוגר רק את הלוח, לא את "הכי קרוב" מאחור
     document.addEventListener("keydown", onKey, true);
