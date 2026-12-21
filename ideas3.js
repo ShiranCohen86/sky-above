@@ -6,7 +6,7 @@
       busy: "📊 מתי הכי עמוס", busyTitle: "📊 מתי הכי עמוס מעליך",
       busyHint: "כמה מטוסים יש בממוצע עד 15 ק\"מ ממך בכל שעה ביום. נאסף כשהאפליקציה פתוחה, ובשרת גם כשהיא סגורה אם הפעלת התראות לטלפון.",
       busyFew: "עוד אוסף נתונים. כדאי לחזור לכאן בעוד יום-יומיים, אז התמונה תהיה ברורה.",
-      busyTop: "הכי עמוס: {h} (בערך {n} מטוסים בבת אחת)", busyLow: "הכי שקט ביום: {h} (בערך {n})", busyBest: "השעה הכי טובה לצפות לפני החושך: {h}",
+      busyTop: "הכי עמוס: {h} (בערך {n} מטוסים בבת אחת)", busyLow: "הכי שקט ביום: {h} (בערך {n})", busyBest: "השעה הכי טובה לצפות לפני החושך: {h}", busyToday: "👀 היום הכי כדאי להסתכל למעלה ב-{h}, אז עוברים בערך {n} מטוסים.",
       busyNow: "עכשיו: {c} מטוסים, ובדרך כלל בשעה הזו כ-{u}", busyNoData: "אין עדיין נתונים לשעה הזו",
       busyBased: "מבוסס על כ-{n} שעות של דגימה מהשבועיים האחרונים.",
       empty: "🌫️ השמיים ריקים מהרגיל: {c} מטוסים עד 15 ק\"מ ממך, ובדרך כלל בשעה הזו יש כ-{u}.",
@@ -15,7 +15,7 @@
       myLoading: "מחפש את המסלול…", myNone: "לא מצאתי מסלול לטיסה הזו. אולי מספר הטיסה השתנה מאז. נסו את המספר שבכרטיס.",
       myFound: "{f}: {r}, {km} ק\"מ", myEmpty: "עוד אין טיסות ביומן. הוסיפו את הטיסה הראשונה למעלה.",
       myStats: "{n} טיסות · {km} ק\"מ · {c} מדינות", myCountries: "מדינות: {c}", myDel: "למחוק את {f}", myDup: "הטיסה הזו כבר ביומן בתאריך הזה.",
-      myDate: "תאריך", myGone: "{f} נמחקה מהיומן.", myUndo: "לבטל", busyNowLbl: "עכשיו", busySum: "הכי עמוס ב-{h}, בערך {n} מטוסים",
+      myDate: "תאריך", myShare: "📤 שיתוף כתמונה", myCsv: "⬇️ שמירה כקובץ", myShareTitle: "הטיסות שלי", myShareMore: "ועוד {n} טיסות", myShareFail: "לא הצלחתי ליצור תמונה. אפשר לשמור כקובץ.", myGone: "{f} נמחקה מהיומן.", myUndo: "לבטל", busyNowLbl: "עכשיו", busySum: "הכי עמוס ב-{h}, בערך {n} מטוסים",
       srchBtn: "חיפוש טיסה", srchTitle: "חיפוש במטוסים החיים", srchPh: "טיסה, חברה, רישום או דגם — למשל ELY001",
       srchHint: "כתבו מספר טיסה, חברת תעופה, רישום או דגם. שמות ומושגים באנגלית: ELY001, El Al, 4X-xxx, Boeing 787.",
       srchLive: "{n} מטוסים חיים באזור", srchFound: "{n} תוצאות · מתעדכן חי", srchFound1: "תוצאה אחת · מתעדכן חי", srchNone: "לא נמצא במטוסים החיים כרגע",
@@ -26,7 +26,7 @@
       busy: "📊 Busiest times", busyTitle: "📊 When it's busiest above you",
       busyHint: "How many planes are within 15 km of you on average, for each hour of the day. Collected while the app is open, and by the server even when it's closed if phone alerts are on.",
       busyFew: "Still collecting. Check back in a day or two for a clear picture.",
-      busyTop: "Busiest: {h} (about {n} planes at once)", busyLow: "Quietest in the day: {h} (about {n})", busyBest: "Best time to watch before dark: {h}",
+      busyTop: "Busiest: {h} (about {n} planes at once)", busyLow: "Quietest in the day: {h} (about {n})", busyBest: "Best time to watch before dark: {h}", busyToday: "👀 Today's best time to look up is {h}, with about {n} planes passing.",
       busyNow: "Now: {c} planes, usually about {u} at this hour", busyNoData: "No data for this hour yet",
       busyBased: "Based on about {n} hours of samples from the last two weeks.",
       empty: "🌫️ The sky is emptier than usual: {c} planes within 15 km of you, usually about {u} at this hour.",
@@ -35,7 +35,7 @@
       myLoading: "Looking up the route…", myNone: "I couldn't find a route for this flight. The number may have changed since. Try the number on your ticket.",
       myFound: "{f}: {r}, {km} km", myEmpty: "No flights in your log yet. Add your first one above.",
       myStats: "{n} flights · {km} km · {c} countries", myCountries: "Countries: {c}", myDel: "Delete {f}", myDup: "This flight is already in your log for that date.",
-      myDate: "Date", myGone: "{f} was removed from your log.", myUndo: "Undo", busyNowLbl: "now", busySum: "Busiest at {h}, about {n} planes",
+      myDate: "Date", myShare: "📤 Share as image", myCsv: "⬇️ Save as file", myShareTitle: "My flights", myShareMore: "and {n} more flights", myShareFail: "Couldn't make an image. You can save it as a file.", myGone: "{f} was removed from your log.", myUndo: "Undo", busyNowLbl: "now", busySum: "Busiest at {h}, about {n} planes",
       srchBtn: "Search flights", srchTitle: "Search live planes", srchPh: "Flight, airline, registration or model — e.g. ELY001",
       srchHint: "Type a flight number, airline, registration or model: ELY001, El Al, 4X-xxx, Boeing 787.",
       srchLive: "{n} live planes in the area", srchFound: "{n} results · updating live", srchFound1: "1 result · updating live", srchNone: "Not among the live planes right now",
@@ -89,14 +89,16 @@
     for (const p of parts) if (p) for (let i = 0; i < 24; i++) { s[i] += +p.s[i] || 0; n[i] += +p.n[i] || 0; }
     return { avg: s.map((x, i) => n[i] >= 20 ? x / n[i] : null), samples: n.reduce((a, b) => a + b, 0) };
   }
-  function busyText({ avg, samples }) {
+  function busyText({ avg, samples }, nowH = new Date().getHours()) {
     const have = avg.map((v, h) => [v, h]).filter(([v]) => v != null);
     if (have.length < 6) return { lines: [], few: true };
+    // משפט פתיחה (170): השעה הכי עמוסה שעוד נשארה היום, עד 21:00
+    const left = have.filter(([, h]) => h >= nowH && h <= 21), today = left.length ? left.reduce((a, b) => b[0] > a[0] ? b : a) : null;
     const top = have.reduce((a, b) => b[0] > a[0] ? b : a), day = have.filter(([, h]) => h >= 7 && h <= 21);
     const low = day.length ? day.reduce((a, b) => b[0] < a[0] ? b : a) : null;
     const dusk = have.filter(([, h]) => h >= 7 && h <= 16); // לפני החושך בחורף
     const best = dusk.length ? dusk.reduce((a, b) => b[0] > a[0] ? b : a) : null;
-    const lines = [tx("busyTop", { h: hh(top[1]), n: fmt(top[0]) })];
+    const lines = [...(today ? [tx("busyToday", { h: hh(today[1]), n: fmt(today[0]) })] : []), tx("busyTop", { h: hh(top[1]), n: fmt(top[0]) })];
     if (low && low[1] !== top[1]) lines.push(tx("busyLow", { h: hh(low[1]), n: fmt(low[0]) }));
     if (best && best[1] !== top[1]) lines.push(tx("busyBest", { h: hh(best[1]) }));
     lines.push(tx("busyBased", { n: fmt(samples / 60) }));
@@ -186,6 +188,7 @@
     if (!list.length) return `<p class="i3-muted">${esc(tx("myEmpty"))}</p>`;
     const st = myStats(list);
     return `<p class="i2-rec"><b>${esc(tx("myStats", { n: st.n, km: fmt(st.km), c: st.countries.length }))}</b>${st.countries.length ? `<small>${esc(tx("myCountries", { c: st.countries.join(", ") }))}</small>` : ""}</p>
+      <div class="i3-form"><button id="i3-share">${esc(tx("myShare"))}</button><button id="i3-csv">${esc(tx("myCsv"))}</button></div>
       <div id="i3-map" class="i3-map"></div>` + list.map(x => `<p class="i2-rec i3-row"><span><b><bdi>${esc(x.f)}</bdi></b> · ${esc(x.date || "")}<br><bdi dir="ltr">${esc(place(x.from))} (${esc(x.from.iata)}) → ${esc(place(x.to))} (${esc(x.to.iata)})</bdi></span><button class="i3-del" data-del="${esc(x.id)}" aria-label="${esc(tx("myDel", { f: x.f }))}">✕</button></p>`).join("");
   }
   let mapObj = null;
@@ -201,6 +204,46 @@
     for (const x of list) { const pts = gcPath(x.from, x.to); all.push(...pts); L.polyline(pts, { color: "#eda100", weight: 3, opacity: .9 }).addTo(mapObj); for (const a of [x.from, x.to]) L.circleMarker([a.lat, a.lon], { radius: 4, color: "#1e3a8a", fillOpacity: 1 }).addTo(mapObj).bindTooltip(a.iata || place(a)); }
     if (all.length) mapObj.fitBounds(all, { padding: [16, 16], maxZoom: 6 }); else mapObj.setView([32, 34.8], 3);
   }
+  // ייצוא היומן (163): קובץ CSV שנפתח באקסל, ותמונה לשיתוף ב-WhatsApp
+  function logCsv() {
+    const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = mine().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    return [["date", "flight", "from", "from_city", "to", "to_city", "km"], ...rows.map(x => [x.date, x.f, x.from.iata, place(x.from), x.to.iata, place(x.to), Math.round(gcKm(x.from, x.to))])].map(r => r.map(q).join(",")).join("\r\n");
+  }
+  function saveFile(blob, name) {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  function logCard() {
+    const list = mine().sort((a, b) => String(b.date).localeCompare(String(a.date))), st = myStats(list), rtl = S.lang !== "en";
+    const show = list.slice(0, 12), W = 1080, pad = 64, rowH = 78, H = 330 + show.length * rowH + (list.length > show.length ? 70 : 0) + 90;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d"), font = (s, w = 400) => { g.font = `${w} ${s}px Rubik, "Segoe UI", Arial, sans-serif`; };
+    const x0 = rtl ? W - pad : pad;
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#1d4ed8"; g.fillRect(0, 0, W, 200);
+    g.direction = rtl ? "rtl" : "ltr"; g.textAlign = "start"; g.fillStyle = "#ffffff";
+    font(64, 700); g.fillText("✈️ " + tx("myShareTitle"), x0, 110);
+    font(36); g.fillText(tx("myStats", { n: st.n, km: fmt(st.km), c: st.countries.length }), x0, 165);
+    let y = 270;
+    for (const x of show) {
+      g.direction = "ltr"; g.textAlign = rtl ? "right" : "left";
+      g.fillStyle = "#16233f"; font(38, 700); g.fillText(`${x.from.iata} → ${x.to.iata}`, x0, y);
+      g.fillStyle = "#5b6b8c"; font(30); g.fillText(`${x.f} · ${x.date || ""} · ${place(x.from)} → ${place(x.to)}`.slice(0, 60), x0, y + 38);
+      y += rowH;
+    }
+    g.direction = rtl ? "rtl" : "ltr"; g.textAlign = "start";
+    if (list.length > show.length) { g.fillStyle = "#5b6b8c"; font(32); g.fillText(tx("myShareMore", { n: list.length - show.length }), x0, y + 10); y += 70; }
+    g.fillStyle = "#1d4ed8"; font(30, 700); g.fillText(t("title"), x0, H - 40);
+    return c;
+  }
+  async function shareLog(msg) {
+    const blob = await new Promise(res => { try { logCard().toBlob(b => res(b), "image/png"); } catch { res(null); } });
+    if (!blob) { msg.textContent = tx("myShareFail"); return; }
+    const file = new File([blob], "my-flights.png", { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: tx("myShareTitle") }); return; } catch (e) { if (e?.name === "AbortError") return; } }
+    saveFile(blob, file.name);
+  }
   function myFlights() {
     let pending = null, seq = 0, undo = null;
     const today = dayStr();
@@ -215,6 +258,8 @@
         if (gone) { undo = gone; msg.innerHTML = `${esc(tx("myGone", { f: gone.f }))} <button id="i3-undo">${esc(tx("myUndo"))}</button>`; b.querySelector("#i3-undo").focus(); }
         return;
       }
+      if (e.target.closest("#i3-share")) { shareLog(msg); return; } // ייצוא ושיתוף (163)
+      if (e.target.closest("#i3-csv")) { saveFile(new Blob(["\uFEFF" + logCsv()], { type: "text/csv" }), "my-flights.csv"); return; }
       if (e.target.closest("#i3-undo") && undo) { store.set(MK, [...mine(), undo].slice(-500)); undo = null; msg.textContent = ""; b.querySelector("#i3-list").innerHTML = myList(); drawMap(b); b.querySelector("#i3-f").focus(); return; }
       if (e.target.closest("#i3-add") && pending) {
         pending.date = b.querySelector("#i3-d").value || pending.date; // התאריך כמו שהוא עכשיו, גם אם שונה אחרי החיפוש
@@ -447,5 +492,5 @@
   setInterval(() => { sample(); emptyCheck(); }, 60000);
   setInterval(() => { if (document.hidden) return; searchBtnLabel(); if (searchBox) { if (location.hash === "#settings") closeSearch(false); else drawSearch(); } }, 1000); // תוצאות חיות, בלי לגנוב פוקוס
   serverBusy();
-  window.skyIdeas3 = { busy, busyAvg, busyText, chartSvg, sample, localBusy, emptyCheck, myFlights, myStats, gcKm, gcPath, lookup, cleanAp, searchPlanes, openSearch, closeSearch };
+  window.skyIdeas3 = { logCsv, logCard, busy, busyAvg, busyText, chartSvg, sample, localBusy, emptyCheck, myFlights, myStats, gcKm, gcPath, lookup, cleanAp, searchPlanes, openSearch, closeSearch };
 })();
