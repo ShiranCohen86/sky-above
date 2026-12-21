@@ -229,7 +229,7 @@ test("review6: SOS suppressed for a close location also marks sos1 (server and c
   assert.ok(st.map.has(`sos1:a:${places[0].id}:abc123`), "place sos1 marked");
 
   const app = await read("app.js");
-  const seg = app.slice(app.indexOf("function checkAlerts()"), app.indexOf("\n// \"מעליך\""));
+  const seg = app.slice(app.indexOf("function checkAlerts()"), app.indexOf("\nfunction alertWording("));
   const storeMap = new Map(), shown = [];
   const place = { id: places[0].id, name: "בית", ll: home };
   const p = { hex: "abc123", hot: true, suspect: false, t0: Date.now(), cats: ["sos"], followed: "", sos: "general",

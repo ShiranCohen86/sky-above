@@ -178,7 +178,7 @@ test("blocker B: app beep/speak/sayText/showNotification gated by classroom clas
       actx: { currentTime: 0, destination: {},
         createOscillator: () => { rec.osc++; return { frequency: {}, connect: x => x, start() {}, stop() {} }; },
         createGain: () => ({ gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: x => x }) },
-      speechSynthesis: { speaking: false, pending: false, paused: false, getVoices: () => [], addEventListener() {},
+      speechSynthesis: { speaking: false, pending: false, paused: false, getVoices: () => [{ name: "Microsoft Asaf", lang: "he-IL", localService: true }], addEventListener() {},
         speak: u => { rec.spoken.push(u.text); }, cancel() {}, resume() {} },
       SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
       window: {}, addEventListener() {}, setTimeout: () => 0, clearTimeout() {},
@@ -236,13 +236,13 @@ test("ageS uses recAge (raw._age), reliability tag is bdi + nowrap", async () =>
   assert.match(small.children[0].textContent, /ADS-B/);
 });
 
-test("version 2.39.1, shell within budget, legend lazy", async () => {
-  assert.match(cl, /APP_VERSION = "2\.39\.1"/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.39\.0"[^}]*כיול מצפן[^}]*Compass calibration[^}]*\},\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*\},\{"version": "2\.34\.1"/);
+test("version 2.39.2, shell within budget, legend lazy", async () => {
+  assert.match(cl, /APP_VERSION = "2\.39\.2"/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.39\.1"[^}]*קול עברי[^}]*Hebrew voice[^}]*\},\{"version": "2\.39\.0"[^}]*כיול מצפן[^}]*Compass calibration[^}]*\},\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*\},\{"version": "2\.34\.1"/);
   assert.match(app, /function drawLegend\(\)\{globalThis\.__legend\?\.\(\)\}/);
   assert.match(more, /window\.__legend = function/);
   const { SHELL_FILES } = await import("../scripts/check.mjs");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
-  assert.equal(204800 - total, 393, `shell ${total}/204800`);
+  assert.equal(204800 - total, 110, `shell ${total}/204800`);
 });

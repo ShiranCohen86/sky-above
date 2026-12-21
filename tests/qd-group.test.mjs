@@ -167,7 +167,7 @@ test("30: no device voice in chosen lang -> normal style speaks app language; pi
 
 test("D blocker: towerSample falls back to UI lang when voice templates load slowly; late arrival does not re-speak", async () => {
   let sbRef = null;
-  const s = voiceSandbox({ voiceLang: "fr", style: "normal", loadVoice: false,
+  const s = voiceSandbox({ voiceLang: "fr", style: "normal", loadVoice: false, voices: [{ name: "Carmit", lang: "he-IL" }],
     loadJsImpl: () => new Promise(r => setTimeout(() => { sbRef?.loadVoiceNow(); r(); }, 1000)) });
   sbRef = s;
   s.towerSample(); // voice.js מגיע רק אחרי 1000ms, ה-race מוותר ב-800ms
@@ -181,7 +181,8 @@ test("D blocker: towerSample falls back to UI lang when voice templates load slo
 test("D blocker race: rapid voice-lang change while voice.js loads — only the latest sample speaks", async () => {
   let resolveLoad;
   const pending = new Promise(r => { resolveLoad = r; });
-  const s = voiceSandbox({ voiceLang: "fr", style: "normal", loadVoice: false, loadJsImpl: () => pending });
+  const s = voiceSandbox({ voiceLang: "fr", style: "normal", loadVoice: false, loadJsImpl: () => pending,
+    voices: [{ name: "Henri", lang: "fr-FR" }, { name: "Dmitry", lang: "ru-RU" }, { name: "Carmit", lang: "he-IL" }] });
   s.towerSample();
   s.S.voiceLang = "ru";
   s.towerSample();
@@ -195,7 +196,7 @@ test("D blocker race: rapid voice-lang change while voice.js loads — only the 
 
 test("voice only while app open with in-app alert; minimized/closed = system push only (Shiran clarification)", () => {
   // התנהגות: speak בממוזער שותק, בפתוח מדבר
-  const s = voiceSandbox({ voiceLang: "he", style: "normal" });
+  const s = voiceSandbox({ voiceLang: "he", style: "normal", voices: [{ name: "Carmit", lang: "he-IL" }] });
   const p = { hex: "x", pre: "ELY", call: "ELY517", km: 1, cpaKm: 1, bearing: 0, altM: 3000, info: { en: "Boeing 787" } };
   s.doc.hidden = true; s.speak(p, "בעוד 2 דקות", true, p, null);
   assert.equal(s.spoken.length, 0, "minimized: no voice");

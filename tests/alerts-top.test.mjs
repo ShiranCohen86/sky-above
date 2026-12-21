@@ -173,12 +173,12 @@ test("handling an alert stops beep and speech immediately, future alerts still s
 });
 
 test("every handling path stops the sound; alert tap still opens the plane with its reason", () => {
-  assert.match(app, /\$\("alerts"\)\.addEventListener\("click", e => \{\n  const b = e\.target\.closest\("\.alert"\); if \(!b \|\| !topTap\(b, e\)\) return;\n  stopAlertSound\(\);/);
+  assert.match(app, /\$\("alerts"\)\.addEventListener\("click", e => \{\n  const b = e\.target\.closest\("\.alert"\); if \(!b \|\| !topTap\(b, e\)\) return;\n  if \(e\.target\.closest\("\.alert-x"\)\) \{ stopAlertSound\(true, b\.dataset\.hex\);/);
   assert.match(app, /pick\(b\.dataset\.hex, alertCtxByHex\.get\(b\.dataset\.hex\)\); b\.remove\(\);/,
     "alert-main still picks the plane with the alert context (why you were alerted)");
-  assert.match(app, /function pick\(hex, ctx\) \{\n  stopAlertSound\(\);/);
-  assert.match(app, /\$\("note"\)\.addEventListener\("click", e => \{ if \(!topTap\(\$\("note"\), e\)\) return; stopAlertSound\(\);/);
-  assert.match(app, /else if \(\$\("alerts"\)\.firstChild\) \{ stopAlertSound\(\); dismissAlert\(\$\("alerts"\)\.firstChild\); \}/);
+  assert.match(app, /function pick\(hex, ctx\) \{\n  stopAlertSound\(true, hex\);/);
+  assert.match(app, /\$\("note"\)\.addEventListener\("click", e => \{ if \(!topTap\(\$\("note"\), e\)\) return; stopAlertSound\(true\);/);
+  assert.match(app, /else if \(\$\("alerts"\)\.firstChild\) \{ stopAlertSound\(true, \$\("alerts"\)\.firstChild\.dataset\.hex\); dismissAlert\(\$\("alerts"\)\.firstChild\); \}/);
   assert.match(app, /else if \(!\$\("note"\)\.hidden\) \{ stopAlertSound\(\); hideNote\(\); \}/);
   assert.match(app, /\$\("update-dismiss"\)\.addEventListener\("click", \(\) => \{ stopAlertSound\(\); dropTop\(\$\("update-bar"\)/);
   assert.match(app, /\(id === "sound" && !S\.sound\) \|\| \(id === "voice" && !S\.voice\)\) stopAlertSound\(\);/);
@@ -280,7 +280,8 @@ test("2.22.4 reproduction: active sound -> tap Alert on WMT621 -> stops, green t
   assert.ok(rec.gains[0].gain.ramps.some(([v, t]) => v === 0 && t <= 10.01), "beep ramped to 0 immediately");
   assert.ok(rec.osc[0].stops.some(t => t <= 10.02), "oscillator stopped immediately");
   // צליל עתידי לא נחסם: ההתראה הבאה מצלצלת ומדברת שוב
-  beep(); speak({}, "now", false); fireTimers();
+  // (2.39.2: עברית עם רשימת קולות ריקה ממתינה לקולות — סבב טיימר נוסף אחרי דחיית ה-cancel)
+  beep(); speak({}, "now", false); fireTimers(); fireTimers();
   assert.equal(rec.osc.length, 2, "next alert beeps again");
   assert.equal(rec.spoken.length, 2, "next alert speaks again");
   // הסרה (לחיצה שנייה) גם עוצרת מיד
@@ -289,13 +290,13 @@ test("2.22.4 reproduction: active sound -> tap Alert on WMT621 -> stops, green t
   assert.equal(rec.cancels, 2, "removal also stops speech");
   assert.ok(rec.osc[1].stops.some(t => t <= 10.02));
   // התראה על המטוס עצמו: הוספה win + עצירה, הסרה + עצירה
-  beep(); speak({}, "now", false); fireTimers(); // אחרי cancel הדיבור ממתין 350ms; מריצים כדי שידבר
+  beep(); speak({}, "now", false); fireTimers(); fireTimers(); // אחרי cancel: דחיית pump + המתנת קולות קרה (2.39.2)
   togglePlaneWatch(wmt);
   assert.equal(S.watchHex.length, 1);
   assert.equal(rec.notes.at(-1).kind, "win");
   assert.match(rec.notes.at(-1).text, /WMT621/);
   assert.equal(rec.cancels, 3);
-  beep(); speak({}, "now", false); fireTimers();
+  beep(); speak({}, "now", false); fireTimers(); fireTimers();
   assert.equal(rec.osc.length, 4, "future alert still rings after plane-watch");
   togglePlaneWatch(wmt);
   assert.equal(S.watchHex.length, 0);
@@ -304,12 +305,12 @@ test("2.22.4 reproduction: active sound -> tap Alert on WMT621 -> stops, green t
 
 test("2.22.4: Alert tap stops sound on every path, even full list / short callsign", () => {
   const full = watchSandbox({ flights: Array.from({ length: 20 }, (_, i) => "ELY" + i) });
-  full.beep(); full.speak({}, "now", false);
+  full.beep(); full.speak({}, "now", false); full.fireTimers(); // המתנת קולות קרה (2.39.2): הדיבור התחיל
   full.toggleWatch({ call: "WMT621", hex: "4d2345" });
   assert.equal(full.rec.notes.at(-1).kind, "explain", "full-list message stays explain");
   assert.equal(full.rec.cancels, 1, "sound stopped even when the list is full");
   const short = watchSandbox();
-  short.beep(); short.speak({}, "now", false);
+  short.beep(); short.speak({}, "now", false); short.fireTimers();
   short.toggleWatch({ call: "W6", hex: "4d2345" });
   assert.equal(short.rec.cancels, 1, "sound stopped even on early return");
   assert.deepEqual([...short.S.flights], []);

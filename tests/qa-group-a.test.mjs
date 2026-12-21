@@ -96,8 +96,8 @@ test("7: public API fallback is gated globally; closed gate never calls Vercel",
 test("7: fallback gate is not burned when direct source is healthy or no fallback set", async () => {
   const req = (lat, ip) => new Request(`https://sky-above.shiranc86.workers.dev/api/planes?lat=${lat}&lon=34.80`,
     { headers: { "cf-connecting-ip": ip, origin: "https://sky-above.shiranc86.workers.dev" } });
-  let spends = 0;
-  const spend = async () => { spends++; return true; };
+  let spends = 0; const spendBuckets = [];
+  const spend = async buckets => { spends++; spendBuckets.push(...buckets.map(b => b[0])); return true; };
   // fi ישיר תקין: אין missing, אז ה-gate לא נבדק ולא שורף תקציב גלובלי
   clearPlanesCache();
   const healthy = async () => ({ ok: true, status: 200, headers: { get: () => null },
@@ -107,13 +107,14 @@ test("7: fallback gate is not burned when direct source is healthy or no fallbac
     { PLANES_API: "https://fallback.example/api/planes" }, { cache: null, fetcher: healthy, spend });
   assert.equal(ok.status, 200);
   assert.equal(spends, 0, "gate not burned on healthy direct source");
-  // fi נפל אבל אין כתובת fallback: גם אז אין מה לשלם עליו
+  // fi נפל ואין כתובת fallback: שער ה-fallback לא נשרף; רק הצלת lol מתוקצבת נבדקת
   clearPlanesCache();
   const dead = async () => ({ ok: false, status: 503, headers: { get: () => null },
     json: async () => ({}), text: async () => "" });
   const down = await handleApi(req("30.55", "10.9.1.2"), {}, { cache: null, fetcher: dead, spend });
   assert.equal(down.status, 502);
-  assert.equal(spends, 0, "gate not burned when no fallback configured");
+  assert.equal(spends, 1, "only the budgeted lol-rescue gate is spent");
+  assert.deepEqual(spendBuckets, ["lol-rescue-min", "lol-rescue-day"], "fallback buckets not burned when no fallback configured");
   clearPlanesCache();
 });
 
