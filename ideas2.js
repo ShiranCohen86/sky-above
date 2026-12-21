@@ -240,6 +240,7 @@
     const video = box.querySelector("video"), layer = box.querySelector(".i2-cam-l"), hint = box.querySelector(".i2-cam-h");
     const HF = 55, tH = Math.tan(HF / 2 * R); // שדה הראייה האופקי של מצלמה אחורית בטלפון לאורך
     let stream = null, heading = null, pitch = 0, raf = 0, last = 0, got = false, cal = 0, sel = null, msgUntil = 0;
+    const aimed = new Set();
     const off = () => { const o = IS().camOff; return o && Number.isFinite(o.h) && Number.isFinite(o.p) ? o : { h: 0, p: 0 }; };
     const say = (t, ms = 4000) => { hint.textContent = t; msgUntil = Date.now() + ms; };
     const evName = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
@@ -301,6 +302,9 @@
         if (Math.abs(da) > 80 || Math.abs(de) > 80) { out++; continue; }
         const x = W / 2 + Math.tan(da * R) / tH * W / 2, y = H / 2 - Math.tan(de * R) / tV * H / 2;
         if (x < 0 || x > W || y < 0 || y > H) { out++; continue; }
+        // רטט קצר כשהמטוס במרכז המסך (173), פעם אחת לכל מטוס עד שהוא יוצא מהמרכז
+        const mid = Math.abs(x - W / 2) < W * .12 && Math.abs(y - H / 2) < H * .15;
+        if (mid && !aimed.has(p.hex)) { aimed.add(p.hex); try { navigator.vibrate?.(90); } catch {} } else if (!mid) aimed.delete(p.hex);
         html += `<span class="i2-tag${sel && sel.hex === p.hex ? " sel" : ""}" data-hex="${esc(p.hex)}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px"><b>✈️ <bdi>${esc(nameOf(p))}</bdi></b><small>${esc(tx("camDist", { k: p.km.toFixed(1), a: fmt(p.altM) }))}</small></span>`;
       }
       if (layer.dataset.k !== html) { layer.dataset.k = html; layer.innerHTML = html; }

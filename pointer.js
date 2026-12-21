@@ -83,7 +83,7 @@
     const q = s => el.querySelector(s);
     const turn = q(".sp-turn"), sub = q(".sp-sub"), up = q(".sp-up"), note = q(".sp-note"),
       arrow = q(".sp-arrow"), roseG = q(".sp-rose"), retry = q(".sp-retry"), letters = [...el.querySelectorAll(".sp-rose text")];
-    let heading = null, tilt = null, mode = "wait", inacc = false, lastSay = "", listening = false;
+    let heading = null, tilt = null, mode = "wait", inacc = false, lastSay = "", listening = false, onIt = false;
     stop = () => document.removeEventListener("keydown", onTab, true);
     const put = (n, v) => { if (n.textContent !== v) n.textContent = v; }; // רק כשהטקסט השתנה (ממצא 118)
     const render = () => {
@@ -100,6 +100,7 @@
         roseG.setAttribute("transform", `rotate(${(-heading).toFixed(1)})`);
         letters.forEach((t, i) => { const a = i * 45 * Math.PI / 180; t.setAttribute("transform", `rotate(${heading.toFixed(1)} ${(Math.sin(a) * 42).toFixed(1)} ${(-Math.cos(a) * 42).toFixed(1)})`); }); // letters stay upright
         arrow.firstChild.setAttribute("fill", Math.abs(diff) <= 12 ? "#3f9e4d" : "#eda100");
+        if (Math.abs(diff) <= 12 && !onIt) { try { navigator.vibrate && navigator.vibrate(90); } catch {} } onIt = Math.abs(diff) <= 12; // רטט כשמכוונים אל המטוס (173)
         say = Math.abs(diff) <= 12 ? tx.ahead : fill(diff > 0 ? tx.right : tx.left, { d: Math.round(Math.abs(diff)) });
         put(sub, fill(tx.face, { dir: dirName(heading), d: Math.round(heading) % 360 }) + " · " + fill(tx.plane, { dir: dirName(b), d: b }));
         put(note, inacc ? tx.calib : "");
