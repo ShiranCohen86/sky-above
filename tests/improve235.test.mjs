@@ -87,7 +87,7 @@ test("175: an admin marks a note fixed and its writer can ask by id only", async
   assert.deepEqual(await fixedOf(s, [id, "000000000000001-zz", 5], NOW), { [id]: "2.35.0" });
   assert.deepEqual(await fixedOf(s, [id], NOW + 181 * 864e5), {}, "expires after 180 days");
   assert.equal((await s.get("fbm:" + id)).fixed, "2.35.0");
-  const worker = await read("worker/src/index.js"), more = await read("more.js"), i4 = await read("ideas4.js"), admin = await read("admin.js");
+  const worker = await read("worker/src/index.js"), more = await read("more.js"), i4 = await read("ideas5.js"), admin = await read("admin.js");
   assert.match(worker, /u\.pathname === "\/feedback\/status"/); assert.match(worker, /u\.pathname === "\/admin\/fixed"/);
   assert.match(more, /store\.set\("sky-myfb"/); assert.match(i4, /\/feedback\/status/); assert.match(admin, /\/admin\/fixed/);
 });
@@ -131,14 +131,14 @@ test("173, 174: vibration when aimed; one What's new summary", async () => {
 });
 
 test("161, 172, 176, 177, 178: chips, settings search and hints, dark mode", async () => {
-  const i4 = await read("ideas4.js"), app = await read("app.js"), html = await read("index.html"), dark = await read("dark.css");
+  const i4 = await read("ideas5.js"), app = await read("app.js"), html = await read("index.html"), dark = await read("dark.css");
   assert.match(i4, /nearestPlanes = function/); assert.match(i4, /drawNearList = function/);
   assert.match(i4, /id="set-search" type="search"/);
   assert.match(i4, /\["lead", "hLead"\], \["near", "hNear"\]/);
   assert.match(i4, /store\.get\(THEME, "light"\)/, "light stays the default");
-  assert.match(app, /loadJs\("usage\.js"\)\)\.then\(\(\) => loadJs\("ideas4\.js"\)\)/);
+  assert.match(app, /loadJs\("usage\.js"\)\)\.then\(\(\) => loadJs\("ideas5\.js"\)\)/);
   assert.match(app, /store\.get\("sky-theme"\); document\.documentElement\.classList\.toggle\("dark"/);
   assert.match(html, /<link rel="stylesheet" href="dark\.css">/);
   assert.match(dark, /^html\.dark\{color-scheme:dark;/m);
-  assert.ok(existsSync(new URL("../ideas4.js", import.meta.url)));
+  assert.ok(existsSync(new URL("../ideas5.js", import.meta.url)));
 });

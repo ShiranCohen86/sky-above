@@ -29,7 +29,7 @@ const LEAFLET = /^https:\/\/unpkg\.com\/leaflet@1\.9\.4\/dist\/[\w./-]+$/;
 // קבצים שנטענים רק כשצריך (אלבום, משוב, מצפן, לוח נתב"ג): לא בהורדה הראשונה,
 // אבל אחרי פעם אחת נשמרים ב-STATIC, כדי שיעבדו גם בלי רשת וישרדו עדכון.
 // קודם רשת, כדי שגרסה חדשה תגיע מיד כשהיא זמינה
-const LAZY = new Set(["more.js", "ideas.js", "ideas2.js", "ideas3.js", "usage.js", "ideas4.js", "pointer.js", "board.js"]);
+const LAZY = new Set(["more.js", "ideas.js", "ideas2.js", "ideas3.js", "usage.js", "ideas5.js", "pointer.js", "board.js"]);
 const relOf = url => { const scope = new URL(self.registration.scope).pathname, p = new URL(url).pathname; return p.startsWith(scope) ? p.slice(scope.length) : p.replace(/^\//, ""); };
 // מעבר מגרסה ישנה: Leaflet/lazy/אייקונים שישבו במטמון הגרסה הישן עוברים ל-STATIC
 // לפני שה-activate מוחק אותו, כדי שהעדכון הראשון עם המבנה החדש לא יאבד אותם.

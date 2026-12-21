@@ -146,5 +146,5 @@
   addEventListener("skylang", () => { setup(); drawTheme(); addHints(); const s = $("set-search"); if (s) { s.placeholder = tx("srchPh"); s.setAttribute("aria-label", tx("srch")); $("set-none").textContent = tx("srchNone"); } $("near-chips")?.setAttribute("aria-label", tx("filterLbl")); if ($("near-chips")) $("near-chips").dataset.k = ""; });
   addEventListener("hashchange", () => { if (location.hash !== "#settings" && $("set-search")?.value) { $("set-search").value = ""; filterSettings(); } });
   applyTheme(); setup(); setTimeout(checkFixed, 4000);
-  window.skyIdeas4 = { checkFixed, drawChips, filterSettings, shorten, applyTheme, theme, setFilter: g => { typeFilter = g; } };
+  window.skyIdeas5 = { checkFixed, drawChips, filterSettings, shorten, applyTheme, theme, setFilter: g => { typeFilter = g; } };
 })();
