@@ -2,7 +2,7 @@
 // הרשמה להתראות פוש, ובדיקה של השמיים כל דקה. הכול באותו Worker ובאותו origin.
 
 import { DurableObject } from "cloudflare:workers";
-import { vapid, upsert, remove, run, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, muteHex, CALL_BUDGET, sourceDailyFor } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, muteHex, setMaxSubs, CALL_BUDGET, sourceDailyFor } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
 import { handleApi } from "../../lib/api.mjs";
 import { spendGlobal } from "../../lib/budget.mjs";
@@ -24,6 +24,7 @@ const json = (req, body, status = 200, extra = {}) =>
 
 // מקום אחד ששומר את כל המנויים ואת מפתחות ה-VAPID
 export class Hub extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); setMaxSubs(env?.MAX_SUBS); }
   async key() { return (await vapid(this.ctx.storage)).publicKey; }
   // מכשיר חדש מקבל מיד התראת "ההתראות פעילות". מינוי מזויף נדחה כבר בשליחה הזו
   async subscribe(body, who, meta) { return upsert(this.ctx.storage, body, Date.now(), who, welcome(this.ctx.storage, sendPush), meta); }
@@ -172,7 +173,7 @@ export class Hub extends DurableObject {
       // (העשרה/חילוץ). fi ישיר מה-Worker נכשל ברוב הדגימות, אז fi שנכשל
       // נמשך דרך ה-fallback (src=fi) בלי לגעת במכסת lol; מטמון תא של 25
       // שניות משותף ל-API של הלקוח, ופגיעת מטמון לא נספרת שוב.
-      const data = await planesCached(la, lo, { sources: want.sources || ["adsb.fi"], fiGapMs: 1100,
+      const data = await planesCached(la, lo, { sources: want.sources || ["adsb.fi"], fiGapMs: 1100, nm: want.nm,
         key: env.ADSB_LOL_API_KEY || "", fallback: env.PLANES_API || "", fallbackKey: env.PLANES_API_KEY || "" });
       if (!data.sources.length || data.stale) { // התראות לעולם לא מנתון stale
         const err = new Error("no source: " + data.failed.join(","));
@@ -187,7 +188,9 @@ export class Hub extends DurableObject {
       return out;
     }, undefined, Date.now(), async call => {
       try { return await route(call); } catch { return null; } // מסלול הוא תוספת, כשל לא עוצר התראה
-    }, hex => photoFor(hex), budget, { ...opts, daily, fetchBoard: async (dir = "A") => {
+    }, hex => photoFor(hex), budget, { ...opts, daily, posMem: env.POS_MEM === "0" ? null : (this.posMem ||= new Map()),
+      // סריקה רחבה: רק כשהמנהל הגדיר WIDE_SCAN_NM, ורק עם PLANES_API_KEY (יציאת הגיבוי מקבלת dist רק עם המפתח)
+      wideNm: env.PLANES_API_KEY && Number(env.WIDE_SCAN_NM) > 60 ? Number(env.WIDE_SCAN_NM) : 0, fetchBoard: async (dir = "A") => {
       // "אוספים מהשדה" (נחיתות) והתראת המראה (המראות): לוח נתב"ג ישירות מ-data.gov.il
       return (await tlvBoard(dir === "D" ? "D" : "A")).flights;
     } });

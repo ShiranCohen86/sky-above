@@ -46,7 +46,9 @@ export async function GET(request) {
   const snap = v => (Math.round(v * 20) / 20).toFixed(2);
   const data = await planesCached(snap(la), snap(lo), {
     key: (globalThis.process?.env?.ADSB_LOL_API_KEY) || "",
-    sources: sourcesForSrc(u.searchParams.get("src"))
+    sources: sourcesForSrc(u.searchParams.get("src")),
+    // רדיוס רחב (dist, עד 250) רק ל-Worker עם המפתח: סריקה רחבה אחת לכל הארץ
+    nm: keyed ? u.searchParams.get("dist") : undefined
   });
   // גם בכשל מחזירים ספירה כנה לפי מקור, כדי שה-Worker יספור lol שנשרף כאן
   if (!data.sources.length) return json(request, { error: "no source", failed: data.failed,

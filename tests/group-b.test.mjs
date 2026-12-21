@@ -237,12 +237,12 @@ test("ageS uses recAge (raw._age), reliability tag is bdi + nowrap", async () =>
 });
 
 test("version 2.39.3, shell within budget, legend lazy", async () => {
-  assert.match(cl, /APP_VERSION = "2\.41\.0"/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.40\.0"[^}]*\},\{"version": "2\.39\.3"[^}]*\},\{"version": "2\.39\.2"[^}]*קול עברית[^}]*Hebrew\/Arabic[^}]*\},\{"version": "2\.39\.1"[^}]*קול עברי[^}]*Hebrew voice[^}]*\},\{"version": "2\.39\.0"[^}]*כיול מצפן[^}]*Compass calibration[^}]*\},\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*\},\{"version": "2\.34\.1"/);
+  assert.match(cl, /APP_VERSION = "2\.42\.0"/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.41\.0"[^}]*\},\{"version": "2\.40\.0"[^}]*\},\{"version": "2\.39\.3"[^}]*\},\{"version": "2\.39\.2"[^}]*קול עברית[^}]*Hebrew\/Arabic[^}]*\},\{"version": "2\.39\.1"[^}]*קול עברי[^}]*Hebrew voice[^}]*\},\{"version": "2\.39\.0"[^}]*כיול מצפן[^}]*Compass calibration[^}]*\},\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*\},\{"version": "2\.34\.1"/);
   assert.match(app, /function drawLegend\(\)\{globalThis\.__legend\?\.\(\)\}/);
   assert.match(more, /window\.__legend = function/);
   const { SHELL_FILES } = await import("../scripts/check.mjs");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
-  assert.equal(204800 - total, 90, `shell ${total}/204800`);
+  assert.equal(204800 - total, 142, `shell ${total}/204800`);
 });
