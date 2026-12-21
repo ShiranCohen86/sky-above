@@ -114,8 +114,8 @@ test("client: parallel locations, place name everywhere, manual not overwritten 
   assert.match(app, /x\?\.on/); // רק מקומות מופעלים
   assert.match(app, /movedKm\(f\.loc\.ll, d\.loc\.ll\) <= 12/); // dedup קרובים בלקוח
   assert.match(app, /p\.ls\[loc\.id\]/); // שלבים/cooldown לכל מיקום
-  assert.match(app, /syncPlaces = \(\) => alertLocs\(true\)\.filter\(l => l\.id !== "me"\)/); // סנכרון מקומות לשרת, קריאה טרייה
-  assert.match(app, /📍 \$\{esc\(loc\?\.name/); // באנר עם שם מקום
+  assert.match(app, /syncPlaces = \(\) => \[store\.get\("sky-ideas"/); // סנכרון מקומות לשרת, קריאה טרייה
+  assert.match(app, /<bdi>\$\{esc\(loc\?\.name/); // באנר עם שם מקום, בלי אימוג'י (קבוצה B)
   assert.match(app, /place: ctx\?\.place/); // היסטוריה
   assert.match(app, /if \(c\.place\) lines\.push/); // alert-why
   assert.match(app, /if \(S\.meManual\) return;/); // watch לא דורס ידני
@@ -180,7 +180,7 @@ test("review4: places cache never syncs stale state; SW push-sync copy updated o
   const app = await read("app.js"), ideas = await read("ideas.js");
   const seg = app.slice(app.indexOf("let placesCache"), app.indexOf("\nfunction geom"));
   let stored = [{ n: "בית", ll: JLM, on: true }];
-  const sandbox = { store: { get: () => ({ places: stored }) }, S: { me: TLV }, DEMO: false, me: TLV, t: () => "המיקום שלי" };
+  const sandbox = { store: { get: () => ({ places: stored }) }, S: { me: TLV }, DEMO: false, me: TLV, t: () => "המיקום שלי", placeActiveHour: (a, b, h) => a == null || b == null || a === b || (a < b ? h >= a && h < b : h >= a || h < b) };
   const alertLocs = vm.runInNewContext(seg + "\nalertLocs;", sandbox);
   assert.equal(alertLocs().length, 2);
   stored = [{ n: "בית", ll: JLM, on: false }]; // כיבוי מיד אחרי קריאה (בתוך חלון ה-cache)
@@ -211,7 +211,7 @@ test("review5: server push tag is hex|locId, identical to the client tag", async
   const app = await read("app.js");
   const seg = app.slice(app.indexOf("let placesCache"), app.indexOf("\nfunction geom"));
   const sandbox = { store: { get: () => ({ places: [{ n: "בית", ll: JLM, on: true }] }) }, S: { me: TLV }, DEMO: false, me: TLV,
-    t: () => "המיקום שלי" };
+    t: () => "המיקום שלי", placeActiveHour: () => true };
   const alertLocs = vm.runInNewContext(seg + "\nalertLocs;", sandbox);
   assert.equal(alertLocs()[1].id, places[0].id);
   assert.match(app, /getNotifications\(\{ tag: o\.tag \}\)/); // בדיקת כפילות לפי אותו tag
@@ -229,7 +229,7 @@ test("review6: SOS suppressed for a close location also marks sos1 (server and c
   assert.ok(st.map.has(`sos1:a:${places[0].id}:abc123`), "place sos1 marked");
 
   const app = await read("app.js");
-  const seg = app.slice(app.indexOf("function checkAlerts()"), app.indexOf("\n// \"מעליך\""));
+  const seg = app.slice(app.indexOf("function checkAlerts()"), app.indexOf("\nfunction alertWording("));
   const storeMap = new Map(), shown = [];
   const place = { id: places[0].id, name: "בית", ll: home };
   const p = { hex: "abc123", hot: true, suspect: false, t0: Date.now(), cats: ["sos"], followed: "", sos: "general",
@@ -237,7 +237,7 @@ test("review6: SOS suppressed for a close location also marks sos1 (server and c
   const sandbox = { planes: new Map([["abc123", p]]), alertLocs: () => [{ id: "me", name: "המיקום שלי", ll: TLV }, place],
     S: { quiet: false, lead: 3, alerts: ["sos"] }, DEMO: false, document: { hidden: false }, canNotify: () => true,
     nearFor: () => 30, geom: () => ({ km: 22, cpaKm: 0, cpaT: 100, bearing: 0 }), loadPhoto: () => {},
-    alertStage: () => "t180", alertCooldown: () => 0, movedKm: () => 4, CATS: [{ id: "sos" }], FLIGHT_CAT: { id: "flight" },
+    alertStageDue: () => "t180", alertCooldown: () => 0, movedKm: () => 4, CATS: [{ id: "sos" }], FLIGHT_CAT: { id: "flight" },
     store: { get: (k, d) => storeMap.get(k) ?? d, set: (k, v) => storeMap.set(k, v) }, SOS_ONCE_MS: 86400000,
     showAlert: (x, cat, when, soon, stage, g, loc) => shown.push(loc), t: k => k, mins: () => "x" };
   vm.runInNewContext(seg + "\ncheckAlerts();", sandbox);

@@ -42,9 +42,13 @@
   Cache-Control: no-cache
 /ideas3.js
   Cache-Control: no-cache
+/ideas4.js
+  Cache-Control: no-cache
 /admin.html
   Cache-Control: no-cache
 /admin.js
   Cache-Control: no-cache
 /usage.js
+  Cache-Control: no-cache
+/voice.js
   Cache-Control: no-cache

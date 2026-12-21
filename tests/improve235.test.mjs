@@ -45,7 +45,8 @@ test("160: a muted plane is skipped for 24 h, emergencies still alert, and the m
 
 test("166: sound and vibration differ by alert type", async () => {
   const app = await read("app.js"), sw = await read("sw.js");
-  assert.match(app, /o\.frequency\.value = \{ sos: 1320, flight: 990, over: 660, fighter: 520, heli: 440 \}\[k\] \|\| 880/);
+  assert.match(app, /o\.frequency\.value = globalThis\.skyHz\?\.\[k\] \|\| 880/);
+  assert.match(await read("ideas5.js"), /globalThis\.skyHz = \{ sos: 1320, flight: 990, over: 660, fighter: 520, heli: 440 \}/);
   assert.match(app, /beep\(p\.sos \? "sos" : cat\.id\)/);
   assert.match(sw, /const VIB = \{ sos: \[600, 200, 600, 200, 600\]/);
   assert.match(sw, /vibrate: VIB\[d\.ctx\?\.sos \? "sos" : d\.ctx\?\.cat\] \|\| \[300, 150, 300\]/);
@@ -53,7 +54,7 @@ test("166: sound and vibration differ by alert type", async () => {
 
 test("167: data age reads in minutes and says when offline", async () => {
   const app = await read("app.js");
-  assert.match(app, /statusOffline: "אין אינטרנט · עודכן לפני \{s\}"/);
+  assert.match(app, /statusOffline: "אין רשת · עודכן לפני \{s\}"/);
   assert.match(app, /const ago = age < 90 \? t\("secs", \{ n: age \}\) : mins\(age\)/);
   assert.match(app, /!navigator\.onLine \? t\("statusOffline", \{ s: ago \}\)/);
 });
@@ -127,7 +128,7 @@ test("173, 174: vibration when aimed; one What's new summary", async () => {
   assert.match(await read("pointer.js"), /navigator\.vibrate\(90\)/);
   const more = await read("more.js");
   assert.match(more, /מאז הביקור הקודם/); assert.match(more, /new Set\(entries\.flatMap/);
-  assert.match(await read("app.js"), /store\.set\("sky-last-visit", Date\.now\(\)\)/);
+  assert.match(await read("ideas5.js"), /store\.set\("sky-last-visit", Date\.now\(\)\)/);
 });
 
 test("161, 172, 176, 177, 178: chips, settings search and hints, dark mode", async () => {

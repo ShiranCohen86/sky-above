@@ -1,17 +1,12 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-{ const v = store.get("sky-theme"); document.documentElement.classList.toggle("dark", v === "dark" || v === "auto" && !!window.matchMedia?.("(prefers-color-scheme: dark)").matches); }
-
-// רישום SW
+{ const v = store.get("sky-theme"); document.documentElement.classList.toggle("dark", v == "dark" || v == "auto" && matchMedia?.("(prefers-color-scheme:dark)").matches); }
 let swReg = null;
 const swReady = "serviceWorker" in navigator
   ? navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
       .then(r => { swReg = r; r.update().catch(() => {}); return r; }).catch(() => null)
   : Promise.resolve(null);
-
-// ---------- עדכון גרסה מוקדם
-// בדיקת גרסה: כניסה/חזרה/5 דקות
 const bootHe = () => document.documentElement.lang === "he";
 const bootDemo = () => new URLSearchParams(location.search).has("demo");
 function versionNewer(a, b) {
@@ -37,7 +32,6 @@ let applyingUpdate = false;
 async function applyUpdate() {
   if (applyingUpdate) return;
   applyingUpdate = true;
-  // מחכים ל-SW חדש
   let activated = false;
   try {
     const reg = swReg || await swReady;
@@ -72,7 +66,6 @@ async function checkForUpdate(force) {
   lastUpdateCheck = Date.now();
   (async () => { try { await (swReg || await swReady)?.update(); } catch {} })();
   try {
-   
     const r = await fetch("changelog.js?nocache=" + Date.now(), { cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
     if (!r.ok) return;
     const m = (await r.text()).match(/APP_VERSION\s*=\s*"([\d.]+)"/);
@@ -87,7 +80,6 @@ $("update-dismiss").addEventListener("click", () => { stopAlertSound(); dropTop(
 if ("serviceWorker" in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    // SW חדש: רענון אחד
     if (!hadController) return;
     if (!uiBusy() && !document.hidden) reloadOnceFor(pendingVersion || "sw");
     else showUpdateBar(pendingVersion);
@@ -96,14 +88,12 @@ if ("serviceWorker" in navigator) {
 checkForUpdate(true); // מיד בכניסה
 swReady.then(() => checkForUpdate());
 setInterval(() => { if (!document.hidden) checkForUpdate(); }, 5 * 60 * 1000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) checkForUpdate(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkForUpdate(); else stopAlertSound(); });
 for (const ev of ["pageshow", "focus", "online"]) addEventListener(ev, () => checkForUpdate());
 $("count").textContent = bootHe() ? "טוען…" : "Loading…";
 $("status").textContent = bootHe() ? "מחכה לנתוני טיסות…" : "Waiting for flight data…";
-
-// ---------- הגדרות ----------
 const HAD_SETTINGS_EARLY = (() => { try { return !!localStorage.getItem("sky-settings"); } catch { return false; } })();
-const DEF = { alerts: ["sos", "fighter", "giant", "wide", "heli", "over"], overAdded: true, sosAdded: true, flights: [], watchHex: [], lead: 3, near: 5, quietFrom: 23, quietTo: 7, sound: true, voice: false, voiceStyle: "tower", layer: "terrain", labels: true, only: false, colorByType: false, quiet: true, me: null, meManual: false, lang: HAD_SETTINGS_EARLY && /^he|^iw/i.test(navigator.language || "") ? "he" : "en" }; // חדש: אנגלית
+const DEF = { alerts: ["sos", "fighter", "giant", "wide", "heli", "over"], overAdded: true, sosAdded: true, flights: [], watchHex: [], lead: 3, near: 5, quietFrom: 23, quietTo: 7, sound: true, voice: false, voiceStyle: "tower", voiceLang: "auto", layer: "terrain", labels: true, only: false, colorByType: false, quiet: true, me: null, meManual: false, lang: HAD_SETTINGS_EARLY && /^he|^iw/i.test(navigator.language || "") ? "he" : "en" }; // חדש: אנגלית
 function cleanSettings(raw) {
   const s = { ...DEF };
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return s;
@@ -120,6 +110,7 @@ function cleanSettings(raw) {
   for (const k of ["sound", "voice", "labels", "only", "colorByType", "quiet", "meManual", "pushOff"]) if (typeof raw[k] === "boolean") s[k] = raw[k];
   if (["terrain", "street", "sat", "topo", "dark"].includes(raw.layer)) s.layer = raw.layer;
   if (["normal", "tower"].includes(raw.voiceStyle)) s.voiceStyle = raw.voiceStyle;
+  if (["auto", "he", "en", "fr", "ru", "ar"].includes(raw.voiceLang)) s.voiceLang = raw.voiceLang;
   if (Array.isArray(raw.me) && raw.me.length === 2 && raw.me.every(Number.isFinite) && Math.abs(raw.me[0]) <= 90 && Math.abs(raw.me[1]) <= 180) s.me = [+raw.me[0], +raw.me[1]];
   if (raw.lang === "he" || raw.lang === "en") s.lang = raw.lang;
   if (Number.isFinite(raw.meAt)) s.meAt = raw.meAt;
@@ -134,11 +125,10 @@ const save = () => store.set("sky-settings", S);
 const TLV = [32.0853, 34.7818];
 let me = S.me || TLV;
 const DEMO = new URLSearchParams(location.search).has("demo");
-const LISTS = ["nearlist", "alerts-sheet", "album-sheet"]; // חלונות הרשימה
+const LISTS = ["nearlist", "alerts-sheet", "album-sheet"];
 const isWatched = p => !!matchFlight(p.call, S.flights) || S.flights.includes(flightNorm(p.call));
 const hexWatched = hex => S.watchHex.some(w => w.h === hex);
 const albumSeen = new Set();
-
 const TXT = {
   he: {
     title: "השמיים מעלינו", mapLabel: "מפת המטוסים ברדיוס 90 ק״מ", settings: "הגדרות", mapType: "סוג מפה", myLocation: "חזרה למיקום שלי", back: "חזרה למפה", close: "סגירה",
@@ -158,14 +148,13 @@ const TXT = {
     from: "יוצא מ", to: "נוחת ב", photoBy: "צילום: {n}", alt: "גובה", speed: "מהירות", dist: "מרחק ממך", heading: "טס לכיוון", m: "מ'", kmh: "קמ\"ש", km: "ק\"מ",
     dirs: ["צפון", "צפון-מזרח", "מזרח", "דרום-מזרח", "דרום", "דרום-מערב", "מערב", "צפון-מערב"],
     lt1: "פחות מדקה", m1: "דקה", mN: "{n} דקות", in: "בעוד {t}", now: "עכשיו",
-    alertLine: "{name} יעבור מעליך <b>{when}</b>", alertNear: "{name} יעבור במרחק כ-{d} ק\"מ ממך <b>{when}</b>", pnOverIn: "{call} יעבור מעליך {when}", pnMayIn: "{call} עשוי לעבור לידך {when}", pnNearIn: "{call} יעבור כ-{d} ק\"מ ממך {when}", pnOverNow: "{call} מעליך ממש עכשיו", pnNearNow: "{call} עובר עכשיו כ-{d} ק\"מ ממך", pnDist: "עכשיו במרחק {km} ק\"מ", pnAlt: "גובה {m} מ' · {kmh} קמ\"ש", pnChose: "בחרת: {c}", pnRoute: "\u2068{a}\u2069 ← \u2068{b}\u2069", infoLabel: "מקורות הנתונים וקרדיט למפה", zoomIn: "הגדלת מפה", zoomOut: "הקטנת מפה", areaNote: "המפה מחוץ לאזור הנתונים שלך.", areaBack: "חזרה אליי", statusWait: "מחכה לנתוני טיסות…", statusDemo: "נתוני דוגמה", statusFresh: "עודכן לפני {s}", secs: "{n} שניות", statusOffline: "אין אינטרנט · עודכן לפני {s}", statusStale: "הנתונים מלפני {s} — בודק שוב", statusReconnect: "מתחבר מחדש · עודכן לפני {s}", statusPartial: "חלק מהמקורות לא עונים", help: "איך זה עובד", recent: "התראות אחרונות", version: "גרסה {v}", share: "שיתוף המטוס", shareShort: "📤 שיתוף", catsTypes: "סוגי מטוסים", catsCond: "תנאים", catsOverlap: "מטוס אחד יכול להתאים לכמה סוגים — מספיק שסוג אחד שבחרת מתאים כדי להתריע.", pushFull: "ההתראות לטלפון מלאות כרגע (הגעת למכסת המנויים). ההתראות במפה ממשיכות לעבוד; נסה שוב בעוד כמה ימים.",
+    alertLine: "{name} יעבור מעליך <b>{when}</b>", alertNear: "{name} יעבור במרחק כ-{d} ק\"מ ממך <b>{when}</b>", pnOverIn: "{call} יעבור מעליך {when}", pnMayIn: "{call} עשוי לעבור לידך {when}", pnNearIn: "{call} יעבור כ-{d} ק\"מ ממך {when}", pnOverNow: "{call} מעליך ממש עכשיו", pnNearNow: "{call} עובר עכשיו כ-{d} ק\"מ ממך", pnDist: "עכשיו במרחק {km} ק\"מ", pnAlt: "גובה {m} מ' · {kmh} קמ\"ש", pnChose: "בחרת: {c}", pnRoute: "\u2068{a}\u2069 ← \u2068{b}\u2069", infoLabel: "מקורות הנתונים וקרדיט למפה", zoomIn: "הגדלת מפה", zoomOut: "הקטנת מפה", areaNote: "המפה מחוץ לאזור הנתונים שלך.", areaBack: "חזרה אליי", statusWait: "מחכה לנתוני טיסות…", statusDemo: "נתוני דוגמה", statusFresh: "עודכן לפני {s}", secs: "{n} שניות", statusOffline: "אין רשת · עודכן לפני {s}", statusStale: "הנתונים מלפני {s} — בודק שוב", statusReconnect: "מתחבר מחדש · עודכן לפני {s}", statusPartial: "חלק מהמקורות לא עונים", help: "איך זה עובד", recent: "התראות אחרונות", version: "גרסה {v}", share: "שיתוף המטוס", shareShort: "📤 שיתוף", catsTypes: "סוגי מטוסים", catsCond: "תנאים", catsOverlap: "מטוס אחד יכול להתאים לכמה סוגים — מספיק שסוג אחד שבחרת מתאים כדי להתריע.", pushFull: "ההתראות לטלפון מלאות כרגע (הגעת למכסת המנויים). ההתראות במפה ממשיכות לעבוד; נסה שוב בעוד כמה ימים.",
     mil: "צבאי", priv: "פרטי", aircraft: "מטוס", nearOpt: "עד {n} ק\"מ", legend: "מקרא", lgPlane: "מטוס", lgSel: "נבחר", lgSos: "🆘 משדר מצב חירום", follow: "📍 להשאיר את המטוס במרכז", following: "המטוס במרכז המפה", vspeed: "קצב טיפוס", reg: "רישום", remaining: "נשארו {km} ק\"מ", etaDest: "נחיתה בעוד {t} בערך", trailHist: "עקבות מההמראה · OpenSky", trailSession: "עקבות מאז פתיחת האפליקציה", ft: "ft", mpm: "רגל/דקה", lowAlt: "נמוך", highAlt: "גבוה", noLoc: "המיקום שלך לא נקבע, אז מוצג אזור תל אביב לדוגמה.", nearest: "הכי קרוב אליי", countArea: "{n} מטוסים באזור תל אביב", areaPlanes: "מטוסים באזור תל אביב", rare: "נדיר", inactiveLoc: "ההתראות לא פעילות — לא נקבע מיקום", inactiveCats: "ההתראות לא פעילות — לא נבחרו סוגי מטוסים", focusGone: "המטוס ששותף כבר לא באזור. ככה נראים המטוסים עכשיו:", deleteSure: "בטוח? ללחוץ שוב למחיקה", deleteFail: "המחיקה מהשרת לא אושרה — נסו שוב כשיש חיבור.", city: "או לבחור עיר", useCenter: "לקבוע מיקום במרכז המפה", quiet: "שעות שקט בלילה (רק מצוקה וטיסה במעקב)", qFrom: "שקט מ-", qTo: "עד", dismiss: "סגירת ההתראה", alertWhy: "למה קיבלת התראה", alertCat: "קטגוריה: {c}", alertNow: "עכשיו במרחק {km} ק\"מ ממך", alertPass: "יעבור במרחק כ-{d} ק\"מ ממך {when}", alertPassed: "כבר עבר את הנקודה הקרובה אליך", alertGone: "המטוס כבר לא באזור", alertAt: "התראה ב-{t}", alertLast: "בזמן ההתראה: במרחק {km} ק\"מ, מעבר צפוי כ-{d} ק\"מ", listEmpty: "אין מטוסים באזור כרגע.", listOnly: "יש מטוסים, אבל מוצגים רק הסוגים שבחרת. אפשר לשנות בהגדרות.", privacy: "פרטיות", privacyLink: "מה נשמר עליך ואיפה", adminLink: "מנהל / ביקורות", deleteData: "למחוק את הנתונים שלי", retry: "לנסות שוב", listLoading: "טוען מטוסים…", statusError: "אין חיבור לנתוני טיסות", dataBack: "החיבור לנתוני הטיסות חזר.", lazyFail: "לא הצלחנו לטעון. כדאי לבדוק את החיבור ולנסות שוב.",
     sos_general: "🆘 משדר קוד חירום (7700)", sos_radio: "🆘 משדר שאין לו קשר רדיו (7600)", sos_hijack: "🆘 משדר קוד מצב חירום (7500)",
     sosWhat_general: "הטייס דיווח על מצב חירום, למשל תקלה או נוסע שצריך עזרה רפואית. ברוב המקרים המטוס נוחת בשלום.", sosWhat_radio: "למטוס אין קשר רדיו עם הפיקוח. לרוב זו תקלה טכנית בלבד, והוא ממשיך לפי תוכנית הטיסה.", sosWhat_hijack: "זה קוד חירום מיוחד, ולפעמים הוא משודר בטעות. אל תסיקו מסקנות מהמפה.",
     sosSay: "שימו לב, מטוס במצוקה", followedFlight: "עקבת אחרי טיסה {f}", followedPlane: "ביקשת התראה על המטוס הזה", ptrBtn: "🧭 איפה הוא בשמיים?", tlvOpen: "🛬 לוח נחיתות והמראות בנתב\"ג", ptrNoSensor: "המכשיר לא נותן גישה למצפן", pwatchBtn: "✈ התראה על המטוס הזה", pwatchAdded: "נקבל התראה כש-{f} יעבור שוב לידך, בכל טיסה.", followTag: "טיסה שעקבת אחריה", watchBtn: "🔔 התראה על הטיסה הזו", watchAdded: "נקבל התראה כשטיסה {f} תתקרב אליך.", followShort: "📍 במרכז", ptrShort: "🧭 בשמיים?", watchShort: "🔔 התראה", sheetMore: "עוד פעולות ופרטים", pwatchHint: "בכל טיסה של המטוס הזה, גם במספר אחר",
     flightsTitle: "טיסות שאני עוקב אחריהן", flightsPh: "למשל LY315", flightsAdd: "מספר טיסה להוספה", flightsAddBtn: "להוסיף", flightsRemove: "להסיר את {f}", flightsBad: "כתוב מספר טיסה של 3 עד 8 אותיות וספרות, למשל LY315.", flightsHave: "טיסה {f} כבר ברשימה.", flightsFull: "אפשר לעקוב אחרי עד {n} טיסות. הסר אחת כדי להוסיף.",
-    voiceStyle: "סגנון קול", voiceNormal: "רגיל", voiceTower: "מגדל פיקוח", voiceSampleBtn: "האזנה לדוגמה", sayFlight: "טיסה {f}", sayRoute: "מ-{a} ל-{b}", towerHead: "הכרזת מגדל פיקוח", voiceFail: "לא הצלחתי להשמיע קול במכשיר. בדוק שקול בעברית מותקן ושהעוצמה פתוחה.", voiceNoLang: "לא נמצא קול בעברית במכשיר, ההכרזה עלולה להישמע שבורה. אפשר להתקין קול עברי בהגדרות מנוע הטקסט־לדיבור",
-    
+    voiceStyle: "סגנון קול", voiceNormal: "רגיל", voiceTower: "מגדל פיקוח", voiceLang: "שפת הקול", voiceAuto: "כמו שפת האפליקציה", voiceSampleBtn: "האזנה לדוגמה", sayFlight: "טיסה {f}", sayRoute: "מ-{a} ל-{b}", towerHead: "הכרזת מגדל פיקוח", voiceFail: "לא הצלחתי להשמיע קול במכשיר. בדוק שקול בעברית מותקן ושהעוצמה פתוחה.", voiceNoLang: "לא נמצא קול ב{lang} במכשיר; ההכרזה תישמע בשפת האפליקציה. אפשר להתקין קול בהגדרות המכשיר",
     album: "אלבום המטוסים שלי", albumHint: "כל סוג מטוס שתפתחו עליו פרטים במפה נכנס לאלבום כמדבקה. האלבום נשמר רק במכשיר.", albumOpen: "📒 לפתוח את האלבום", albumNew: "מדבקה חדשה באלבום: {name}",
     layers: { terrain: "שטח ומדינות", street: "רגילה", sat: "לוויין", topo: "טופוגרפית", dark: "לילה" }
   },
@@ -193,8 +182,7 @@ const TXT = {
     sosWhat_general: "The pilot declared an emergency, such as a fault or a passenger who needs medical help. Most of the time the plane lands safely.", sosWhat_radio: "The plane has no radio contact with air traffic control. It's usually just a technical fault, and it keeps to its flight plan.", sosWhat_hijack: "This is a special emergency code, and it's sometimes set by mistake. Don't draw conclusions from the map.",
     sosSay: "Heads up, a plane in an emergency", followedFlight: "You follow flight {f}", followedPlane: "You asked for alerts on this plane", ptrBtn: "🧭 Where is it in the sky?", tlvOpen: "🛬 Ben Gurion arrivals and departures", ptrNoSensor: "This device doesn't share its compass", pwatchBtn: "✈ Alert me about this plane", pwatchAdded: "You'll get an alert when {f} passes near you again, on any flight.", followTag: "A flight you follow", watchBtn: "🔔 Alert me about this flight", watchAdded: "You'll get an alert when flight {f} comes near you.", followShort: "📍 Center", ptrShort: "🧭 Sky?", watchShort: "🔔 Alert me", sheetMore: "More actions & details", pwatchHint: "Every flight of this plane, any flight number",
     flightsTitle: "Flights I follow", flightsPh: "For example LY315", flightsAdd: "Flight number to add", flightsAddBtn: "Add", flightsRemove: "Remove {f}", flightsBad: "Type a flight number of 3 to 8 letters and digits, like LY315.", flightsHave: "Flight {f} is already on the list.", flightsFull: "You can follow up to {n} flights. Remove one to add another.",
-    voiceStyle: "Voice style", voiceNormal: "Normal", voiceTower: "Tower", voiceSampleBtn: "Listen to a sample", sayFlight: "flight {f}", sayRoute: "From {a} to {b}", towerHead: "Tower announcement", voiceFail: "Couldn't play voice on this device. Check a voice for this language is installed and volume is up.", voiceNoLang: "No English voice on this device — announcements may sound broken. Install one in the text-to-speech engine settings.",
-    
+    voiceStyle: "Voice style", voiceNormal: "Normal", voiceTower: "Tower", voiceLang: "Voice language", voiceAuto: "Same as app language", voiceSampleBtn: "Listen to a sample", sayFlight: "flight {f}", sayRoute: "From {a} to {b}", towerHead: "Tower announcement", voiceFail: "Couldn't play voice on this device. Check a voice for this language is installed and volume is up.", voiceNoLang: "No {lang} voice on this device; announcements will use the app language. Install one in device settings.",
     album: "My plane album", albumHint: "Every plane type you open on the map goes into the album as a sticker. The album stays on this device only.", albumOpen: "📒 Open the album", albumNew: "New sticker in your album: {name}",
     layers: { terrain: "Terrain", street: "Streets", sat: "Satellite", topo: "Topographic", dark: "Night" }
   }
@@ -207,12 +195,13 @@ const typeName = p => p.info.en || p.desc || p.t || t("aircraft");
 const mins = s => s < 60 ? t("lt1") : s < 90 ? t("m1") : t("mN", { n: Math.round(s / 60) });
 const dur = s => { if (s < 5400) return mins(s); const m = Math.round(s / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} ${S.lang === "he" ? "שעות" : "h"}`; };
 const zoneName = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } };
-
+var VOICE_LANG_NAMES={he:"עברית",en:"English",fr:"Français",ru:"Русский",ar:"العربية"};
+function drawLegend(){globalThis.__legend?.()}function drawVoiceHint(){window.__skyVoiceLib?.drawVoiceHint()}
 function applyLang() {
   const he = S.lang === "he";
   document.documentElement.lang = S.lang; document.documentElement.dir = he ? "rtl" : "ltr";
   document.title = t("title");
-  $("back-arrow").textContent = he ? "→" : "←";
+  const ba=$("back-arrow");if(ba)ba.textContent = he ? "→" : "←";
   for (const el of document.querySelectorAll("[data-i18n]")) { const v = TXT[S.lang][el.dataset.i18n] ?? TXT.he[el.dataset.i18n]; if (v != null) el.textContent = v; }
   for (const el of document.querySelectorAll("[data-i18n-aria]")) el.setAttribute("aria-label", t(el.dataset.i18nAria));
   for (const el of document.querySelectorAll("[data-i18n-ph]")) { el.placeholder = t(el.dataset.i18nPh); if (!el.dataset.i18nAria) el.setAttribute("aria-label", t("fbTitle")); }
@@ -222,12 +211,12 @@ function applyLang() {
   $("layers").innerHTML = Object.keys(LAYERS).map(id => `<button role="menuitemradio" data-id="${id}" aria-checked="${id === S.layer}">${tx("layers")[id]}</button>`).join("");
   $("layer").innerHTML = Object.keys(LAYERS).map(id => `<option value="${id}">${tx("layers")[id]}</option>`).join("");
   $("layer").value = S.layer;
-  $("voice-style").innerHTML = ["normal", "tower"].map(id => `<option value="${id}">${t(id === "tower" ? "voiceTower" : "voiceNormal")}</option>`).join(""); $("voice-style").value = S.voiceStyle;
+  const vs=$("voice-style");if(vs){vs.innerHTML= ["normal", "tower"].map(id => `<option value="${id}">${t(id === "tower" ? "voiceTower" : "voiceNormal")}</option>`).join(""); vs.value = S.voiceStyle; }
+  const vl=$("voice-lang");if(vl){vl.innerHTML=[["auto",t("voiceAuto")],...Object.entries(VOICE_LANG_NAMES)].map(([id,n])=>`<option value="${id}">${n}</option>`).join("");vl.value=S.voiceLang||"auto";}
   $("lang").value = S.lang;
   drawLegend(); drawVoiceHint();
   if (pendingVersion && !$("update-bar").hidden) showUpdateBar(pendingVersion);
 }
-
 const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
 const LAYERS = {
   terrain: { url: ESRI + "World_Topo_Map/MapServer/tile/{z}/{y}/{x}", attr: "Tiles © Esri — Esri, HERE, Garmin, FAO, NOAA, USGS", max: 19 },
@@ -236,21 +225,29 @@ const LAYERS = {
   topo: { url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", attr: "© OpenTopoMap (CC-BY-SA) © OpenStreetMap contributors", max: 17 },
   dark: { url: ESRI + "Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", attr: "Tiles © Esri — Esri, HERE, Garmin", max: 16, labels: ESRI + "Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}" }
 };
-// Leaflet לא נטען
+let booted;const failRoute=()=>{if(booted)return;const s=location.hash==="#settings";$("settings").hidden=!s;$("main").hidden=s;setNav(s?"nav-settings":"nav-map");if(s)scrollTo(0,0)};
+addEventListener("hashchange",failRoute);
+$("nav-settings").onclick=e=>{if(!booted&&location.hash==="#settings"){e.preventDefault();location.hash="#home"}};
+$("lang").addEventListener("change",e=>{S.lang=e.target.value;save();
+if(!booted){$("count").textContent=t("statusError");$("status").textContent=t("mapFail");const n=$("note");if(!n.hidden){n.firstChild.textContent=t("mapFail");n.querySelector("button").textContent=t("retry");}try{applyLang();}catch{}return;}
+applyLang();
+pushSync(true);dispatchEvent(new Event("skylang"));drawCats();pushStatus();drawWhere();drawExtra();drawInactive();
+$("alerts").innerHTML="";$("note").hidden=true;
+if(!$("welcome").hidden){window.welcomeMsg="";window.drawWelcome?.();}if(!$("nearlist").hidden)drawNearList();drawSheet();tick();});
 if (typeof L === "undefined") {
-  for (const el of document.querySelectorAll("[data-i18n],[data-i18n-aria]"))
-    if (el.dataset.i18n) el.textContent = t(el.dataset.i18n); else el.setAttribute("aria-label", t(el.dataset.i18nAria));
   $("count").textContent = t("statusError");
   $("status").textContent = t("mapFail");
   const n = $("note"); n.dataset.kind = "data";
   n.innerHTML = esc(t("mapFail")) + `<br><button id="map-retry">${esc(t("retry"))}</button>`;
   n.hidden = false;
   n.querySelector("button").addEventListener("click", () => location.reload());
+  failRoute();
+  try{applyLang();}catch{}
   throw new Error("Leaflet failed to load");
 }
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const map = L.map("map", { zoomControl: false, worldCopyJump: true, attributionControl: false, zoomAnimation: !RM, fadeAnimation: !RM, markerZoomAnimation: !RM }).setView(me, 9);
-if (RM) { // תנועה מופחתת
+if (RM) {
   for (const f of ["panTo", "panBy", "setView", "fitBounds"]) { const o = map[f].bind(map); map[f] = (a, b, c) => f === "setView" ? o(a, b, { ...c, animate: false }) : o(a, { ...b, animate: false }); }
   map.flyTo = (a, z, o) => map.setView(a, z, o);
 }
@@ -268,12 +265,10 @@ function setLayer(id) {
   drawInfo();
 }
 function drawInfo() { $("credit").textContent = LAYERS[S.layer].attr + (srcList.length ? " · " + srcList.map(s => s.name).join(" · ") : ""); $("infobox").innerHTML = `${esc(LAYERS[S.layer].attr)}${(srcList.length ? srcList : SOURCES).map(s => ` · <a href="${s.home}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join("")}`; }
-// לחיצה חוזרת סוגרת
 const PANELS = [["layers", "layers-btn"], ["legend", "legend-btn"], ["infobox", "info-btn"]];
 const shutPanels = keep => { for (const [p, b] of PANELS) if (p !== keep) { $(p).hidden = true; $(b).setAttribute("aria-expanded", false); } };
 const togglePanel = p => e => { e.stopPropagation(); shutPanels(p); const h = !$(p).hidden; $(p).hidden = h; e.currentTarget.setAttribute("aria-expanded", !h); if (!h && p == "legend") $(p).focus(); };
 $("info-btn").addEventListener("click", togglePanel("infobox"));
-
 const meMarker = L.marker(me, { icon: L.divIcon({ className: "", html: '<div class="me"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false, keyboard: false, zIndexOffset: -100 }).addTo(map);
 const ring = L.circle(me, { radius: S.near * 1000, color: "#ff5d73", weight: 1.5, fill: false, dashArray: "5 7", interactive: false }).addTo(map);
 function drawInactive() {
@@ -302,25 +297,22 @@ function locate(fly, done) {
     done?.(true);
   }, err => { if (fly && !done) note(t("gpsFail"), false, "explain"); done?.(false, err?.code); }, { timeout: 10000, maximumAge: 60000 });
 }
-// מיקום חי
 const kyAt = lat => 111.13292 - 0.55982 * Math.cos(2 * lat * Math.PI / 180) + 0.00117 * Math.cos(4 * lat * Math.PI / 180);
 const kxAt = lat => Math.max(5, 111.32 * Math.cos(lat * Math.PI / 180));
-const dlon = (a, b) => ((a - b + 540) % 360) - 180; // קו תאריך: כמה ק"מ, לא 38,000
+const dlon = (a, b) => ((a - b + 540) % 360) - 180;
 function movedKm(a, b) { return Math.hypot((a[0] - b[0]) * kyAt(a[0]), dlon(a[1], b[1]) * kxAt(a[0])); }
-// סנכרון פוש
 function watchDecision(syncedMe, loadMe, ll, now, lastSyncAt) {
   return { sync: movedKm(syncedMe, ll) > .5 && now - lastSyncAt > 60000, reload: movedKm(loadMe, ll) > 5 };
 }
 let watchId = null, watchSyncedMe = null, watchLoadMe = null, watchSyncAt = 0, watchRetry = 0, watchAt = 0;
 function startWatch() {
-  if (watchId != null || !navigator.geolocation || !S.me || S.meManual) return; // מיקום ידני לא נדרס
+  if (watchId != null || !navigator.geolocation || !S.me || S.meManual) return;
   watchSyncedMe = watchLoadMe = S.me;
   watchId = navigator.geolocation.watchPosition(pos => {
     if (S.meManual) return;
     const ll = [pos.coords.latitude, pos.coords.longitude];
     if (pos.coords.accuracy > 1000) return;
     if (movedKm(me, ll) < .05) return;
-   
     if (movedKm(me, ll) > 10 && Date.now() - watchAt < 60000 && pos.coords.accuracy > 100) return;
     watchAt = Date.now();
     S.me = ll; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; save(); moveMe(ll, false);
@@ -330,29 +322,26 @@ function startWatch() {
     else if (movedKm(watchSyncedMe, ll) > .5 && !watchRetry)
       watchRetry = setTimeout(() => { watchRetry = 0; pushSync(); }, 61000);
   }, err => { if (err.code === 1) { navigator.geolocation.clearWatch(watchId); watchId = null; } },
-  { enableHighAccuracy: false, maximumAge: 30000, timeout: 20000 }); // דיוק רגיל מספיק
+  { enableHighAccuracy: false, maximumAge: 30000, timeout: 20000 });
 }
-// כשהאפליקציה ברקע ל
 document.addEventListener("visibilitychange", () => { if (document.hidden) { if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } } else startWatch(); });
 function restartWatch() { if (watchId != null && navigator.geolocation) { navigator.geolocation.clearWatch(watchId); watchId = null; } startWatch(); }
 if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => { p.onchange = restartWatch; }).catch(() => {});
-// הסבר לפני מיקום
 function showLocExplain() {
+  if (DEMO) return;
   noteKind = "explain"; clearTimeout(noteTimer); $("note").dataset.kind = "explain";
-  $("note").innerHTML = esc(t("locExplain")) + `<br><button id="loc-btn">${esc(t("locBtn"))}</button>`;
+  const x = t("locExplain");
+  $("note").innerHTML = esc(x) + `<br><button id="loc-btn">${esc(t("locBtn"))}</button><button class="note-x" aria-label="${esc(t("dismiss"))}">✕</button>`;
   $("note").hidden = false;
+  noteTimer = armTop($("note"), Math.min(15000, Math.max(5000, x.length * 70)), 45000, () => hideNote());
 }
-
-// רק לקרדיט: מהטלפון
 const SOURCES = [
   { name: "adsb.fi", home: "https://adsb.fi" },
   { name: "adsb.lol", home: "https://adsb.lol" }
 ];
 let fails = 0, lastDataAt = 0, dataPartial = false, dataStale = false;
 const dataState = () => DEMO ? "demo" : lastDataAt ? "ready" : fails ? "error" : "loading";
-const planes = new Map(); // hex -> מטוס
-
-// אותה ולידציה כמו בשרת
+const planes = new Map();
 function cleanRecord(a) {
   if (!a || typeof a !== "object") return null;
   if (typeof a.hex !== "string" || !/^[0-9a-f]{6}$/i.test(a.hex)) return null;
@@ -364,11 +353,10 @@ function cleanRecord(a) {
   if (Number.isFinite(a.track)) out.track = ((a.track % 360) + 360) % 360;
   if (Number.isFinite(a.true_heading)) out.true_heading = ((a.true_heading % 360) + 360) % 360;
   if (a.alt_baro === "ground" || (Number.isFinite(a.alt_baro) && a.alt_baro >= -2000 && a.alt_baro <= 65000)) out.alt_baro = a.alt_baro;
-  for (const f of ["flight", "r", "t", "desc", "category", "ownOp"]) if (typeof a[f] === "string") out[f] = a[f].slice(0, 80);
+  for (const f of ["flight", "r", "t", "desc", "category", "ownOp", "type"]) if (typeof a[f] === "string") out[f] = a[f].slice(0, 80);
   if (out.flight) out.flight = out.flight.trim().toUpperCase();
   if (out.t) out.t = out.t.trim().toUpperCase();
   if (typeof a.squawk === "string" && /^[0-7]{4}$/.test(a.squawk)) out.squawk = a.squawk;
-  // רק חירום מוכר
   if (typeof a.emergency === "string" && /^(general|lifeguard|minfuel|nordo|unlawful|downed)$/.test(a.emergency.trim().toLowerCase())) out.emergency = a.emergency.trim().toLowerCase();
   return out;
 }
@@ -379,7 +367,7 @@ function cacheAgeSec(ageHeader, serverNow, clientNow) {
   return ageHeader != null && ageHeader !== "" && Number.isFinite(h) && h >= 0 ? Math.min(h, 180) : 0;
 }
 async function fetchServer(la, lo, signal) {
-  const ctl = { signal: anySignal(signal, 13000) }, timer = 0; // שרשרת השרת עד ~11.5 שנ'
+  const ctl = { signal: anySignal(signal, 13000) }, timer = 0;
   try {
     const r = await fetch(`${API_URL.replace(/\/$/, "")}/planes?lat=${la}&lon=${lo}`, { cache: "no-store", signal: ctl.signal });
     if (!r.ok) throw new Error(r.status);
@@ -387,20 +375,20 @@ async function fetchServer(la, lo, signal) {
     const ok = SOURCES.filter(s => (j.sources || []).includes(s.name));
     if (!j.stale && ok.map(s => s.name).join(",") !== srcList.map(s => s.name).join(",")) { srcList = ok; drawInfo(); }
     const age = Math.max(cacheAgeSec(r.headers.get("Age"), j.now, Date.now()), Math.min(180, Number(j.age) || 0));
-    return { ac: (j.ac || []).map(cleanRecord).filter(Boolean), now: j.now || Date.now(), partial: (j.failed || []).length > 0, stale: !!j.stale, age };
+    return { ac: (j.ac || []).map(cleanRecord).filter(Boolean).map(a => ({ ...a, _age: age, _stale: !!j.stale })), now: j.now || Date.now(), partial: (j.failed || []).length > 0, stale: !!j.stale, age };
   } finally { clearTimeout(timer); }
 }
 async function fetchLive(signal) {
   if (typeof API_URL !== "string" || !API_URL) throw new Error("no api");
- 
+
   const locs = alertLocs(), cells = [...new Set([...(S.me ? [] : [{ ll: me }]), ...locs].map(l => (Math.round(l.ll[0] * 20) / 20).toFixed(2) + "," + (Math.round(l.ll[1] * 20) / 20).toFixed(2)))];
   const rs = await Promise.allSettled(cells.map(c => fetchServer(...c.split(","), signal))), ok = rs.flatMap(r => r.status === "fulfilled" ? [r.value] : []);
   if (!ok.length) throw new Error("no data");
   const byHex = new Map();
-  for (const r of ok) for (const a of r.ac) { const cur = byHex.get(a.hex); if (!cur || (a.seen_pos || 0) < (cur.seen_pos || 0)) byHex.set(a.hex, a); }
-  return { ac: [...byHex.values()], now: Math.max(...ok.map(r => r.now || 0)), partial: ok.length < rs.length || ok.some(r => r.partial), stale: ok.every(r => r.stale), age: Math.min(...ok.map(r => r.age || 0)) };
+  for (const r of ok) for (const a of r.ac) { const cur = byHex.get(a.hex);
+    if (!cur || (a.seen_pos || 0) + (a._age || 0) < (cur.seen_pos || 0) + (cur._age || 0)) byHex.set(a.hex, a); }
+  return { ac: [...byHex.values()], now: Math.max(...ok.map(r => r.now || 0)), partial: ok.length < rs.length || ok.some(r => r.partial), stale: ok.some(r => r.stale), age: Math.max(...ok.map(r => r.age || 0)) };
 }
-// "PILATUS PC-12/47E" -> "Pilatus PC-12/47E"
 const title = s => s ? s.split(" ").map(w => /[\d\-/]/.test(w) ? w.toUpperCase() : w.toLowerCase().replace(/^\w/, c => c.toUpperCase())).join(" ") : "";
 function infoFor(a) {
   const i = ACINFO[a.t];
@@ -408,14 +396,11 @@ function infoFor(a) {
   const c = { A1: "small", A2: "biz", A3: "narrow", A4: "narrow", A5: "wide", A6: "fighter", A7: "heli" }[a.category] || null;
   return { n: TYPES[a.t] || a.t, en: TYPES[a.t] || title(a.desc) || a.t, e: 0, c };
 }
-
-// extraAge: גיל התשובה במטמון
-// חירום רק אחרי אישור 20ש'
 const sosFirst = new Map();
 function sosSeen(a, now, fresh = true) {
   const k = sosOf(a);
   if (!k) { sosFirst.delete(a.hex); return ""; }
-  if (!fresh) return ""; // דיווח stale חוזר אינו אישור שני
+  if (!fresh) return ""; // stale חוזר אינו אישור
   if (!sosFirst.has(a.hex)) sosFirst.set(a.hex, now);
   return DEMO || now - sosFirst.get(a.hex) >= SOS_CONFIRM_MS ? k : "";
 }
@@ -425,11 +410,11 @@ function ingest(list, extraAge = 0, fresh = true) {
    try {
     const a = cleanRecord(raw);
     if (!a || a.alt_baro === "ground") continue;
+    const recAge = raw._age ?? extraAge, recFresh = fresh && !raw._stale;
     const call = (a.flight || "").trim();
     let p = planes.get(a.hex);
     if (!p) { p = { hex: a.hex, alerted: 0 }; planes.set(a.hex, p); }
-    const t0 = now - ((a.seen_pos || 0) + extraAge) * 1000;
-// קפיצת מיקום לא סבירה נדחית
+    const t0 = now - ((a.seen_pos || 0) + recAge) * 1000;
     if (p.lat0 != null) {
       const dt = Math.max(0, (t0 - p.t0) / 1000);
       const dist = Math.hypot((a.lat - p.lat0) * kyAt(a.lat), dlon(a.lon, p.lon0) * kxAt(a.lat));
@@ -448,7 +433,7 @@ function ingest(list, extraAge = 0, fresh = true) {
       if (p.est != null && Math.sign(est) === Math.sign(p.est) && Math.abs(est) <= 3) rate = Math.max(-.5, Math.min(.5, (p.est + est) / 2));
       p.est = Math.abs(est) <= 3 ? est : null;
     } else p.est = null;
-    p.stale = (a.seen_pos || 0) + extraAge > 60;
+    p.stale = (a.seen_pos || 0) + recAge > 60;
     let was = null; if (p.marker && p.lat0 != null) { [p.lat, p.lon] = pos(p); was = shown(p); }
     Object.assign(p, {
       call, reg: a.r || "", t: a.t || "", desc: title(a.desc), pre: call.slice(0, 3), mil: !!(a.dbFlags & 1), info: infoFor(a),
@@ -456,7 +441,7 @@ function ingest(list, extraAge = 0, fresh = true) {
       kmh: (a.gs || 0) * 1.852, gsKnown: typeof a.gs === "number", altM: typeof a.alt_baro === "number" ? a.alt_baro * .3048 : typeof a.alt_geom === "number" ? a.alt_geom * .3048 : null,
       vs: (a.baro_rate ?? a.geom_rate) == null ? null : (a.baro_rate ?? a.geom_rate) * .3048 / 60,
       vsKnown: (a.baro_rate ?? a.geom_rate) != null, owner: a.ownOp || "", seen: now,
-      sos: sosSeen(a, now, fresh), squawk: a.squawk || "", rate
+      sos: sosSeen(a, now, recFresh), squawk: a.squawk || "", rate, srcType: a.type || "", ageS: Math.round((a.seen_pos || 0) + recAge)
     });
     if (was) { const [la, lo] = pos(p); p.eLat = was[0] - la; p.eLon = dlon(was[1], lo); p.eAt = Math.hypot(p.eLat * 111, p.eLon * 94) > 6 ? 0 : now; }
     const tr = p.trail || (p.trail = []);
@@ -474,7 +459,6 @@ function ingest(list, extraAge = 0, fresh = true) {
   for (const [hex, p] of planes) if (now - p.seen > 60000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); if (hex !== picked) EXTRA.delete(hex); }
   extraSweep(now);
 }
-
 let loadSeq = 0, loadCtl = null, loadInFlight = false, nextLoadAt = 0, loadTimer = 0;
 async function load(force) {
   if (loadInFlight && !force) return;
@@ -496,11 +480,10 @@ async function load(force) {
     const delay = Math.min(2000 * 2 ** (fails - 1), 30000);
     nextLoadAt = Date.now() + delay;
     loadTimer = globalThis.setTimeout?.(() => { if (typeof document === "undefined" || !document.hidden) load(); }, delay);
-    // באנר רק בכשל מתמשך
+
     if (!lastDataAt || fails >= 3) note(t("noData"), true);
   } finally { if (seq === loadSeq) loadInFlight = false; }
 }
-
 const KX = () => kxAt(me[0]), KY = () => kyAt(me[0]);
 function pos(p, cap = 90) {
   if (!p.trackKnown || !p.gsKnown) { p.hdg = p.track; p.rateNow = 0; return [p.lat0, p.lon0]; }
@@ -511,13 +494,13 @@ function pos(p, cap = 90) {
 }
 function shown(p) { const f = p.eAt && !REDUCED ? Math.exp((p.eAt - Date.now()) / 600) : 0; return f > .01 ? [p.lat + p.eLat * f, p.lon + p.eLon * f] : [p.lat, p.lon]; }
 let placesCache = null, placesAt = 0;
-// מזהה מקום כשרת (גם tag)
 const placeId = (n, ll) => { let h = 5381; for (const c of String(n).replace(/[\0-\x1f\x7f\u202a-\u202e\u2066-\u2069<>]/g, "").trim().slice(0, 20) + "|" + (+ll[0].toFixed(4)) + "|" + (+ll[1].toFixed(4))) h = ((h << 5) + h + c.codePointAt(0)) >>> 0; return "p" + h.toString(16); };
 function alertLocs(fresh) {
   if (fresh || !placesCache || Date.now() - placesAt >= 2000) {
     placesAt = Date.now();
     const pl = store.get("sky-ideas", {})?.places;
-    placesCache = (Array.isArray(pl) ? pl : []).filter(x => x?.on && x.n && Array.isArray(x.ll) && x.ll.every(Number.isFinite) && Math.abs(x.ll[0]) <= 90 && Math.abs(x.ll[1]) <= 180)
+    placesCache = (Array.isArray(pl) ? pl : []).filter(x => x?.on && x.n && Array.isArray(x.ll) && x.ll.every(Number.isFinite) && Math.abs(x.ll[0]) <= 90 && Math.abs(x.ll[1]) <= 180
+        && placeActiveHour(x.h0, x.h1, new Date().getHours()))
       .slice(0, 3).map(x => ({ id: placeId(x.n, x.ll), name: String(x.n).slice(0, 20), ll: x.ll }));
   }
   return [...(S.me || DEMO ? [{ id: "me", name: t("myLoc"), ll: S.me || me }] : []), ...placesCache];
@@ -540,7 +523,6 @@ function enrich(p) {
   p.approaching = p.hot && alertLocs().some(l => { const g = l.id === "me" ? p : geom(p, l.ll); return g.km <= nk || (g.cpaT > 0 && g.cpaT <= S.lead * 60 + 120 && g.cpaKm <= nk); });
   return p;
 }
-// מצוקה/מעקב: רדיוס כשרת
 function nearFor(p) {
   const h = c => S.alerts.includes(c);
   return Math.max(S.near, p.followed || p.sos && h("sos") ? SOS_KM : h("over") && p.cats.includes("over") ? OVER_KM : 0);
@@ -552,8 +534,6 @@ const dir = deg => tx("dirs")[Math.round(deg / 45) % 8];
 const airline = p => AIRLINES_EN[p.pre] || (p.mil ? t("mil") : p.owner) || "";
 const code = p => p.call || p.reg || p.hex.toUpperCase();
 const label = p => airline(p) || EXTRA.get(p.hex)?.route?.airline || code(p);
-
-// צבע = מצב (צהוב אחד
 const GROUPS = {
   narrow:  { color: "#e99a12", he: "מטוס נוסעים", en: "Airliner" },
   wide:    { color: "#e86a17", he: "רחב גוף / ענק", en: "Wide-body / giant" },
@@ -578,7 +558,6 @@ function planeGroup(p) {
   return "unknown";
 }
 const SHAPES = {
-  // צלליות Flightradar
   jet: '<path d="M0-9.8c.55.9.8 2.1.8 3.6v4l7.1 4.6v1.6L.8 2.7v3.4l2.3 2.1v1.1L.7 8.5 0 9.6-.7 8.5l-2.4.8V8.2L-.8 6.1V2.7L-7.9 5V3.4L-.8-1.2v-4c0-1.5.25-2.7.8-3.6z"/><ellipse class="eng" cx="-3.3" cy="2.1" rx=".65" ry="1.25" transform="rotate(38 -3.3 2.1)"/><ellipse class="eng" cx="3.3" cy="2.1" rx=".65" ry="1.25" transform="rotate(-38 3.3 2.1)"/>',
   wide: '<path d="M0-9.9c.75.9 1.1 2.2 1.1 3.9v3.7l7.6 5v1.7L1.1 2.5v3.5l2.7 2.4v1.2L.8 8.7 0 9.8-.8 8.7l-3 .9V8.4L-1.1 6V2.5L-8.7 4.4V2.7l7.6-5V-6c0-1.7.35-3 1.1-3.9z"/><ellipse class="eng" cx="-3.4" cy="1.9" rx=".7" ry="1.35" transform="rotate(38 -3.4 1.9)"/><ellipse class="eng" cx="3.4" cy="1.9" rx=".7" ry="1.35" transform="rotate(-38 3.4 1.9)"/><ellipse class="eng" cx="-6.1" cy="3.3" rx=".6" ry="1.15" transform="rotate(38 -6.1 3.3)"/><ellipse class="eng" cx="6.1" cy="3.3" rx=".6" ry="1.15" transform="rotate(-38 6.1 3.3)"/>',
   fighter: '<path d="M0-9.8c.5 1.5.8 3.2.8 5l6.1 6.5v1.4L2.2 2.6l.7 5L0 6.4l-2.9 1.2.7-5-4.7.5V1.7l6.1-6.5c0-1.8.3-3.5.8-5z"/>',
@@ -591,27 +570,15 @@ function labelDetail(p) {
   const alt = p.altM == null ? "" : p.altM < 1000 ? Math.round(p.altM) + "m" : "FL" + Math.round(p.altM / 30.48);
   const trend = !p.vsKnown ? "" : p.vs > 2 ? "▲" : p.vs < -2 ? "▼" : "";
   const spd = p.gsKnown ? Math.round(p.kmh) + "" : "";
-  // מטוס במצוקה
   return [p.sos ? "🆘" : "", alt + trend, spd].filter(Boolean).join(" · ");
 }
-function drawLegend() {
-  const el = $("legend"); if (!el) return;
-  const row = (color, name, shape = SHAPES.jet) => `<div class="lg-row"><svg class="lg-shape" viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${color}">${shape}</svg>${esc(name)}</div>`;
-  const shapeRow = (id, g) => row(g.color, S.lang === "en" ? g.en : g.he, shapeFor(id));
-  el.innerHTML = `<h2 id="lg-h">${esc(t("legend"))}</h2>`
-    + (S.colorByType ? Object.entries(GROUPS).map(([id, g]) => shapeRow(id, g)).join("")
-      : row(PLANE_YELLOW, t("lgPlane")))
-    + row(SOS_COLOR, t("lgSos"))
-    + row(SELECTED_COLOR, t("lgSel"));
-}
-$("legend-btn").addEventListener("click", togglePanel("legend"));
+$("legend-btn").addEventListener("click", e => { togglePanel("legend")(e); more().then(() => drawLegend()).catch(() => {}); });
 let picked = null, tracked = null;
-
 let tickN = 0;
 function tick() {
   tickN++;
   if (welcomeStep === 0 && !$("welcome").hidden) window.drawWelcomePlane?.();
-  // ברקע לא מציירים
+ 
   if (document.hidden || !$("settings").hidden) {
     if (document.hidden && (!canNotify() || tickN % 5 || Date.now() - lastDataAt > 6e4)) return;
     for (const p of planes.values()) enrich(p);
@@ -619,6 +586,7 @@ function tick() {
     return;
   }
   const view = map.getBounds().pad(.25);
+  const tabHex = picked || [...planes.values()].reduce((m, p) => !p.stale && p.km <= (m?.km ?? 90) ? p : m, null)?.hex;
   let n = 0;
   for (const [hex, p] of planes) if (Date.now() - p.seen > 90000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); sosFirst.delete(hex); }
   for (const p of planes.values()) {
@@ -626,7 +594,7 @@ function tick() {
     if (p.km <= 90 && !p.stale) n++;
     const g = planeGroup(p);
     if (!p.marker) {
-      p.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="ac"><svg viewBox="-10 -10 20 20" aria-hidden="true">${shapeFor(g)}</svg><span class="cs"><b></b><i></i></span></div>`, iconSize: [0, 0] }), keyboard: true, title: label(p) }).addTo(map); // Tab+Enter למטוס
+      p.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="ac"><svg viewBox="-10 -10 20 20" aria-hidden="true">${shapeFor(g)}</svg><span class="cs"><b></b><i></i></span></div>`, iconSize: [0, 0] }), keyboard: true, title: label(p) }).addTo(map);
       p.marker.on("click", () => pick(p.hex));
       const mel = p.marker.getElement();
       if (mel) {
@@ -656,11 +624,11 @@ function tick() {
       if (cs.lastChild.textContent !== detail) cs.lastChild.textContent = detail;
       const lc = picked === p.hex ? SELECTED_COLOR : groupColor(g);
       if (cs.dataset.c !== lc) { cs.dataset.c = lc; cs.style.setProperty("--c", lc); }
-      // סמן מוסתר מחוץ לטאב
+
       if (el.title !== name) el.title = name;
       const aria = `${name}, ${typeName(p)}, ${p.km < 10 ? p.km.toFixed(1) : Math.round(p.km)} ${t("km")}${p.sos ? ", " + t("sos_" + p.sos).replace(/^🆘\s*/, "") : ""}`;
       if (el.getAttribute("aria-label") !== aria) el.setAttribute("aria-label", aria);
-      const tab = dim ? -1 : 0;
+      const tab = !dim && p.hex === tabHex ? 0 : -1;
       if (el.tabIndex !== tab) { el.tabIndex = tab; if (dim && document.activeElement === el) el.blur(); }
       if (dim) el.setAttribute("aria-hidden", "true"); else el.removeAttribute("aria-hidden");
     }
@@ -712,10 +680,10 @@ function layoutLabels() {
   for (const it of items) {
     const hitBox = box => placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
     const hitR = it.boxR[2] > W - 2 || hitBox(it.boxR), hitL = it.boxL[0] < 2 || hitBox(it.boxL);
-    const left = hitR && !hitL; // צפוף מימין (נתב"ג)
+    const left = hitR && !hitL;
     it.box = left ? it.boxL : it.boxR;
     it.ac.classList.toggle("lab-left", left);
-    const hit = left ? hitL : hitR;
+    const hit = (left ? hitL : hitR) || it.box[1] < 2 || it.box[3] > map.getSize().y - 2;
     it.ac.classList.toggle("nolab", hit && !it.force);
     const lab = it.ac.querySelector(".cs");
     if (lab && !it.ac.classList.contains("nolab")) {
@@ -738,7 +706,6 @@ function moveMarkers() {
   }
 }
 map.on("zoomend moveend", layoutLabels);
-
 let following = false, smOpen = false, ptrOpen = false;
 let alertCtx = null, pendingFocus = null;
 const alertCtxByHex = new Map();
@@ -783,27 +750,26 @@ function alertStatusHtml(p) {
     if (Number.isFinite(c.km)) lines.push(esc(t("alertLast", { km: c.km, d: c.cpaKm })));
     if (c.km >= 2 && Number.isFinite(c.bearing)) lines.push(esc(t("look", { d: dir(c.bearing) })));
   }
-  return `<div class="alert-status">${lines.join(" · ")}</div>`; // בלי role=status
+  return `<div class="alert-status">${lines.join(" · ")}</div>`;
 }
 function pick(hex, ctx) {
-  stopAlertSound();
+  stopAlertSound(true, hex);
   picked = tracked = hex; following = false; smOpen = false; ptrOpen = false; window.closeSkyPointer?.();
   alertCtx = ctx || alertCtxByHex.get(hex) || (alertCtx?.hex === hex ? alertCtx : null);
   if (LISTS.some(id => !$(id).hidden)) closeLists();
   shutPanels();$("sheet").hidden=false; $("sheet").classList.remove("min"); document.body.classList.add("sheet-open");
   const ae = document.activeElement;
   if(ae&&ae!==document.body&&!$("sheet").contains(ae)&&!ae.closest("[hidden]"))lastFocus=ae;
-  $("sheet").innerHTML = `<button class="x" aria-label="${t("close")}">✕</button><div class="top"><div class="extra"></div><div class="thead" id="sheet-t"></div></div><div class="live"></div><div class="sheet-btns"><button class="follow" aria-pressed="false"></button><button class="skyptr-btn" aria-pressed="false"></button><button class="watch" aria-pressed="false"></button><button class="share"></button></div><button class="smore" aria-expanded="false" aria-controls="smbox"></button><div class="smbox" id="smbox" hidden><button class="pwatch" aria-pressed="false"></button><p class="smhint"></p><div class="sdet"></div></div>`;
+  $("sheet").innerHTML = `<button class="x" aria-label="${t("close")}">✕</button><div class="top"><div class="extra"></div><div class="thead" id="sheet-t"></div></div><div class="live"></div><div class="sheet-btns"><button class="follow" aria-pressed="false"></button><button class="skyptr-btn" aria-pressed="false"></button><button class="watch" aria-pressed="false"></button><button class="share"></button></div><button class="smore" aria-expanded="false" aria-controls="smbox"></button><div class="smbox" id="smbox" hidden><button class="pwatch" aria-pressed="false"></button><button class="ics"></button><p class="smhint"></p><div class="sdet"></div></div>`;
   drawSheet(); drawExtra(); loadExtra(hex); trailDirty = true; tick();
   const p = planes.get(hex);
   $("sheet").setAttribute("role", "dialog"); $("sheet").setAttribute("aria-label", p ? typeName(p) : t("aircraft"));
   $("sheet").querySelector(".x")?.focus({ preventScroll: true });
-  if (p && !DEMO && albumAdd(p)) note(t("albumNew", { name: typeName(p) }), false, "win"); // מדבקה חדשה באלבום
+  if (p && !DEMO && albumAdd(p)) note(t("albumNew", { name: typeName(p) }), false, "win");
   if (p && ctx) framePlane(p);
   else if (p) { if (WIDE.matches) centerAbove([p.lat, p.lon], { animate: !REDUCED }); else { const pt = map.latLngToContainerPoint([p.lat, p.lon]); map.panBy([0, pt.y - (80 + sheetTopY()) / 2], { animate: !REDUCED }); } }
 }
 function distKm(a, b) { return Math.hypot((a[0] - b[0]) * kyAt(a[0]), dlon(a[1], b[1]) * kxAt(a[0])); }
-// התקדמות: אחוז
 function routeProgress(from, to, here, kmh) {
   const done = distKm(from, here), left = distKm(here, to), total = done + left;
   return { pct: total > 0 ? Math.min(100, Math.max(0, Math.round(done / total * 100))) : 0,
@@ -815,11 +781,12 @@ function drawSheet() {
   const put = (n, v) => { if (n.textContent !== v) n.textContent = v; };
   sh.querySelector(".x").setAttribute("aria-label", t("close"));
   const btn = (sel, txt, label, pressed, hidden) => { const b = sh.querySelector(sel); if (!b) return; b.textContent = txt; b.setAttribute("aria-label", (label || txt).replace(/^\P{L}+/u, "")); if (pressed != null) b.setAttribute("aria-pressed", pressed); b.hidden = hidden; };
-  btn(".share", t("shareShort"), t("share"), null, !p); // שיתוף בשורה הראשית
+  btn(".share", t("shareShort"), t("share"), null, !p);
   btn(".follow", t("followShort"), t("follow"), following, !p);
-  btn(".watch", t("watchShort"), t("watchBtn"), !!(p && isWatched(p)), DEMO || !p || flightNorm(p.call).length < 3); // קצרה/דוגמה: לא נשמר
+  btn(".watch", t("watchShort"), t("watchBtn"), !!(p && isWatched(p)), DEMO || !p || flightNorm(p.call).length < 3);
   btn(".skyptr-btn", t("ptrShort"), t("ptrBtn"), ptrOpen, !p);
   btn(".pwatch", t("pwatchBtn"), null, !!(p && hexWatched(p.hex)), DEMO || !p);
+  btn(".ics", TXT[S.lang].icsShort || "📅", 0, 0, !p);
   sh.querySelector(".sheet-btns").hidden = !p; put(sh.querySelector(".smhint"), t("pwatchHint"));
   const mb = sh.querySelector(".smore"), mbox = sh.querySelector(".smbox");
   if (mb && mbox) { put(mb, t("sheetMore")); mb.setAttribute("aria-expanded", smOpen); mb.hidden = !p; mbox.hidden = !p || !smOpen; }
@@ -849,7 +816,7 @@ function drawSheet() {
   const hist = !!EXTRA.get(p.hex)?.track;
   const sosHtml = p.sos ? `<div class="sos-banner"><b>${esc(t("sos_" + p.sos))}</b><br>${esc(t("sosWhat_" + p.sos))}</div>` : "";
   const sky = [lookLine(p), eta].filter(Boolean).join(" · ");
-  const liveHtml = `${sosHtml}${alertStatusHtml(p)}${routeHtml}${sky ? `<p class="skyline">👀 ${esc(sky)}</p>` : ""}${window.seeLine ? seeLine(p) : ""}
+  const liveHtml = `${sosHtml}${alertStatusHtml(p)}${routeHtml}${sky ? `<p class="skyline">👀 ${esc(sky)}</p>` : ""}${window.seeLine ? seeLine(p) : ""}${window.skyLine4?.(p)||""}
   <div class="stats">
     <div><span>${t("dist")}</span>${p.km.toFixed(1)} ${t("km")}</div>
     <div><span>${t("heading")}</span>${p.trackKnown ? Math.round(p.track) + "°" : "—"}</div>
@@ -861,15 +828,13 @@ function drawSheet() {
   if (det) { const detHtml = `<p class="ssec">${t("vspeed")} ${vsTxt}${p.altM != null ? " · " + fmt(p.altM / .3048) + " " + t("ft") : ""}${p.trackKnown ? " · " + esc(dir(p.track)) : ""}</p><div class="tags">${tags}</div><div class="trailkey"><span>${t("lowAlt")}</span><div class="grad"></div><span>${t("highAlt")}</span><em>${esc(t(hist ? "trailHist" : "trailSession"))}</em></div>${fact}`;
     if (det.dataset.k !== detHtml) { det.dataset.k = detHtml; det.innerHTML = detHtml; } }
 }
-
 let trailDirty = false, trailGrew = false, trackLayer = null, liveSeg = null, trackBuilt = null;
 const drawTrackSoon = () => typeof drawTrack === "function" ? drawTrack() : more().then(() => tracked && drawTrack(), () => {});
-
-const EXTRA = new Map(); // hex -> פרטים, LRU+TTL
+const EXTRA = new Map();
 const EXTRA_MAX = 60, EXTRA_TTL = 30 * 60000;
 function extraGet(hex) {
   let x = EXTRA.get(hex);
-  if (x) { EXTRA.delete(hex); EXTRA.set(hex, x); x.at = Date.now(); return x; } // LRU touch
+  if (x) { EXTRA.delete(hex); EXTRA.set(hex, x); x.at = Date.now(); return x; }
   x = { route: null, photo: null, track: null, photoAt: 0, routeAt: 0, trackAt: 0, at: Date.now() };
   EXTRA.set(hex, x);
   while (EXTRA.size > EXTRA_MAX) {
@@ -892,9 +857,9 @@ function loadExtra(hex) {
     return;
   }
   const redraw = () => { if (picked === hex) { drawExtra(); drawSheet(); trailDirty = true; drawTrackSoon(); } };
-  const now = Date.now(), retryMs = 60000; // ניסיון חוזר כל דקה בגיליון פתוח
+  const now = Date.now(), retryMs = 60000;
   loadPhoto(hex, redraw);
-  // כשל/ריק אינם סופיים
+ 
   if (!x.track && now - x.trackAt > retryMs && typeof API_URL === "string" && API_URL && /^[0-9a-f]{6}$/.test(hex)) {
     x.trackAt = now;
     fetch(`${API_URL.replace(/\/$/, "")}/track?hex=${hex}`).then(r => r.ok ? r.json() : null)
@@ -916,16 +881,16 @@ function drawExtra() {
   const html = ph ? `<figure class="photo"><a href="${esc(ph.link)}" target="_blank" rel="noopener"><img src="${esc(ph.src)}" alt="${esc(label(planes.get(picked) || { hex: picked }))}"></a><figcaption>${esc(t("photoBy", { n: ph.by }))}</figcaption></figure>` : "";
   if (box.dataset.k !== html) { box.dataset.k = html; box.innerHTML = html; }
 }
-
 function unpick() { picked = null; alertCtx = null; pendingFocus = null; following = false; $("sheet").hidden = true; document.body.classList.remove("sheet-open"); trailDirty = true; tick(); checkArea(); }
 $("sheet").addEventListener("click", e => {
   if (e.target.closest(".x")) { unpick(); focusBack(); return; }
   if (e.target.closest(".smore")) { smOpen = !smOpen; drawSheet(); return; }
-  if (e.target.closest(".follow")) { following = !following; const p = planes.get(picked); if (following && p) centerAbove([p.lat, p.lon]); else if (!following) centerAbove(me); drawSheet(); checkArea(); } // לחיצה שנייה
+  if (e.target.closest(".follow")) { following = !following; const p = planes.get(picked); if (following && p) centerAbove([p.lat, p.lon]); else if (!following) centerAbove(me); drawSheet(); checkArea(); }
   if (e.target.closest(".share") && picked) { const h = picked; more().then(() => sharePlane(h)).catch(lazyFail); }
   if (e.target.closest(".watch") && picked) { const p = planes.get(picked); if (p) toggleWatch(p); }
   if (e.target.closest(".skyptr-btn") && picked) openPointer(picked);
   if (e.target.closest(".pwatch") && picked) { const p = planes.get(picked); if (p) togglePlaneWatch(p); }
+  if (e.target.closest(".ics")&&picked) loadJs("ideas4.js").then(()=>skyIdeas4.icsPicked()).catch(lazyFail);
 });
 function toggleWatch(p) {
   stopAlertSound();
@@ -935,15 +900,13 @@ function toggleWatch(p) {
   else { S.flights = [...S.flights, f]; note(t("watchAdded", { f }), false, "win"); }
   save(); pushSync(true); tick(); drawFlights();
 }
-// "איפה הוא בשמיים?"
 const lazyJs = {};
-const more = () => loadJs("more.js"); // חלקים עצלים
+const more = () => loadJs("more.js");
 const lazyFail = () => { ptrOpen = false; drawSheet(); note(t("lazyFail"), false, "explain"); };
 function loadJs(f) {
-  // timeout ללחיצה (ממצא 15)
   if (!lazyJs[f]) lazyJs[f] = new Promise((ok, bad) => {
     const sc = document.createElement("script"); sc.src = f; lazyJs[f + "#el"] = sc;
-    sc.onload = () => { const w = { more: "__skyMore", ideas: "skyIdeas", ideas2: "skyIdeas2", ideas3: "skyIdeas3", pointer: "openSkyPointer", board: "openTlvBoard" }[f.slice(0, -3)];
+    sc.onload = () => { const w = { more: "__skyMore", ideas: "skyIdeas", ideas2: "skyIdeas2", ideas3: "skyIdeas3", ideas4: "skyIdeas4", ideas5: "skyIdeas5", pointer: "openSkyPointer", board: "openTlvBoard", voice: "__skyTowerSay" }[f.slice(0, -3)];
       if (w && !window[w]) { delete lazyJs[f]; sc.remove(); bad(new Error(f)); return; }
       sc.dataset.loaded = "1"; ok(); };
     sc.onerror = () => { delete lazyJs[f]; bad(new Error(f)); };
@@ -959,15 +922,13 @@ function openPointer(hex) {
   if (ptrOpen) { ptrOpen = false; window.closeSkyPointer?.(true); drawSheet(); return; }
   ptrOpen = true; drawSheet();
   const lastFocusPtr = document.activeElement;
-  // הרשאת iOS לפני loadJs
-  const doe = window.DeviceOrientationEvent, permission = doe?.requestPermission ? doe.requestPermission().catch(() => "denied") : null;
+  const doe = window.DeviceOrientationEvent, permission = doe?.requestPermission?.().catch(() => "denied");
   loadJs("pointer.js").then(() => ptrOpen && window.openSkyPointer({
-    target: () => { const p = planes.get(hex); return p ? { bearing: p.bearing, elev: p.altM != null && p.km > 0 ? Math.atan2(p.altM, p.km * 1000) * 180 / Math.PI : null, km: p.km, name: [AIRLINES_EN[p.pre], code(p), typeName(p)].filter(Boolean).join(" · ") } : null; },
+    target: () => { const p = planes.get(hex); return p && Number.isFinite(p.bearing + p.km) ? { bearing: p.bearing, elev: p.altM != null && p.km > 0 ? Math.atan2(p.altM, p.km * 1000) * 180 / Math.PI : null, km: p.km, name: [AIRLINES_EN[p.pre], code(p), typeName(p)].filter(Boolean).join(" · "),calBlock:DEMO?"demo":S.meManual?"manual":!S.me||Date.now()-(S.meAt||0)>9e5?"loc":Date.now()-p.t0>3e4?"plane":null } : null; },
     lang: S.lang, close: t("close"), noSensor: t("ptrNoSensor"), permission,
     onClose: () => { ptrOpen = false; drawSheet(); const f = lastFocusPtr; (f && f.isConnected && !f.closest("[hidden]") ? f : $("count")).focus(); }
   })).catch(lazyFail);
 }
-// מטוס (hex): התראה בכל טיסה
 function togglePlaneWatch(p) {
   stopAlertSound();
   if (DEMO) return;
@@ -978,16 +939,16 @@ function togglePlaneWatch(p) {
 }
 map.on("dragstart", () => { if (following) { following = false; drawSheet(); } });
 map.on("click", () => { if (picked) unpick(); shutPanels(); });
-
 let actx = null;
 const beepNodes = new Set();
+const classOn = () => !!document.body?.classList.contains("gb-class-on");
 addEventListener("pointerdown", () => { try { actx = actx || new AudioContext(); } catch {} }, { once: true });
 function beep(k) {
-  if (!S.sound || !actx) return;
-  try { const o = actx.createOscillator(), g = actx.createGain(), n = { o, g }; o.frequency.value = { sos: 1320, flight: 990, over: 660, fighter: 520, heli: 440 }[k] || 880; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .35); o.connect(g).connect(actx.destination); beepNodes.add(n); o.onended = () => beepNodes.delete(n); o.start(); o.stop(actx.currentTime + .35); } catch {}
+  if (!S.sound || !actx || document.hidden || classOn()) return;
+  try { const o = actx.createOscillator(), g = actx.createGain(), n = { o, g }; o.frequency.value = globalThis.skyHz?.[k] || 880; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .35); o.connect(g).connect(actx.destination); beepNodes.add(n); o.onended = () => beepNodes.delete(n); o.start(); o.stop(actx.currentTime + .35); } catch {}
 }
-let voiceQ = [], voiceCur = null, voiceActive = false, voiceCancelledAt = 0, voiceU = null, noiseBuf = null;
-const voiceTimers = new Set(), later = (fn, ms) => { const tm = setTimeout(() => { voiceTimers.delete(tm); fn(); }, ms); voiceTimers.add(tm); return tm; };
+var voiceQ = [], voiceCur = null, voiceActive = false, voiceCancelledAt = 0, voiceU = null, noiseBuf = null;
+const voiceTimers = new Set(), voicePend = new Set(), later = (fn, ms) => { const tm = setTimeout(() => { voiceTimers.delete(tm); fn(); }, ms); voiceTimers.add(tm); return tm; };
 const voiceFail = j => { if (j.pv && typeof note === "function") note(t("voiceFail"), false, "explain"); };
 function killVoice(sent) {
   try { if (sent || speechSynthesis.speaking || speechSynthesis.pending || speechSynthesis.paused) { voiceCancelledAt = Date.now(); speechSynthesis.cancel(); } } catch {}
@@ -995,121 +956,149 @@ function killVoice(sent) {
 function dropVoice(j) {
   if (!j || j.done) return; j.done = true;
   for (const tm of j.tm) { clearTimeout(tm); voiceTimers.delete(tm); } j.tm.clear(); j.hiss();
+  try { j.ctl?.abort(); } catch {} try { j.src?.stop(); } catch {} j.wake?.();
   if (voiceCur === j) { voiceCur = null; voiceActive = false; voiceU = null; }
 }
 function endVoice(j, click) { const was = voiceCur === j; dropVoice(j); if (was && click && j.tower) radioClick(j.pv); pumpVoice(); }
 function preemptVoice() { const j = voiceCur; if (j) { dropVoice(j); killVoice(j.sent); } }
-function stopAlertSound() {
+function stopAlertSound(keep, hex) {
   try { const t = actx.currentTime; for (const n of beepNodes) { n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(0, t + .01); n.o.stop(t + .02); } beepNodes.clear(); } catch {}
-  voiceQ = []; preemptVoice();
+  if (!keep) voiceQ = [], voicePend.clear();
+  else if (hex) { voiceQ = voiceQ.filter(q => q.hex !== hex);
+    for (const p of voicePend) if (p.hex === hex) voicePend.delete(p);
+    if (voiceCur?.hex !== hex) return pumpVoice(); }
+  preemptVoice(); if (keep) pumpVoice();
 }
-// מגדל: אין API למגדר
-const MALE_VOICES = /\b(asaf|david|mark|guy|christopher|eric|alex|daniel|fred|aaron|george|ryan|brian)\b|#male|[-_ ]male\b/i;
-const FEMALE_VOICES = /\b(carmit|zira|samantha|karen|moira|tessa|fiona|victoria|ava|susan|jenny|aria)\b|#female|[-_ ]female\b/i;
-function pickVoice(voices, lang, style) {
-  const inLang = (voices || []).filter(v => v && (lang === "he" ? /^(he|iw)/i : /^en/i).test(v.lang || ""));
-  const sc = v => (v.default ? 2 : 0) + (v.localService ? 1 : 0) + (/^(he|iw)[-_]IL|^en[-_]US/i.test(v.lang || "") ? 4 : 0), best = l => l.slice().sort((a, b) => sc(b) - sc(a))[0];
-  if (style !== "tower") return best(inLang);
-  return best(inLang.filter(v => MALE_VOICES.test(v.name || "") && !FEMALE_VOICES.test(v.name || "")))
-    || best(inLang.filter(v => !FEMALE_VOICES.test(v.name || ""))) || best(inLang);
-}
-function noiseSrc() {
-  if (!actx.createBuffer || !actx.sampleRate) return null;
-  if (!noiseBuf) { noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  const s = actx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; return s;
-}
-function voiceMissing(lang) { try { const vs = speechSynthesis.getVoices() || []; return vs.length > 0 && !pickVoice(vs, lang, "normal"); } catch { return false; } }
-function drawVoiceHint() { const el = document.getElementById?.("voice-nolang"); if (!el) return; el.hidden = !(S.voice && voiceMissing(S.lang)); if (!el.hidden) el.textContent = t("voiceNoLang"); }
-function radioNoise(preview, hiss) {
-  if (!preview && !S.sound) return () => {};
-  try {
-    actx = actx || new AudioContext(); actx.resume?.();
-    const t0 = actx.currentTime, g = actx.createGain(); let src = noiseSrc();
-    if (src) { const f = actx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = hiss ? 1100 : 1600; f.Q.value = hiss ? .5 : .7; src.connect(f).connect(g); }
-    else if (!hiss) { src = actx.createOscillator(); src.type = "sine"; src.frequency.value = 1250; src.connect(g); }
-    else return () => {};
-    g.gain.setValueAtTime(.0001, t0); if (!hiss) g.gain.exponentialRampToValueAtTime(.16, t0 + .008); g.gain.exponentialRampToValueAtTime(hiss ? .006 : .0001, t0 + (hiss ? .15 : .11));
-    g.connect(actx.destination); const n = { o: src, g }; beepNodes.add(n); src.onended = () => beepNodes.delete(n); src.start(t0);
-    if (!hiss) src.stop(t0 + .12);
-    return () => { try { const t = actx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + .08); src.stop(t + .1); } catch {} beepNodes.delete(n); };
-  } catch { return () => {}; }
-}
-const radioClick = preview => radioNoise(preview, false);
+addEventListener("visibilitychange", () => { if (document.hidden) { stopAlertSound(); try { speechSynthesis.cancel(); } catch {} } });
+addEventListener("pagehide", () => stopAlertSound());
+const VOICE_LOCALE={he:"he-IL",en:"en-US",fr:"fr-FR",ru:"ru-RU",ar:"ar-EG"},
+voiceLangOf=()=>VOICE_LOCALE[S.voiceLang]?S.voiceLang:S.lang,
+sayTpl=l=>(window.__skySayTemplates||{})[l]||(typeof TXT!=="undefined"?TXT[l]:null),stSay=(l,k,v={})=>String((sayTpl(l)||{})[k]??k).replace(/\{(\w+)\}/g,(_,x)=>v[x]??""),
+sayMins=(l,s,n=Math.round(s/60))=>l===S.lang?mins(s):s<60?stSay(l,"lt1"):s<90?stSay(l,"m1"):stSay(l,window.__skyMinKey?.(l,n)||"mN",{n}),
+sayWhen=(l,s)=>l===S.lang?t("in",{t:mins(s)}):stSay(l,"in",{t:sayMins(l,s)});
+const pickVoice=(vs,l,s,x)=>window.__skyVoiceLib?.pickVoice(vs,l,s,x)||(()=>{const inL=(vs||[]).filter(v=>v&&new RegExp(l==="he"?"^(he|iw)":"^"+l,"i").test(v.lang||""));return inL.filter(v=>v.name!==x).sort((a,b)=>!!b.localService-!!a.localService)[0]||inL[0]})(),
+voiceMissing=l=>{try{const vs=speechSynthesis.getVoices()||[];return vs.length>0&&!pickVoice(vs,l,"normal")}catch{return false}},
+radioNoise=h=>window.__skyVoiceLib?.radioNoise(h)||(()=>{}),radioClick=()=>radioNoise(false);
 function launchVoice(j, retry) {
   if (j.done || voiceCur !== j) return;
+  if (document.hidden) return endVoice(j, false);
+  if (!retry && !j.voiceWait && j.lang!=="en" && !(speechSynthesis.getVoices()||[]).length) {
+    j.voiceWait=true; let d=false; const go=()=>{if(!d&&!j.done&&voiceCur===j){d=true;launchVoice(j,false)}};
+    try{speechSynthesis.addEventListener("voiceschanged",go,{once:true})}catch{} j.tm.add(later(go,1200)); return; }
   const lang = j.lang, tower = j.tower, mine = ++j.n;
   j.sent = true; j.began = false; j.at = Date.now();
-  const u = new SpeechSynthesisUtterance(j.text);
-  u.lang = lang === "he" ? "he-IL" : "en-US"; u.volume = 1;
-  u.pitch = tower ? .85 : 1; u.rate = tower ? 1.02 : j.sos ? .98 : 1; // ATC מתון; SOS נקי
-  if (!retry) { const v = pickVoice(speechSynthesis.getVoices(), lang, tower ? "tower" : "normal"); if (v) u.voice = v; }
+  const u = new SpeechSynthesisUtterance(j.parts[j.i]);
+  u.lang = VOICE_LOCALE[lang] || "en-US"; u.volume = 1;
+  u.pitch = tower ? .85 : 1; u.rate = tower ? 1.02 : j.sos ? .98 : 1;
+  const v = pickVoice(speechSynthesis.getVoices(), lang, tower ? "tower" : "normal", retry ? j.badVoice : null);
+  if (v) { u.voice = v; j.badVoice = v.name; }
   u.onstart = () => { j.began = true; };
-  u.onend = () => endVoice(j, true);
+  u.onend = () => { if (mine === j.n) nextPart(j); };
   u.onerror = e => { if (j.done || mine !== j.n) return; const err = e && e.error;
     if (err === "interrupted" || err === "canceled") return endVoice(j, false);
     if (!j.began && !j.retried && u.voice) { j.retried = true; j.tm.add(later(() => launchVoice(j, true), 250)); return; }
     endVoice(j, false); voiceFail(j); };
   voiceU = u; voiceActive = true;
-  if (tower) { j.hiss(); j.hiss = radioNoise(j.pv, true); }
+  if (tower) { j.hiss(); j.hiss = radioNoise(true); }
   try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch {}
   const arm = ms => { const tm = later(() => { j.tm.delete(tm);
     if (j.done || voiceCur !== j || mine !== j.n) return;
-    if (!j.began && !speechSynthesis.speaking && !speechSynthesis.pending) { // נבלע בשקט
+    if (!j.began && !speechSynthesis.speaking && !speechSynthesis.pending) {
       if (!j.retried && u.voice) { j.retried = true; launchVoice(j, true); } else { endVoice(j, false); voiceFail(j); } return; }
-    if (Date.now() - j.at > 8000 + j.text.length * 120) { killVoice(true); endVoice(j, false); if (!j.began) voiceFail(j); return; }
+    if (Date.now() - j.at > 8000 + j.parts[j.i].length * 120) { killVoice(true); endVoice(j, false); if (!j.began) voiceFail(j); return; }
     arm(3000); }, ms); j.tm.add(tm); };
   arm(1800);
-  try { speechSynthesis.speak(u); } catch { endVoice(j, false); voiceFail(j); }
+  try { speechSynthesis.speak(u); if(speechSynthesis.paused)speechSynthesis.resume(); } catch { endVoice(j, false); voiceFail(j); }
+}
+function nextPart(j){
+ if(j.done||voiceCur!==j)return;
+ if(document.hidden)return endVoice(j,false);
+ j.hiss(); j.hiss=()=>{};
+ for(const tm of j.tm){clearTimeout(tm);voiceTimers.delete(tm)} j.tm.clear();
+ if(++j.i>=j.parts.length)return endVoice(j,true);
+ j.retried=false; j.voiceWait=false; radioClick(j.pv); j.tm.add(later(()=>launchVoice(j,false),140));
 }
 function pumpVoice() {
+  if (document.hidden) { voiceQ = []; return; }
   if (voiceCur || !voiceQ.length) return;
   const j = voiceQ.shift(); voiceCur = j; voiceActive = true;
-  if (j.tower) radioClick(j.pv); // קליק PTT לפני הדיבור
+  if (j.tower) radioClick(j.pv);
   const wait = Math.max(j.tower ? 140 : 0, 350 - (Date.now() - voiceCancelledAt));
-  if (wait > 0) j.tm.add(later(() => launchVoice(j, false), wait)); else launchVoice(j, false);
+  const go = () => { if (document.hidden) return endVoice(j, false); if (j.tower && window.__skyTowerSay) return window.__skyTowerSay(j);
+    if (j.tower) {
+      let done = false; const dev = () => { if (done || j.done || voiceCur !== j) return; done = true;
+        if (window.__skyTowerSay) window.__skyTowerSay(j);
+        else if ("speechSynthesis" in window) launchVoice(j, false);
+        else { endVoice(j, false); voiceFail(j); } };
+      Promise.race([loadJs("voice.js"), new Promise(r => setTimeout(r, 1200))]).then(dev).catch(dev); return; }
+    launchVoice(j, false); };
+  if (wait > 0) j.tm.add(later(go, wait)); else go();
 }
-// הקראה קולית; pv=דוגמה, sos נקי ועוקף
-function sayText(text, preview, sos) {
-  const j = { text, pv: !!preview, sos: !!sos, tower: !sos && S.voiceStyle === "tower", lang: S.lang,
+// הקראה קולית
+function sayText(text, preview, sos, lang = voiceLangOf(), alt = null, hex = null) {
+  if (document.hidden || classOn()) return; // קול רק באפליקציה פתוחה, לא בכיתה
+  const tower = !sos && S.voiceStyle === "tower";
+
+  if (!tower && alt && lang !== alt.lang && voiceMissing(lang)) { text = alt.text; lang = alt.lang; alt = null; }
+  const j = { text, pv: !!preview, sos: !!sos, tower, lang, alt, hex, i: 0,
+    parts: tower ? text.match(/[^.!?]+[.!?]?/g).map(x => x.trim()).filter(Boolean) : [text],
     done: false, began: false, retried: false, sent: false, n: 0, at: 0, tm: new Set(), hiss: () => {} };
-  if (!("speechSynthesis" in window)) { voiceFail(j); return; }
-  if (preview) { drawVoiceHint(); if (voiceMissing(S.lang)) note(t("voiceNoLang"), false, "explain"); }
-  if (sos) { voiceQ = []; preemptVoice(); }
-  else if (preview) { voiceQ = voiceQ.filter(q => !q.pv); if (voiceCur?.pv) preemptVoice(); }
+  if (!("speechSynthesis" in window) && !tower) { voiceFail(j); return; }
+  if (preview) { drawVoiceHint(); if (voiceMissing(lang)) note(t("voiceNoLang", { lang: VOICE_LANG_NAMES[lang] || lang }), false, "explain"); }
+  let vic = null;
+  if (sos) { voiceQ = []; voicePend.clear(); preemptVoice(); }
+  else if (preview) { voiceQ = voiceQ.filter(q => !q.pv); if (voiceCur && !voiceCur.sos) { if (!voiceCur.pv) vic = voiceCur; preemptVoice(); } }
   else { voiceQ = voiceQ.filter(q => !q.pv); if (voiceCur?.pv) preemptVoice(); if (voiceQ.length >= 2) voiceQ.shift(); }
-  voiceQ.push(j); pumpVoice();
+  preview?voiceQ.unshift(j):voiceQ.push(j);
+  if (vic) voiceQ.splice(1, 0, { ...vic, i: 0, done: false, retried: false, tm: new Set(), hiss: () => {}, voiceWait: false });
+  pumpVoice();
 }
 // soon
-function spokenAlert(p, when, soon, g = p, loc = null) {
+function spokenAlert(p, when, soon, g = p, loc = null, lang = voiceLangOf()) {
+  const tt = (k, v) => lang === S.lang ? t(k, v) : stSay(lang, k, v);
   const d = Math.max(1, Math.round(soon ? g.cpaKm : g.km)), over = d <= OVER_KM;
   const r = p.route || (typeof EXTRA !== "undefined" ? EXTRA.get(p.hex)?.route : null);
   const air = (typeof airline === "function" ? airline(p) : "") || r?.airline || "";
   const call = String(p.call || "").toUpperCase(), m = call.match(/^([A-Z]{2,3})(\d{1,4}[A-Z]?)$/);
   const fl = m ? (air ? "" : m[1] + " ") + m[2].split("").join(" ") : call ? call.split("").join(" ") : String(p.reg || "").toUpperCase().replace(/-/g, " ");
-  const who = [air, fl && t("sayFlight", { f: fl })].filter(Boolean).join(", ");
+  const who = [air, fl && tt("sayFlight", { f: fl })].filter(Boolean).join(", ");
   const pl = a => a?.city || a?.name || a?.iata || "", from = r && pl(r.from), to = r && pl(r.to);
-  const route = from && to ? t("sayRoute", { a: from, b: to }) : from ? t("from") + " " + from : to ? t("to") + " " + to : "";
-  const type = typeName(p), head = (soon ? t(Math.abs(p.rateNow ?? p.rate ?? 0) > .3 ? "pnMayIn" : over ? "pnOverIn" : "pnNearIn", { call: "", d, when }) : t(over ? "pnOverNow" : "pnNearNow", { call: "", d })).trim();
-  const body = [loc?.name || "", p.sos ? t("sosSay") : "", who, type && type !== t("aircraft") ? type : "", route, head, lookLine(p, g)].filter(Boolean).join(". ");
-  return S.voiceStyle === "tower" && !p.sos ? t("towerHead") + ". " + body : body; // SOS נקי, בלי קידומת
+  const route = from && to ? tt("sayRoute", { a: from, b: to }) : from ? tt("from") + " " + from : to ? tt("to") + " " + to : "";
+  const type = typeName(p), head = (soon ? tt(Math.abs(p.rateNow ?? p.rate ?? 0) > .3 ? "pnMayIn" : over ? "pnOverIn" : "pnNearIn", { call: "", d, when }) : tt(over ? "pnOverNow" : "pnNearNow", { call: "", d })).trim();
+  const body = [loc?.name || "", p.sos ? tt("sosSay") : "", who, type && type !== tt("aircraft") && type !== t("aircraft") ? type : "", route, head, lookLine(p, g, lang)].filter(Boolean).join(". ");
+  return S.voiceStyle === "tower" && !p.sos ? tt("towerHead") + ". " + body : body;
 }
-const sampleSay = () => spokenAlert({ hex: "sample", pre: "ELY", call: "ELY517", sos: "", km: 12, cpaKm: 1, bearing: 45, altM: 3000,
-  info: { en: "Boeing 787 Dreamliner" }, route: { from: { city: "Tel Aviv" }, to: { city: "London" } } }, t("in", { t: mins(120) }), true);
+const sampleSay = (lang = voiceLangOf()) => spokenAlert({ hex: "sample", pre: "ELY", call: "ELY517", sos: "", km: 12, cpaKm: 1, bearing: 45, altM: 3000,
+  info: { en: "Boeing 787 Dreamliner" }, route: { from: { city: "Tel Aviv" }, to: { city: "London" } } }, sayWhen(lang, 120), true, undefined, null, lang);
 if ("speechSynthesis" in window) try { speechSynthesis.getVoices(); speechSynthesis.addEventListener("voiceschanged", () => { speechSynthesis.getVoices(); drawVoiceHint(); }); } catch {}
-function speak(p, when, soon, g, loc) { if (S.voice && !document.hidden) sayText(spokenAlert(p, when, soon, g, loc), false, !!p.sos); }
+if (S.voice) loadJs("voice.js").then(() => drawVoiceHint()).catch(() => {});
+let sampleN = 0;
+const towerSample = () => { const n = ++sampleN, go = () => { if (n !== sampleN) return;
+    let vl = voiceLangOf(); if (vl !== S.lang && !sayTpl(vl)) vl = S.lang;
+    sayText(sampleSay(vl), true, false, vl, vl !== S.lang ? { text: sampleSay(S.lang), lang: S.lang } : null); };
+  window.__skyTowerSay ? go() : Promise.race([loadJs("voice.js"), new Promise(r => setTimeout(r, 800))]).catch(() => {}).then(go); };
+function speak(p, when, soon, g, loc, waited) {
+  if (!S.voice || document.hidden || classOn()) return;
+  let vl = voiceLangOf();
+  if (vl !== S.lang && !sayTpl(vl)) { if (!waited) { const pend = { hex: p.hex }; voicePend.add(pend);
+    Promise.race([loadJs("voice.js"),new Promise(r=>setTimeout(r,1200))]).catch(()=>{}).then(()=>voicePend.delete(pend)&&speak(p,when,soon,g,loc,true)); return; } vl=S.lang; }
+  const whenVl = soon ? sayWhen(vl, g?.cpaT > 0 ? g.cpaT : 120) : vl === S.lang ? when : stSay(vl, "now");
+  sayText(spokenAlert(p, whenVl, soon, g, loc, vl), false, !!p.sos, vl,
+    vl !== S.lang ? { text: spokenAlert(p, when, soon, g, loc, S.lang), lang: S.lang } : null, p.hex);
+}
 const canNotify = () => "Notification" in window && Notification.permission === "granted";
 function alertCooldown(kmh, motionKnown) { return alertCooldownMin(kmh, motionKnown) * 60000; }
-function alertStage(p,l,n,d){return alertStageDue(p,l,n,d)}
-function lookLine(p, g = p) {
+function lookLine(p, g = p, lang) {
   if (!(g.km >= 2)) return "";
   const up = lookUpOf(p.altM, g.km);
+  if (lang && typeof sayTpl === "function" && sayTpl(lang)) return stSay(lang, "look", { d: sayTpl(lang).dirs[Math.round(g.bearing / 45) % 8] }) + (up ? ", " + stSay(lang, "up_" + up) : "");
   return t("look", { d: dir(g.bearing) }) + (up ? ", " + t("up_" + up) : "");
 }
 function checkAlerts() {
   const locs = alertLocs();
   if (!locs.length) return;
   const qh = new Date().getHours(), qf = S.quietFrom, qt = S.quietTo, quietNow = S.quiet && !DEMO && qf !== qt && (qf > qt ? qh >= qf || qh < qt : qh >= qf && qh < qt);
-  if (document.hidden && !canNotify()) return; // ברקע בלי הרשאה
+  if (document.hidden && !canNotify()) return;
   const lead = S.lead * 60, now = Date.now();
   for (const p of planes.values()) {
     if (!p.hot || p.suspect || now - p.t0 > 60000) continue;
@@ -1119,10 +1108,10 @@ function checkAlerts() {
       const g = loc.id === "me" ? p : geom(p, loc.ll), st = p.ls[loc.id] ||= { alerted: loc.id === "me" ? p.alerted || 0 : 0, stages: loc.id === "me" ? p.alertStages || [] : [] };
       if (st.alerted && g.km > nk + 10 && g.cpaT <= 0) { st.alerted = 0; st.stages = []; st.sosAlerted = false; }
       if (p.motionKnown && g.cpaT > 0 && g.cpaT <= lead + 120 && g.cpaKm <= nk) loadPhoto(p.hex);
-      if (nk > S.near && g.km > S.near && p.motionKnown && g.cpaT <= 0) continue; // מתרחק ברדיוס מורחב: בלי שלב (17)
+      if (nk > S.near && g.km > S.near && p.motionKnown && g.cpaT <= 0) continue;
       // SOS עוקף שלבים/cooldown (5)
       const sosDue = p.sos && !st.sosAlerted && (S.alerts.includes("sos") || p.followed) && g.km <= nk;
-      const stage = alertStage({ ...p, ...g }, lead, nk, st.stages) || (sosDue ? "sos" : null);
+      const stage = alertStageDue({ ...p, ...g }, lead, nk, st.stages) || (sosDue ? "sos" : null);
       if (!stage) continue;
       if (!sosDue && !st.stages.length && now - st.alerted < alertCooldown(p.kmh, p.motionKnown)) continue;
       due.push({ loc, g, st, stage, sosDue });
@@ -1130,13 +1119,12 @@ function checkAlerts() {
     if (!due.length) continue;
     due.sort((a, b) => (a.g.cpaKm - b.g.cpaKm) || (a.loc.id === "me" ? -1 : 1));
     const cat = (p.followed && FLIGHT_CAT) || CATS.find(c => p.cats.includes(c.id) && S.alerts.includes(c.id) && c.id !== "over") || CATS.find(c => c.id === "over");
-    if (quietNow && !p.followed && !p.sos || globalThis.skyMute?.[p.hex] > now && !p.sos) continue;
-
+    if (quietNow && !p.followed && !(p.sos && S.alerts.includes("sos")) || globalThis.skyMute?.[p.hex] > now && !p.sos) continue;
     const fired = [], sosBlocked = [], nearAny = (list, d) => list.some(f => movedKm(f.loc.ll, d.loc.ll) <= 12);
-    // sky-sos1 לשלב SOS בלבד
     const markSos1 = loc => { const once = store.get("sky-sos1", {}); once[p.hex + "|" + loc.id] = now; for (const h in once) if (now - once[h] > SOS_ONCE_MS) delete once[h]; store.set("sky-sos1", once); };
     const sos1Due = d => d.sosDue || cat.id === "sos";
     for (const d of due) {
+      if (globalThis.__winOk && !p.sos && !p.followed && !globalThis.__winOk(d.g, d.loc)) continue;
       if (nearAny(fired, d) || nearAny(sosBlocked, d)) { d.st.alerted = now; if (p.sos) d.st.sosAlerted = true; d.st.stages = [...new Set([...d.st.stages, d.stage])]; if (sos1Due(d)) markSos1(d.loc); continue; }
       if (sos1Due(d)) { const once = store.get("sky-sos1", {}), k = p.hex + "|" + d.loc.id; if (now - (once[k] || once[p.hex] || 0) < SOS_ONCE_MS) { d.st.sosAlerted = true; sosBlocked.push(d); continue; } markSos1(d.loc); }
       d.st.alerted = now; if (p.sos) d.st.sosAlerted = true; d.st.stages = [...new Set([...d.st.stages, d.stage])];
@@ -1147,15 +1135,12 @@ function checkAlerts() {
     }
   }
 }
-// "מעליך" רק אם באמת קרוב
 function alertWording(p, when, soon, g = p) {
   const d = soon ? g.cpaKm : g.km;
   return d <= OVER_KM ? t("alertLine", { name: esc(typeName(p)), when }) : t("alertNear", { name: esc(typeName(p)), d: Math.max(1, Math.round(d)), when });
 }
 const RLM = "\u200F";
-const dirLine = s => S.lang === "en" || !s ? s : RLM + s; // שורה עברית נשארת RTL
-// למה התראה: מעקב
-// טיסה במעקב+חירום
+const dirLine = s => S.lang === "en" || !s ? s : RLM + s;
 const reasonLine = (p, cat) => cat?.id === "flight" ? [p.planeWatch && !matchFlight(p.call, S.flights) ? t("followedPlane") : t("followedFlight", { f: p.call || p.followed }), p.sos ? t("sos_" + p.sos) : ""].filter(Boolean).join("\n") : cat?.id === "sos" && p.sos ? t("sos_" + p.sos) : t("pnChose", { c: catName(cat) });
 function pushNote(p, cat, when, photo, credit, soon, g = p, loc = null) {
   const d = Math.max(1, Math.round(soon ? g.cpaKm : g.km)), over = d <= OVER_KM, call = label(p);
@@ -1163,7 +1148,6 @@ function pushNote(p, cat, when, photo, credit, soon, g = p, loc = null) {
   const n = x => Math.round(x).toLocaleString("en-US");
   const r = EXTRA.get(p.hex)?.route, pl = a => a?.city || a?.name || a?.iata || "";
   const look = lookLine(p, g);
-  // סדר כמו בשרת
   const body = [
     (loc?.name || t("myLoc")),
     soon && g.km >= 2 ? [t("pnDist", { km: Math.round(g.km) }), look].join(" · ") : look,
@@ -1173,56 +1157,73 @@ function pushNote(p, cat, when, photo, credit, soon, g = p, loc = null) {
     credit ? t("photoBy", { n: credit }) : ""
   ].filter(Boolean).map(dirLine).join("\n");
   const k = alertShape(p);
-  return [dirLine(head), { body, tag: p.hex + (loc && loc.id !== "me" ? "|" + loc.id : ""), renotify: true, vibrate: { sos: [600, 200, 600, 200, 600], flight: [150, 100, 150, 100, 150], over: [700], fighter: [100, 80, 100, 80, 400] }[p.sos ? "sos" : cat.id] || [300, 150, 300], dir: S.lang === "en" ? "ltr" : "rtl", lang: S.lang === "en" ? "en" : "he", icon: `icons/n-${k}.png`, ...(photo ? { image: photo } : {}), badge: `icons/b-${k}.png`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
+  return [dirLine(head), { body, tag: p.hex + (loc && loc.id !== "me" ? "|" + loc.id : ""), renotify: true, vibrate: globalThis.skyVib?.[p.sos ? "sos" : cat.id] || [300, 150, 300], dir: S.lang === "en" ? "ltr" : "rtl", lang: S.lang === "en" ? "en" : "he", icon: `icons/n-${k}.png`, ...(photo ? { image: photo } : {}), badge: `icons/b-${k}.png`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
 }
+function armTop(el,ms,cap,close){
+ const st=el.__top={born:Date.now(),last:Date.now(),remain:ms,cap:Date.now()+cap,held:0,was:1},on=(ev,fn)=>el.addEventListener(ev,fn);
+ if(!el.__topOn){el.__topOn=1;
+  on("pointerdown",e=>{const q=el.__top;if(q){q.held|=1;q.down={x:e.clientX,y:e.clientY,at:Date.now()};}});
+  on("pointermove",e=>{const q=el.__top;if(q?.down&&Math.hypot(e.clientX-q.down.x,e.clientY-q.down.y)>12)q.down.bad=1;});
+  for(const ev of["pointerup","pointercancel","pointerleave"])on(ev,e=>{const q=el.__top;if(!q)return;
+   if(ev==="pointerleave"){if(e.pointerType==="mouse"){q.held&=~3;}}else q.held&=~1;
+   if(q.down&&(ev==="pointercancel"||q.down.bad||Date.now()-q.down.at>600))q.sup=Date.now()+800;});
+  on("pointerenter",e=>{if(e.pointerType==="mouse")el.__top&&(el.__top.held|=2);});
+  on("focusin",()=>el.__top&&(el.__top.held|=4));
+  on("focusout",e=>{if(!el.contains(e.relatedTarget))el.__top&&(el.__top.held&=~4);});}
+ const tick=()=>{if(el.__top!==st||el.hidden||el.isConnected===false)return;const now=Date.now();
+  if(!st.act&&el.querySelector?.("#loc-btn,#retry-btn")){st.act=1;st.remain=Math.max(st.remain,10000);}
+  if(st.held||document.hidden||getComputedStyle(el).display==="none"||document.querySelector(".modal-backdrop:not([hidden])"))st.was=1;
+  else{if(st.was){st.was=0;st.remain=Math.max(st.remain,Math.min(3000,ms));}st.remain-=now-st.last;}
+  st.last=now;if(now>=st.cap||st.remain<=0){el.__top=null;close();return;}setTimeout(tick,250);};
+ return setTimeout(tick,250);
+}
+function topTap(el,e){const q=el.__top;if(!q||!e.detail)return true;
+ if(Date.now()-q.born<500||!q.down||q.down.at<q.born||q.down.bad)return false;
+ return Date.now()>=(q.sup||0)||!!e.target.closest(".alert-x,button:not(.alert-main)");}
 function showAlert(p, cat, when, soon, stage, g = p, loc = null) {
   const b = document.createElement("div");
   b.className = "alert" + (p.sos ? " sos" : stage === "over" ? " over" : ""); b.dataset.hex = p.hex;
-  if (p.sos) b.setAttribute("role", "alert"); // SOS מוכרז מיד, לא polite
-  b.innerHTML = `<button class="alert-main"><span aria-hidden="true">${cat.icon}</span><span class="alert-txt">${p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b> ` : ""}<bdi>📍 ${esc(loc?.name || t("myLoc"))}</bdi> · ${alertWording(p, when, soon, g)}${g.km >= 2 ? " · " + esc(lookLine(p, g)) : ""}</span></button><button class="alert-x" aria-label="${esc(t("dismiss"))}">✕</button>`;
+  if (p.sos) b.setAttribute("role", "alert");
+  const ak = alertShape(p); b.innerHTML = `<button class="alert-main"><span aria-hidden="true"><svg viewBox="-10 -10 20 20" width="22" height="22">${shapeFor({ fighter: "mil", prop: "small" }[ak] || ak)}</svg></span><span class="alert-txt">${p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b> ` : ""}<bdi>${esc(loc?.name || t("myLoc"))}</bdi><br>${alertWording(p, when, soon, g)}${g.km >= 2 ? "<br>" + esc(t("look", { d: dir(g.bearing) })) : ""}</span></button><button class="alert-x" aria-label="${esc(t("dismiss"))}">✕</button>`;
   const ctx = ctxOf(p, cat, g, loc); alertCtxByHex.delete(p.hex); alertCtxByHex.set(p.hex, ctx); if (alertCtxByHex.size > 50) alertCtxByHex.delete(alertCtxByHex.keys().next().value);
-  if (!DEMO) saveRecent(p, cat, ctx);
+  if (DEMO) (globalThis.__demoRecent ??= []).unshift({ ...ctx, cat: cat.id, at: Date.now() }); else saveRecent(p, cat, ctx);
   $("alerts").prepend(b);
   while ($("alerts").children.length > 2) dismissAlert($("alerts").lastChild);
-  const expire=()=>{if(b.contains(document.activeElement)||(!b.querySelector(".alert-sos")&&document.querySelector(":is(.sheet,#settings):not([hidden])")))setTimeout(expire,5000);else b.remove()};setTimeout(expire,15000);
-  if (!DEMO) { beep(p.sos ? "sos" : cat.id); speak(p, when, soon, g, loc); }
-  if (!DEMO && !S.pushOff && swReg && canNotify()) { // כיבוי ידני מכובד
-    const photo = EXTRA.get(p.hex)?.photo?.src, credit = EXTRA.get(p.hex)?.photo?.by; // תמונת המטוס עצמו
+  armTop(b, 15000, 60000, () => dismissAlert(b));
+  if (!DEMO && !document.hidden) { beep(p.sos ? "sos" : cat.id); speak(p, when, soon, g, loc); }
+  if (!DEMO && !S.pushOff && swReg && canNotify() && !classOn()) {
+    const photo = EXTRA.get(p.hex)?.photo?.src, credit = EXTRA.get(p.hex)?.photo?.by;
     const [h, o] = pushNote(p, cat, when, photo, credit, soon, g, loc); o.data.st = stage === "over" || stage === "t60" ? stage : "a";
-    // שלב שכבר הגיע בפוש
+
     const go = () => swReg.showNotification(h, o);
     swReg.getNotifications({ tag: o.tag }).then(ns => { if (ns.some(n => n.data?.st === o.data.st && Date.now() - n.timestamp < 3e5)) { o.renotify = false; o.silent = true; delete o.vibrate; } return go(); }).catch(go);
   }
 }
-// פוקוס חוזר בסגירה (47)
+// פוקוס חוזר בסגירה
 const dropTop=(el,hide)=>{const f=el.contains(document.activeElement);hide();if(f)($("alerts").firstChild?.querySelector(".alert-main")||($("main").hidden?$("nav-settings"):$("count"))).focus()};
 const dismissAlert=b=>dropTop(b,()=>b.remove()), hideNote=()=>dropTop($("note"),()=>$("note").hidden=true);
 $("alerts").addEventListener("click", e => {
-  const b = e.target.closest(".alert"); if (!b) return;
-  stopAlertSound();
-  if (e.target.closest(".alert-x")) { dismissAlert(b); return; }
+  const b = e.target.closest(".alert"); if (!b || !topTap(b, e)) return;
+  if (e.target.closest(".alert-x")) { stopAlertSound(true, b.dataset.hex); dismissAlert(b); return; }
   if (location.hash === "#settings") location.hash = "#home";
   pick(b.dataset.hex, alertCtxByHex.get(b.dataset.hex)); b.remove();
 });
-
 let noteKind = "", noteTimer = 0;
-// הודעה למעלה
 function note(text, retry, kind = "data") {
   if (kind === "data" && (noteKind === "explain" || noteKind === "win") && !$("note").hidden) return;
   if (kind==="promo"&&noteKind&&noteKind!=="promo"&&!$("note").hidden) return;
   noteKind = kind;
-  const html = esc(text) + (retry && !DEMO ? `<br><button id="retry-btn">${esc(t("retry"))}</button> <button id="demo-btn">${esc(t("demoBtn"))}</button>` : "");
+  const html = esc(text) + (retry && !DEMO ? `<br><button id="retry-btn">${esc(t("retry"))}</button> <button id="demo-btn">${esc(t("demoBtn"))}</button>` : "") + `<button class="note-x" aria-label="${esc(t("dismiss"))}">✕</button>`;
   if (!$("note").hidden && $("note").innerHTML === html) return;
   $("note").dataset.kind = kind;
   $("note").innerHTML = html;
   $("note").hidden = false;
   clearTimeout(noteTimer);
-  noteTimer = setTimeout(() => { if (!$("note").querySelector("button")) $("note").hidden = true; }, 5000);
+  noteTimer = armTop($("note"), Math.min(15000, Math.max(5000, text.length * 70)), 45000, () => hideNote());
 }
 const topRo = new ResizeObserver(() => { for (const [id, v] of [["note", "--noteh"], ["alerts", "--alerth"], ["update-bar", "--updh"]]) { const h = $(id).offsetHeight; document.body.style.setProperty(v, (h ? h + 8 : 0) + "px"); } });
 topRo.observe($("note")); topRo.observe($("alerts")); topRo.observe($("update-bar"));
-$("note").addEventListener("click", e => { stopAlertSound(); if (!e.target.closest("button")) { hideNote(); return; } if (e.target.id === "demo-btn") location.search = "?demo=1"; if (e.target.id === "retry-btn") { hideNote(); load(true); } if (e.target.id === "loc-btn") { hideNote(); locate(true); } });
-
+$("note").addEventListener("click", e => { if (!topTap($("note"), e)) return; stopAlertSound(true); if (!e.target.closest("button") || e.target.closest(".note-x")) { hideNote(); return; } if (e.target.id === "demo-btn") location.search = "?demo=1"; if (e.target.id === "retry-btn") { hideNote(); load(true); } if (e.target.id === "loc-btn") { hideNote(); locate(true); } });
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
 function pushStatus() {
@@ -1237,13 +1238,9 @@ function pushStatus() {
     .then(sub => { if (sub) $("push-off").hidden = false; }).catch(() => {});
   el.textContent = pushFull ? t("pushFull") : pushErr && p === "granted" && !S.pushOff ? t("pushRetry") : p === "granted" && S.pushOff ? t("pushAsk") : p === "granted" ? (pushLive ? t("pushClosed") : S.me ? t("pushOn") : t("pushNeedLoc")) : p === "denied" ? t("pushDenied") : t("pushAsk");
 }
-
-// פוש: רישום+מיקום/הגדרות
 let pushLive = false, pushTimer = 0, pushForce = false, pushRetryMs = 60000, pushFull = false, pushErr = false;
-// טוקן מקומי לשינוי מנוי
-// עותק סנכרון לרישום SW
-// נשלח לשרת (גם מעותק SW)
-const syncPlaces = () => alertLocs(true).filter(l => l.id !== "me").map(({ name: n, ll }) => ({ n, lat: +ll[0].toFixed(4), lon: +ll[1].toFixed(4) })); // תמיד טרי
+const syncPlaces = () => [store.get("sky-ideas", {})?.places].flat().filter(x => x?.on && x.n && x.ll?.every(Number.isFinite)).slice(0, 3)
+  .map(x => ({ n: String(x.n).slice(0, 20), lat: +x.ll[0].toFixed(4), lon: +x.ll[1].toFixed(4), ...(x.h0 != null && x.h1 != null && x.h0 !== x.h1 ? { h0: x.h0, h1: x.h1 } : {}) }));
 const syncBody = () => ({ places: syncPlaces(), token: pushToken(), lat: +S.me[0].toFixed(6), lon: +S.me[1].toFixed(6), acc: S.meAcc ?? null, locAt: S.meAt || Date.now(), alerts: S.alerts, flights: S.flights, hexes: S.watchHex.map(w => w.h), lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, quietFrom: S.quietFrom, quietTo: S.quietTo, sound: S.sound, voice: S.voice, ver: APP_VERSION, tz: -new Date().getTimezoneOffset(), zone: zoneName(), ...(({ digest, pickup, takeoff, dx }) => ({ digest: !!digest, pickup, takeoff, dx }))(store.get("sky-ideas", {}) || {}) });
 async function savePushSync(key) {
   try {
@@ -1268,7 +1265,7 @@ function pushSync(force) {
   clearTimeout(pushTimer);
   pushTimer = setTimeout(async () => {
     try { await pushSend(pushForce); pushForce = false; pushRetryMs = 60000; if (pushErr) { pushErr = false; pushStatus(); } }
-    catch { if (!pushErr && canNotify()) { pushErr = true; pushStatus(); } pushTimer = setTimeout(() => pushSync(), pushRetryMs); pushRetryMs = Math.min(pushRetryMs * 2, 900000); } // backoff, לא מציפים
+    catch { if (!pushErr && canNotify()) { pushErr = true; pushStatus(); } pushTimer = setTimeout(() => pushSync(), pushRetryMs); pushRetryMs = Math.min(pushRetryMs * 2, 900000); }
   }, 1500);
 }
 async function pushSend(force) {
@@ -1279,7 +1276,6 @@ async function pushSend(force) {
   let sub = await reg.pushManager.getSubscription();
   const r0 = await fetch(pushApi() + "/push/key", { cache: "no-store" });
   const { key } = await r0.json();
-  // רוטציית VAPID
   if (sub && sub.options?.applicationServerKey) {
     const cur = [...new Uint8Array(sub.options.applicationServerKey)], want = [...keyBytes(key)];
     if (cur.length !== want.length || cur.some((b, i) => b !== want[i])) { await sub.unsubscribe(); sub = null; }
@@ -1295,7 +1291,7 @@ async function pushSend(force) {
   }
   if (r.status === 503) { pushFull = true; pushStatus(); return; }
   if (!r.ok) throw new Error(r.status);
- 
+
   await savePushSync(key);
   pushFull = false;
   S.pushSent = { at: Date.now(), lat: S.me[0], lon: S.me[1] }; save();
@@ -1342,18 +1338,16 @@ $("delete-data").addEventListener("click", async e => {
       await sub.unsubscribe();
     }
   } catch { note(t("deleteFail"), false, "explain"); deleteArmed = 0; return; }
-  try { await caches.delete("sky-recent"); } catch {} // היסטוריית פוש ועותק סנכרון
-  try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s).filter(k => k.startsWith("sky-"))) s.removeItem(k); } catch {} // כל sky-* במכשיר, לא מפתחות אחרים (35)
+  try { await caches.delete("sky-recent"); } catch {}
+  try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s).filter(k => k.startsWith("sky-"))) s.removeItem(k); } catch {}
   location.href = "./";
 });
 $("feedback-fab").addEventListener("click", e => more().then(() => openFeedback(e.currentTarget)).catch(lazyFail));
 $("fb-open-settings").addEventListener("click", e => more().then(() => openFeedback(e.currentTarget)).catch(lazyFail));
-navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.hex) enterFromAlert(e.data.hex, e.data.ctx); if (e.data?.mute) skyMute[e.data.mute] = Date.now() + 864e5; });
-var skyMute = {}; caches?.open("sky-recent").then(c => c.match("mute")).then(r => r && r.json()).then(m => { if (m) skyMute = { ...m, ...skyMute }; }).catch(() => {});
+navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.hex) enterFromAlert(e.data.hex, e.data.ctx); });
 let installEvt = null;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("install-box").hidden = false; });
 $("install-btn").addEventListener("click", async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $("install-box").hidden = true; });
-
 function drawCats() {
   $("cats-warn").hidden = S.alerts.length > 0 || S.flights.length > 0 || S.watchHex.length > 0;
   const row = c => `<label class="cat"><span aria-hidden="true">${c.icon}</span><span class="nm">${esc(catName(c))}</span><input type="checkbox" class="sw" data-cat="${c.id}"${S.alerts.includes(c.id) ? " checked" : ""}></label>`;
@@ -1369,15 +1363,11 @@ $("cats").addEventListener("change", e => {
   S.alerts = e.target.checked ? [...new Set([...S.alerts, c])] : S.alerts.filter(x => x !== c);
   save(); pushSync(true); drawCats(); $("cats").querySelector(`[data-cat="${c}"]`)?.focus();
 });
-$("adm").hidden = !store.get("sky-admin-dev", 0);
 for (const id of ["lead", "near"]) $(id).addEventListener("change", e => { S[id] = +e.target.value; save(); pushSync(true); if (id === "near") ring.setRadius(S.near * 1000); });
-for (const id of ["sound", "voice", "labels", "only", "colorByType", "quiet"]) { $(id).checked = S[id]; $(id).addEventListener("change", e => { S[id] = e.target.checked; save(); if (id === "quiet" || id === "sound" || id === "voice") pushSync(true); if (id === "voice" && S.voice) sayText(sampleSay(), true); if ((id === "sound" && !S.sound) || (id === "voice" && !S.voice)) stopAlertSound(); if (id === "voice") drawVoiceHint(); if (id === "colorByType") { drawLegend(); tick(); } document.body.classList.toggle("nolabels", !S.labels); }); }
-for (const [id, k] of [["qf", "quietFrom"], ["qt", "quietTo"]]) { const el = $(id); el.innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${String(h).padStart(2, "0")}:00`).join(""); el.value = S[k]; el.addEventListener("change", e => { S[k] = +e.target.value; save(); pushSync(true); }); }
-$("voice-style").addEventListener("change", e => { S.voiceStyle = e.target.value; save(); sayText(sampleSay(), true); });
-$("voice-sample").addEventListener("click", () => sayText(sampleSay(), true));
-$("lang").addEventListener("change", e => { S.lang = e.target.value; save(); pushSync(true); applyLang(); dispatchEvent(new Event("skylang")); drawCats(); pushStatus(); drawWhere(); drawExtra(); drawInactive();
-  $("alerts").innerHTML = ""; $("note").hidden = true;
-  if (!$("welcome").hidden) { window.welcomeMsg = ""; window.drawWelcome?.(); } if (!$("nearlist").hidden) drawNearList(); drawSheet(); tick(); });
+for (const id of ["sound", "voice", "labels", "only", "colorByType", "quiet"]) { $(id).checked = S[id]; $(id).addEventListener("change", e => { S[id] = e.target.checked; save(); if (id === "quiet" || id === "sound" || id === "voice") pushSync(true); if (id === "voice" && S.voice) towerSample(); if ((id === "sound" && !S.sound) || (id === "voice" && !S.voice)) stopAlertSound(); if (id === "voice") drawVoiceHint(); if (id === "colorByType") { drawLegend(); tick(); } document.body.classList.toggle("nolabels", !S.labels); }); }
+$("voice-style").addEventListener("change", e => { S.voiceStyle = e.target.value; save(); towerSample(); });
+$("voice-lang").addEventListener("change", e => { S.voiceLang = e.target.value; save(); drawVoiceHint(); towerSample(); });
+$("voice-sample").addEventListener("click", () => towerSample());
 $("layer").addEventListener("change", e => setLayer(e.target.value));
 $("use-gps").addEventListener("click", () => locate(true));
 const CITIES = [["תל אביב · Tel Aviv",32.0853,34.7818],["ירושלים · Jerusalem",31.7683,35.2137],["חיפה · Haifa",32.794,34.9896],["באר שבע · Beersheba",31.2518,34.7913],["נתניה · Netanya",32.3215,34.8532],["אשדוד · Ashdod",31.8044,34.6553],["אילת · Eilat",29.5577,34.9519],["טבריה · Tiberias",32.7959,35.531],["עפולה · Afula",32.6078,35.2892],["מודיעין · Modi'in",31.8969,35.0104]];
@@ -1389,7 +1379,6 @@ $("layers-btn").addEventListener("click", togglePanel("layers"));
 $("layers").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (b) { setLayer(b.dataset.id); shutPanels(); $("layers-btn").focus(); } });
 $("inactive").addEventListener("click", () => { location.hash = "#settings"; });
 $("locate").addEventListener("click", () => S.me ? map.setView(me, Math.max(map.getZoom(), 9)) : locate(true));
-
 function setNav(id) {
   for (const n of ["nav-map", "nav-closest", "nav-alerts", "nav-settings"]) {
     if (n === id) $(n).setAttribute("aria-current", "page"); else $(n).removeAttribute("aria-current");
@@ -1406,7 +1395,6 @@ function route() {
   setNav(set ? "nav-settings" : !$("nearlist").hidden ? "nav-closest" : !$("alerts-sheet").hidden ? "nav-alerts" : "nav-map");
   if (set) { shutPanels(); drawCats(); pushStatus(); more().then(() => applyLang()).catch(() => {}); if (!wasSet) scrollTo(0, 0); } else setTimeout(() => { map.invalidateSize(); if (wasSet) tick(); }, 0);
 }
-// Map סוגר רשימות/תפריטים
 $("nav-map").addEventListener("click", () => { closeLists(); shutPanels(); });
 document.querySelector(".back")?.addEventListener("click",()=>$("nav-map").focus());
 $("nav-settings").addEventListener("click", e => { if (location.hash === "#settings") { e.preventDefault(); closeLists(); location.hash = "#home"; $("nav-settings").focus(); } });
@@ -1430,7 +1418,7 @@ addEventListener("touchstart", e => {
   const el = e.target.closest?.(".sheet"); if (!el || !SWIPE_SHEETS.includes(el.id) || e.touches.length !== 1) return;
   if (e.target.closest(".x,.photo a")) return;
   const y = e.touches[0].clientY, top = el.getBoundingClientRect().top;
-  if (y - top > GRAB_PX && !el.classList.contains("min")) return; // רק מאזור הכותרת
+  if (y - top > GRAB_PX && !el.classList.contains("min")) return;
   drag = { el, y0: y, dy: 0 };
 }, { passive: true });
 addEventListener("touchmove", e => {
@@ -1449,12 +1437,6 @@ addEventListener("touchcancel", () => { if (drag) { drag.el.style.transform = ""
 for (const id of SWIPE_SHEETS) $(id).addEventListener("click", e => { if ($(id).classList.contains("min") && !e.target.closest(".x")) { e.preventDefault(); $(id).classList.remove("min"); } });
 $("alerts-x").addEventListener("click", () => shutToMap("nav-alerts"));
 addEventListener("hashchange", route);
-
-// נתוני דוגמה (?demo=1)
-
-// עדכון/whatsNewEntries בראש (ממצא 2)
-
-// חוזה פוקוס ו-Escape
 let lastFocus = null;
 function focusBack(fb="count"){const f=lastFocus;lastFocus=null;(f&&f.isConnected&&f!==document.body&&!f.closest("[hidden]")?f:$(fb)).focus()}
 document.addEventListener("keydown", e => {
@@ -1470,12 +1452,10 @@ document.addEventListener("keydown", e => {
   else if (!$("album-sheet").hidden) { $("album-x").click(); }
   else if (!$("layers").hidden) { shutPanels(); $("layers-btn").focus(); }
   else if (!$("infobox").hidden) { shutPanels(); $("info-btn").focus(); }
-  else if ($("alerts").firstChild) { stopAlertSound(); dismissAlert($("alerts").firstChild); }
+  else if ($("alerts").firstChild) { stopAlertSound(true, $("alerts").firstChild.dataset.hex); dismissAlert($("alerts").firstChild); }
   else if (!$("note").hidden) { stopAlertSound(); hideNote(); }
 });
-
 function nearestPlanes() {
-  // מי שיעבור קרוב קודם
   const soon = p => p.motionKnown && p.cpaT > 0 && p.cpaT < 1800 && p.cpaKm <= S.near;
   return [...planes.values()].filter(p => p.km <= 90 && (!S.only || p.hot || picked === p.hex))
     .sort((a, b) => (soon(b) - soon(a)) || (soon(a) ? a.cpaT - b.cpaT : a.km - b.km));
@@ -1491,7 +1471,7 @@ function drawNearList() {
     : dataState() === "error" ? `<p class="hint">${esc(t("noData"))}</p><button class="wide" data-retry="1">${esc(t("retry"))}</button>`
     : `<p class="hint">${esc(t(S.only && planes.size ? "listOnly" : "listEmpty"))}</p>`;
   const body = $("nearlist-body");
-  if (body.dataset.k !== html) { body.dataset.k = html; body.innerHTML = html; } // רק כשמשהו השתנה
+  if (body.dataset.k !== html) { body.dataset.k = html; body.innerHTML = html; }
 }
 $("count").addEventListener("click", () => { if (listOpen("nearlist")) shutToMap("count"); else { lastFocus = $("count"); openList("nearlist"); } });
 $("nearlist-x").addEventListener("click", () => { closeLists(); focusBack(); });
@@ -1502,10 +1482,7 @@ $("nearlist-body").addEventListener("click", e => {
   const p = planes.get(b.dataset.hex);
   if (p) { map.panTo([p.lat, p.lon]); pick(p.hex); }
 });
-
-// פתיחה ראשונה: 3 צעדים
 let welcomeStep = -1;
-// תשובה לכל הרשאה בנפרד
 const permAnswers = () => { const a = store.get("sky-perm-answers", {}); return a && typeof a === "object" ? a : {}; };
 function recordPerm(kind, value) {
   const a = permAnswers();
@@ -1515,14 +1492,14 @@ function recordPerm(kind, value) {
 function welcomeGate(demo, welcomed, hadSettings, savedStep, answers) {
   if (demo || welcomed) return -1;
   const a = answers || {};
-  if (a.loc && a.push) return -1; // ענה על שתיהן, גם אם סירב
-  if (hadSettings && savedStep == null && !a.loc && !a.push) return -1; // משתמש קיים
-  if (a.loc) return 2; // חצי ענה: רק מהחסר
+  if (a.loc && a.push) return -1;
+  if (hadSettings && savedStep == null && !a.loc && !a.push) return -1;
+  if (a.loc) return 2;
   return savedStep === 1 || savedStep === 2 ? 1 : 0;
 }
 function showWelcome() {
   if (S.me) recordPerm("loc", S.meManual ? "city" : "granted");
-  if ("Notification" in window && Notification.permission === "granted") recordPerm("push", "granted"); // denied מראש אינו תשובה
+  if ("Notification" in window && Notification.permission === "granted") recordPerm("push", "granted");
   const step = welcomeGate(DEMO, store.get("sky-welcomed", false), HAD_SETTINGS, store.get("sky-welcome-step", null), permAnswers());
   if (step < 0) return false;
   welcomeStep = step;
@@ -1530,8 +1507,6 @@ function showWelcome() {
   more().then(() => openWelcome(step)).catch(() => { welcomeStep = -1; if (!S.me && !permAnswers().loc) showLocExplain(); });
   return true;
 }
-
-
 async function recentCtx(hex) {
   let list = store.get("sky-recent", []);
   try {
@@ -1557,23 +1532,21 @@ function retryFocus() {
   if (planes.has(hex)) { pendingFocus = null; pick(hex, ctx || undefined); return; }
   if (Date.now() > until) {
     pendingFocus = null;
-    if (ctx) pick(hex, ctx); // מהתראה: גיליון עם פרטיה
-    else note(t("focusGone"), false, "explain"); // קישור ששותף ממקום אחר
+    if (ctx) pick(hex, ctx);
+    else note(t("focusGone"), false, "explain");
   }
 }
-
 function saveRecent(p, cat, ctx) {
   const list = store.get("sky-recent", []);
   list.unshift({ hex: p.hex, name: label(p), type: typeName(p), cat: cat.id, place: ctx?.place || "", at: Date.now(), km: ctx?.km, cpaKm: ctx?.cpaKm, bearing: ctx?.bearing });
   store.set("sky-recent", list.slice(0, 10));
 }
-// אלבום מטוסים לילדים
 function albumGet() { const a = store.get("sky-album", {}); return a && typeof a === "object" && !Array.isArray(a) ? a : {}; }
 function albumAdd(p) {
   if (!p?.t || !ACINFO[p.t] || albumSeen.has(p.hex)) return false;
   albumSeen.add(p.hex);
   const album = albumGet(), now = Date.now(), nm = ACINFO[p.t].en;
-  const key = Object.keys(album).find(k => ACINFO[k]?.en === nm) || p.t; // PA28=P28A: מדבקה אחת
+  const key = Object.keys(album).find(k => ACINFO[k]?.en === nm) || p.t;
   const cur = album[key];
   album[key] = { n: (Number.isFinite(cur?.n) ? cur.n : 0) + 1, first: Number.isFinite(cur?.first) ? cur.first : now, last: now };
   store.set("sky-album", album);
@@ -1589,8 +1562,6 @@ function closeAlbum(){
   else shutToMap("nav-map");
 }
 $("album-x").addEventListener("click", closeAlbum);
-
-// טיסות במעקב
 function drawFlights() {
   const box = $("flights-list"); if (!box) return;
   box.innerHTML = S.flights.map(f => `<span class="flight-chip"><bdi>${esc(f)}</bdi><button data-f="${esc(f)}" aria-label="${esc(t("flightsRemove", { f }))}">✕</button></span>`).join("")
@@ -1619,7 +1590,7 @@ $("recent").addEventListener("click", e => {
   const b = e.target.closest("[data-hex]"); if (!b) return;
   closeLists(); lastFocus = $("nav-alerts");
   location.hash = "#home";
-  const r = store.get("sky-recent", []).find(x => x.hex === b.dataset.hex);
+  const r = [...(globalThis.__demoRecent || []), ...store.get("sky-recent", [])].find(x => x.hex === b.dataset.hex);
   pick(b.dataset.hex, r ? { ...r } : alertCtxByHex.get(b.dataset.hex));
 });
 $("zoom-in").addEventListener("click", () => map.zoomIn());
@@ -1643,16 +1614,15 @@ function loadPhoto(hex, redraw) {
       if (src && hostOk(src) && /^https:\/\/www\.planespotters\.net\//.test(ph.link || "")) { x.photo = { src, link: ph.link, by: ph.photographer || "" }; if (redraw) redraw(); }
     }).catch(() => {});
 }
-
 document.body.classList.toggle("nolabels", !S.labels);
 applyLang();
 setLayer(S.layer);
 moveMe(me);
 $("count").textContent = t("loading");
 route();
+booted=true;
 if (DEMO) { $("demo-bar").hidden = false; $("demo-exit").addEventListener("click", () => { location.search = ""; }); }
-const welcomeShown = showWelcome(); // onboarding לפני מה חדש
-addEventListener("pagehide", () => store.set("sky-last-visit", Date.now()));
+const welcomeShown = showWelcome();
 if (welcomeShown) store.set("sky-seen-version", APP_VERSION);
 if (!welcomeShown && !DEMO && typeof APP_VERSION !== "undefined" && whatsNewEntries(store.get("sky-seen-version", null)).length) more().then(() => showWhatsNew()).catch(() => {});
 if (welcomeShown) { if (S.me && !S.meManual) locate(false); }
@@ -1664,7 +1634,7 @@ else showLocExplain();
 pushSync();
 const focus = new URLSearchParams(location.search).get("focus");
 if (focus) enterFromAlert(focus);
-load().then(() => { tick(); retryFocus(); setTimeout(() => loadJs("ideas.js").then(() => loadJs("ideas2.js")).then(() => loadJs("ideas3.js")).then(() => loadJs("usage.js")).then(() => loadJs("ideas5.js")).catch(() => {}), 1500); });
+load().then(() => { tick(); retryFocus(); setTimeout(() => loadJs("ideas.js").then(() => loadJs("ideas2.js")).then(() => loadJs("ideas3.js")).then(() => loadJs("ideas4.js")).then(() => loadJs("usage.js")).then(() => loadJs("ideas5.js")).catch(() => {}), 1500); });
 setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); }, 8000);
 setInterval(tick, 1000);
 if (!REDUCED) setInterval(moveMarkers, 100);

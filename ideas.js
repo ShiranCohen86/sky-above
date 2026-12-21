@@ -10,9 +10,9 @@
       digest: "🌙 סיכום ערב בפוש (20:00)", digestHint: "כמה מהמטוסים שבחרת עברו לידך היום. נשלח רק כשהתראות לטלפון פעילות.",
       places: "📍 מקומות שמורים", placeName: "שם המקום, למשל בית", placeSave: "לשמור את המיקום הנוכחי", placePick: "🗺️ לבחור מיקום על המפה",
       placeUse: "להשתמש ב{n}", placeDel: "למחוק את {n}", placeNone: "עוד אין מקומות שמורים.", placeFull: "אפשר לשמור עד 6 מקומות.", placeNeed: "קודם צריך מיקום, מה-GPS או מהמפה.",
-      placeSet: "המיקום החי עכשיו {n}. מקומות מופעלים ממשיכים במקביל.", placeOn: "התראות על {n}", placeHint: "מקום מופעל מקבל התראות במקביל למיקום החי, גם כשהאפליקציה סגורה. שם ומיקום של מקום מופעל נשלחים לשרת ההתראות ונמחקים בכיבוי או במחיקה. עד 3 מקומות מופעלים.", placeMaxOn: "אפשר להפעיל עד 3 מקומות. כבו אחד כדי להפעיל אחר.", placeSavedOn: "{n} נשמר וההתראות עליו פועלות במקביל למיקום החי.", placeSavedOff: "{n} נשמר. אפשר להפעיל עליו התראות במתג.", pickNote: "הקש על המפה במקום שבו תרצה לקבל התראות.", picked: "המיקום נבחר. ההתראות עכשיו לפי הנקודה הזו.",
+      placeSet: "המיקום החי עכשיו {n}. מקומות מופעלים ממשיכים במקביל.", placeOn: "התראות על {n}", placeHint: "מקום מופעל מקבל התראות במקביל למיקום החי, גם כשהאפליקציה סגורה. שם, מיקום ושעות פעילות של מקום מופעל נשלחים לשרת ההתראות ונמחקים בכיבוי או במחיקה. עד 3 מקומות מופעלים.", placeMaxOn: "אפשר להפעיל עד 3 מקומות. כבו אחד כדי להפעיל אחר.", placeSavedOn: "{n} נשמר וההתראות עליו פועלות במקביל למיקום החי.", placeSavedOff: "{n} נשמר. אפשר להפעיל עליו התראות במתג.", pickNote: "הקש על המפה במקום שבו תרצה לקבל התראות.", picked: "המיקום נבחר. ההתראות עכשיו לפי הנקודה הזו.",
       kidTitle: "✈️ מטוסים מעליי", kidBack: "חזרה למפה", kidAlbum: "📒 האלבום שלי", kidQuiz: "🎯 חידון", kidNone: "כרגע אין מטוסים קרובים. נחכה יחד!",
-      kidSayLbl: "להקריא על {t}", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. הוא טס מ{a} ל{b}. {w}", kidOver: "ממש מעליך!", kidFar: "במרחק {d} ק\"מ", kidHigh: "גבוה מאוד בשמיים", kidMid: "באמצע השמיים", kidLow: "נמוך, קל לראות",
+      kidLook: "הסתכלו ל{d}", kidSayLbl: "להקריא על {t}", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. הוא טס מ{a} ל{b}. {w}", kidOver: "ממש מעליך!", kidFar: "במרחק {d} ק\"מ", kidHigh: "גבוה מאוד בשמיים", kidMid: "באמצע השמיים", kidLow: "נמוך, קל לראות",
       quiz: "🎯 נחש את המטוס", quizQ_model: "איזה דגם מטוס זה?", quizQ_airline: "איזו חברת תעופה זו?",
       quizQ_country: "לאיזו מדינה הוא טס?", quizQ_dest: "לאיזו עיר הוא טס?", quizQ_alt: "באיזה גובה הוא טס עכשיו?", quizQ_speed: "באיזו מהירות הוא טס עכשיו?",
       quizRight: "✅ נכון! התשובה: {n}", quizWrong: "❌ כמעט. התשובה: {n}", quizNext: "שאלה הבאה", quizClose: "סגירה", quizWait: "רגע…",
@@ -21,7 +21,22 @@
       passportNew: "דגל חדש בדרכון: {f}", passportN: "{n} מדינות",
       see_easy: "👀 קל לראות: {d}° מעל האופק", see_low: "👀 קשה לראות: נמוך מדי באופק", see_night: "👀 בלילה רואים רק את האורות המהבהבים",
       see_cloud: "👀 כנראה מאחורי העננים עכשיו", see_far: "👀 רחוק מדי כדי לראות בעין",
-      rwyLand: "🛬 נוחתים עכשיו במסלול {r}", rwyUp: "🛫 ממריאים ממסלול {r}"
+      rwyLand: "🛬 נוחתים עכשיו במסלול {r}", rwyUp: "🛫 ממריאים ממסלול {r}",
+      placeHours: "שעות פעילות", placeAllDay: "כל היום", placeFrom: "מ-", placeTo: "עד",
+      diagTitle: "למה לא קיבלתי התראה?", diagOk: "הכול תקין כרגע: מיקום, סוגים, נתונים והתראות לטלפון פעילים. אם מטוס מתאים יעבור קרוב, תגיע התראה.",
+      diag_noLoc: "לא נקבע מיקום, אז אין למה להשוות מעבר של מטוס.",
+      diag_noCats: "לא נבחר אף סוג מטוס או טיסה במעקב.",
+      diag_quiet: "עכשיו שעות שקט: רק מצוקה שנבחרה וטיסה במעקב עוברות.",
+      diag_pushOff: "התראות לטלפון כבויות ידנית: כשהאפליקציה סגורה לא יגיע פוש.",
+      diag_pushDenied: "הדפדפן חוסם התראות. צריך לאשר אותן בהגדרות הדפדפן.",
+      diag_pushNotLive: "התראות לטלפון עוד לא פעילות בשרת (אין מיקום/רישום תקין), אז מסך סגור לא יקבל פוש.",
+      diag_dataStale: "נתוני הטיסות ישנים כרגע, אז התראות מושהות עד שיחזרו.",
+      diag_dataPartial: "חלק ממקורות הטיסות לא עונים כרגע, מטוס עלול להחמיץ.",
+      diag_placeInactive: "מקום שמור מופעל מחוץ לשעות הפעילות שלו כרגע.",
+      diag_cap: "הגעת לתקרה היומית של התראות למקום הזה היום.",
+      simTitle: "סימולטור: כמה התראות היו יוצאות?", simNear: "רדיוס לבדיקה",
+      simNone: "עוד לא נרשמו מעברים קרובים במכשיר. השאירו את האפליקציה פתוחה מדי פעם, והסימולטור ילמד מהמעברים האמיתיים.",
+      simResult: "מהמעברים שנרשמו במכשיר ביומיים האחרונים, עם הסוגים שבחרת ורדיוס {near} ק\"מ: {n} התראות ({matched} מעברים מתאימים, {q} נחסמו בשעות שקט, {c} בתקרה היומית). נרשם רק כשהאפליקציה פתוחה, אז זה אומדן, לא הבטחה."
     },
     en: {
       group: "✨ More in the sky", kid: "🧒 Kid mode", kKidNow: "🧒 Open kid mode now", kKidAuto: "Open automatically on entry", kidHint: "A simple screen with the closest planes, until turned off here.",
@@ -30,9 +45,9 @@
       digest: "🌙 Evening summary push (8 PM)", digestHint: "How many of the planes you picked passed near you today. Sent only when phone notifications are on.",
       places: "📍 Saved places", placeName: "Place name, e.g. Home", placeSave: "Save the current location", placePick: "🗺️ Pick a location on the map",
       placeUse: "Use {n}", placeDel: "Delete {n}", placeNone: "No saved places yet.", placeFull: "You can save up to 6 places.", placeNeed: "First set a location, from GPS or the map.",
-      placeSet: "Your live location is now {n}. Enabled places keep alerting in parallel.", placeOn: "Alerts for {n}", placeHint: "An enabled place gets alerts in parallel with your live location, even when the app is closed. An enabled place's name and location are sent to the alert server and deleted when you turn it off or delete it. Up to 3 enabled places.", placeMaxOn: "Up to 3 places can be on. Turn one off to enable another.", placeSavedOn: "{n} saved — alerts for it are on, in parallel with your live location.", placeSavedOff: "{n} saved. Turn on its switch for alerts.", pickNote: "Tap the map where you want to get alerts.", picked: "Location picked. Alerts are now for this spot.",
+      placeSet: "Your live location is now {n}. Enabled places keep alerting in parallel.", placeOn: "Alerts for {n}", placeHint: "An enabled place gets alerts in parallel with your live location, even when the app is closed. An enabled place's name, location and active hours are sent to the alert server and deleted when you turn it off or delete it. Up to 3 enabled places.", placeMaxOn: "Up to 3 places can be on. Turn one off to enable another.", placeSavedOn: "{n} saved — alerts for it are on, in parallel with your live location.", placeSavedOff: "{n} saved. Turn on its switch for alerts.", pickNote: "Tap the map where you want to get alerts.", picked: "Location picked. Alerts are now for this spot.",
       kidTitle: "✈️ Planes above me", kidBack: "Back to the map", kidAlbum: "📒 My album", kidQuiz: "🎯 Quiz", kidNone: "No planes nearby right now. Let's wait together!",
-      kidSayLbl: "Read about {t} aloud", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. It flies from {a} to {b}. {w}", kidOver: "Right above you!", kidFar: "{d} km away", kidHigh: "Very high in the sky", kidMid: "Halfway up the sky", kidLow: "Low and easy to see",
+      kidLook: "Look {d}", kidSayLbl: "Read about {t} aloud", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. It flies from {a} to {b}. {w}", kidOver: "Right above you!", kidFar: "{d} km away", kidHigh: "Very high in the sky", kidMid: "Halfway up the sky", kidLow: "Low and easy to see",
       quiz: "🎯 Guess the plane", quizQ_model: "Which aircraft model is this?", quizQ_airline: "Which airline is this?",
       quizQ_country: "Which country is it flying to?", quizQ_dest: "Which city is it flying to?", quizQ_alt: "How high is it flying right now?", quizQ_speed: "How fast is it flying right now?",
       quizRight: "✅ Right! Answer: {n}", quizWrong: "❌ Almost. Answer: {n}", quizNext: "Next question", quizClose: "Close", quizWait: "One moment…",
@@ -41,7 +56,22 @@
       passportNew: "New flag in your passport: {f}", passportN: "{n} countries",
       see_easy: "👀 Easy to see: {d}° above the horizon", see_low: "👀 Hard to see: too low on the horizon", see_night: "👀 At night you only see the blinking lights",
       see_cloud: "👀 Probably behind the clouds now", see_far: "👀 Too far to see with your eyes",
-      rwyLand: "🛬 Landing now on runway {r}", rwyUp: "🛫 Taking off from runway {r}"
+      rwyLand: "🛬 Landing now on runway {r}", rwyUp: "🛫 Taking off from runway {r}",
+      placeHours: "Active hours", placeAllDay: "All day", placeFrom: "From", placeTo: "until",
+      diagTitle: "Why didn't I get an alert?", diagOk: "Everything looks fine right now: location, types, data and phone notifications are on. A matching plane passing close will alert.",
+      diag_noLoc: "No location is set, so there is nothing to compare a pass against.",
+      diag_noCats: "No plane type or followed flight is picked.",
+      diag_quiet: "It is quiet hours now: only a picked emergency and followed flights get through.",
+      diag_pushOff: "Phone notifications are turned off manually: no push while the app is closed.",
+      diag_pushDenied: "The browser blocks notifications. Allow them in the browser settings.",
+      diag_pushNotLive: "Phone notifications are not live on the server yet (no valid location/registration), so a closed screen gets no push.",
+      diag_dataStale: "Flight data is stale right now, so alerts pause until it returns.",
+      diag_dataPartial: "Some flight sources are not answering right now; a plane could be missed.",
+      diag_placeInactive: "An enabled saved place is outside its active hours right now.",
+      diag_cap: "You reached today's daily alert cap for this place.",
+      simTitle: "Simulator: how many alerts would fire?", simNear: "Radius to test",
+      simNone: "No close passes recorded on this device yet. Leave the app open now and then, and the simulator learns from real passes.",
+      simResult: "From passes recorded on this device in the last two days, with your picked types and a {near} km radius: {n} alerts ({matched} matching passes, {q} blocked by quiet hours, {c} by the daily cap). Recorded only while the app is open, so this is an estimate, not a promise."
     }
   };
   const tx = (k, v = {}) => String((TX[S.lang] || TX.he)[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
@@ -116,6 +146,7 @@
   };
   window.seeLine = p => {
     const k = seeKind(p, sunAlt(me[0], me[1], Date.now()), clouds());
+    if (k === "cloud" && window.skyCloud4?.(p)) return ""; // ideas4 אומר את זה מדויק יותר לפי שכבות — לא כפילות
     return k && k !== "easy" ? `<p class="eta seeit">${esc(tx("see_" + k, { d: Math.round(Math.atan2(p.altM, p.km * 1000) / R) }))}</p>` : "";
   };
 
@@ -301,14 +332,18 @@
   function kidCards() {
     const list = nearestPlanes().filter(p => !p.stale).slice(0, 3);
     if (!list.length) return `<p class="kid-none">${esc(tx("kidNone"))}</p>`;
-    return list.map(p => {
+    const p0 = list[0]; // חץ ענק למטוס הקרוב: אזימוט עולמי לפי צפון (N), בלי חיישן — כיול מצפן (camOff) לא חל כאן, הוא מתקן קריאת כיוון של הטלפון בלבד; הזזת החץ בו הייתה מצביעה למקום הלא נכון
+    const arrow = `<div class="kid-arrow" role="img" aria-label="${esc(tx("kidLook", { d: dir(p0.bearing) }))}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(${Math.round(p0.bearing)})"><path d="M0-44 14-14H5V40H-5V-14H-14Z"/></g><text x="38" y="-38" text-anchor="middle">N</text></svg><b>${esc(tx("kidLook", { d: dir(p0.bearing) }))}</b><small>${esc(p0.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p0.km) }))}</small></div>`;
+    return arrow + list.map(p => {
       const g = planeGroup(p), el = p.altM > 0 && p.km > 0 ? Math.atan2(p.altM, p.km * 1000) / R : 0;
       const kf = (S.lang === "en" ? KIDFACT_TYPE_EN : KIDFACT_TYPE)[p.t] || (S.lang === "en" ? KIDFACT_EN : KIDFACT)[p.info.c] || "";
       return `<div class="kid-row"><button class="kid-card" data-hex="${esc(p.hex)}"><svg viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${groupColor(g)}"><g transform="rotate(${Math.round(p.track || 0)})">${shapeFor(g)}</g></svg>`
-        + `<span><b><bdi>${esc(typeNm(p.t) || typeName(p))}</bdi></b><small>${esc(p.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p.km) }))} · ${esc(tx(el >= 45 ? "kidHigh" : el >= 15 ? "kidMid" : "kidLow"))}</small>${kf ? `<em>💡 ${kf}</em>` : ""}</span></button><button class="kid-say" data-say="${esc(p.hex)}" aria-label="${esc(tx("kidSayLbl", { t: typeNm(p.t) || typeName(p) }))}">🔊</button></div>`;
+        + `<span><b><bdi>${esc(typeNm(p.t) || typeName(p))}</bdi></b><small>${esc(p.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p.km) }))} · ${esc(tx(el >= 45 ? "kidHigh" : el >= 15 ? "kidMid" : "kidLow"))}</small>${kf ? `<em>${kf}</em>` : ""}</span></button><button class="kid-say" data-say="${esc(p.hex)}" aria-label="${esc(tx("kidSayLbl", { t: typeNm(p.t) || typeName(p) }))}">🔊</button></div>`;
     }).join("");
   }
-  function drawKid() { if (kidBox) { const h = kidCards(), l = kidBox.querySelector(".kid-list"); if (l.dataset.k !== h) { l.dataset.k = h; l.innerHTML = h; } const c = kidBox.querySelector(".kid-ch"), ch = window.challengeHtml ? challengeHtml() : ""; if (c && c.dataset.k !== ch) { c.dataset.k = ch; c.innerHTML = ch; } } } // האתגר היומי מגיע מ-ideas2.js
+  const kidBeeped = new Set();
+  function drawKid() { if (kidBox) { const near = nearestPlanes().find(p => !p.stale); if (near && near.km <= 6 && !kidBeeped.has(near.hex)) { kidBeeped.add(near.hex); try { beep(); } catch {} }
+    const h = kidCards(), l = kidBox.querySelector(".kid-list"); if (l.dataset.k !== h) { l.dataset.k = h; l.innerHTML = h; } const c = kidBox.querySelector(".kid-ch"), ch = window.challengeHtml ? challengeHtml() : ""; if (c && c.dataset.k !== ch) { c.dataset.k = ch; c.innerHTML = ch; } } } // האתגר היומי מגיע מ-ideas2.js
   // הקראה בקול של סוג המטוס ומאיפה הוא בא (164), גם כשקול ההתראות כבוי
   function kidSay(hex) {
     const p = planes.get(hex); if (!p || typeof sayText !== "function") return;
@@ -419,8 +454,96 @@
     const box = $("places"); if (!box) return;
     const list = places();
     // שורה אחת למקום: שם (לחיצה = מיקום חי), מתג התראות במקביל, מחיקה. בלי מחסן כפתורים
-    box.innerHTML = (list.length ? list.map((x, i) => `<div class="place-row"><button class="place-use" data-i="${i}" aria-label="${esc(tx("placeUse", { n: x.n }))}"><bdi>${esc(x.n)}</bdi></button><input type="checkbox" class="sw" data-on="${i}" aria-label="${esc(tx("placeOn", { n: x.n }))}"${x.on ? " checked" : ""}><button class="place-del" data-del="${i}" aria-label="${esc(tx("placeDel", { n: x.n }))}">✕</button></div>`).join("") : `<p class="hint">${esc(tx("placeNone"))}</p>`)
+    const hourOpts = v => `<option value="">${esc(tx("placeAllDay"))}</option>` +
+      Array.from({ length: 24 }, (_, h) => `<option value="${h}"${v === h ? " selected" : ""}>${String(h).padStart(2, "0")}:00</option>`).join("");
+    box.innerHTML = (list.length ? list.map((x, i) => `<div class="place-row"><button class="place-use" data-i="${i}" aria-label="${esc(tx("placeUse", { n: x.n }))}"><bdi>${esc(x.n)}</bdi></button><input type="checkbox" class="sw" data-on="${i}" aria-label="${esc(tx("placeOn", { n: x.n }))}"${x.on ? " checked" : ""}><button class="place-del" data-del="${i}" aria-label="${esc(tx("placeDel", { n: x.n }))}">✕</button></div>`
+      + (x.on ? `<div class="place-hours"><span>${esc(tx("placeHours"))}</span><label>${esc(tx("placeFrom"))} <select data-h0="${i}" aria-label="${esc(tx("placeHours"))} ${esc(x.n)}">${hourOpts(x.h0)}</select></label><label>${esc(tx("placeTo"))} <select data-h1="${i}" aria-label="${esc(tx("placeHours"))} ${esc(x.n)}">${hourOpts(x.h1)}</select></label></div>` : "")).join("") : `<p class="hint">${esc(tx("placeNone"))}</p>`)
       + `<p class="hint">${esc(tx("placeHint"))}</p>`;
+  }
+// סימולטור הגדרות (רעיון 3): כמה התראות היו יוצאות מהמעברים שנרשמו במכשיר,
+// עם ההגדרות האלה. מעבר = {at, day, hour, cats, km} (km = מרחק המעבר הקרוב).
+// שקט חוסם חוץ ממצוקה שנבחרה; תקרה יומית 20 כמו בשרת, לכל יום בנפרד.
+window.simulatePasses = (passes, cfg = {}) => {
+  const alerts = Array.isArray(cfg.alerts) ? cfg.alerts : [], near = Number(cfg.near) || 5;
+  const cap = Number.isInteger(cfg.cap) ? cfg.cap : 20;
+  const inQ = h => cfg.quiet && cfg.quietFrom !== cfg.quietTo &&
+    (cfg.quietFrom > cfg.quietTo ? h >= cfg.quietFrom || h < cfg.quietTo : h >= cfg.quietFrom && h < cfg.quietTo);
+  let n = 0, quietBlocked = 0, capped = 0, matched = 0;
+  const perDay = {};
+  for (const x of Array.isArray(passes) ? passes : []) {
+    if (!x || !Array.isArray(x.cats) || !Number.isFinite(x.km)) continue;
+    const hit = x.cats.filter(c => alerts.includes(c));
+    if (!hit.length) continue;
+    const eff = hit.includes("sos") ? Math.max(near, 30) : hit.includes("over") ? Math.max(near, 3) : near;
+    if (x.km > eff) continue;
+    matched++;
+    if (inQ(x.hour) && !hit.includes("sos")) { quietBlocked++; continue; }
+    const day = x.day || "";
+    if ((perDay[day] || 0) >= cap) { capped++; continue; }
+    perDay[day] = (perDay[day] || 0) + 1; n++;
+  }
+  return { n, matched, quietBlocked, capped };
+};
+// אבחון "למה לא קיבלתי התראה?" (רעיון 2): קודי סיבה לפי סדר חומרה, מהמצב
+// הנוכחי בלבד — בלי לנחש על העבר. ריק = הכול תקין כרגע.
+window.alertDiag = (st = {}) => {
+  const out = [];
+  if (!st.hasLoc) out.push("noLoc");
+  if (!st.hasCats) out.push("noCats");
+  if (st.quietNow) out.push("quiet");
+  if (st.pushOff) out.push("pushOff");
+  else if (st.pushDenied) out.push("pushDenied");
+  else if (!st.pushLive) out.push("pushNotLive");
+  if (st.dataStale) out.push("dataStale");
+  else if (st.dataPartial) out.push("dataPartial");
+  if (st.placesInactive > 0) out.push("placeInactive");
+  if (st.capReached) out.push("cap");
+  return out;
+};
+  // ---------- אבחון + סימולטור (רעיונות 2/3) ----------
+  const passes = () => { const v = store.get("sky-passes", []); return Array.isArray(v) ? v : []; };
+  const passSeen = new Map();
+  function recordPasses() {
+    if (DEMO || !S.me) return;
+    const now = Date.now(), list = passes().filter(x => x && now - x.at < 48 * 3600000);
+    let dirty = list.length !== passes().length;
+    for (const p of planes.values()) {
+      if (p.stale || !p.cats) continue;
+      const km = Math.min(p.km ?? 999, p.cpaT > 0 ? p.cpaKm ?? 999 : 999);
+      if (!(km <= 20) || now - (passSeen.get(p.hex) || 0) < 600000) continue;
+      passSeen.set(p.hex, now);
+      const d = new Date(now);
+      list.push({ at: now, day: d.toDateString(), hour: d.getHours(), cats: p.cats.slice(0, 8), km: Math.round(km * 10) / 10 });
+      dirty = true;
+    }
+    if (dirty) store.set("sky-passes", list.slice(-500));
+  }
+  function drawDiag() {
+    const box = $("diag-box"); if (!box) return;
+    const hour = new Date().getHours();
+    const quietNow = S.quiet && S.quietFrom !== S.quietTo &&
+      (S.quietFrom > S.quietTo ? hour >= S.quietFrom || hour < S.quietTo : hour >= S.quietFrom && hour < S.quietTo);
+    const today = new Date().toDateString();
+    const recentToday = store.get("sky-recent", []).filter(r => r && new Date(r.at).toDateString() === today).length;
+    const reasons = alertDiag({
+      hasLoc: !!S.me, hasCats: S.alerts.length > 0 || S.flights.length > 0 || S.watchHex.length > 0,
+      quietNow, pushOff: !!S.pushOff,
+      pushDenied: "Notification" in window && Notification.permission === "denied",
+      pushLive: typeof pushLive !== "undefined" && pushLive,
+      dataStale: typeof dataStale !== "undefined" && (dataStale || fails >= 3),
+      dataPartial: typeof dataPartial !== "undefined" && dataPartial,
+      placesInactive: places().filter(x => x.on && !placeActiveHour(x.h0, x.h1, hour)).length,
+      capReached: recentToday >= 20
+    });
+    const nearSel = $("sim-near"), near = nearSel ? +nearSel.value : S.near;
+    const sim = simulatePasses(passes(), { alerts: S.alerts, near, quiet: S.quiet, quietFrom: S.quietFrom, quietTo: S.quietTo });
+    box.innerHTML = `<h3 class="cat-h">${esc(tx("diagTitle"))}</h3>`
+      + (reasons.length ? reasons.map(r => `<p class="hint warn">${esc(tx("diag_" + r))}</p>`).join("")
+        : `<p class="hint">${esc(tx("diagOk"))}</p>`)
+      + `<h3 class="cat-h">${esc(tx("simTitle"))}</h3>`
+      + `<label class="line"><span>${esc(tx("simNear"))}</span><select id="sim-near">${[2, 5, 10, 20].map(n => `<option value="${n}"${n === near ? " selected" : ""}>${n} km</option>`).join("")}</select></label>`
+      + `<p class="hint">${esc(passes().length ? tx("simResult", { near, n: sim.n, matched: sim.matched, q: sim.quietBlocked, c: sim.capped }) : tx("simNone"))}</p>`;
+    $("sim-near").addEventListener("change", drawDiag);
   }
   function buildSettings() {
     const where = $("where"), loc = where?.closest(".group");
@@ -431,6 +554,14 @@
     loc.insertAdjacentHTML("afterend", `<details class="group" id="ideas-set"><summary><h2>${esc(tx("group"))}</h2></summary>`
       + `<label class="line"><span>${esc(tx("digest"))}</span><input type="checkbox" class="sw" id="digest-sw"${IS().digest ? " checked" : ""}></label><p class="hint">${esc(tx("digestHint"))}</p></details>`);
     drawPlaces();
+    const alertsGroup = $("qt")?.closest("details");
+    if (alertsGroup && !$("diag-box")) {
+      alertsGroup.insertAdjacentHTML("beforeend", `<div id="diag-box"></div>`);
+      drawDiag();
+      document.addEventListener("change", e => {
+        if (e.target.closest?.("#settings") && !$("settings").hidden) setTimeout(drawDiag, 0);
+      });
+    }
     $("digest-sw").addEventListener("change", e => { setIS("digest", e.target.checked); pushSync(true); });
     $("place-form").addEventListener("submit", e => {
       e.preventDefault();
@@ -448,10 +579,18 @@
       if (u) { const x = list[+u.dataset.i]; if (x) { setManual(x.ll); $("place-status").textContent = tx("placeSet", { n: x.n }); } }
     });
     $("places").addEventListener("change", e => {
+      const hi = e.target.dataset?.h0 ?? e.target.dataset?.h1;
+      if (hi != null) { // שעות פעילות למקום (רעיון 6): חסר/שווה = כל היום
+        const list = places(), x = list[+hi]; if (!x) return;
+        const v = e.target.value === "" ? null : +e.target.value;
+        if (e.target.dataset.h0 != null) x.h0 = v; else x.h1 = v;
+        if (!(Number.isInteger(x.h0) && Number.isInteger(x.h1) && x.h0 !== x.h1)) { delete x.h0; delete x.h1; }
+        setIS("places", list); placesChanged(); drawPlaces(); pushSync(true); load(true); return;
+      }
       const i = e.target.dataset?.on; if (i == null) return;
       const list = places(), x = list[+i]; if (!x) return;
       if (e.target.checked && list.filter(y => y.on).length >= 3) { e.target.checked = false; $("place-status").textContent = tx("placeMaxOn"); return; }
-      x.on = e.target.checked; setIS("places", list); placesChanged();
+      x.on = e.target.checked; setIS("places", list); placesChanged(); drawPlaces();
       $("place-status").textContent = "";
       pushSync(true); load(true); // מקום מופעל/כבוי מגיע לשרת מיד, ומטוסים סביבו נמשכים עכשיו
     });
@@ -473,10 +612,11 @@
 .kid-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.kid-head h2{margin:0;font-size:28px;font-weight:800}
 .kid-list{display:grid;gap:12px}.kid-row{display:flex;gap:8px;align-items:stretch}.kid-row .kid-card{flex:1}.kid-say{min-width:64px;font-size:28px;border-radius:24px}.kid-card{display:flex;align-items:center;gap:16px;text-align:start;background:var(--solid);border:2px solid var(--line);border-radius:24px;padding:16px;min-height:110px}
 .kid-card svg{width:72px;height:72px;flex:none;fill:var(--c)}.kid-card span{display:flex;flex-direction:column;gap:4px}.kid-card b{font-size:24px}.kid-card small{font-size:17px;color:var(--muted)}.kid-card em{font-style:normal;font-size:15px}
-.kid-none{font-size:20px;text-align:center;margin:40px 0}.kid-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto}.kid-btns button{min-height:64px;font-size:20px;font-weight:800;border-radius:20px}
+.kid-none{font-size:20px;text-align:center;margin:40px 0}.kid-arrow{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--acc-soft);border:2px solid var(--acc);border-radius:24px;padding:10px}.kid-arrow svg{width:120px;height:120px}.kid-arrow path{fill:var(--acc)}.kid-arrow text{font-size:13px;font-weight:800;fill:var(--muted)}.kid-arrow b{font-size:26px}.kid-arrow small{font-size:18px;color:var(--muted);font-weight:700}.kid-card svg path,.kid-card svg ellipse{fill:var(--c);stroke:rgba(22,35,63,.85);stroke-width:.8}.quiz-sil svg path,.quiz-sil svg ellipse{fill:#eda100;stroke:rgba(22,35,63,.85);stroke-width:.7}.kid-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto}.kid-btns button{min-height:64px;font-size:20px;font-weight:800;border-radius:20px}
 .quiz-lvl{display:flex;gap:6px;justify-content:center;margin-top:8px}.quiz-lvl button{min-height:40px;padding:4px 14px;border-radius:999px}.quiz-lvl [aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}.quiz-img{width:100%;max-height:42dvh;object-fit:cover;border-radius:16px;margin:8px 0 2px}.quiz-sil{display:grid;place-items:center;background:var(--acc-soft);min-height:180px}.quiz-sil svg{width:150px;height:150px;fill:#eda100}.quiz-clue{font-weight:700;text-align:center;font-size:16px}.quiz h2:focus{outline:none}.quiz-opts{display:grid;gap:8px;margin:10px 0}.quiz-opt{min-height:52px;font-weight:700;font-size:17px;border-radius:14px}
 .quiz-opt.ok{background:#15803d;border-color:#15803d;color:#fff}.quiz-opt.bad{background:#dc2626;border-color:#dc2626;color:#fff}.quiz-res{font-size:19px;font-weight:800;margin:4px 0}.quiz .row{display:flex;gap:8px}.quiz .row button{flex:1}
 .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:8px 0}.pp-flag{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}.pp-flag b{font-size:34px;line-height:1}.pp-flag small{font-size:12px}
+.place-hours{display:flex;align-items:center;gap:8px;padding:0 6px 6px;font-size:14px;color:var(--muted)}.place-hours select{min-height:40px}
 .place-row{display:flex;align-items:center;gap:8px;padding:2px 0;flex:1 1 100%}.place-row .place-use{flex:1;text-align:start;background:none;border:0;min-height:44px;font-weight:700;padding:0 6px;color:var(--ink)}.place-row .place-del{background:none;border:0;min-width:44px;min-height:44px;color:var(--muted);margin-inline-start:auto}
 .kids-fab svg{width:28px;height:28px;stroke-width:2.4}.kids-fab[aria-expanded="true"]{background:var(--acc-soft);color:var(--acc);border-color:var(--acc)}
 .kids{position:fixed;z-index:1550;top:282px;inset-inline-end:12px;width:min(366px,calc(100vw - 24px));overflow-y:auto;background:var(--solid);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow-lg);padding:12px;animation:in .18s}
@@ -494,7 +634,7 @@
   buildSettings();
   buildKidsBtn();
   scanRare();
-  setInterval(() => { if (document.hidden) return; scanRare(); recordPassport(); drawKid(); kidsBtnLabel(); }, 2500);
+  setInterval(() => { if (document.hidden) return; scanRare(); recordPasses(); recordPassport(); drawKid(); kidsBtnLabel(); if (!$("settings").hidden && !$("diag-box")?.contains(document.activeElement)) drawDiag(); }, 2500);
   if (IS().kid && !DEMO && location.hash !== "#settings") openKid();
   window.skyIdeas = { kidSay, kidCards, quiz, openKid, closeKid, openKids, closeKids, passportHtml, recordPassport, buildQuiz, quizPick, QUIZ_KINDS };
 })();

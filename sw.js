@@ -3,8 +3,8 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-d9f6cd44b4";
-const VERSION = "2.35.0"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-8d457fb8dc";
+const VERSION = "2.40.0"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
@@ -29,7 +29,7 @@ const LEAFLET = /^https:\/\/unpkg\.com\/leaflet@1\.9\.4\/dist\/[\w./-]+$/;
 // קבצים שנטענים רק כשצריך (אלבום, משוב, מצפן, לוח נתב"ג): לא בהורדה הראשונה,
 // אבל אחרי פעם אחת נשמרים ב-STATIC, כדי שיעבדו גם בלי רשת וישרדו עדכון.
 // קודם רשת, כדי שגרסה חדשה תגיע מיד כשהיא זמינה
-const LAZY = new Set(["more.js", "ideas.js", "ideas2.js", "ideas3.js", "usage.js", "ideas5.js", "pointer.js", "board.js"]);
+const LAZY = new Set(["more.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "ideas5.js", "pointer.js", "board.js", "voice.js"]);
 const relOf = url => { const scope = new URL(self.registration.scope).pathname, p = new URL(url).pathname; return p.startsWith(scope) ? p.slice(scope.length) : p.replace(/^\//, ""); };
 // מעבר מגרסה ישנה: Leaflet/lazy/אייקונים שישבו במטמון הגרסה הישן עוברים ל-STATIC
 // לפני שה-activate מוחק אותו, כדי שהעדכון הראשון עם המבנה החדש לא יאבד אותם.
@@ -75,7 +75,9 @@ self.addEventListener("install", e => { e.waitUntil((async () => {
   const fetchT = (u, opts) => fetch(u, { ...opts, signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
   e.waitUntil(Promise.allSettled([
     // קבצי lazy של הגרסה הזו נשמרים גם במטמון הגרסה, כדי ש-app.js מהמטמון לא ירוץ עם lazy חדש מהרשת
-    ...[...LAZY].map(async p => { const r = await fetchT(p, { cache: "reload" }); if (r.ok) await c.put(p, await clean(r)); }),
+    // no-cache ולא reload (ממצא 20): קובץ lazy שלא השתנה חוזר 304 בלי גוף,
+    // במקום להוריד את כל ה-lazy מחדש בכל עדכון; השתנה = גוף חדש של הגרסה
+    ...[...LAZY].map(async p => { const r = await fetchT(p, { cache: "no-cache" }); if (r.ok) await c.put(p, await clean(r)); }),
     ...["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"].map(async u => {
       if (await st.match(u)) return;
       const r = await fetchT(u);

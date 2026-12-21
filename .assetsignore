@@ -37,3 +37,6 @@ screenshot*
 shots
 *-report
 *.zip
+
+*backup*.json
+sky-above-backup*

@@ -132,6 +132,25 @@
     if (typeof note === "function") note(got.length === 1 ? tx("fixed").replace("{v}", v) : tx("fixedN").replace("{n}", got.length).replace("{v}", v), false, "win");
   }
 
+  // ---------- הועברו מה-shell (תקציב הטעינה הראשונה) ----------
+  // צליל ורטט לפי סוג התראה (166); app.js קורא אותם, ועד שהקובץ נטען יש ברירת מחדל
+  globalThis.skyHz = { sos: 1320, flight: 990, over: 660, fighter: 520, heli: 440 };
+  globalThis.skyVib = { sos: [600, 200, 600, 200, 600], flight: [150, 100, 150, 100, 150], over: [700], fighter: [100, 80, 100, 80, 400] };
+  // השתקת מטוס מההתראה (160): ה-SW שומר במטמון ומודיע לחלון הפתוח
+  globalThis.skyMute = globalThis.skyMute || {};
+  caches?.open("sky-recent").then(c => c.match("mute")).then(r => r && r.json()).then(m => { if (m) Object.assign(globalThis.skyMute, m, { ...globalThis.skyMute }); }).catch(() => {});
+  navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.mute) globalThis.skyMute[e.data.mute] = Date.now() + 864e5; });
+  // קישור המנהל רק במכשיר שנכנס לדף המנהל (149)
+  if ($("adm")) $("adm").hidden = !store.get("sky-admin-dev", 0);
+  // בורר שעות השקט (159)
+  for (const [id, k] of [["qf", "quietFrom"], ["qt", "quietTo"]]) {
+    const el = $(id); if (!el || el.options.length) continue;
+    el.innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${String(h).padStart(2, "0")}:00`).join("");
+    el.value = S[k]; el.addEventListener("change", e => { S[k] = +e.target.value; save(); pushSync(true); });
+  }
+  // "מה חדש מאז הביקור הקודם" (174)
+  addEventListener("pagehide", () => store.set("sky-last-visit", Date.now()));
+
   document.head.appendChild(Object.assign(document.createElement("style"), { textContent:
     ".near-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}" +
     ".chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--solid);color:var(--ink);font:inherit;font-size:14px}" +

@@ -362,7 +362,7 @@ test("no duplicate element ids, and demo planes pass record validation", async (
 test("language: English by default, airline and model names always English", async () => {
   const lang = await read("lang.js"), app = (await read("app.js")) + "\n" + (await read("more.js")), data = await read("data.js"),
     alerts = await read("lib/alerts.mjs"), html = await read("index.html");
-  assert.match(lang, /had && \/\^he/, "new user must default to English, existing kept");
+  assert.match(lang, /had\s*&&\s*\/\^he/, "new user must default to English, existing kept");
   assert.match(app, /HAD_SETTINGS_EARLY && \/\^he/);
   assert.match(html, /<html lang="en" dir="ltr">/);
   assert.ok(html.indexOf('value="en"') < html.indexOf('value="he"'), "English first in selector");
@@ -452,7 +452,7 @@ test("urgent fixes 2.10.3: alerts outside main, manual location kept, push-off r
   assert.match(app, /S\.pushOff = true; save\(\)/);
   assert.match(app, /p === "granted" && S\.pushOff/);
   // באנר מציג עד שתי שורות (ממצא 6), וכפתור ה-i לא מוסתר מתחת לכפתור התגובות
-  assert.match(css, /\.alert-txt\{[^}]*-webkit-line-clamp:2/);
+  assert.match(css, /\.alert-txt\{[^}]*-webkit-line-clamp:4/);
   assert.doesNotMatch(css, /\.alert-txt\{[^}]*white-space:nowrap/);
   assert.match(css, /\.info\{bottom:72px/);
 });
@@ -481,4 +481,20 @@ test("2.13.4: settings About links to the admin/reviews page in both languages",
   assert.match(html, /<a href="admin\.html" data-i18n="adminLink"><\/a>/);
   assert.match(app, /adminLink: "Admin \/ reviews"/);
   assert.match(app, /adminLink: "מנהל \/ ביקורות"/);
+});
+
+test("weekly agents & capabilities check lives in company-audit, roster stays 9", async () => {
+  const company = await read(".claude/agents/company-audit.md");
+  assert.match(company, /Agents & capabilities check/);
+  assert.match(company, /exactly 9 agents/);
+  for (const k of ["overlaps", "contradictions", "missing capabilities", "redundant or missing agents", "silent agents", "weekly"]) {
+    assert.ok(company.toLowerCase().includes(k), `agents-check missing ${k}`);
+  }
+  const cmd = await read(".claude/commands/agents-check.md");
+  assert.match(cmd, /company-audit/); assert.match(cmd, /QUALITY\.md/);
+  const daily = await read(".claude/commands/daily-review.md");
+  assert.match(daily, /Weekly agents & capabilities check/);
+  assert.match(daily, /agents-check: <today YYYY-MM-DD>/);
+  assert.equal((await readdir(new URL(".claude/agents/", root))).filter(f => f.endsWith(".md")).length, 9, "roster stays 9");
+  assert.match(await read(".claude/README.md"), /agents-check/);
 });

@@ -208,21 +208,21 @@ test("2.11.1: planes are placed by the real age of a cached server answer", () =
   assert.equal(cacheAgeSec(null, now + 5000, now), 0);
   assert.equal(cacheAgeSec(null, undefined, now), 0);
   assert.match(app, /ingest\(res\.ac, res\.age \|\| 0, !res\.stale\)/);
-  assert.match(app, /\(\(a\.seen_pos \|\| 0\) \+ extraAge\) \* 1000/);
+  assert.match(app, /\(\(a\.seen_pos \|\| 0\) \+ recAge\) \* 1000/);
 });
 
 test("2.11.1: a short message closes by itself or on a tap, and sits above the plane sheet", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const css = await readFile(new URL("../style.css", import.meta.url), "utf8");
   assert.match(html, /id="note" role="status" aria-live="polite"/);
-  assert.match(app, /noteTimer = setTimeout\(\(\) => \{ if \(!\$\("note"\)\.querySelector\("button"\)\) \$\("note"\)\.hidden = true; \}, 5000\)/);
-  assert.match(app, /if \(!e\.target\.closest\("button"\)\) \{ hideNote\(\); return; \}/);
+  assert.match(app, /noteTimer = armTop\(\$\("note"\), Math\.min\(15000, Math\.max\(5000, text\.length \* 70\)\), 45000, \(\) => hideNote\(\)\)/); // 5ש' בסיס, ארוך לפי קריאה, תקרה 45ש' 
+  assert.match(app, /if \(!topTap\(\$\("note"\), e\)\) return; stopAlertSound\(true\); if \(!e\.target\.closest\("button"\) \|\| e\.target\.closest\("\.note-x"\)\) \{ hideNote\(\); return; \}/);
   const z = sel => Number(css.match(new RegExp("\\." + sel + "\\{[^}]*z-index:(\\d+)"))[1]);
   assert.ok(z("note") > z("sheet"));
 });
 
 test("2.11.1: a plane in an emergency is explained in words, not only by color", () => {
-  assert.match(app, /\$\{p\.sos \? `<b class="alert-sos">\$\{esc\(t\("sos_" \+ p\.sos\)\)\}<\/b> ` : ""\}<bdi>📍/); // שם מקום בבאנר, גם ב-SOS
+  assert.match(app, /\$\{p\.sos \? `<b class="alert-sos">\$\{esc\(t\("sos_" \+ p\.sos\)\)\}<\/b> ` : ""\}<bdi>/); // שם מקום בבאנר, גם ב-SOS, בלי אימוג'י
   assert.match(app, /row\(SOS_COLOR, t\("lgSos"\)\)/);
   assert.match(app, /p\.sos \? ", " \+ t\("sos_" \+ p\.sos\)/);
 });

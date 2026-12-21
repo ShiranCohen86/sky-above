@@ -8,7 +8,7 @@ import { pick } from "../lib/alerts.mjs";
 const app = (await readFile(new URL("../app.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../more.js", import.meta.url), "utf8"));
 globalThis.window ??= globalThis;
 await import("../cats.js");
-const { alertCooldownMin, alertDecide, alertStageDue, lookUpOf } = globalThis;
+const { alertCooldownMin, alertStageDue, lookUpOf } = globalThis;
 const extractFn = (name, sandbox = {}) => {
   const start = app.indexOf(`function ${name}(`);
   assert.notEqual(start, -1, name);
@@ -44,14 +44,18 @@ test("app and server use one shared alert rule, not two copies", async () => {
   assert.match(app, /return alertCooldownMin\(kmh, motionKnown\) \* 60000/);
   assert.doesNotMatch(app, /function alertDecision/); // בלי עטיפה מתה: ההחלטה המשותפת ב-cats.js
   assert.match(alerts, /alertCooldownMin\(p\.kmh, p\.motionKnown\)/);
-  assert.match(alerts, /alertStageDue\(p, lead, near, \[\]\)/);
+  assert.match(alerts, /alertStageDue\(p, lead, nearOf\(c\), \[\]\)/);
   assert.doesNotMatch(alerts, /p\.kmh < 200 \? 120 : 20/);
   assert.equal(alertCooldownMin(50, true), 120);
   assert.equal(alertCooldownMin(700, true), 20);
   assert.equal(alertCooldownMin(700, false), 120);
-  assert.equal(alertDecide({ motionKnown: true, cpaT: 60, cpaKm: 1, km: 10 }, 180, 5), "soon");
-  assert.equal(alertDecide({ motionKnown: false, cpaT: 60, cpaKm: 1, km: 3 }, 180, 5), "overhead");
-  assert.equal(alertDecide({ motionKnown: true, cpaT: 600, cpaKm: 1, km: 10 }, 180, 5), null);
+  // ממצא 12: אין alertDecide מת — בודקים את alertStageDue האמיתי, ובשום
+  // קובץ ייצור לא נשארה הפונקציה המתה שהסתירה פערי לקוח/שרת
+  assert.equal(globalThis.alertDecide, undefined);
+  assert.doesNotMatch(app, /alertDecide/); assert.doesNotMatch(alerts, /alertDecide/);
+  assert.equal(alertStageDue({ motionKnown: true, kmh: 700, cpaT: 60, cpaKm: 1, km: 10 }, 180, 5, []), "t60");
+  assert.equal(alertStageDue({ motionKnown: false, kmh: 0, cpaT: -1, cpaKm: 3, km: 3 }, 180, 5, []), "over");
+  assert.equal(alertStageDue({ motionKnown: true, kmh: 700, cpaT: 600, cpaKm: 1, km: 10 }, 180, 5, []), null);
 });
 
 test("alert on a chosen plane: by its code, on any flight, server and app agree", async () => {

@@ -4,7 +4,7 @@
 // src קובע אילו מקורות מותר למשוך כאן: fi = רק adsb.fi (בלי לגעת במכסת
 // adsb.lol היומית), lol = רק adsb.lol, both = שניהם. בלי src = fi בלבד,
 // ברירת המחדל הבטוחה למכסה; העשרת lol חייבת לבקש אותה במפורש.
-import { planes } from "../lib/flights.mjs";
+import { planesCached } from "../lib/flights.mjs";
 
 import { allow, vercelIp, ipKey } from "../lib/ratelimit.mjs";
 import { corsHeaders } from "../lib/cors.mjs";
@@ -30,16 +30,21 @@ export async function GET(request) {
   const want = globalThis.process?.env?.PLANES_API_KEY || "";
   const keyed = !!want && sameKey(request.headers.get("x-sky-key") || "", want);
   if (want && !keyed) return json(request, { error: "forbidden" }, 403);
+  // ולידציה לפני הדליים: בקשה פגומה לא שורפת תקציב IP/גלובלי של בקשות תקינות
+  const u = new URL(request.url);
+  const latRaw = (u.searchParams.get("lat") || "").trim(), lonRaw = (u.searchParams.get("lon") || "").trim();
+  const la = Number(latRaw), lo = Number(lonRaw);
+  if (!latRaw || !lonRaw || !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180)
+    return json(request, { error: "lat and lon are required" }, 400);
   // ה-Worker עם המפתח יוצא מכתובות משותפות של Cloudflare, אז המגבלה לפי כתובת חלה רק על בקשה בלי מפתח
   if (!keyed && !allow("planes:" + ipKey(vercelIp(request)), 60)) return json(request, { error: "too many requests" }, 429, { "Retry-After": "60" });
-  const u = new URL(request.url);
-  const la = Number(u.searchParams.get("lat")), lo = Number(u.searchParams.get("lon"));
-  if (!u.searchParams.get("lat") || !u.searchParams.get("lon") || !Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180)
-    return json(request, { error: "lat and lon are required" }, 400);
+  // גם עם מפתח: תקרה למופע על קריאות מקור (ממצא 7). ה-Worker כבר מגביל
+  // גלובלית ב-DO; כאן זה בלם שני, ומטמון התא למטה חותך את רוב הקריאות.
+  if (!allow("planes:global", 90)) return json(request, { error: "too many requests" }, 429, { "Retry-After": "60" });
   // מיקום מוצמד לרשת של 0.05 מעלות (כ-5 ק"מ): קואורדינטות אקראיות לא מייצרות פנייה חדשה למקורות על כל בקשה,
   // ומשתמשים קרובים חולקים את אותה תשובה במטמון. הרדיוס של 111 ק"מ מכסה את ההפרש
   const snap = v => (Math.round(v * 20) / 20).toFixed(2);
-  const data = await planes(snap(la), snap(lo), {
+  const data = await planesCached(snap(la), snap(lo), {
     key: (globalThis.process?.env?.ADSB_LOL_API_KEY) || "",
     sources: sourcesForSrc(u.searchParams.get("src"))
   });

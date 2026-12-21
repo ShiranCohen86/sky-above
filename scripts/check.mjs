@@ -7,7 +7,7 @@ const root = new URL("../", import.meta.url);
 const read = p => readFile(new URL(p, root), "utf8");
 export const SHELL_FILES = ["index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js"];
 // קבצי lazy נכנסים ל-hash: הם נשמרים במטמון של אותה גרסה, כדי ש-app.js ישן לא ירוץ עם lazy חדש
-export const LAZY_FILES = ["more.js", "ideas.js", "ideas2.js", "ideas3.js", "usage.js", "ideas5.js", "pointer.js", "board.js"];
+export const LAZY_FILES = ["more.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "ideas5.js", "pointer.js", "board.js", "voice.js"];
 export async function shellHash() {
   const h = createHash("sha256");
   for (const f of [...SHELL_FILES, ...LAZY_FILES, "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"]) h.update(await read(f));
@@ -37,8 +37,8 @@ async function main() {
   }
   // 4) קבצי root: רק רשימה מותרת; קובץ חדש חייב החלטה מפורשת
   const ALLOWED_ROOT = new Set([".assetsignore", ".gitignore", ".vercelignore", "_headers", "admin.html", "admin.js", "app.js", "board.js",
-    "cats.js", "changelog.js", "config.js", "data.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas5.js", "dark.css", "index.html", "lang.js", "manifest.webmanifest", "more.js",
-    "package.json", "package-lock.json", "pointer.js", "privacy.html", "privacy.js", "README.md", "style.css", "sw.js", "usage.js", "vercel.json", "wrangler.jsonc"]);
+    "cats.js", "changelog.js", "config.js", "data.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "ideas5.js", "dark.css", "index.html", "lang.js", "manifest.webmanifest", "more.js",
+    "package.json", "package-lock.json", "pointer.js", "privacy.html", "privacy.js", "README.md", "style.css", "sw.js", "usage.js", "vercel.json", "voice.js", "wrangler.jsonc"]);
   for (const e of await readdir(root, { withFileTypes: true })) {
     if (e.isFile() && !ALLOWED_ROOT.has(e.name)) fail(`unexpected root file ${e.name} — decide allowlist + .assetsignore`);
   }
@@ -54,6 +54,9 @@ async function main() {
     const text = await read(f);
     if (/<script(?![^>]*\bsrc=)[^>]*>/.test(text)) fail(`inline <script> in ${f} — CSP will block it`);
   }
+  // 6) גיבוי פוש לעולם לא מתפרסם (ממצא 6): התבנית חייבת להיות בכל ignore
+  for (const f of [".gitignore", ".assetsignore", ".vercelignore"])
+    if (!(await read(f)).includes("*backup*.json")) fail(`${f} missing *backup*.json ignore`);
   console.log(failed ? `check: ${failed} failures` : "check: ok");
   process.exit(failed ? 1 : 0);
 }

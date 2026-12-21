@@ -142,7 +142,7 @@ test("service worker: the SHELL list matches the checker, lazy files and Leaflet
   const sw = await read("sw.js");
   const shell = JSON.parse(sw.match(/const SHELL = (\[[^\]]*\])/)[1]).filter(p => p !== "./" && !p.startsWith("icons/"));
   assert.deepEqual(shell, SHELL_FILES);
-  assert.match(sw, /const LAZY = new Set\(\["more\.js", "ideas\.js", "ideas2\.js", "ideas3\.js", "usage\.js", "ideas5\.js", "pointer\.js", "board\.js"\]\)/);
+  assert.match(sw, /const LAZY = new Set\(\["more\.js", "ideas\.js", "ideas2\.js", "ideas3\.js", "ideas4\.js", "usage\.js", "ideas5\.js", "pointer\.js", "board\.js", "voice\.js"\]\)/);
   assert.match(sw, /unpkg\\\.com\\\/leaflet@1\\\.9\\\.4/);
   assert.ok(!SHELL_FILES.includes("more.js"), "more.js is not part of the first load");
   const headers = await read("_headers");
@@ -166,8 +166,8 @@ test("client fixes: GPS, updates, labels, sheets, voice, IAF chip", async () => 
   assert.doesNotMatch(app, /lab\.getBoundingClientRect/);
   assert.match(app, /view\.contains\(\[p\.lat, p\.lon\]\)/);
   assert.match(app, /else if \(!\$\("album-sheet"\)\.hidden\) \{ \$\("album-x"\)\.click\(\); \}/);
-  assert.equal((app.match(/speechSynthesis\.cancel\(\)/g) || []).length, 1, "cancel only when handling an alert (stopAlertSound), never before a new utterance");
-  assert.match(app, /S\.voice && !document\.hidden/);
+  assert.equal((app.match(/speechSynthesis\.cancel\(\)/g) || []).length, 2, "cancel only on handling or minimize, never before a new utterance");
+  assert.match(app, /if \(!S\.voice \|\| document\.hidden \|\| classOn\(\)\) return;/); // speak guard (רעיון 30 + כיתה)
   assert.match(html, /id="album-sheet" hidden role="dialog"/);
   assert.match(html, /id="album-open2"/);
   assert.doesNotMatch(css, /body\.sheet-open \.alerts\{display:none\}/);

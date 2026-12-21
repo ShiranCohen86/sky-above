@@ -7,10 +7,10 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
-const [app, html, cl, more] = await Promise.all(["app.js", "index.html", "changelog.js", "more.js"].map(read));
+const [app, html, cl, more, voiceJs] = await Promise.all(["app.js", "index.html", "changelog.js", "more.js", "voice.js"].map(read));
 
-function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buffer = false, extra = new Map(), actxFail = false } = {}) {
-  const rec = { osc: [], gains: [], spoken: [], dropped: [], cancels: 0, resumes: 0, notes: [], timers: new Map(), now: 1000000, voices, hint: { hidden: true, textContent: "" }, vcHandler: null };
+function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buffer = false, extra = new Map(), actxFail = false, voiceLang = "auto", loadVoice = true, loadJsImpl = null } = {}) {
+  const rec = { osc: [], gains: [], spoken: [], dropped: [], cancels: 0, resumes: 0, notes: [], timers: new Map(), now: 1000000, voices, hint: { hidden: true, textContent: "" }, vcHandler: null, lazy: [] };
   let justCancelled = false; // Chrome/Android: speak באותו tick אחרי cancel נבלע בשקט
   let timerId = 0;
   const actx = {
@@ -41,7 +41,7 @@ function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buff
     resume: () => { rec.resumes++; speechSynthesis.paused = false; }
   };
   const sb = {
-    S: { sound, voice: true, lang, voiceStyle: style }, actx, speechSynthesis,
+    S: { sound, voice: true, lang, voiceStyle: style, voiceLang }, actx, speechSynthesis,
     window: { speechSynthesis }, document: { hidden: false, getElementById: id => id === "voice-nolang" ? rec.hint : null },
     SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
     addEventListener: () => {}, note: (text, retry, kind) => rec.notes.push({ text, kind }),
@@ -58,18 +58,21 @@ function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buff
     airline: p => ({ ELY: "El Al", WMT: "Wizz Air" })[p.pre] || "",
     typeName: p => p.info?.en || (lang === "he" ? "מטוס" : "Aircraft"),
     lookLine: () => lang === "he" ? "הסתכל לכיוון צפון-מזרח" : "look northeast", OVER_KM: 3,
-    EXTRA: extra, mins: () => lang === "he" ? "2 דקות" : "2 minutes"
+    EXTRA: extra, mins: () => lang === "he" ? "2 דקות" : "2 minutes",
+    loadJs: f => { rec.lazy.push(f); return loadJsImpl ? loadJsImpl(f) : Promise.resolve(); }
   };
   const seg = (from, to) => app.slice(app.indexOf(from), app.indexOf(to, app.indexOf(from)));
-  const code = seg("const beepNodes", "// הקראה קולית") +
+  const code = seg("var VOICE_LANG_NAMES", "function applyLang") + seg("const beepNodes", "// הקראה קולית") +
     seg("function sayText(", "// soon") +
     seg("function spokenAlert(", 'if ("speechSynthesis" in window) try') +
     seg('if ("speechSynthesis" in window) try', "function speak(") +
     seg("function speak(", "const canNotify") +
-    "\n({ beep, stopAlertSound, speak, sayText, pickVoice, voiceMissing, drawVoiceHint, spokenAlert, sampleSay });";
-  const api = vm.runInNewContext(code, sb);
+    "\n({ beep, stopAlertSound, speak, sayText, pickVoice, voiceMissing, drawVoiceHint, spokenAlert, sampleSay, towerSample });";
+  const ctx = vm.createContext(sb);
+  const api = vm.runInContext(code, ctx);
+  if (loadVoice) vm.runInContext(voiceJs, ctx); // ספריית קול עצלה (pickVoice/radioNoise/תבניות) כמו loadJs
   const fireTimers = () => { const fns = [...rec.timers.values()].sort((a, b) => a.ms - b.ms); rec.timers.clear(); justCancelled = false; for (const t of fns) t.fn(); }; // לפי זמן, כמו דפדפן
-  return { rec, fireTimers, S: sb.S, speechSynthesis, ...api };
+  return { rec: Object.assign(rec, { window: sb.window }), fireTimers, S: sb.S, speechSynthesis, doc: sb.document, ...api };
 }
 const V = (name, lang, extra = {}) => ({ name, lang, ...extra });
 
@@ -153,20 +156,22 @@ test("handling stops click + pending/speaking tower voice at once; next alert st
   assert.equal(rec.osc.length, 4);
 });
 
-test("sound off, voice+tower on: alert speaks with no radio clicks, preview still clicks", () => {
+test("sound off, voice+tower on: squelch is part of the voice, heard in alert and preview", () => {
   const { rec, fireTimers, speak, sayText } = sandbox({ sound: false, voices: [V("Microsoft Asaf", "he-IL")] });
   speak({ cpaKm: 1, km: 20, sos: "" }, "in 2 minutes", true); // התראה אמיתית, בלי דגל preview
-  assert.equal(rec.osc.length, 0, "no click oscillator before alert speech when S.sound=false");
+  assert.equal(rec.osc.length, 1, "squelch before alert speech even when S.sound=false: it is part of the voice");
   fireTimers();
   assert.equal(rec.spoken.length, 1, "voice itself still speaks");
-  rec.spoken[0].onend();
-  assert.equal(rec.osc.length, 0, "no trailing click after alert speech either");
+  for (let i = 0; i < 6; i++) { rec.spoken.at(-1).onend(); fireTimers(); } // כל משפטי ההתראה
+  assert.ok(rec.spoken.length > 1, "alert split into sentences");
+  assert.ok(rec.osc.length >= rec.spoken.length + 1, "squelch before/between/after alert sentences, sound off");
+  const before = rec.spoken.length, oscBefore = rec.osc.length;
   sayText("הכרזת מגדל פיקוח: מטוס מתקרב", true); // דוגמה/שינוי סגנון מההגדרות
-  assert.equal(rec.osc.length, 1, "preview click heard even with sound off");
+  assert.equal(rec.osc.length, oscBefore + 1, "preview click heard even with sound off");
   fireTimers();
-  assert.equal(rec.spoken.length, 2);
-  rec.spoken[1].onend();
-  assert.equal(rec.osc.length, 2, "preview trailing click heard too");
+  assert.equal(rec.spoken.length, before + 1);
+  rec.spoken.at(-1).onend();
+  assert.equal(rec.osc.length, oscBefore + 2, "preview trailing click heard too");
 });
 
 test("2.30.4 spoken text HE/EN full: airline + spaced flight digits, type, route, when, direction", () => {
@@ -214,14 +219,16 @@ test("setting: default tower, saved choice survives cleanSettings, UI + sample i
   assert.ok(set.indexOf('id="voice"') < set.indexOf('id="voice-style"'), "style picker under the voice toggle");
   assert.ok(set.indexOf('id="voice-style"') < set.indexOf('id="voice-sample"'), "sample button under the picker");
   assert.ok(set.indexOf('id="voice-sample"') < set.indexOf('id="quiet"'), "still inside alert settings");
-  assert.match(app, /\$\("voice-style"\)\.addEventListener\("change", e => \{ S\.voiceStyle = e\.target\.value; save\(\); sayText\(sampleSay\(\), true\); \}\);/, "style change always previews full sample, queue replaces, no stop+cancel");
-  assert.match(app, /\$\("voice-sample"\)\.addEventListener\("click", \(\) => sayText\(sampleSay\(\), true\)\);/);
+  assert.match(app, /\$\("voice-style"\)\.addEventListener\("change", e => \{ S\.voiceStyle = e\.target\.value; save\(\); towerSample\(\); \}\);/, "style change previews full sample, preloading server voice first");
+  assert.match(app, /\$\("voice-sample"\)\.addEventListener\("click", \(\) => towerSample\(\)\);/);
+  assert.match(app, /if \(id === "voice" && S\.voice\) towerSample\(\);/, "voice on also preloads before first sample");
   for (const k of ["voiceNormal", "voiceTower", "voiceSampleBtn", "sayFlight", "sayRoute", "towerHead", "voiceFail", "voiceNoLang"])
-    assert.equal((app.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);
+    assert.equal((app.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en (fr/ru/ar templates lazy in voice.js)`);
   assert.equal((app.match(/\bvoiceStyle: "/g) || []).length, 3, "voiceStyle label in he+en, plus DEF default");
-  assert.match(more, /לא שידור אמיתי/); assert.match(more, /not a real transmission/); assert.match(more, /הכרזה מלאה לדוגמה/); assert.match(more, /full example announcement/); // voiceHint עצל ב-more.js
-  assert.match(cl, /APP_VERSION = "2.35.0"/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.34\.0"[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"/, "2.31.3 moved to head of OLD_NEWS");
+  assert.match(more, /לא שידור אמיתי/); assert.match(more, /not a real transmission/);
+  assert.match(more, /קשש לפני, בין כל משפט ובסיום/); assert.match(more, /squelch before, between every sentence and at the end/); assert.match(more, /הכרזה מלאה לדוגמה/); assert.match(more, /full example announcement/); // voiceHint עצל ב-more.js
+  assert.match(cl, /APP_VERSION = "2.40.0"/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.39\.3"[^}]*\},\{"version": "2\.39\.2"[^}]*קול עברית[^}]*Hebrew\/Arabic[^}]*\},\{"version": "2\.39\.1"[^}]*קול עברי[^}]*Hebrew voice[^}]*\},\{"version": "2\.39\.0"[^}]*כיול מצפן[^}]*Compass calibration[^}]*\},\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"/, "2.31.3 moved to head of OLD_NEWS");
   assert.match(more, /"version": "2\.26\.1"[^]*רגיל כבר לא שותק[^]*Normal no longer silent/); // תיקון הקול נשמר, רשומתו ב-OLD_NEWS (תקציב shell)
   // רשומת 2.25.0 ב-OLD_NEWS העצל (תקציב shell)
   assert.match(more, /"version": "2\.25\.0"[^]*מגדל פיקוח/);
@@ -258,7 +265,7 @@ test("2.30.2: chosen voice fails -> retry with lang only; second failure shows a
   s.rec.spoken[0].onerror({ error: "language-unavailable" });
   s.fireTimers();
   assert.equal(s.rec.spoken.length, 2, "retried once");
-  assert.equal(s.rec.spoken[1].voice, undefined, "retry without explicit voice, lang only");
+  assert.equal(s.rec.spoken[1].voice.name, "Google עברית", "2.39.3: sole Hebrew voice reused, not English default");
   assert.equal(s.rec.spoken[1].lang, "he-IL");
   s.rec.spoken[1].onerror({ error: "synthesis-failed" });
   assert.equal(s.rec.notes.length, 1, "visible diagnostic, not silent");
@@ -273,8 +280,8 @@ test("2.30.2: silently swallowed preview retries once, then diagnoses (watchdog)
   s.speechSynthesis.speak = u => { s.rec.spoken.push(u); }; // נבלע: בלי onstart/onerror
   s.sayText("דוגמה", true);
   s.fireTimers(); // watchdog
-  assert.equal(s.rec.spoken.length, 2, "watchdog retry without explicit voice");
-  assert.equal(s.rec.spoken[1].voice, undefined);
+  assert.equal(s.rec.spoken.length, 2, "watchdog retry reuses sole Hebrew voice");
+  assert.equal(s.rec.spoken[1].voice.name, "Google עברית");
   s.fireTimers();
   assert.equal(s.rec.notes.length, 1, "diagnostic after retry also silent");
 });
@@ -387,7 +394,7 @@ test("2.30.4 rapid style switch: last sample always speaks, never silenced, no s
   assert.equal(s.rec.cancels, 1, "speaking preview preempted once");
   s.fireTimers();
   assert.equal(s.rec.spoken.length, 2, "tower sample speaks after cancel cooldown");
-  assert.equal(s.rec.spoken[1].pitch, .85); assert.match(s.rec.spoken[1].text, /^הכרזת מגדל פיקוח\. El Al, טיסה 5 1 7\./);
+  assert.equal(s.rec.spoken[1].pitch, .85); assert.equal(s.rec.spoken[1].text, "הכרזת מגדל פיקוח.", "first sentence first, squelch between sentences");
   s.S.voiceStyle = "normal"; s.sayText(s.sampleSay(), true); // ועוד מעבר, בזמן דיבור מגדל
   s.fireTimers();
   assert.equal(s.rec.spoken.length, 3, "third switch still speaks");
@@ -398,17 +405,18 @@ test("2.30.4 rapid style switch: last sample always speaks, never silenced, no s
   assert.equal(s.rec.timers.size, 0);
 });
 
-test("2.30.4 one queue: alert queues behind alert, preview behind alert, alert preempts preview", () => {
+test("2.30.4 one queue: alert queues behind alert, preview preempts alert (2.39.3), alert preempts preview", () => {
   const s = sandbox({ style: "normal", voices: [V("Google עברית", "he-IL")] });
   const plane = call => ({ hex: call, pre: "ELY", call, sos: "", km: 12, cpaKm: 1, info: { en: "Boeing 737-800" } });
   s.speak(plane("ELY517"), "בעוד 2 דקות", true);
   s.speak(plane("ELY315"), "בעוד 2 דקות", true); // התראה שנייה: תור, לא דיבור מקביל
-  s.sayText(s.sampleSay(), true); // דוגמה אחרי התראות
-  assert.equal(s.rec.spoken.length, 1, "only one utterance at a time");
-  s.rec.spoken[0].onend();
-  assert.equal(s.rec.spoken.length, 2); assert.match(s.rec.spoken[1].text, /טיסה 3 1 5/);
-  s.rec.spoken[1].onend();
-  assert.equal(s.rec.spoken.length, 3, "queued preview speaks after alerts");
+  s.sayText(s.sampleSay(), true); // דוגמה מקדימה התראה מדברת, שינוי הגדרה נשמע מיד
+  s.fireTimers();
+  assert.equal(s.rec.spoken.length, 2); assert.match(s.rec.spoken[1].text, /טיסה 5 1 7/);
+  s.rec.spoken[1].onend(); s.fireTimers();
+  assert.equal(s.rec.spoken.length, 3, "preempted alert replays after preview, not deleted"); assert.match(s.rec.spoken[2].text, /טיסה 5 1 7/);
+  s.rec.spoken[2].onend(); s.fireTimers();
+  assert.equal(s.rec.spoken.length, 4, "queued second alert still speaks after replay"); assert.match(s.rec.spoken[3].text, /טיסה 3 1 5/);
   const s2 = sandbox({ style: "normal", voices: [V("Google עברית", "he-IL")] });
   s2.sayText(s2.sampleSay(), true);
   s2.speak(plane("ELY517"), "בעוד 2 דקות", true); // התראה אמיתית דוחה דוגמה מדברת
@@ -421,14 +429,22 @@ test("2.30.4 sample and alert share one path and one text builder", () => {
   const s = sandbox({ style: "tower", voices: [V("Microsoft Asaf", "he-IL")] });
   const text = s.sampleSay();
   assert.equal(text, "הכרזת מגדל פיקוח. El Al, טיסה 5 1 7. Boeing 787 Dreamliner. מ-Tel Aviv ל-London. יעבור מעליך בעוד 2 דקות. הסתכל לכיוון צפון-מזרח");
-  s.sayText(text, true); s.fireTimers();
-  assert.equal(s.rec.spoken[0].text, text);
-  s.rec.spoken[0].onend(); s.speechSynthesis.speaking = false;
+  const drain = () => { const parts = [], off = s.rec.spoken.length; s.fireTimers();
+    for (let i = 0; i < 10 && s.rec.spoken.length > off + parts.length; i++) {
+      const u = s.rec.spoken[off + parts.length]; parts.push(u.text); u.onend(); s.fireTimers(); }
+    return parts; };
+  s.sayText(text, true);
+  const sampleParts = drain();
+  assert.equal(sampleParts.join(" "), text, "sample sentences reassemble to the full announcement");
+  assert.equal(s.rec.osc.length, sampleParts.length + 1, "squelch before, between every sentence, and after");
+  s.speechSynthesis.speaking = false;
+  const spokenBefore = s.rec.spoken.length, oscBefore = s.rec.osc.length;
   s.speak({ hex: "sample", pre: "ELY", call: "ELY517", sos: "", km: 12, cpaKm: 1, info: { en: "Boeing 787 Dreamliner" },
     route: { from: { city: "Tel Aviv" }, to: { city: "London" } } }, "בעוד 2 דקות", true);
-  s.fireTimers();
-  assert.equal(s.rec.spoken[1].text, text, "real alert with same data sounds exactly like the sample");
-  assert.equal(s.rec.spoken[1].pitch, s.rec.spoken[0].pitch);
+  const alertParts = drain();
+  assert.deepEqual(alertParts, sampleParts, "real alert with same data sounds exactly like the sample");
+  assert.equal(s.rec.osc.length - oscBefore, alertParts.length + 1, "same squelch pattern on a real alert");
+  assert.equal(s.rec.spoken.at(-1).pitch, s.rec.spoken[0].pitch);
 });
 
 test("2.30.4 SOS speaks clean in tower style: pitch 1, slower, no radio click/hiss", () => {
@@ -485,12 +501,12 @@ test("2.30.6 no English voice: symmetric warning, lang-only en-US attempt", () =
   assert.equal(s.rec.spoken[0].voice, undefined); assert.equal(s.rec.spoken[0].lang, "en-US");
 });
 
-test("2.30.6 empty voice list: no false warning, no hint, still speaks lang-only", () => {
+test("2.30.6 empty voice list: no false warning, waits briefly then speaks lang-only (2.39.3)", () => {
   const s = sandbox({ voices: [] }); // עוד לא נטענה
   s.sayText(s.sampleSay(), true);
   assert.equal(s.rec.notes.length, 0, "empty list is not proof of missing voice");
   assert.equal(s.rec.hint.hidden, true);
-  s.fireTimers();
+  s.fireTimers(); s.fireTimers();
   assert.equal(s.rec.spoken.length, 1); assert.equal(s.rec.spoken[0].lang, "he-IL");
   assert.equal(s.voiceMissing("he"), false);
 });
@@ -553,6 +569,158 @@ test("2.30.6 hint UI wiring: hidden warn line under sample, refresh points, exac
   assert.match(app, /drawLegend\(\); drawVoiceHint\(\);/, "applyLang refreshes hint");
   assert.match(app, /addEventListener\("voiceschanged", \(\) => \{ speechSynthesis\.getVoices\(\); drawVoiceHint\(\); \}\)/, "voiceschanged really refreshes");
   assert.match(app, /if \(id === "voice"\) drawVoiceHint\(\);/, "voice toggle refreshes hint");
-  assert.match(app, /voiceNoLang: "לא נמצא קול בעברית במכשיר, ההכרזה עלולה להישמע שבורה\. אפשר להתקין קול עברי בהגדרות מנוע הטקסט־לדיבור"/);
-  assert.match(app, /voiceNoLang: "No English voice on this device/);
+  assert.match(app, /voiceNoLang: "לא נמצא קול ב\{lang\} במכשיר; ההכרזה תישמע בשפת האפליקציה/);
+  assert.match(app, /voiceNoLang: "No \{lang\} voice on this device; announcements will use the app language/);
+});
+
+test("2.39.1 regression: Hebrew UI never speaks with the English default voice before voice.js loads", async () => {
+  // שורש הבאג: pickVoice חי ב-voice.js העצל; דוגמה/התראה לפני שהספרייה
+  // נטענה (טעינה ראשונה אחרי עדכון, הפעלה עכשיו, מטמון ישן) יצאה בלי
+  // u.voice, רק lang=he-IL, והמכשיר דיבר בקול ברירת המחדל האנגלי.
+  const voices = [V("Microsoft David", "en-US", { default: true, localService: true }),
+    V("Google עברית", "he-IL"), V("Microsoft Asaf", "he-IL", { localService: true })];
+  const plane = { hex: "x", pre: "ELY", call: "ELY517", sos: "", km: 12, cpaKm: 1, bearing: 45, altM: 3000,
+    info: { en: "Boeing 787 Dreamliner" }, route: { from: { city: "Tel Aviv" }, to: { city: "London" } } };
+  for (const voiceLang of ["auto", "he"]) for (const style of ["normal", "tower"]) {
+    for (const kind of ["sample", "alert"]) {
+      const s = sandbox({ style, voices, voiceLang, loadVoice: false, loadJsImpl: () => new Promise(() => {}) });
+      if (kind === "sample") s.sayText(s.sampleSay(), true); else s.speak(plane, "בעוד 2 דקות", true);
+      s.fireTimers(); s.fireTimers(); await Promise.resolve(); await Promise.resolve(); // קליק 140 + המתנה חסומה לספרייה 1200
+      assert.equal(s.rec.spoken.length, 1, `${kind} ${style} voiceLang=${voiceLang} speaks`);
+      const u = s.rec.spoken[0];
+      assert.equal(u.lang, "he-IL", `${kind} ${style} voiceLang=${voiceLang} locale`);
+      assert.match(u.voice?.lang || "", /^(he|iw)/i,
+        `${kind} ${style} voiceLang=${voiceLang}: Hebrew voice picked, not device default (got ${u.voice?.name})`);
+      assert.match(u.text, /הכרזת מגדל פיקוח|El Al, טיסה 5 1 7/, "Hebrew text, English names kept");
+      if (style === "normal") assert.match(u.text, /מ-Tel Aviv ל-London/, "route names stay English");
+    }
+  }
+  // דוגמה דרך towerSample כשהספרייה איטית מה-race של 800ms: עדיין עברית
+  const slow = sandbox({ style: "normal", voices, loadVoice: false, loadJsImpl: () => new Promise(() => {}) });
+  slow.towerSample(); slow.fireTimers(); // 800ms race פג
+  await new Promise(r => setImmediate(r));
+  assert.equal(slow.rec.spoken.length, 1, "slow-library sample still speaks");
+  assert.match(slow.rec.spoken[0].voice?.lang || "", /^(he|iw)/i, "slow-library sample in Hebrew voice");
+  // retry אחרי כשל קול: קול עברי אחר, לא ברירת מחדל אנגלית
+  const r = sandbox({ style: "normal", voices, loadVoice: false, loadJsImpl: () => new Promise(() => {}) });
+  r.speechSynthesis.speak = u => { r.rec.spoken.push(u); };
+  r.sayText(r.sampleSay(), true);
+  const first = r.rec.spoken[0].voice.name;
+  r.rec.spoken[0].onerror({ error: "language-unavailable" }); r.fireTimers();
+  assert.equal(r.rec.spoken.length, 2, "retried once");
+  assert.match(r.rec.spoken[1].voice?.lang || "", /^(he|iw)/i, "retry stays Hebrew");
+  assert.notEqual(r.rec.spoken[1].voice.name, first, "retry uses the other Hebrew voice");
+  // קול רק כשהאפליקציה פתוחה
+  const h = sandbox({ style: "tower", voices, loadVoice: false, loadJsImpl: () => new Promise(() => {}) });
+  h.doc.hidden = true; h.speak(plane, "בעוד 2 דקות", true); h.towerSample(); h.fireTimers();
+  assert.equal(h.rec.spoken.length, 0, "hidden app: no voice, push only");
+});
+
+test("2.39.3 cold voices list: Hebrew\/Arabic wait for voiceschanged instead of English default", () => {
+  for (const [voiceLang, voice, locale] of [["he", V("Google עברית", "he-IL"), "he-IL"], ["ar", V("Google العربية", "ar-EG"), "ar-EG"]]) {
+    const s = sandbox({ style: "normal", voices: [], voiceLang, loadVoice: voiceLang === "ar" });
+    s.sayText(voiceLang === "he" ? "שלום" : "مرحبا", true, false, voiceLang);
+    assert.equal(s.rec.spoken.length, 0, `${voiceLang}: no speech with empty voices list (would use English default)`);
+    s.rec.voices = [V("Microsoft David", "en-US", { default: true }), voice];
+    s.rec.vcHandler && s.rec.vcHandler();
+    s.fireTimers();
+    assert.equal(s.rec.spoken.length, 1, `${voiceLang}: speaks once voices arrive`);
+    assert.equal(s.rec.spoken[0].voice.name, voice.name);
+    assert.equal(s.rec.spoken[0].lang, locale);
+  }
+});
+
+test("2.39.3 retry with a single Hebrew/Arabic voice reuses it, never drops to default", () => {
+  for (const loadVoice of [false, true]) {
+    const s = sandbox({ style: "normal", voices: [V("Google עברית", "he-IL")], loadVoice });
+    assert.equal(s.pickVoice(s.rec.voices, "he", "normal", "Google עברית")?.name, "Google עברית", `loadVoice=${loadVoice}`);
+    const a = sandbox({ style: "normal", voices: [V("Google العربية", "ar-EG")], voiceLang: "ar", loadVoice });
+    assert.equal(a.pickVoice(a.rec.voices, "ar", "normal", "Google العربية")?.name, "Google العربية", `ar loadVoice=${loadVoice}`);
+  }
+});
+
+test("2.39.3 Arabic alert before lazy templates load still speaks Arabic, not UI language", async () => {
+  let resolveLoad;
+  const s = sandbox({ style: "normal", lang: "he", voiceLang: "ar", loadVoice: false,
+    voices: [V("Google עברית", "he-IL"), V("Google العربية", "ar-EG")],
+    loadJsImpl: () => new Promise(r => { resolveLoad = () => { s.rec.window.__skySayTemplates = { ar: { sayFlight: "رحلة {f}", sayRoute: "من {a} إلى {b}", from: "قادمة من", to: "متجهة إلى", towerHead: "إعلان برج المراقبة", sosSay: "انتباه", aircraft: "طائرة", look: "انظر {d}", dirs: ["الشمال","الشمال الشرقي","الشرق","الجنوب الشرقي","الجنوب","الجنوب الغربي","الغرب","الشمال الغربي"], up_low: "منخفضة", up_mid: "متوسطة", up_high: "عالية", lt1: "أقل من دقيقة", m1: "دقيقة", mN: "{n} دقائق", in: "بعد {t}", now: "الآن" } }; r(); }; }) });
+  s.speak({ hex: "x", pre: "ELY", call: "ELY517", sos: "", km: 12, cpaKm: 1, bearing: 45, altM: 3000, info: { en: "Boeing 787" }, route: { from: { city: "Tel Aviv" }, to: { city: "London" } } }, "בעוד 2 דקות", true);
+  assert.equal(s.rec.spoken.length, 0, "waits briefly for Arabic templates instead of downgrading");
+  resolveLoad(); s.fireTimers(); await new Promise(r=>setImmediate(r)); s.fireTimers(); await new Promise(r=>setImmediate(r));
+  assert.equal(s.rec.spoken.length, 1);
+  assert.match(s.rec.spoken[0].text, /رحلة/);
+  assert.equal(s.rec.spoken[0].voice.name, "Google العربية");
+  assert.equal(s.rec.spoken[0].lang, "ar-EG");
+});
+
+test("2.39.3 tapping an alert stops only current voice; queued and future alerts speak", () => {
+  const s = sandbox({ style: "tower", voices: [V("Microsoft Asaf", "he-IL")] });
+  s.sayText("ראשונה"); s.fireTimers();
+  assert.equal(s.rec.spoken.length, 1);
+  s.sayText("שנייה בתור");
+  s.stopAlertSound(true); // לחיצה על ההתראה הנוכחית בלבד
+  s.fireTimers();
+  assert.equal(s.rec.spoken.length, 2, "queued alert still speaks after handling current");
+  assert.equal(s.rec.spoken[1].text, "שנייה בתור");
+  s.rec.spoken[1].onend(); s.fireTimers();
+  s.sayText("שלישית עתידית"); s.fireTimers();
+  assert.equal(s.rec.spoken.length, 3, "future alert speaks again");
+  // כיבוי קול/הסתרה עדיין עוצרים הכול
+  s.sayText("רביעית בתור"); s.stopAlertSound(); s.fireTimers();
+  assert.equal(s.rec.spoken.length, 3, "full stop still clears queue");
+});
+
+test("2.39.3 sample preempts a speaking alert so settings changes are heard at once", () => {
+  const s = sandbox({ style: "normal", voices: [V("Google עברית", "he-IL")] });
+  s.sayText("התראה ארוכה");
+  assert.equal(s.rec.spoken.length, 1);
+  s.towerSample();
+  s.fireTimers();
+  assert.ok(s.rec.spoken.length >= 2, "sample speaks without waiting for alert to finish");
+  assert.match(s.rec.spoken.at(-1).text, /El Al|טיסה/);
+});
+
+test("2.39.3 review fix: tapping a queued alert removes only it; speaking alert is not stopped", () => {
+  const s = sandbox({ style: "normal", voices: [V("Google עברית", "he-IL")] });
+  s.sayText("מדברת", false, false, "he", null, "aaa111");
+  s.sayText("בתור", false, false, "he", null, "bbb222");
+  assert.equal(s.rec.spoken.length, 1);
+  s.stopAlertSound(true, "bbb222"); // לחיצה על הבאנר החדש שבתור
+  s.fireTimers();
+  assert.equal(s.rec.cancels, 0, "speaking alert not cancelled by tapping another banner");
+  assert.equal(s.rec.spoken.length, 1);
+  s.rec.spoken[0].onend(); s.fireTimers();
+  assert.equal(s.rec.spoken.length, 1, "tapped queued alert never speaks");
+  s.sayText("שלישית", false, false, "he", null, "ccc333");
+  s.sayText("רביעית", false, false, "he", null, "ddd444");
+  s.stopAlertSound(true, "ccc333"); s.fireTimers();
+  assert.equal(s.rec.spoken.at(-1).text, "רביעית", "next queued alert speaks after handling current");
+});
+
+test("2.39.3 review fix: sample preempts but replays the alert; tapping it during sample cancels replay", () => {
+  const s = sandbox({ style: "normal", voices: [V("Google עברית", "he-IL")] });
+  s.sayText("התראה", false, false, "he", null, "aaa111");
+  s.sayText("דוגמה", true);
+  s.fireTimers();
+  assert.equal(s.rec.spoken.at(-1).text, "דוגמה", "sample heard at once");
+  s.rec.spoken.at(-1).onend(); s.fireTimers();
+  assert.equal(s.rec.spoken.at(-1).text, "התראה", "alert replayed after sample, not lost");
+  const s2 = sandbox({ style: "normal", voices: [V("Google עברית", "he-IL")] });
+  s2.sayText("התראה", false, false, "he", null, "aaa111");
+  s2.sayText("דוגמה", true); s2.fireTimers();
+  s2.stopAlertSound(true, "aaa111"); // טופלה בזמן הדוגמה: אין שידור חוזר
+  s2.rec.spoken.at(-1).onend(); s2.fireTimers();
+  assert.equal(s2.rec.spoken.filter(u => u.text === "התראה").length, 1, "handled alert does not replay");
+});
+
+test("2.39.3 review fix: tapping alert while speak waits for templates cancels the pending voice", async () => {
+  let resolveLoad;
+  const s = sandbox({ style: "normal", lang: "he", voiceLang: "ar", loadVoice: false,
+    voices: [V("Google עברית", "he-IL"), V("Google العربية", "ar-EG")],
+    loadJsImpl: () => new Promise(r => { resolveLoad = r; }) });
+  const plane = { hex: "abc123", pre: "ELY", call: "ELY517", sos: "", km: 12, cpaKm: 1, info: { en: "Boeing 787" } };
+  s.speak(plane, "בעוד 2 דקות", true);
+  s.stopAlertSound(true, "abc123"); // טופלה לפני שנוצרה משימת קול
+  resolveLoad(); await new Promise(r => setImmediate(r)); s.fireTimers();
+  assert.equal(s.rec.spoken.length, 0, "pending speak does not start after the alert was handled");
 });

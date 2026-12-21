@@ -5,6 +5,7 @@ import { DurableObject } from "cloudflare:workers";
 import { vapid, upsert, remove, run, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, muteHex, CALL_BUDGET, sourceDailyFor } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
 import { handleApi } from "../../lib/api.mjs";
+import { spendGlobal } from "../../lib/budget.mjs";
 import { planesCached } from "../../lib/flights.mjs";
 import { route } from "../../lib/route.mjs";
 import { tlvBoard } from "../../lib/tlv.mjs";
@@ -64,8 +65,17 @@ export class Hub extends DurableObject {
   // מעקב שימוש לשיפור (57): מנות מהאפליקציה, דוח יומי ותצוגה למנהל
   // נתוני שימוש נצברים בזיכרון ונכתבים לכל היותר פעם ב-5 דקות (מכסת הכתיבות של החשבון החינמי)
   async usage(batch) { this.ugMem ||= {}; return addUsage(this.ctx.storage, batch, Date.now(), this.ugMem); }
-  async usageView() { if (this.ugMem) await flushUsage(this.ctx.storage, this.ugMem, Date.now(), true); return usageView(this.ctx.storage); }
-  async notes() {
+  async usageView(who) { await this.auditRead(who, "usage"); if (this.ugMem) await flushUsage(this.ctx.storage, this.ugMem, Date.now(), true); return usageView(this.ctx.storage); }
+  // קריאת נתוני מנהל נרשמת ביומן (ממצא 14: notes נקרא בלי רישום), פעם ב-5
+  // דקות לאותה כתובת+פעולה כדי לא לדחוק ראיות כשל מהיומן
+  async auditRead(who, action) {
+    if (!who) return;
+    const last = (await listUsersAudit(this.ctx.storage)).find(e => e.action === action);
+    if (!(last && last.who === who && Date.now() - last.at < 300000))
+      await auditUsersLog(this.ctx.storage, who, Date.now(), action);
+  }
+  async notes(who) {
+    await this.auditRead(who, "notes");
     // כניסות מוצלחות נשמרות ביומן נפרד; מוצגות כאן יחד עם הכשלונות, לפי זמן
     const logins = (await listUsersAudit(this.ctx.storage)).filter(e => e.action === "login");
     const audit = [...await listAudit(this.ctx.storage), ...logins].sort((a, b) => b.at - a.at).slice(0, 60);
@@ -73,9 +83,7 @@ export class Hub extends DurableObject {
   }
   // מסך משתמשים: גישה נרשמת ביומן הביקורת (פעם ב-5 דקות לאותה כתובת, כדי לא לדחוק ראיות כשל)
   async users(who) {
-    const last = (await listUsersAudit(this.ctx.storage)).find(e => e.action === "users");
-    if (!(last && last.who === who && Date.now() - last.at < 300000))
-      await auditUsersLog(this.ctx.storage, who);
+    await this.auditRead(who, "users");
     return adminUsers(this.ctx.storage);
   }
   async backup(who) { await auditLog(this.ctx.storage, who, true, "backup"); return backup(this.ctx.storage); }
@@ -111,6 +119,8 @@ export class Hub extends DurableObject {
     if (next != null) await this.ctx.storage.setAlarm(next);
   }
   async health() { return metrics(this.ctx.storage); }
+  // תקציב גלובלי לקריאות upstream יקרות (ממצאים 7/13/17)
+  async spend(entries) { return spendGlobal(this.ctx.storage, entries); }
   async check() {
     const res = await this.scan();
     if (res && res.authFault && Date.now() - ((await this.ctx.storage.get("authAlertAt")) || 0) > 3600000) {
@@ -272,8 +282,8 @@ export default {
       const auth = await hub(env).adminAuth(who, key, env.ADMIN_KEY);
       if (auth === "blocked") return json(req, { error: "too many" }, 429);
       if (auth !== "ok") return json(req, { error: "wrong key" }, 401);
-      if (u.pathname === "/admin/usage" && req.method === "GET") return json(req, await hub(env).usageView(), 200, { "Cache-Control": "no-store" });
-      if (u.pathname === "/admin/notes" && req.method === "GET") return json(req, { ...(await hub(env).notes()), ai: !!env.ANTHROPIC_API_KEY }, 200, { "Cache-Control": "no-store" });
+      if (u.pathname === "/admin/usage" && req.method === "GET") return json(req, await hub(env).usageView(who), 200, { "Cache-Control": "no-store" });
+      if (u.pathname === "/admin/notes" && req.method === "GET") return json(req, { ...(await hub(env).notes(who)), ai: !!env.ANTHROPIC_API_KEY }, 200, { "Cache-Control": "no-store" });
       // משתמשים: מיקום אחרון מדויק, הגדרות, מכשיר ופעילות. רק אחרי אימות מנהל, בלי מטמון
       if (u.pathname === "/admin/users" && req.method === "GET") return json(req, await hub(env).users(who), 200, { "Cache-Control": "no-store" });
       // המכשיר של המנהל נרשם לקבל התראה על כל תגובה חדשה
@@ -301,7 +311,7 @@ export default {
       return json(req, { error: "not found" }, 404);
     }
     // נתוני טיסות: /api/planes, /api/route, /api/track, /api/tlv (lib/api.mjs)
-    if (u.pathname.startsWith("/api/")) return handleApi(req, env);
+    if (u.pathname.startsWith("/api/")) return handleApi(req, env, { spend: entries => hub(env).spend(entries) });
     if (u.pathname === "/health") {
       if (!allow("health:" + ipKey(clientIp(req)), 20)) return json(req, { error: "too many" }, 429, { "Retry-After": "60" });
       const m = await hub(env).health().catch(() => null);

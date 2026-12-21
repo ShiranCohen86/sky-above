@@ -110,8 +110,8 @@ test("reconnect: cron joining an API flight never receives stale data", async ()
 });
 
 test("reconnect: stale ingest does not confirm SOS or count as live", () => {
-  assert.match(app, /p\.stale = \(a\.seen_pos \|\| 0\) \+ extraAge > 60/);
-  assert.match(app, /if \(!fresh\) return ""; \/\/ דיווח stale חוזר/);
+  assert.match(app, /p\.stale = \(a\.seen_pos \|\| 0\) \+ recAge > 60/);
+  assert.match(app, /if \(!fresh\) return ""; \/\/ stale חוזר אינו אישור/);
   assert.match(app, /ingest\(res\.ac, res\.age \|\| 0, !res\.stale\)/);
 });
 

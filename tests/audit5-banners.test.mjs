@@ -12,12 +12,12 @@ const rule = sel => css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$
 
 test("banner lane: below the counter, clear of the fab column, clicks pass through gaps", () => {
   const alerts = rule(".alerts");
-  assert.match(alerts, /top:calc\(66px \+ var\(--st\)\)/, "מתחת למונה, עדיין למעלה");
-  assert.match(alerts, /inset-inline:10px 112px/, "לא על עמודת layers/legend/locate/noise/kids");
+  assert.match(alerts, /top:calc\(160px \+ var\(--st\)\)/, "מתחת למונה, עדיין למעלה");
+  assert.match(alerts, /inset-inline:10px 70px/, "לא על עמודת layers/legend/locate/noise/kids");
   assert.match(alerts, /pointer-events:none/, "רווחים בין באנרים לא חוסמים מפה");
   assert.match(rule(".alert"), /pointer-events:auto/, "הבאנר עצמו לחיץ");
-  assert.match(rule(".alert-txt"), /-webkit-line-clamp:2/, "עד 2 שורות, לא שליש מסך");
-  assert.match(rule(".alert-txt"), /max-height:2\.7em/);
+  assert.match(rule(".alert-txt"), /-webkit-line-clamp:4/, "עד 4 שורות: מקום, זמן וכיוון לא נחתכים (קבוצה B)");
+  assert.match(rule(".alert-txt"), /max-height:5\.4em/);
   // SOS: תווית החירום היא שורה בפני עצמה וגולשת בנתיב הצר — clamp 4 כדי שמקום+מטוס ייראו
   assert.match(css, /\.alert\.sos \.alert-txt\{-webkit-line-clamp:4;max-height:5\.4em\}/);
   // שם מקום ארוך נחתך חזותית ולא בולע את פרטי המטוס (הטקסט המלא נשאר לקורא מסך)
@@ -26,11 +26,11 @@ test("banner lane: below the counter, clear of the fab column, clicks pass throu
   assert.match(css, /\.updatebar\{[^}]*flex-wrap:wrap/);
   assert.match(css, /\.updatebar span\{flex:1 1 100%\}/);
   const note = rule(".note");
-  assert.match(note, /top:calc\(66px \+ var\(--st\) \+ var\(--alerth,0px\)\)/, "טוסט מתחת לערימת הבאנרים");
-  assert.match(note, /inset-inline:10px 112px/, "טוסט באותו נתיב, לא על הכפתורים");
-  assert.match(css, /\.updatebar\{top:calc\(66px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\)\);bottom:auto;inset-inline-start:10px;max-width:calc\(100vw - 122px\)/,
+  assert.match(note, /top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\)\)/, "טוסט מתחת לערימת הבאנרים");
+  assert.match(note, /inset-inline:10px 70px/, "טוסט באותו נתיב, לא על הכפתורים");
+  assert.match(css, /\.updatebar\{top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\)\);bottom:auto;inset-inline-start:10px;max-width:calc\(100vw - 122px\)/,
     "פס עדכון מתחת לבאנרים+טוסט ולא נכנס לעמודת הכפתורים");
-  assert.match(css, /\.areanote\{[^}]*top:calc\(66px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\) \+ var\(--updh,0px\)\)/,
+  assert.match(css, /\.areanote\{[^}]*top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\) \+ var\(--updh,0px\)\)/,
     "הערת אזור מתחת לכל הערימה");
   // בלי הזזת אלמנטים: HUD/תפריט/מקרא קבועים, אין topoff
   assert.match(css, /\.hud\{[^}]*top:calc\(12px \+ var\(--st\)\)\}/);
@@ -69,7 +69,7 @@ function bannerSandbox() {
   const sandbox = {
     document: { activeElement: null },
     $: id => Object.assign(byId[id], { addEventListener: (ev, fn) => { handlers[id + ":" + ev] = fn; } }),
-    stopAlertSound: () => { rec.stopped++; },
+    stopAlertSound: () => { rec.stopped++; }, topTap: () => true,
     pick: (hex, ctx) => rec.picked.push([hex, ctx]),
     alertCtxByHex: new Map([["a1", { loc: "home" }]]),
     location: { hash: "#home" },
@@ -122,7 +122,7 @@ test("alert-x click stops the sound, dismisses and refocuses; alert-main still p
   handlers["alerts:click"]({ target: { closest: sel => sel === ".alert" ? c.b : null } });
   assert.deepEqual(rec.picked, [["a1", { loc: "home" }]]);
   assert.equal(c.b.removed, true);
-  assert.equal(rec.stopped, 2);
+  assert.equal(rec.stopped, 1, "alert-main: handler does not stop; pick() stops only current (stopAlertSound(true), regex-checked in alerts-top)");
 });
 
 test("dismissing an SOS banner over settings returns focus to the settings tab, not the hidden counter", () => {
@@ -168,10 +168,10 @@ test("showAlert keeps the (long) place name and SOS label in the clamped banner;
     const sandbox = {
       document: { hidden: false, createElement: () => el },
       $: () => box, esc: s => s, t: k => k,
-      alertWording: () => "Boeing 787-9 passes over you now", lookLine: () => "Look north",
+      alertShape: () => "jet", shapeFor: () => "<path/>", dir: () => "north", alertWording: () => "Boeing 787-9 passes over you now", lookLine: () => "Look north",
       ctxOf: () => ({}), alertCtxByHex: new Map(),
       saveRecent: () => {}, beep: () => {}, speak: () => {},
-      dismissAlert: b => { dismissed.push(b.id); box.children.pop(); },
+      dismissAlert: b => { dismissed.push(b.id); box.children.pop(); }, armTop: () => 0,
       DEMO: true, S: {}, setTimeout: () => 0,
     };
     const start = app.indexOf("function showAlert(");
@@ -190,5 +190,5 @@ test("showAlert keeps the (long) place name and SOS label in the clamped banner;
 });
 
 test("2.31.2 changelog entry moved to head of lazy OLD_NEWS (2.31.3)", () => {
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.34\.0"[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.39\.3"[^}]*\},\{"version": "2\.39\.2"[^}]*קול עברית[^}]*Hebrew\/Arabic[^}]*\},\{"version": "2\.39\.1"[^}]*קול עברי[^}]*Hebrew voice[^}]*\},\{"version": "2\.39\.0"[^}]*כיול מצפן[^}]*Compass calibration[^}]*\},\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
 });

@@ -3,3 +3,6 @@
 .claude
 tests
 worker
+
+*backup*.json
+sky-above-backup*

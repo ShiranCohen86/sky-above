@@ -197,9 +197,9 @@ test("lazy load verifies its global: an empty script is a failure and can be ret
 
 test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, SW VERSION/CACHE in sync", async () => {
   const cl = await read("changelog.js"), more = await read("more.js");
-  assert.match(cl, /APP_VERSION = "2\.35\.0"/);
-  assert.match(cl, /version: "2\.35\.0"[^}]*he: \[[^\]]*מצב כהה[^\]]*\], en: \[[^\]]*Dark mode[^\]]*\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.34\.0"[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
+  assert.match(cl, /APP_VERSION = "2\.40\.0"/);
+  assert.match(cl, /version: "2\.40\.0"[^}]*he: \[[^\]]*מצב כהה[^\]]*\], en: \[[^\]]*Dark mode[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.39\.3"[^}]*\},\{"version": "2\.39\.2"[^}]*קול עברית[^}]*Hebrew\/Arabic[^}]*\},\{"version": "2\.39\.1"[^}]*קול עברי[^}]*Hebrew voice[^}]*\},\{"version": "2\.39\.0"[^}]*כיול מצפן[^}]*Compass calibration[^}]*\},\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
   assert.equal(VERSION, cl.match(/APP_VERSION = "([\d.]+)"/)[1], "sw VERSION must equal APP_VERSION or install always fails");
   const { shellHash } = await import("../scripts/check.mjs");
   assert.equal(CACHE, await shellHash(), "CACHE is the shell content hash (bump-cache)");

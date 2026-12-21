@@ -24,11 +24,11 @@
       dpTitle: "🛫 מי ימריא מעליי", dpHint: "הערכה לפי הכיוון מנתב\"ג ליעד. המסלול בפועל תלוי בבקרת הטיסה ובמסלול הפעיל.",
       dpNow: "עכשיו בדרך: {n}, יעבור כ-{d} ק\"מ ממך בעוד {m} דק'", dpRow: "{t} · {f} ל{c}: כ-{d} ק\"מ ממך", dpNone: "בשעה הקרובה לא נראה שהמראה מנתב\"ג תעבור קרוב אליך.",
       dpLoading: "בודק את ההמראות של השעה הקרובה…", dpFail: "לא הצלחתי לקרוא את לוח ההמראות. אפשר לנסות שוב בעוד כמה דקות.", dpFar: "הבית שלך רחוק מנתב\"ג, אז המראות עוברות כבר גבוה מאוד מעליך.",
-      newHint: "חדש בלשונית \"הכי קרוב\": מי ימריא מעליי, אוספים מהשדה, מצלמה, שיאים ואתגר יומי. כפתור 🔊 על המפה מראה מה רועש.",
+      newHint: "חדש בלשונית \"הכי קרוב\": מי ימריא מעליי, אוספים מהשדה, מצלמה, שיאים ואתגר יומי. כפתור הרמקול על המפה מראה מה רועש.",
       pkBar: "🛬 {f} · {t} · {s}", pkBarLanded: "✅ {f} נחתה · {t}",
       share: "📤 לשתף את האפליקציה", shareText: "כל מטוס שעובר מעליך, בזמן אמת, והתראה רגע לפני שהוא מגיע", shareCopied: "הקישור הועתק. אפשר להדביק אותו בכל מקום.",
       dxRec: "🏆 השבוע: הכי גבוה {h}, הכי מהיר {f}", dxDone: "🏅 מצאתם היום את האתגר: {x}", dxTodo: "🏅 האתגר של היום עוד מחכה: {x}",
-      camCal: "🎯 לכייל", camCalPick: "נגעו בשם של מטוס שאתם רואים, ואז במקום שבו הוא באמת נמצא בתמונה.", camCalWhere: "עכשיו נגעו במקום שבו {n} באמת נמצא.", camCalDone: "כויל. השמות יושבים עכשיו במקום.", camCalReset: "איפוס כיול", camCalStop: "ביטול", camCalCancel: "הכיול בוטל. הכיול השמור נשאר.", camCalCleared: "הכיול אופס.", camDist: "{k} ק\"מ · {a} מ'"
+      camCal: "🎯 לכייל", camCalPick: "נגעו בשם של מטוס שאתם רואים, ואז במקום שבו הוא באמת נמצא בתמונה.", camCalWhere: "עכשיו נגעו במקום שבו {n} באמת נמצא.", camCalDone: "כויל. השמות יושבים עכשיו במקום.", camCalReset: "איפוס כיול", camCalStop: "ביטול", camCalCancel: "הכיול בוטל. הכיול השמור נשאר.", camCalCleared: "הכיול אופס.", camCalBad: "הסטייה גדולה מדי, אז לא שמרנו אותה — כנראה נגעתם במטוס אחר. הכיול הקודם נשאר.", camDist: "{k} ק\"מ · {a} מ'"
     },
     en: {
       noise: "What's that noise?", noiseIs: "Probably {n}: {d} km from you, {a} m up", noiseNone: "No plane is close enough to hear right now.",
@@ -51,11 +51,11 @@
       dpTitle: "🛫 Who takes off over me", dpHint: "An estimate from the direction between Ben Gurion and the destination. The real path depends on air traffic control and the runway in use.",
       dpNow: "On its way now: {n}, will pass about {d} km from you in {m} min", dpRow: "{t} · {f} to {c}: about {d} km from you", dpNone: "No departure from Ben Gurion in the next hour seems to pass close to you.",
       dpLoading: "Checking the next hour's departures…", dpFail: "I couldn't read the departures board. Try again in a few minutes.", dpFar: "Your home is far from Ben Gurion, so departures are already very high over you.",
-      newHint: "New in the Closest tab: who takes off over me, airport pickup, camera, records and a daily challenge. The 🔊 button on the map shows what's making noise.",
+      newHint: "New in the Closest tab: who takes off over me, airport pickup, camera, records and a daily challenge. The speaker button on the map shows what's making noise.",
       pkBar: "🛬 {f} · {t} · {s}", pkBarLanded: "✅ {f} has landed · {t}",
       share: "📤 Share the app", shareText: "Every plane passing over you, live, with an alert just before it arrives", shareCopied: "Link copied. You can paste it anywhere.",
       dxRec: "🏆 This week: highest {h}, fastest {f}", dxDone: "🏅 Today's challenge found: {x}", dxTodo: "🏅 Today's challenge is still waiting: {x}",
-      camCal: "🎯 Calibrate", camCalPick: "Tap the name of a plane you can see, then tap where it really is in the picture.", camCalWhere: "Now tap where {n} really is.", camCalDone: "Calibrated. The names now sit in place.", camCalReset: "Reset calibration", camCalStop: "Cancel", camCalCancel: "Calibration cancelled. The saved one is kept.", camCalCleared: "Calibration reset.", camDist: "{k} km · {a} m"
+      camCal: "🎯 Calibrate", camCalPick: "Tap the name of a plane you can see, then tap where it really is in the picture.", camCalWhere: "Now tap where {n} really is.", camCalDone: "Calibrated. The names now sit in place.", camCalReset: "Reset calibration", camCalStop: "Cancel", camCalCancel: "Calibration cancelled. The saved one is kept.", camCalCleared: "Calibration reset.", camCalBad: "That deviation is too large, so we didn't save it — you probably tapped a different plane. Your previous calibration stays.", camDist: "{k} km · {a} m"
     }
   };
   const L = () => TX[S.lang] || TX.he;
@@ -71,15 +71,22 @@
   const live = () => [...planes.values()].filter(p => !p.stale);
 
   // ---------- חלון כללי ----------
-  const stack = [];
+  const stack = [], inertN = new Map(); // refcount: חלון מקונן לא משחרר את הרקע של החלון שמתחתיו
   function modal(title, body, onClick) {
     const back = document.activeElement, box = document.createElement("div");
     box.className = "modal-backdrop i2"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
     const id = "i2h" + Date.now(); box.setAttribute("aria-labelledby", id);
     box.innerHTML = `<div class="modal-card"><h2 id="${id}">${esc(title)}</h2><div class="i2-body">${body}</div><button class="i2-x wide">${esc(tx("close"))}</button></div>`;
-    const close = () => { box.remove(); stack.splice(stack.indexOf(close), 1); box.onClose?.(); if (back?.isConnected && !back.closest("[hidden]")) back.focus(); else $("count")?.focus(); };
+    const bg = [...document.body.children].filter(el => el !== box); // רקע אינרטי בזמן חלון, משוחזר בסגירה
+    let closed = false;
+    const close = () => { if (closed) return; closed = true; box.remove();
+      const i = stack.indexOf(close); if (i >= 0) stack.splice(i, 1);
+      bg.forEach(el => { const r = inertN.get(el); if (!r) return;
+        if (--r.n > 0) return; inertN.delete(el); el.inert = r.was; }); // משוחזר למצב שלפני החלון הראשון
+      box.onClose?.(); if (back?.isConnected && !back.closest("[hidden]")) back.focus(); else $("count")?.focus(); };
     box.addEventListener("click", e => { if (e.target === box || e.target.closest(".i2-x")) return close(); onClick?.(e, box, close); });
-    document.body.appendChild(box); stack.push(close); bg.forEach(el => { el.inert = true; });
+    document.body.appendChild(box); stack.push(close);
+    bg.forEach(el => { const r = inertN.get(el) || { n: 0, was: !!el.inert }; r.n++; inertN.set(el, r); el.inert = true; });
     // הפוקוס על הכותרת ולא על שדה, כדי שהמקלדת לא תקפוץ מיד, וקורא מסך מתחיל מהכותרת
     const h = box.querySelector("h2"); h.tabIndex = -1; h.focus();
     // אחרי שמירה או מחיקה שמוחקות את הכפתור שהיה בפוקוס, הפוקוס חוזר לחלון ולא הולך לאיבוד
@@ -241,7 +248,9 @@
     const HF = 55, tH = Math.tan(HF / 2 * R); // שדה הראייה האופקי של מצלמה אחורית בטלפון לאורך
     let stream = null, heading = null, pitch = 0, raf = 0, last = 0, got = false, cal = 0, sel = null, msgUntil = 0;
     const aimed = new Set();
-    const off = () => { const o = IS().camOff; return o && Number.isFinite(o.h) && Number.isFinite(o.p) ? o : { h: 0, p: 0 }; };
+    // תקרה 60° כמו בכיול המצפן: ערך שמור פגום לא מסובב את המצלמה
+    const off = () => { const o = IS().camOff; if (!o || !Number.isFinite(o.h) || !Number.isFinite(o.p)) return { h: 0, p: 0 };
+      const h = norm(o.h); return { h: Math.abs(h) > 60 ? 0 : h, p: Math.max(-60, Math.min(60, o.p)) }; };
     const say = (t, ms = 4000) => { hint.textContent = t; msgUntil = Date.now() + ms; };
     const evName = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
     const back = document.activeElement;
@@ -265,8 +274,11 @@
       const ax = Math.atan((e.clientX - r.left - W / 2) / (W / 2) * tH) / R, ay = Math.atan((H / 2 - (e.clientY - r.top)) / (H / 2) * tV) / R;
       const el = Math.atan2(sel.altM, sel.km * 1000) / R;
       // השמות מצוירים לפי heading+o.h; מחפשים את התיקון שמביא את המטוס לנקודה שנגעו בה
-      setIS("camOff", { h: norm(sel.bearing - ax - heading), p: el - ay - pitch });
-      cal = 0; sel = null; say(tx("camCalDone")); box.querySelector(".i2-cam-cal").textContent = tx("camCalReset");
+      const nh = norm(sel.bearing - ax - heading), np = el - ay - pitch;
+      cal = 0; sel = null;
+      if (Math.abs(nh) > 60 || Math.abs(np) > 60) { say(tx("camCalBad"), 8000); box.querySelector(".i2-cam-cal").textContent = off().h || off().p ? tx("camCalReset") : tx("camCal"); return; } // כנראה מטוס אחר: לא דורסים
+      setIS("camOff", { h: nh, p: np });
+      say(tx("camCalDone")); box.querySelector(".i2-cam-cal").textContent = tx("camCalReset");
     });
     box.querySelector(".i2-cam-x").focus();
     // באייפון בקשת המצפן חייבת לצאת עוד בתוך הלחיצה, לפני שמחכים למצלמה (ממצא 88)
@@ -399,7 +411,7 @@
   function buildButtons() {
     const tlv = $("tlv-open"), alb = $("album-open2");
     if (tlv && !$("i2-row")) {
-      tlv.insertAdjacentHTML("beforebegin", `<div id="i2-row" class="i2-row" role="group" aria-label="${esc(tx("more"))}"></div>`);
+      ($("nearlist-body") || tlv).insertAdjacentHTML($("nearlist-body") ? "afterend" : "beforebegin", `<div id="i2-row" class="i2-row" role="group" aria-label="${esc(tx("more"))}"></div>`); // כלים אחרי הרשימה, לא מחסן לפניה
       const row = $("i2-row");
       for (const b of [tlv, alb]) if (b) { b.classList.remove("wide"); row.appendChild(b); } // אותם כפתורים, רק במקום אחר
       row.insertAdjacentHTML("beforeend", ["departs", "pickup", "camera", "records", "challenge"].map(k => `<button data-i2="${k}" aria-haspopup="dialog">${lab(tx(k))}</button>`).join(""));
@@ -407,7 +419,7 @@
     }
     const loc = $("locate");
     if (loc && !$("noise-btn")) {
-      loc.insertAdjacentHTML("afterend", `<button class="fab i2-noise" id="noise-btn" aria-label="${esc(tx("noise"))}" title="${esc(tx("noise"))}"><span aria-hidden="true">🔊</span></button>`);
+      loc.insertAdjacentHTML("afterend", `<button class="fab i2-noise" id="noise-btn" aria-label="${esc(tx("noise"))}" title="${esc(tx("noise"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>`);
       $("noise-btn").addEventListener("click", noise);
     }
     // לשתף את האפליקציה: בהגדרות, ליד הקישור לפרטיות
@@ -461,12 +473,12 @@
   }
 
   const css = document.createElement("style");
-  css.textContent = `.i2-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px;padding:2px 0 6px}.i2-row button{flex:none;white-space:nowrap;min-height:44px;border-radius:999px;font-weight:700;padding:0 14px}
+  css.textContent = `.i2-row{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:8px;margin:10px 0 2px;padding:2px 0 6px}.i2-row::-webkit-scrollbar{display:none}.i2-row button{flex:none;white-space:nowrap;min-height:44px;border-radius:999px;font-weight:700;padding:0 14px}
 #nav-closest.i2-new{position:relative}#nav-closest.i2-new::after{content:"";position:absolute;top:6px;inset-inline-end:calc(50% - 20px);width:10px;height:10px;border-radius:50%;background:#ef4444;border:2px solid var(--panel)}
 .i2-pkbar{position:absolute;z-index:1001;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--sb));max-width:90%;min-height:44px;border-radius:999px;background:var(--panel);box-shadow:var(--shadow);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body:has(.sheet:not([hidden])) .i2-pkbar{display:none}
 body:has(.sheet.min:not([hidden])) .note{bottom:calc(88px + var(--sb))}
-.i2-noise span{font-size:20px;line-height:1}
+.i2-noise svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .i2 .i2-rec{display:flex;flex-direction:column;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}.i2 .i2-rec b{font-size:16px}
 .i2-ch{display:flex;flex-direction:column;gap:4px;background:var(--solid);border:2px dashed var(--line);border-radius:20px;padding:12px 14px}.i2-ch b{font-size:18px}.i2-ch span{font-size:20px;font-weight:800}.i2-ch small{color:var(--muted);font-size:15px}
 .i2-cam{position:fixed;inset:0;z-index:1600;background:#000;color:#fff;overflow:hidden}.i2-cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

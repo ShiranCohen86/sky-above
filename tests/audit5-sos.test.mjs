@@ -49,7 +49,7 @@ test("client: SOS re-alerts after a regular stage, once per location, quiet hour
     "החסימה הגורפת שבלעה SOS הוסרה");
   assert.match(app, /st\.sosAlerted/, "דגל SOS נפרד לכל מיקום, לא שלבים רגילים");
   assert.match(app, /const sosDue = p\.sos && !st\.sosAlerted/, "SOS עוקף שלבים/cooldown פעם אחת");
-  assert.match(app, /quietNow && !p\.followed && !p\.sos /, "שעות שקט: מצוקה וטיסה במעקב עוברות (החלטת בעלים 53)");
+  assert.match(app, /quietNow && !p\.followed && !\(p\.sos && S\.alerts\.includes\("sos"\)\)/, "שעות שקט: מצוקה וטיסה במעקב עוברות (החלטת בעלים 53)");
 });
 
 // ---------- סקירה חוסמת (alert-data): לולאת פוש flight+SOS + ממצא 17 בלקוח בלי שלבים קודמים ----------
@@ -99,7 +99,7 @@ test("pushhub: followed flight in SOS suppressed for a close place also marks it
 // לקוח: מריצים את checkAlerts האמיתי מ-app.js עם alertStageDue האמיתי מ-cats.js
 async function client(plane, { alerts = ["sos"], storeSeed = {}, locs = null, geom = null } = {}) {
   const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
-  const seg = app.slice(app.indexOf("function checkAlerts()"), app.indexOf("\n// \"מעליך\""));
+  const seg = app.slice(app.indexOf("function checkAlerts()"), app.indexOf("\nfunction alertWording("));
   const storeMap = new Map(Object.entries(storeSeed)), shown = [];
   const S = { quiet: false, lead: 3, near: 5, alerts };
   const sandbox = { planes: new Map([[plane.hex, plane]]),
@@ -107,7 +107,7 @@ async function client(plane, { alerts = ["sos"], storeSeed = {}, locs = null, ge
     S, DEMO: false, document: { hidden: false }, canNotify: () => true,
     nearFor: p => p.followed || (p.sos && S.alerts.includes("sos")) ? Math.max(S.near, 30) : S.near,
     geom: geom || (() => ({ km: plane.km, cpaKm: plane.cpaKm, cpaT: plane.cpaT, bearing: 0 })),
-    loadPhoto: () => {}, alertStage: (p, l, n, d) => globalThis.alertStageDue(p, l, n, d),
+    loadPhoto: () => {}, alertStageDue: (p, l, n, d) => globalThis.alertStageDue(p, l, n, d),
     alertCooldown: (kmh, mk) => globalThis.alertCooldownMin(kmh, mk) * 60000,
     movedKm: () => 4, CATS: [{ id: "sos" }, { id: "wide" }, { id: "over" }], FLIGHT_CAT: { id: "flight" },
     store: { get: (k, d) => storeMap.get(k) ?? d, set: (k, v) => storeMap.set(k, v) },

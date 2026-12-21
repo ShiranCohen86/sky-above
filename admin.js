@@ -14,7 +14,7 @@ async function load() {
   try { r = await call("/admin/notes"); } catch { $("msg").textContent = "אין חיבור לשרת. נסה שוב בעוד רגע."; return; }
   if (r.status === 401 || r.status === 429 || r.status === 503) {
     $("msg").textContent = r.status === 401 ? "הסיסמה לא נכונה." : r.status === 429 ? "יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה." : "עוד לא הוגדרה סיסמת מנהל ב-Cloudflare (ADMIN_KEY).";
-    key = ""; sessionStorage.removeItem("sky-admin"); $("login").hidden = false; $("bar").hidden = true; $("fb-push").hidden = true; $("list").textContent = ""; clearUsers(); return;
+    key = ""; sessionStorage.removeItem("sky-admin"); $("login").hidden = false; $("bar").hidden = true; $("fb-push").hidden = true; $("list").textContent = ""; clearUsers(); clearUsage(); return;
   }
   if (!r.ok) { $("msg").textContent = "משהו השתבש. נסה שוב בעוד רגע."; return; }
   sessionStorage.setItem("sky-admin", key);
@@ -132,33 +132,72 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 
 $("login").addEventListener("submit", e => { e.preventDefault(); key = $("key").value.trim(); $("key").value = ""; if (key) load(); });
 $("reload").addEventListener("click", load);
-// גיבוי: קובץ עם מפתחות הפוש וכל המנויים. כדאי לשמור אותו במקום בטוח, הוא מאפשר לשלוח התראות בשם האפליקציה
+// גיבוי מוצפן בסיסמת המנהל (ממצא 6): PBKDF2 + AES-GCM בדפדפן, לפני ההורדה.
+// קובץ שדלף בלי הסיסמה לא חושף מפתח פרטי או מיקומים. שחזור קובץ ישן לא
+// מוצפן עדיין נתמך, עם אזהרה למחוק אותו.
+// בצאנקים של 32K: spread על כל הבייטים בבת אחת קורס ב-RangeError בגיבוי גדול
+const b64 = buf => { const u = new Uint8Array(buf); let s = "";
+  for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768));
+  return btoa(s); };
+const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function backupKey(salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 210000, hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function encryptBackup(plain) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await backupKey(salt), new TextEncoder().encode(plain));
+  return JSON.stringify({ app: "sky-above", kind: "push-backup-enc", v: 1, kdf: "PBKDF2-SHA256-210k",
+    salt: b64(salt), iv: b64(iv), data: b64(ct) });
+}
+async function decryptBackup(text) {
+  const j = JSON.parse(text);
+  if (!j || j.kind !== "push-backup-enc") return { plain: text, encrypted: false };
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(j.iv) },
+    await backupKey(unb64(j.salt)), unb64(j.data));
+  return { plain: new TextDecoder().decode(pt), encrypted: true };
+}
 $("backup").addEventListener("click", async () => {
-  if (!confirm("הגיבוי כולל את מפתחות הפוש ואת כל המנויים: מיקום אחרון מדויק, הגדרות ומטא-נתוני מכשיר/ספק. מי שיש לו את הקובץ יכול לשלוח התראות בשם האפליקציה ולראות מיקומי משתמשים, והעותק שורד גם מחיקה מהשרת. להוריד?")) return;
+  if (!confirm("הגיבוי כולל את מפתחות הפוש ואת כל המנויים: מיקום אחרון מדויק, הגדרות ומטא-נתוני מכשיר/ספק. הקובץ יורד מוצפן בסיסמת המנהל שלך — בלי הסיסמה אי אפשר לשחזר ממנו, והעותק שורד גם מחיקה מהשרת. להוריד?")) return;
   const r = await call("/admin/backup").catch(() => null);
   if (!r || !r.ok) { $("msg").textContent = "הגיבוי לא הצליח. נסה שוב."; return; }
-  const url = URL.createObjectURL(new Blob([await r.text()], { type: "application/json" }));
+  let sealed;
+  try { sealed = await encryptBackup(await r.text()); }
+  catch { $("msg").textContent = "הצפנת הגיבוי נכשלה — לא הורד קובץ לא מוצפן. נסה שוב."; return; }
+  const url = URL.createObjectURL(new Blob([sealed], { type: "application/json" }));
   const a = document.createElement("a"); a.href = url; a.download = `sky-above-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-  $("msg").textContent = "הקובץ ירד. שמור אותו במקום בטוח ופרטי: יש בו מפתחות פוש, מיקומים מדויקים ומטא-נתונים, והוא שורד מחיקה מהשרת.";
+  $("msg").textContent = "הקובץ ירד מוצפן בסיסמת המנהל. שמור אותו במקום בטוח ופרטי, ומחק עותקי גיבוי ישנים לא מוצפנים.";
 });
 $("restore").addEventListener("change", async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = "";
   if (!f) return;
   if (!confirm("לשחזר את מפתחות הפוש מהקובץ? אם המפתחות שונים מהנוכחיים, מי שנרשם מאז הגיבוי יצטרך להפעיל התראות מחדש.")) return;
-  let body;
-  try { body = await f.text(); } catch { $("msg").textContent = "לא הצלחתי לקרוא את הקובץ. לא שונה כלום."; return; }
+  let body, wasEncrypted = true;
+  try {
+    const opened = await decryptBackup(await f.text());
+    body = opened.plain; wasEncrypted = opened.encrypted;
+  } catch { $("msg").textContent = "לא הצלחתי לפענח את הקובץ בסיסמה הנוכחית. לא שונה כלום."; return; }
+  if (!wasEncrypted && !confirm("זה קובץ גיבוי ישן לא מוצפן. לשחזר ממנו בכל זאת? אחרי השחזור כדאי למחוק אותו ולהוריד גיבוי מוצפן.")) return;
   const r = await call("/admin/restore", { method: "POST", body }).catch(() => null);
   // כשל רשת אינו "קובץ פגום": ייתכן שהשחזור כבר בוצע ורק התשובה אבדה.
   if (!r) { $("msg").textContent = "החיבור נכשל באמצע השחזור — לא ידוע אם בוצע. בדוק את המנויים לפני ניסיון חוזר (שחזור חוזר של אותו קובץ לא דורס את preRestore)."; return; }
   const j = await r.json().catch(() => null);
-  if (j && j.ok) $("msg").textContent = `שוחזר. נוספו ${j.added} מנויים שחסרו${j.rejected ? `, ${j.rejected} נדחו (לא תקינים או מעבר לתקרה)` : ""}. ${j.preRestoreSaved === false ? "המפתחות זהים לנוכחיים, אז preRestore הקיים לא נדרס." : "המצב שלפני השחזור נשמר בשרת (preRestore)."}`;
+  if (j && j.ok) $("msg").textContent = `שוחזר. נוספו ${j.added} מנויים שחסרו${j.rejected ? `, ${j.rejected} נדחו (לא תקינים או מעבר לתקרה)` : ""}. ${j.preRestoreSaved === false ? "המפתחות זהים לנוכחיים, אז preRestore הקיים לא נדרס." : "המצב שלפני השחזור נשמר בשרת ל-7 ימים (preRestore)."}`;
   else if (j && j.error === "bad backup") $("msg").textContent = "הקובץ לא נראה כמו גיבוי תקין של האפליקציה. לא שונה כלום.";
   else if (r.status === 401) $("msg").textContent = "הסיסמה לא נכונה. השחזור לא בוצע.";
   else if (r.status === 429 || r.status === 503) $("msg").textContent = "השרת חסם את הבקשה לפני הביצוע. השחזור לא בוצע.";
   else $("msg").textContent = "השרת החזיר שגיאה — לא ידוע אם השחזור בוצע. בדוק את המנויים לפני ניסיון חוזר.";
 });
-$("out").addEventListener("click", () => { key = ""; sessionStorage.removeItem("sky-admin"); $("list").textContent = ""; $("msg").textContent = ""; $("stats").textContent = ""; $("bar").hidden = true; $("fb-push").hidden = true; $("login").hidden = false; clearUsers(); });
+function clearUsage() { $("usage").hidden = true; $("usage-body").textContent = ""; }
+function signOut(msg) { key = ""; sessionStorage.removeItem("sky-admin"); $("list").textContent = ""; $("msg").textContent = msg || ""; $("stats").textContent = ""; $("bar").hidden = true; $("fb-push").hidden = true; $("login").hidden = false; clearUsers(); clearUsage(); }
+$("out").addEventListener("click", () => signOut());
+// נעילת חוסר פעילות (ממצא 14): סיסמה אחת בלי MFA, אז לפחות לא נשארת פתוחה
+// לנצח בטאב שנשכח. 30 דקות בלי מגע/מקלדת = יציאה; פעילות מאפסת את השעון.
+const IDLE_MS = 30 * 60000; let lastActive = Date.now();
+for (const ev of ["pointerdown", "keydown", "wheel"]) addEventListener(ev, () => { lastActive = Date.now(); }, { passive: true }); // wheel: קריאה בגלילה היא פעילות
+setInterval(() => { if (key && Date.now() - lastActive > IDLE_MS) signOut("נותקת אחרי 30 דקות בלי פעילות. הכנס את הסיסמה שוב."); }, 30000);
 // מסך משתמשים: מיקום אחרון מדויק, הגדרות, מכשיר מה-request ופעילות. הכול textContent.
 let allUsers = [], lastPushError = null;
 const STATE = { active: "פעיל", quiet: "שעות שקט", paused: "מושהה", "no-watch": "בלי מעקב", invalid: "רשומה פגומה" };
