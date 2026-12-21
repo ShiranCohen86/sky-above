@@ -78,7 +78,7 @@ test("busiest hours: averages need enough samples, and the text names busiest, q
   const a = api.busyAvg({ s, n });
   assert.equal(a.avg[3], null);
   assert.equal(a.avg[18], 12);
-  const t = api.busyText(a);
+  const t = api.busyText(a, 23); // אחרי 21:00: בלי משפט "היום" שתלוי בשעון
   assert.equal(t.few, false);
   assert.match(t.lines[0], /18:00/);
   assert.ok(t.lines.some(l => /09:00/.test(l)), "quietest daytime hour");
@@ -155,7 +155,7 @@ test("wiring: loaded after ideas2, cached per version, buttons in the Closest ro
   assert.match(ideas2, /window\.skyIdeas2 = \{ modal,/);
   assert.match(privacy, /מתי הכי עמוס/);
   assert.match(privacy, /Busiest times/);
-  assert.match(cl, /APP_VERSION = "2.34.0"/);
+  assert.match(cl, /APP_VERSION = "2.35.0"/);
   const i3 = await read("ideas3.js");
   assert.match(i3, /\["busy", "my"\]/);
   assert.match(i3, /sky-myflights/);

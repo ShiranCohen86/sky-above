@@ -144,7 +144,7 @@ test("app wiring: permission in the tap, toggle, fallback for all, English name"
   assert.match(app, /ptrOpen = false; window\.closeSkyPointer\?\.\(\);/, "picking another plane closes the compass");
   assert.doesNotMatch(ptr, /<circle/, "no ring drawn around the plane");
   assert.match(ptr, /aria-modal/); assert.match(ptr, /sp-live" aria-live="polite"/, "SR hears direction buckets, not every degree");
-  assert.match(cl, /APP_VERSION = "2.34.0"/);
+  assert.match(cl, /APP_VERSION = "2.35.0"/);
   assert.match(more, /"version": "2\.28\.0"[^}]*מצפן מלא[^}]*Full/); // עבר ל-OLD_NEWS העצל (תקציב shell)
 });
 
