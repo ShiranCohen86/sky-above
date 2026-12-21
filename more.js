@@ -49,7 +49,7 @@ if (moreOnce) $("fb-btn").addEventListener("click", async () => {
     // timeout: שליחה תקועה לא משאירה כפתור disabled לנצח (ממצא 15)
     const r = await fetch(pushApi() + "/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, lang: S.lang }), signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined });
     el.textContent = r.ok ? t("fbSent") : t(r.status === 429 ? "fbMany" : "fbFail");
-    if (r.ok) { box.value = ""; fbCloseTimer = setTimeout(closeFeedback, 1600); }
+    if (r.ok) { box.value = ""; fbCloseTimer = setTimeout(closeFeedback, 1600); const j = await r.json().catch(() => null); if (j?.id) store.set("sky-myfb", [...store.get("sky-myfb", []).filter(x => x && x.id !== j.id), { id: j.id, at: Date.now() }].slice(-20)); } // לבדוק אחר כך אם תוקן (175)
   } catch { el.textContent = t("fbFail"); }
   finally { b.disabled = false; }
 });

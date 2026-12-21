@@ -8,7 +8,7 @@
       hLead: "כמה זמן לפני שהמטוס עובר תקבל התראה.", hNear: "התראה רק על מטוסים שיעברו עד המרחק הזה ממך.",
       hOnly: "מסתיר מהמפה מטוסים מסוגים שלא בחרת להתראות.", hLabels: "מספר הטיסה וחברת התעופה ליד כל מטוס במפה.",
       hQuiet: "בשעות האלה הטלפון שקט, חוץ ממטוס במצוקה וטיסה שאתה עוקב אחריה.", hVoiceStyle: "\"מגדל פיקוח\" נשמע כמו קשר רדיו, \"רגיל\" הוא קול פשוט.",
-      hTheme: "\"לפי הטלפון\" עובר לכהה כשהטלפון במצב כהה."
+      hTheme: "\"לפי הטלפון\" עובר לכהה כשהטלפון במצב כהה.", fixed: "🎉 תיקנו את מה שכתבת לנו, והתיקון עלה בגרסה {v}. תודה שעזרת!", fixedN: "🎉 תיקנו {n} דברים שכתבת לנו (גרסה {v}). תודה שעזרת!"
     },
     en: {
       all: "All", filterLbl: "Filter by type", srch: "Search settings", srchPh: "e.g. voice, radius, quiet", srchNone: "No setting matches.",
@@ -16,7 +16,7 @@
       hLead: "How long before the plane passes you get the alert.", hNear: "Alerts only for planes that pass within this distance of you.",
       hOnly: "Hides plane types you didn't pick for alerts from the map.", hLabels: "Flight number and airline next to each plane on the map.",
       hQuiet: "During these hours your phone stays quiet, except for planes in an emergency and flights you follow.", hVoiceStyle: "\"Control tower\" sounds like radio talk, \"Normal\" is a plain voice.",
-      hTheme: "\"Match phone\" turns dark when your phone is in dark mode."
+      hTheme: "\"Match phone\" turns dark when your phone is in dark mode.", fixed: "🎉 We fixed what you wrote to us. It's in version {v}. Thanks for helping!", fixedN: "🎉 We fixed {n} things you wrote to us (version {v}). Thanks for helping!"
     }
   };
   const tx = k => (TX[S.lang] || TX.he)[k] ?? k;
@@ -115,6 +115,23 @@
     sel.value = theme();
   }
 
+  // ---------- 175: "תוקן בגרסה X" למי שכתב תגובה ----------
+  async function checkFixed() {
+    const mine = store.get("sky-myfb", []);
+    const open = Array.isArray(mine) ? mine.filter(x => x && typeof x.id === "string" && !x.fixed && Date.now() - (x.at || 0) < 180 * 864e5) : [];
+    const last = store.get("sky-myfb-check", 0);
+    if (!open.length || DEMO || Date.now() - last < 6 * 3600000) return;
+    store.set("sky-myfb-check", Date.now());
+    const base = (typeof PUSH_URL === "string" && PUSH_URL ? PUSH_URL : location.origin).replace(/\/$/, "");
+    let fixed = null;
+    try { const r = await fetch(base + "/feedback/status", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: open.map(x => x.id) }), signal: AbortSignal.timeout?.(8000) }); fixed = r.ok ? (await r.json()).fixed : null; } catch {}
+    const got = fixed && typeof fixed === "object" ? open.filter(x => typeof fixed[x.id] === "string") : [];
+    if (!got.length) return;
+    store.set("sky-myfb", store.get("sky-myfb", []).map(x => x && fixed[x.id] ? { ...x, fixed: fixed[x.id] } : x));
+    const v = got.map(x => fixed[x.id]).sort().at(-1);
+    if (typeof note === "function") note(got.length === 1 ? tx("fixed").replace("{v}", v) : tx("fixedN").replace("{n}", got.length).replace("{v}", v), false, "win");
+  }
+
   document.head.appendChild(Object.assign(document.createElement("style"), { textContent:
     ".near-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}" +
     ".chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--solid);color:var(--ink);font:inherit;font-size:14px}" +
@@ -128,6 +145,6 @@
   for (const id of ["quiet", "voice"]) $(id)?.addEventListener("change", () => { shorten(); addHints(); });
   addEventListener("skylang", () => { setup(); drawTheme(); addHints(); const s = $("set-search"); if (s) { s.placeholder = tx("srchPh"); s.setAttribute("aria-label", tx("srch")); $("set-none").textContent = tx("srchNone"); } $("near-chips")?.setAttribute("aria-label", tx("filterLbl")); if ($("near-chips")) $("near-chips").dataset.k = ""; });
   addEventListener("hashchange", () => { if (location.hash !== "#settings" && $("set-search")?.value) { $("set-search").value = ""; filterSettings(); } });
-  applyTheme(); setup();
-  window.skyIdeas4 = { drawChips, filterSettings, shorten, applyTheme, theme, setFilter: g => { typeFilter = g; } };
+  applyTheme(); setup(); setTimeout(checkFixed, 4000);
+  window.skyIdeas4 = { checkFixed, drawChips, filterSettings, shorten, applyTheme, theme, setFilter: g => { typeFilter = g; } };
 })();

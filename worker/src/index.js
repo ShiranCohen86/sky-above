@@ -8,7 +8,7 @@ import { handleApi } from "../../lib/api.mjs";
 import { planesCached } from "../../lib/flights.mjs";
 import { route } from "../../lib/route.mjs";
 import { tlvBoard } from "../../lib/tlv.mjs";
-import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, auditUsersLog, listUsersAudit, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
+import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, auditUsersLog, listUsersAudit, saveNote, listNotes, deleteNote, markFixed, fixedOf, hashIp, sameKey } from "../../lib/feedback.mjs";
 import { requestMeta, adminUsers } from "../../lib/adminusers.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
 import { allow, clientIp, ipKey } from "../../lib/ratelimit.mjs";
@@ -41,6 +41,8 @@ export class Hub extends DurableObject {
     await this.wake(await enqueue(this.ctx.storage, id));
     return { ok: true, id };
   }
+  async fixedOf(ids) { return fixedOf(this.ctx.storage, ids); }
+  async markFixed(id, ver, who) { const ok = await markFixed(this.ctx.storage, id, ver); if (ok) await auditLog(this.ctx.storage, who, true, "fixed"); return ok; }
   async wake(at) {
     const cur = await this.ctx.storage.getAlarm();
     if (cur == null || cur > at) await this.ctx.storage.setAlarm(at);
@@ -255,6 +257,12 @@ export default {
       const r = await hub(env).feedback(await hashIp(req.headers.get("CF-Connecting-IP"), env.IP_HASH_SECRET), text, body.lang);
       return json(req, r, r.ok ? 200 : 429);
     }
+    // "תוקן בגרסה X" למי שכתב: רק לפי מזהי התגובות שנשמרו אצלו בטלפון (175)
+    if (u.pathname === "/feedback/status" && req.method === "POST") {
+      if (!allow("fbst:" + ipKey(clientIp(req)), 10, 300000)) return json(req, { error: "too many" }, 429, { "Retry-After": "300" });
+      const body = await readJson(req);
+      return json(req, { fixed: await hub(env).fixedOf(body && body.ids) }, 200, { "Cache-Control": "no-store" });
+    }
     // דף המנהל: הסיסמה ADMIN_KEY מוגדרת ב-Cloudflare בלבד, אף פעם לא בקוד
     if (u.pathname.startsWith("/admin/")) {
       if (!env.ADMIN_KEY) return json(req, { error: "not configured" }, 503);
@@ -281,6 +289,10 @@ export default {
       if (u.pathname === "/admin/restore" && req.method === "POST") {
         const r = await hub(env).restore(await readJson(req, 1000000), who);
         return json(req, r, r.ok ? 200 : 400, { "Cache-Control": "no-store" });
+      }
+      if (u.pathname === "/admin/fixed" && req.method === "POST") {
+        const body = await readJson(req);
+        return json(req, { ok: await hub(env).markFixed(body && body.id, body && body.ver, who) }, 200, { "Cache-Control": "no-store" });
       }
       if (u.pathname === "/admin/delete" && req.method === "POST") {
         const body = await readJson(req);

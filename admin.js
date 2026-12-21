@@ -43,7 +43,17 @@ async function load() {
       const d = await call("/admin/delete", { method: "POST", body: JSON.stringify({ id: n.id }) }).catch(() => null);
       if (d && d.ok) load(); else { b.disabled = false; $("msg").textContent = "לא הצלחתי למחוק. נסה שוב."; }
     });
-    meta.append(s, b); box.append(p);
+    // "תוקן בגרסה" (175): מי שכתב יראה את זה בפתיחה הבאה של האפליקציה
+    const fx = document.createElement("button"); fx.className = "del"; fx.type = "button"; fx.textContent = n.fixed ? "✅ תוקן ב-" + n.fixed : "✅ תוקן";
+    fx.addEventListener("click", async () => {
+      const ver = prompt("באיזו גרסה זה תוקן? (למשל " + (n.fixed || "2.35.0") + ")", n.fixed || "");
+      if (!ver || !/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ver.trim())) return;
+      fx.disabled = true;
+      const d = await call("/admin/fixed", { method: "POST", body: JSON.stringify({ id: n.id, ver: ver.trim() }) }).catch(() => null);
+      const j = d && d.ok ? await d.json().catch(() => null) : null;
+      if (j && j.ok) load(); else { fx.disabled = false; $("msg").textContent = "לא הצלחתי לסמן. נסה שוב."; }
+    });
+    meta.append(s, fx, b); box.append(p);
     const t = triageView(n.triage); if (t) box.append(t);
     box.append(meta); list.append(box);
   }
