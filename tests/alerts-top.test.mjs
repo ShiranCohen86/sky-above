@@ -280,7 +280,7 @@ test("2.22.4 reproduction: active sound -> tap Alert on WMT621 -> stops, green t
   assert.ok(rec.gains[0].gain.ramps.some(([v, t]) => v === 0 && t <= 10.01), "beep ramped to 0 immediately");
   assert.ok(rec.osc[0].stops.some(t => t <= 10.02), "oscillator stopped immediately");
   // צליל עתידי לא נחסם: ההתראה הבאה מצלצלת ומדברת שוב
-  // (2.39.2: עברית עם רשימת קולות ריקה ממתינה לקולות — סבב טיימר נוסף אחרי דחיית ה-cancel)
+  // (2.39.3: עברית עם רשימת קולות ריקה ממתינה לקולות — סבב טיימר נוסף אחרי דחיית ה-cancel)
   beep(); speak({}, "now", false); fireTimers(); fireTimers();
   assert.equal(rec.osc.length, 2, "next alert beeps again");
   assert.equal(rec.spoken.length, 2, "next alert speaks again");
@@ -290,7 +290,7 @@ test("2.22.4 reproduction: active sound -> tap Alert on WMT621 -> stops, green t
   assert.equal(rec.cancels, 2, "removal also stops speech");
   assert.ok(rec.osc[1].stops.some(t => t <= 10.02));
   // התראה על המטוס עצמו: הוספה win + עצירה, הסרה + עצירה
-  beep(); speak({}, "now", false); fireTimers(); fireTimers(); // אחרי cancel: דחיית pump + המתנת קולות קרה (2.39.2)
+  beep(); speak({}, "now", false); fireTimers(); fireTimers(); // אחרי cancel: דחיית pump + המתנת קולות קרה (2.39.3)
   togglePlaneWatch(wmt);
   assert.equal(S.watchHex.length, 1);
   assert.equal(rec.notes.at(-1).kind, "win");
@@ -305,7 +305,7 @@ test("2.22.4 reproduction: active sound -> tap Alert on WMT621 -> stops, green t
 
 test("2.22.4: Alert tap stops sound on every path, even full list / short callsign", () => {
   const full = watchSandbox({ flights: Array.from({ length: 20 }, (_, i) => "ELY" + i) });
-  full.beep(); full.speak({}, "now", false); full.fireTimers(); // המתנת קולות קרה (2.39.2): הדיבור התחיל
+  full.beep(); full.speak({}, "now", false); full.fireTimers(); // המתנת קולות קרה (2.39.3): הדיבור התחיל
   full.toggleWatch({ call: "WMT621", hex: "4d2345" });
   assert.equal(full.rec.notes.at(-1).kind, "explain", "full-list message stays explain");
   assert.equal(full.rec.cancels, 1, "sound stopped even when the list is full");

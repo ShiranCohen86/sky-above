@@ -227,8 +227,8 @@ test("setting: default tower, saved choice survives cleanSettings, UI + sample i
   assert.equal((app.match(/\bvoiceStyle: "/g) || []).length, 3, "voiceStyle label in he+en, plus DEF default");
   assert.match(more, /לא שידור אמיתי/); assert.match(more, /not a real transmission/);
   assert.match(more, /קשש לפני, בין כל משפט ובסיום/); assert.match(more, /squelch before, between every sentence and at the end/); assert.match(more, /הכרזה מלאה לדוגמה/); assert.match(more, /full example announcement/); // voiceHint עצל ב-more.js
-  assert.match(cl, /APP_VERSION = "2.39.2"/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.39\.1"[^}]*קול עברי[^}]*Hebrew voice[^}]*\},\{"version": "2\.39\.0"[^}]*כיול מצפן[^}]*Compass calibration[^}]*\},\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"/, "2.31.3 moved to head of OLD_NEWS");
+  assert.match(cl, /APP_VERSION = "2.39.3"/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.39\.2"[^}]*קול עברית[^}]*Hebrew\/Arabic[^}]*\},\{"version": "2\.39\.1"[^}]*קול עברי[^}]*Hebrew voice[^}]*\},\{"version": "2\.39\.0"[^}]*כיול מצפן[^}]*Compass calibration[^}]*\},\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"/, "2.31.3 moved to head of OLD_NEWS");
   assert.match(more, /"version": "2\.26\.1"[^]*רגיל כבר לא שותק[^]*Normal no longer silent/); // תיקון הקול נשמר, רשומתו ב-OLD_NEWS (תקציב shell)
   // רשומת 2.25.0 ב-OLD_NEWS העצל (תקציב shell)
   assert.match(more, /"version": "2\.25\.0"[^]*מגדל פיקוח/);
@@ -265,7 +265,7 @@ test("2.30.2: chosen voice fails -> retry with lang only; second failure shows a
   s.rec.spoken[0].onerror({ error: "language-unavailable" });
   s.fireTimers();
   assert.equal(s.rec.spoken.length, 2, "retried once");
-  assert.equal(s.rec.spoken[1].voice.name, "Google עברית", "2.39.2: sole Hebrew voice reused, not English default");
+  assert.equal(s.rec.spoken[1].voice.name, "Google עברית", "2.39.3: sole Hebrew voice reused, not English default");
   assert.equal(s.rec.spoken[1].lang, "he-IL");
   s.rec.spoken[1].onerror({ error: "synthesis-failed" });
   assert.equal(s.rec.notes.length, 1, "visible diagnostic, not silent");
@@ -405,7 +405,7 @@ test("2.30.4 rapid style switch: last sample always speaks, never silenced, no s
   assert.equal(s.rec.timers.size, 0);
 });
 
-test("2.30.4 one queue: alert queues behind alert, preview preempts alert (2.39.2), alert preempts preview", () => {
+test("2.30.4 one queue: alert queues behind alert, preview preempts alert (2.39.3), alert preempts preview", () => {
   const s = sandbox({ style: "normal", voices: [V("Google עברית", "he-IL")] });
   const plane = call => ({ hex: call, pre: "ELY", call, sos: "", km: 12, cpaKm: 1, info: { en: "Boeing 737-800" } });
   s.speak(plane("ELY517"), "בעוד 2 דקות", true);
@@ -501,7 +501,7 @@ test("2.30.6 no English voice: symmetric warning, lang-only en-US attempt", () =
   assert.equal(s.rec.spoken[0].voice, undefined); assert.equal(s.rec.spoken[0].lang, "en-US");
 });
 
-test("2.30.6 empty voice list: no false warning, waits briefly then speaks lang-only (2.39.2)", () => {
+test("2.30.6 empty voice list: no false warning, waits briefly then speaks lang-only (2.39.3)", () => {
   const s = sandbox({ voices: [] }); // עוד לא נטענה
   s.sayText(s.sampleSay(), true);
   assert.equal(s.rec.notes.length, 0, "empty list is not proof of missing voice");
@@ -616,7 +616,7 @@ test("2.39.1 regression: Hebrew UI never speaks with the English default voice b
   assert.equal(h.rec.spoken.length, 0, "hidden app: no voice, push only");
 });
 
-test("2.39.2 cold voices list: Hebrew/Arabic wait for voiceschanged instead of English default", () => {
+test("2.39.3 cold voices list: Hebrew\/Arabic wait for voiceschanged instead of English default", () => {
   for (const [voiceLang, voice, locale] of [["he", V("Google עברית", "he-IL"), "he-IL"], ["ar", V("Google العربية", "ar-EG"), "ar-EG"]]) {
     const s = sandbox({ style: "normal", voices: [], voiceLang, loadVoice: voiceLang === "ar" });
     s.sayText(voiceLang === "he" ? "שלום" : "مرحبا", true, false, voiceLang);
@@ -630,7 +630,7 @@ test("2.39.2 cold voices list: Hebrew/Arabic wait for voiceschanged instead of E
   }
 });
 
-test("2.39.2 retry with a single Hebrew/Arabic voice reuses it, never drops to default", () => {
+test("2.39.3 retry with a single Hebrew/Arabic voice reuses it, never drops to default", () => {
   for (const loadVoice of [false, true]) {
     const s = sandbox({ style: "normal", voices: [V("Google עברית", "he-IL")], loadVoice });
     assert.equal(s.pickVoice(s.rec.voices, "he", "normal", "Google עברית")?.name, "Google עברית", `loadVoice=${loadVoice}`);
@@ -639,7 +639,7 @@ test("2.39.2 retry with a single Hebrew/Arabic voice reuses it, never drops to d
   }
 });
 
-test("2.39.2 Arabic alert before lazy templates load still speaks Arabic, not UI language", async () => {
+test("2.39.3 Arabic alert before lazy templates load still speaks Arabic, not UI language", async () => {
   let resolveLoad;
   const s = sandbox({ style: "normal", lang: "he", voiceLang: "ar", loadVoice: false,
     voices: [V("Google עברית", "he-IL"), V("Google العربية", "ar-EG")],
@@ -653,7 +653,7 @@ test("2.39.2 Arabic alert before lazy templates load still speaks Arabic, not UI
   assert.equal(s.rec.spoken[0].lang, "ar-EG");
 });
 
-test("2.39.2 tapping an alert stops only current voice; queued and future alerts speak", () => {
+test("2.39.3 tapping an alert stops only current voice; queued and future alerts speak", () => {
   const s = sandbox({ style: "tower", voices: [V("Microsoft Asaf", "he-IL")] });
   s.sayText("ראשונה"); s.fireTimers();
   assert.equal(s.rec.spoken.length, 1);
@@ -670,7 +670,7 @@ test("2.39.2 tapping an alert stops only current voice; queued and future alerts
   assert.equal(s.rec.spoken.length, 3, "full stop still clears queue");
 });
 
-test("2.39.2 sample preempts a speaking alert so settings changes are heard at once", () => {
+test("2.39.3 sample preempts a speaking alert so settings changes are heard at once", () => {
   const s = sandbox({ style: "normal", voices: [V("Google עברית", "he-IL")] });
   s.sayText("התראה ארוכה");
   assert.equal(s.rec.spoken.length, 1);
@@ -680,7 +680,7 @@ test("2.39.2 sample preempts a speaking alert so settings changes are heard at o
   assert.match(s.rec.spoken.at(-1).text, /El Al|טיסה/);
 });
 
-test("2.39.2 review fix: tapping a queued alert removes only it; speaking alert is not stopped", () => {
+test("2.39.3 review fix: tapping a queued alert removes only it; speaking alert is not stopped", () => {
   const s = sandbox({ style: "normal", voices: [V("Google עברית", "he-IL")] });
   s.sayText("מדברת", false, false, "he", null, "aaa111");
   s.sayText("בתור", false, false, "he", null, "bbb222");
@@ -697,7 +697,7 @@ test("2.39.2 review fix: tapping a queued alert removes only it; speaking alert 
   assert.equal(s.rec.spoken.at(-1).text, "רביעית", "next queued alert speaks after handling current");
 });
 
-test("2.39.2 review fix: sample preempts but replays the alert; tapping it during sample cancels replay", () => {
+test("2.39.3 review fix: sample preempts but replays the alert; tapping it during sample cancels replay", () => {
   const s = sandbox({ style: "normal", voices: [V("Google עברית", "he-IL")] });
   s.sayText("התראה", false, false, "he", null, "aaa111");
   s.sayText("דוגמה", true);
@@ -713,7 +713,7 @@ test("2.39.2 review fix: sample preempts but replays the alert; tapping it durin
   assert.equal(s2.rec.spoken.filter(u => u.text === "התראה").length, 1, "handled alert does not replay");
 });
 
-test("2.39.2 review fix: tapping alert while speak waits for templates cancels the pending voice", async () => {
+test("2.39.3 review fix: tapping alert while speak waits for templates cancels the pending voice", async () => {
   let resolveLoad;
   const s = sandbox({ style: "normal", lang: "he", voiceLang: "ar", loadVoice: false,
     voices: [V("Google עברית", "he-IL"), V("Google العربية", "ar-EG")],
