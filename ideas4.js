@@ -1,0 +1,133 @@
+// השמיים מעלינו - שיפורים שנבחרו ב-20.12.2026: סינון ופירוט ברשימת הקרובים (161, 177), חיפוש והסברים בהגדרות
+// והגדרות קצרות יותר (172, 178), ומצב כהה מלא (176). נטען אחרי usage.js, ולא בפתיחה הראשונה. משתמש בפונקציות של app.js.
+(function () {
+  const TX = {
+    he: {
+      all: "הכל", filterLbl: "סינון לפי סוג", srch: "חיפוש בהגדרות", srchPh: "למשל: קול, רדיוס, שקט", srchNone: "לא נמצאה הגדרה כזו.",
+      theme: "מראה", themeAuto: "לפי הטלפון", themeLight: "בהיר", themeDark: "כהה",
+      hLead: "כמה זמן לפני שהמטוס עובר תקבל התראה.", hNear: "התראה רק על מטוסים שיעברו עד המרחק הזה ממך.",
+      hOnly: "מסתיר מהמפה מטוסים מסוגים שלא בחרת להתראות.", hLabels: "מספר הטיסה וחברת התעופה ליד כל מטוס במפה.",
+      hQuiet: "בשעות האלה הטלפון שקט, חוץ ממטוס במצוקה וטיסה שאתה עוקב אחריה.", hVoiceStyle: "\"מגדל פיקוח\" נשמע כמו קשר רדיו, \"רגיל\" הוא קול פשוט.",
+      hTheme: "\"לפי הטלפון\" עובר לכהה כשהטלפון במצב כהה."
+    },
+    en: {
+      all: "All", filterLbl: "Filter by type", srch: "Search settings", srchPh: "e.g. voice, radius, quiet", srchNone: "No setting matches.",
+      theme: "Appearance", themeAuto: "Match phone", themeLight: "Light", themeDark: "Dark",
+      hLead: "How long before the plane passes you get the alert.", hNear: "Alerts only for planes that pass within this distance of you.",
+      hOnly: "Hides plane types you didn't pick for alerts from the map.", hLabels: "Flight number and airline next to each plane on the map.",
+      hQuiet: "During these hours your phone stays quiet, except for planes in an emergency and flights you follow.", hVoiceStyle: "\"Control tower\" sounds like radio talk, \"Normal\" is a plain voice.",
+      hTheme: "\"Match phone\" turns dark when your phone is in dark mode."
+    }
+  };
+  const tx = k => (TX[S.lang] || TX.he)[k] ?? k;
+  const gname = g => (GROUPS[g] || GROUPS.unknown)[S.lang === "en" ? "en" : "he"];
+
+  // ---------- 161 + 177: סינון מהיר לפי סוג ברשימת הקרובים, שהוא גם הפירוט של המונה ----------
+  let typeFilter = "";
+  const baseNearest = nearestPlanes;
+  nearestPlanes = function () { const l = baseNearest(); return typeFilter ? l.filter(p => planeGroup(p) === typeFilter) : l; };
+  function drawChips() {
+    const box = $("near-chips"); if (!box) return;
+    const counts = {};
+    for (const p of baseNearest()) { const g = planeGroup(p); counts[g] = (counts[g] || 0) + 1; }
+    if (typeFilter && !counts[typeFilter]) typeFilter = ""; // הסוג נעלם: חוזרים להכל
+    const total = Object.values(counts).reduce((a, b) => a + b, 0);
+    const chips = [["", tx("all"), total], ...Object.keys(GROUPS).filter(g => counts[g]).sort((a, b) => counts[b] - counts[a]).map(g => [g, gname(g), counts[g]])];
+    const html = total ? chips.map(([g, n, c]) => `<button class="chip" data-g="${g}" aria-pressed="${typeFilter === g}">${g ? `<span class="gdot" style="--c:${GROUPS[g].color}"></span>` : ""}${esc(n)} <b>${c}</b></button>`).join("") : "";
+    if (box.dataset.k !== html) { box.dataset.k = html; box.innerHTML = html; }
+    box.hidden = !total;
+  }
+  function buildChips() {
+    if ($("near-chips") || !$("nearlist-body")) return;
+    $("nearlist-body").insertAdjacentHTML("beforebegin", `<div class="near-chips" id="near-chips" role="group" aria-label="${esc(tx("filterLbl"))}" hidden></div>`);
+    $("near-chips").addEventListener("click", e => {
+      const b = e.target.closest("[data-g]"); if (!b) return;
+      typeFilter = b.dataset.g; drawChips(); drawNearList();
+    });
+  }
+  const baseDrawNear = drawNearList;
+  drawNearList = function () { buildChips(); drawChips(); baseDrawNear(); };
+
+  // ---------- 172: חיפוש בהגדרות, והגדרות קצרות יותר ----------
+  function buildSearch() {
+    const body = document.querySelector("#settings .setbody");
+    if (!body || $("set-search")) return;
+    body.insertAdjacentHTML("afterbegin", `<div class="set-search"><input id="set-search" type="search" autocomplete="off" aria-label="${esc(tx("srch"))}" placeholder="${esc(tx("srchPh"))}"><p class="hint" id="set-none" hidden>${esc(tx("srchNone"))}</p></div>`);
+    $("set-search").addEventListener("input", filterSettings);
+  }
+  const norm = s => String(s || "").toLowerCase().replace(/["'״׳]/g, "");
+  function filterSettings() {
+    const q = norm($("set-search").value.trim()), body = document.querySelector("#settings .setbody");
+    let any = false;
+    for (const g of body.querySelectorAll(":scope > .group")) {
+      const items = [...g.querySelectorAll(".line, .wide, details.sub, .hint:not(#set-none)")].filter(el => !el.closest(".set-search"));
+      let hit = !q || norm(g.querySelector("summary")?.textContent).includes(q);
+      for (const el of items) {
+        const m = !q || hit || norm(el.textContent + " " + (el.getAttribute("aria-label") || "")).includes(q);
+        el.classList.toggle("srch-hide", !!q && !m);
+        if (q && m) hit = true;
+      }
+      if (q) { g.classList.toggle("srch-hide", !hit); if (hit && g.tagName === "DETAILS") g.open = true; }
+      else g.classList.remove("srch-hide");
+      any = any || hit;
+    }
+    $("set-none").hidden = !q || any;
+    shorten();
+  }
+  // שעות שקט רק כשהן פעילות, וסגנון הקול רק כשהקול פועל: פחות שורות במסך
+  function shorten() {
+    const searching = !!$("set-search")?.value.trim();
+    for (const id of ["qf", "qt"]) $(id)?.closest(".line")?.classList.toggle("set-off", !S.quiet && !searching);
+    for (const el of [$("voice-style")?.closest(".line"), $("voice-sample")]) el?.classList.toggle("set-off", !S.voice && !searching);
+  }
+
+  // ---------- 178: הסברים קצרים ליד הגדרות מבלבלות ----------
+  function addHints() {
+    for (const [id, k] of [["lead", "hLead"], ["near", "hNear"], ["only", "hOnly"], ["labels", "hLabels"], ["quiet", "hQuiet"], ["voice-style", "hVoiceStyle"], ["theme", "hTheme"]]) {
+      const line = $(id)?.closest(".line"); if (!line) continue;
+      const nx = line.nextElementSibling;
+      if (nx?.dataset.h4) { nx.textContent = tx(k); continue; }
+      line.insertAdjacentHTML("afterend", `<p class="hint" data-h4="${k}">${esc(tx(k))}</p>`);
+    }
+  }
+
+  // ---------- 176: מצב כהה מלא ----------
+  const THEME = "sky-theme";
+  const theme = () => { const v = store.get(THEME, "light"); return ["auto", "light", "dark"].includes(v) ? v : "light"; };
+  const mq = window.matchMedia?.("(prefers-color-scheme: dark)") || { matches: false };
+  function applyTheme() {
+    const dark = theme() === "dark" || theme() === "auto" && mq.matches;
+    document.documentElement.classList.toggle("dark", dark);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0f172a" : "#f4f7fb");
+  }
+  mq.addEventListener?.("change", applyTheme);
+  function buildTheme() {
+    if ($("theme")) return;
+    const anchor = $("colorByType")?.closest(".line"); if (!anchor) return;
+    anchor.insertAdjacentHTML("beforebegin", `<label class="line"><span id="theme-l"></span><select id="theme"></select></label>`);
+    $("theme").addEventListener("change", e => { store.set(THEME, e.target.value); applyTheme(); });
+    drawTheme();
+  }
+  function drawTheme() {
+    const sel = $("theme"); if (!sel) return;
+    $("theme-l").textContent = tx("theme");
+    sel.innerHTML = [["auto", "themeAuto"], ["light", "themeLight"], ["dark", "themeDark"]].map(([v, k]) => `<option value="${v}">${esc(tx(k))}</option>`).join("");
+    sel.value = theme();
+  }
+
+  document.head.appendChild(Object.assign(document.createElement("style"), { textContent:
+    ".near-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}" +
+    ".chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--solid);color:var(--ink);font:inherit;font-size:14px}" +
+    ".chip .gdot{width:12px;height:12px}.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}" +
+    ".set-search{position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0 4px}" +
+    ".set-search input{width:100%;min-height:46px;padding:8px 14px;border:1px solid #8a9ab5;border-radius:var(--r-sm);background:var(--solid);color:var(--ink);font:inherit}" +
+    ".srch-hide,.set-off{display:none!important}"
+  }));
+
+  function setup() { buildSearch(); buildTheme(); addHints(); shorten(); }
+  for (const id of ["quiet", "voice"]) $(id)?.addEventListener("change", () => { shorten(); addHints(); });
+  addEventListener("skylang", () => { setup(); drawTheme(); addHints(); const s = $("set-search"); if (s) { s.placeholder = tx("srchPh"); s.setAttribute("aria-label", tx("srch")); $("set-none").textContent = tx("srchNone"); } $("near-chips")?.setAttribute("aria-label", tx("filterLbl")); if ($("near-chips")) $("near-chips").dataset.k = ""; });
+  addEventListener("hashchange", () => { if (location.hash !== "#settings" && $("set-search")?.value) { $("set-search").value = ""; filterSettings(); } });
+  applyTheme(); setup();
+  window.skyIdeas4 = { drawChips, filterSettings, shorten, applyTheme, theme, setFilter: g => { typeFilter = g; } };
+})();
