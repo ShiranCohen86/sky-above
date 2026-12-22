@@ -16,7 +16,7 @@
       fAll: "כל המטוסים", fMil: "צבאי", fHeli: "מסוק", fWide: "רחב גוף", fSos: "מצוקה", fFol: "במעקב",
       fOn: "מסנן פעיל: {n} מוצגים · ניקוי", fAllHidden: "המסנן מסתיר עכשיו את כל המטוסים הקרובים.", fClear: "לנקות את המסנן", fOnly: "רק הסוגים שלי · ניקוי", filterLbl: "סינון מטוסים במפה",
       legend: "מקרא", mapInfo: "על המפה והמקורות",
-      grab: "גובה הרשימה", grabPeek: "הרשימה מוקטנת", grabHalf: "חצי מסך", grabFull: "מסך מלא",
+      grab: "גובה הרשימה", sheetMin: "למזער", sheetMax: "להרחיב", grabPeek: "הרשימה מוקטנת", grabHalf: "חצי מסך", grabFull: "מסך מלא",
       seen: "נראה לפני {s}", mute: "להשתיק את המטוס הזה ל-24 שעות", muted: "השתקתי את {n} ל-24 שעות. מצוקה עדיין תגיע.",
       solo: "רק המטוס הזה במפה", soloOff: "להציג את כל המטוסים",
       gAlerts: "התראות", gMap: "מפה", gLoc: "מיקום", gKids: "ילדים וכיתה", gApp: "אפליקציה ופרטיות",
@@ -46,7 +46,7 @@
       fAll: "All planes", fMil: "Military", fHeli: "Helicopter", fWide: "Wide-body", fSos: "Emergency", fFol: "Followed",
       fOn: "Filter on: {n} shown · clear", fAllHidden: "The filter is hiding every nearby plane right now.", fClear: "Clear the filter", fOnly: "Only my types · clear", filterLbl: "Filter planes on the map",
       legend: "Legend", mapInfo: "About the map and sources",
-      grab: "List height", grabPeek: "List minimized", grabHalf: "Half screen", grabFull: "Full screen",
+      grab: "List height", sheetMin: "Minimize", sheetMax: "Expand", grabPeek: "List minimized", grabHalf: "Half screen", grabFull: "Full screen",
       seen: "seen {s} ago", mute: "Mute this plane for 24 hours", muted: "Muted {n} for 24 hours. Emergencies still come through.",
       solo: "Only this plane on the map", soloOff: "Show all planes",
       gAlerts: "Alerts", gMap: "Map", gLoc: "Location", gKids: "Kids and classroom", gApp: "App and privacy",
@@ -489,23 +489,26 @@
     const g = $("u8-grab");
     const set = s => { nl.dataset.snap = s; setU("snap", s); g.setAttribute("aria-label", tx("grab") + ": " + tx(s === "peek" ? "grabPeek" : s === "half" ? "grabHalf" : "grabFull")); };
     set(nl.dataset.snap);
-    g.addEventListener("click", () => set(SNAPS[(SNAPS.indexOf(nl.dataset.snap) + 1) % 3]));
+    g.addEventListener("click", () => { if (Date.now() < (g.dataset.sup || 0)) return; set(SNAPS[(SNAPS.indexOf(nl.dataset.snap) + 1) % 3]); });
     for (const ev of ["pointerdown", "wheel", "touchstart", "scroll"]) nl.addEventListener(ev, () => { touchedAt = Date.now(); }, { passive: true, capture: true });
     let d = null;
-    nl.addEventListener("touchstart", e => {
-      if (e.touches.length !== 1 || e.target.closest(".x")) return;
-      const y = e.touches[0].clientY; if (y - nl.getBoundingClientRect().top > 84 || nl.classList.contains("min")) return;
-      d = { y0: y, dy: 0 }; e.stopPropagation(); // הגרירה של app.js לא מטפלת ברשימה הזו
-    }, { passive: true });
-    nl.addEventListener("touchmove", e => { if (!d) return; d.dy = e.touches[0].clientY - d.y0; e.stopPropagation(); if (d.dy > 0) { e.preventDefault(); nl.style.transition = "none"; nl.style.transform = `translateY(${d.dy}px)`; } }, { passive: false });
-    nl.addEventListener("touchend", e => {
-      if (!d) return; const dy = d.dy; d = null; e.stopPropagation();
+    nl.addEventListener("pointerdown", e => {
+      if (d || e.target.closest(".x")) return;
+      const y = e.clientY; if (y - nl.getBoundingClientRect().top > 84 || nl.classList.contains("min")) return;
+      d = { y0: y, dy: 0, id: e.pointerId, at: Date.now() }; e.stopPropagation(); try { nl.setPointerCapture(e.pointerId); } catch {}
+    });
+    nl.addEventListener("touchstart", e => e.stopPropagation(), { passive: true });
+    nl.addEventListener("pointermove", e => { if (!d || e.pointerId !== d.id) return; d.dy = e.clientY - d.y0; if (Math.abs(d.dy) > 8) { e.preventDefault(); nl.style.transition = "none"; nl.style.transform = `translateY(${Math.max(0, d.dy)}px)`; } });
+    const endNl = e => {
+      if (!d || e.pointerId !== d.id) return; const dy = d.dy, flick = dy / Math.max(1, Date.now() - d.at); d = null;
       nl.style.transition = ""; nl.style.transform = "";
+      if (Math.abs(dy) > 24) g.dataset.sup = Date.now() + 400; // ה-click שאחרי גרירה לא מקדם snap שוב
       const i = SNAPS.indexOf(nl.dataset.snap);
-      if (dy < -40) set(SNAPS[Math.min(2, i + (dy < -220 ? 2 : 1))]);
-      else if (dy > 60) { if (i === 0) { set("half"); try { dismissPanel(nl); } catch { closeLists(); } } else set(SNAPS[Math.max(0, i - (dy > 260 ? 2 : 1))]); }
-    }, { passive: true });
-    nl.addEventListener("touchcancel", () => { if (d) { d = null; nl.style.transform = ""; } }, { passive: true });
+      if (dy < -40 || (dy < -24 && flick < -0.5)) set(SNAPS[Math.min(2, i + (dy < -220 || flick < -1 ? 2 : 1))]);
+      else if (dy > 60 || (dy > 24 && flick > 0.5)) { if (i === 0) { set("half"); try { dismissPanel(nl); } catch { closeLists(); } } else set(SNAPS[Math.max(0, i - (dy > 260 || flick > 1 ? 2 : 1))]); }
+    };
+    nl.addEventListener("pointerup", endNl);
+    nl.addEventListener("pointercancel", e => { if (d && e.pointerId === d.id) { d = null; nl.style.transition = ""; nl.style.transform = ""; } });
   }
 
   // ---------- כרטיס מטוס (שיפור 5, תיקונים 14, 18, 29) ----------
@@ -715,14 +718,114 @@
     new ResizeObserver(set).observe(h); addEventListener("resize", set); set();
   }
 
+  // ---------- מגע: ידית כיווץ וגרירה לכל גיליון, החלקה לסגירת תפריטים ----------
+  // Pointer Events = מגע, עכבר ועט באותו קוד. הקשה על הידית ממזערת/מרחיבה
+  // (חלופה בלי גרירה), swipe למטה ממזער, שוב סוגר, swipe למעלה מרחיב.
+  // המצב (מטוס נבחר, רשימה, גלילה) לא נאבד: רק class min משתנה.
+  function sheetHandle(el) {
+    if (!el || el.querySelector(":scope > .u8-grab2")) return;
+    const b = document.createElement("button");
+    b.className = "u8-grab2"; b.type = "button"; b.setAttribute("aria-controls", el.id);
+    const sync = () => {
+      const min = el.classList.contains("min");
+      b.setAttribute("aria-expanded", String(!min));
+      b.setAttribute("aria-label", tx(min ? "sheetMax" : "sheetMin"));
+      for (const c of el.children) if (c !== b) c.inert = min; // מכווץ: אין טאב לתוכן מוסתר
+    };
+    b._sync = sync;
+    b.addEventListener("click", e => { e.stopPropagation(); if (Date.now() < (b.dataset.sup || 0)) return; el.classList.toggle("min"); sync(); });
+    el.prepend(b); sync();
+    el._u8obs?.disconnect();
+    el._u8obs = new MutationObserver(sync);
+    el._u8obs.observe(el, { attributes: true, attributeFilter: ["class"] });
+  }
+  function touchSheets() {
+    for (const id of ["sheet", "alerts-sheet", "album-sheet"]) {
+      const el = $(id); if (!el || el.dataset.u8touch) continue;
+      el.dataset.u8touch = "1"; sheetHandle(el);
+      let d = null;
+      el.addEventListener("pointerdown", e => {
+        if (d || e.target.closest(".x,.photo a,button:not(.u8-grab2),input,select,a")) return;
+        const y = e.clientY;
+        if (y - el.getBoundingClientRect().top > 84 && !el.classList.contains("min")) return;
+        d = { y0: y, dy: 0, id: e.pointerId, at: Date.now() };
+        try { el.setPointerCapture(e.pointerId); } catch {}
+      });
+      el.addEventListener("touchstart", e => e.stopPropagation(), { passive: true }); // app.js לא גורר שוב
+      el.addEventListener("pointermove", e => {
+        if (!d || e.pointerId !== d.id) return;
+        d.dy = e.clientY - d.y0;
+        if (d.dy > 8) { e.preventDefault(); el.style.transition = "none"; el.style.transform = `translateY(${d.dy}px)`; }
+      });
+      const end = e => {
+        if (!d || e.pointerId !== d.id) return;
+        const dy = d.dy, flick = dy / Math.max(1, Date.now() - d.at); d = null;
+        el.style.transition = ""; el.style.transform = "";
+        const h = el.querySelector(":scope > .u8-grab2");
+        if (Math.abs(dy) > 24 && h) h.dataset.sup = Date.now() + 400; // click אחרי גרירה לא מבטל כיווץ
+        if (dy > 60 || (dy > 24 && flick > 0.5)) { if (el.classList.contains("min")) { try { dismissPanel(el); } catch { el.hidden = true; } } else el.classList.add("min"); }
+        else if ((dy < -40 || (dy < -24 && flick < -0.5)) && el.classList.contains("min")) el.classList.remove("min");
+      };
+      el.addEventListener("pointerup", end);
+      el.addEventListener("pointercancel", e => { if (d && e.pointerId === d.id) { d = null; el.style.transition = ""; el.style.transform = ""; } });
+    }
+    // כרטיס המטוס נבנה מחדש בכל עדכון: הידית חוזרת אחרי כל ציור
+    const sh = $("sheet");
+    if (sh && !sh.dataset.u8obs) { sh.dataset.u8obs = "1"; new MutationObserver(() => sheetHandle(sh)).observe(sh, { childList: true }); }
+    // תפריטים עליונים: החלקה הצידה סוגרת (אנכי = גלילה), הקשה שנייה על הכפתור עדיין עובדת
+    for (const id of ["layers", "legend", "infobox"]) {
+      const el = $(id); if (!el || el.dataset.u8touch) continue;
+      el.dataset.u8touch = "1";
+      let d = null;
+      el.addEventListener("pointerdown", e => { if (!d) { d = { x0: e.clientX, id: e.pointerId }; try { el.setPointerCapture(e.pointerId); } catch {} } });
+      el.addEventListener("pointermove", e => {
+        if (!d || e.pointerId !== d.id) return;
+        if (Math.abs(e.clientX - d.x0) > 60) { // הצידה: אנכי הוא הגלילה של התפריט
+          d = null; el.dataset.sup = Date.now() + 400;
+          try { shutPanels(); } catch { el.hidden = true; }
+        }
+      });
+      el.addEventListener("click", e => { if (Date.now() < (el.dataset.sup || 0)) { e.preventDefault(); e.stopPropagation(); } }, true);
+      const end = e => { if (d && e.pointerId === d.id) d = null; };
+      el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+    }
+  }
+
+  // התראה למעלה: החלקה הצידה סוגרת רק אותה ועוצרת רק את הקול שלה
+  function alertSwipe() {
+    const box = $("alerts"); if (!box || box.dataset.u8touch) return;
+    box.dataset.u8touch = "1";
+    let d = null;
+    box.addEventListener("pointerdown", e => {
+      const b = e.target.closest(".alert"); if (!b || d) return;
+      d = { b, x0: e.clientX, y0: e.clientY, dx: 0, id: e.pointerId };
+      try { b.setPointerCapture(e.pointerId); } catch {}
+    });
+    box.addEventListener("pointermove", e => {
+      if (!d || e.pointerId !== d.id) return;
+      d.dx = e.clientX - d.x0;
+      if (Math.abs(d.dx) > 12 && Math.abs(d.dx) > Math.abs(e.clientY - d.y0)) {
+        d.b.style.transition = "none"; d.b.style.transform = `translateX(${d.dx}px)`;
+        d.b.style.opacity = String(Math.max(.35, 1 - Math.abs(d.dx) / 260));
+      }
+    });
+    const end = e => {
+      if (!d || e.pointerId !== d.id) return;
+      const { b, dx } = d; d = null;
+      b.style.transition = ""; b.style.transform = ""; b.style.opacity = "";
+      if (Math.abs(dx) > 70) { try { stopAlertSound(true, b.dataset.hex); dismissAlert(b); } catch { b.remove(); } }
+    };
+    box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
+  }
+
   // ---------- הפעלה ----------
   const boot = safe(() => {
-    applyModes(); navBtn(); navLabel(); chipsBox(); drawChips(); skipLink(); grab(); airportPin(); layersExtra(); stateClasses(); topOffset();
+    applyModes(); navBtn(); navLabel(); chipsBox(); drawChips(); skipLink(); grab(); touchSheets(); alertSwipe(); airportPin(); layersExtra(); stateClasses(); topOffset();
     $("u8-skip") && ($("u8-skip").textContent = tx("skipList"));
     if (!$("settings").hidden) regroup();
   });
   boot();
-  addEventListener("skylang", safe(() => { navLabel(); drawDisc(); drawChips(); regroupSoon(); layersExtra(); $("u8-skip") && ($("u8-skip").textContent = tx("skipList")); }));
+  addEventListener("skylang", safe(() => { document.querySelectorAll(".u8-grab2").forEach(b => b._sync?.()); navLabel(); drawDisc(); drawChips(); regroupSoon(); layersExtra(); $("u8-skip") && ($("u8-skip").textContent = tx("skipList")); }));
   addEventListener("hashchange", () => { if (location.hash === "#settings") regroupSoon(); else if (location.hash === "#closest") { history.replaceState(null, "", "#home"); try { openList("nearlist"); } catch {} } });
   const setBody = document.querySelector("#settings .setbody");
   if (setBody) new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && !n.closest?.("[data-u8g]") && !(n.id || "").startsWith("u8-")))) regroupSoon(); }).observe(setBody, { childList: true, subtree: true });
