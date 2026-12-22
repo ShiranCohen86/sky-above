@@ -298,3 +298,30 @@ test("review: a low pass counts once per plane, and the noise CSV can't start a 
   assert.match(src7, /replace\(\/\^\[=\+\\-@\\t\\r\]\/, "'\$&"\)/);
   assert.match(read("lib/api.mjs"), /out\.status === 200 \? "public, max-age=3600" : "no-store"/);
 });
+
+test("review 2: near the daily cap, only the planes that still fit join the shared alert", async () => {
+  const { run, DAILY_CAP } = await import("../lib/pushhub.mjs");
+  const heli = (hex, call, dLat) => ({ hex, flight: call, t: "A139", category: "A7", lat: ME[0] + dLat, lon: ME[1], gs: 60, alt_baro: 900, track: 180, seen_pos: 0 });
+  const st = mem({ "sub:a": sub(), "cap:a:2026-12-22": DAILY_CAP - 2 }), out = [];
+  await quiet(() => run(st, async () => [heli("ccc001", "HEL1", 0.030), heli("ccc002", "HEL2", 0.034), heli("ccc003", "HEL3", 0.038)], async (s, p) => { out.push(p.body); return 201; }, N, null, null, undefined, { groupCap: 99 }));
+  assert.equal(out.length, 1);
+  assert.equal((out[0].match(/Also on the way: (.*)/)?.[1] || "").split(", ").length, 1, "one spot left, so one plane joins");
+  assert.match(out[0], /last alert today/);
+  assert.equal(await st.get("cap:a:2026-12-22"), DAILY_CAP);
+});
+
+test("review 2: the runway-flip note waits for a clear, steady lead, so two busy runways don't flicker", () => {
+  const { I, sb, notes, LS } = load7();
+  LS["sky-ideas"] = { flip: true, rwyLast: "30" };
+  let counts = { "30": 2, "21": 2 };
+  sb.skyIdeas4.runwayCounts = () => ({ land: counts, up: {} });
+  for (let i = 0; i < 5; i++) I.watchFlip();
+  assert.equal(notes.length, 0, "a tie is not a flip");
+  counts = { "12": 3, "30": 1 };
+  I.watchFlip(); I.watchFlip();
+  assert.equal(notes.length, 0, "not yet steady");
+  I.watchFlip();
+  assert.equal(notes.length, 1); assert.match(notes[0][0], /12/);
+  I.watchFlip();
+  assert.equal(notes.length, 1, "told once");
+});

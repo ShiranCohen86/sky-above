@@ -186,6 +186,8 @@
   function lowRec() {
     if (!fresh() || document.hidden) return;
     const now = Date.now(), o = lowBuf || (lowBuf = objOf(LK, { c: {} })); let dirty = false;
+    if (!o.c || typeof o.c !== "object") o.c = {}; // רשומה פגומה לא עוצרת את שאר הבדיקות
+    if (lowAt.size > 500) for (const [h, t0] of lowAt) if (now - t0 > 600000) lowAt.delete(h);
     for (const p of live()) {
       if (p.gnd || !(p.altM > 0) || p.altM > 700 || !Number.isFinite(p.lat)) continue;
       if (kmTo([p.lat, p.lon], TLV) > 10) continue;
@@ -241,10 +243,16 @@
   }
 
   // ---------- 8. היפוך מסלול הנחיתה (כשהאפליקציה פתוחה) ----------
+  let flipSeen = null;
   function watchFlip() {
     if (IS().flip !== true || document.hidden || !fresh() || !window.skyIdeas4?.runwayCounts) return;
     const land = Object.entries(window.skyIdeas4.runwayCounts(live()).land).sort((a, b) => b[1] - a[1])[0];
     if (!land || land[1] < 2) return;
+    // יציבות: אותו מסלול מוביל בבירור (יותר מהשני) בשלוש בדיקות רצופות, כדי ששני מסלולים פעילים לא יהבהבו
+    const all = Object.entries(window.skyIdeas4.runwayCounts(live()).land).sort((a, b) => b[1] - a[1]);
+    if (all[1] && all[1][1] >= land[1]) { flipSeen = null; return; }
+    flipSeen = flipSeen && flipSeen.r === land[0] ? { r: land[0], n: flipSeen.n + 1 } : { r: land[0], n: 1 };
+    if (flipSeen.n < 3) return;
     const was = IS().rwyLast;
     if (was && was !== land[0]) note(tx("flipNote", { r: land[0], o: was }), false, "explain");
     if (was !== land[0]) setIS("rwyLast", land[0]);
