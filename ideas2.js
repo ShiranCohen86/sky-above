@@ -182,7 +182,8 @@
       if (!row) { st.textContent = tx("pkNotYet"); return; }
       const city = S.lang === "en" ? row.city?.en : row.city?.he || row.city?.en;
       st.innerHTML = `<div class="i2-rec"><b><bdi>${esc(tx("pkRow", { f: row.flight, c: city || "" }))}</bdi></b><span>${esc(tx("pkTimes", { s: String(row.sched).slice(11, 16), e: String(row.est).slice(11, 16) }))}</span>`
-        + `<span>${esc(stName(row))}${row.terminal ? " · " + esc(tx("pkTerm", { t: row.terminal })) : ""}</span></div>`;
+        + `<span>${esc(stName(row))}${row.terminal ? " · " + esc(tx("pkTerm", { t: row.terminal })) : ""}</span>`
+        + ((e => e ? `<span>${esc(e.line)}</span>` : "")(window.skyIdeas7?.etaFor?.(p.f))) + `</div>`; // 2.46: זמן נחיתה לפי המיקום החי
     } catch { st.textContent = tx("pkFail"); }
   }
   function pickup() {

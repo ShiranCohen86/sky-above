@@ -67,5 +67,5 @@ test("181-195: the ideas file wires every idea into the Closest row, settings an
   assert.match(s, /\/group\/score/); assert.match(s, /\?group=/);
   assert.match(app, /\["ideas\.js", "ideas2\.js", "ideas3\.js", "ideas4\.js", "usage\.js", "ideas6\.js"\]\.reduce/);
   assert.match(sw, /"ideas6\.js"/);
-  assert.match(app, /\(\{ digest, pickup, takeoff, dx, watch \}\)/);
+  assert.match(app, /\(\{ digest, pickup, takeoff, dx, watch, vis \}\)/);
 });
