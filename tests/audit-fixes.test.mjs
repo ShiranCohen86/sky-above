@@ -62,9 +62,9 @@ test("P1-OBS-1: the live check passes on a healthy service and names what broke 
   assert.match(authFault.health, /auth-fault/);
   // מצב מתמשך שאינו תקלה (כל המנויים מושהים): אזהרה, לא ריצה אדומה כל 15 דקות
   const paused = await runChecks("https://x.test", opts(make({ "/health": { status: 503, ok: false, pushState: "dead", scanState: "idle", lastRunAgeSec: 30 } })));
-  assert.deepEqual(paused.health, { warn: "health: dead / scan idle" });
+  assert.deepEqual(paused.health, { warn: "dead / scan idle" });
   assert.equal(isFail(paused.health), false);
-  assert.match(summarize(paused), /⚠️ health: health: dead/);
+  assert.match(summarize(paused), /⚠️ health: dead \/ scan idle/);
   const limited = await runChecks("https://x.test", opts(make({ "/health": { status: 429, error: "too many" } })));
   assert.equal(limited.health, null, "the health endpoint's own rate limit is not an outage");
   const down = await runChecks("https://x.test", opts(make({ "/": new Error("fetch failed") })));
@@ -206,4 +206,30 @@ test("P3-2: the welcome double-tap guard counts from the previous tap, not from 
   const tap = step => { const goAt = welcomeGoAt; welcomeGoAt = now; return !(step > 0 && welcomeGoAt - goAt < 350); };
   now += 100; assert.equal(tap(2), true, "tap right after an automatic step change");
   now += 100; assert.equal(tap(2), false, "double tap");
+});
+
+test("P2-UX-1: Escape closes settings even with the hidden feedback card in the page, but not over an open window or a ringing alert", () => {
+  const i5 = read("ideas5.js");
+  const start = i5.indexOf("  addEventListener(\"keydown\", e => {\n    if (e.key !== \"Escape\" || $(\"settings\")"), end = i5.indexOf("  applyTheme(); setup();");
+  assert.ok(start > 0 && end > start);
+  const el = (shown, extra = {}) => ({ getClientRects: () => shown ? [{}] : [], ...extra });
+  const run = ({ modals = [el(false)], alerts = [], search = null, active = null } = {}) => {
+    let handler, stopped = false, closed = 0;
+    const ids = { settings: { hidden: false }, "set-search": search, alerts: { children: alerts }, "nav-settings": { focus() {} },
+      "feedback-modal": el(false), welcome: el(false), whatsnew: el(false) };
+    const ctx = { $: id => ids[id] ?? null, location: { hash: "#settings" }, closeLists: () => { closed++; },
+      document: { querySelectorAll: () => modals, activeElement: active },
+      addEventListener: (ev, fn, cap) => { assert.equal(ev, "keydown"); assert.equal(cap, true); handler = fn; } };
+    vm.createContext(ctx);
+    vm.runInContext(i5.slice(start, end), ctx);
+    handler({ key: "Escape", stopImmediatePropagation: () => { stopped = true; } });
+    return { closed: ctx.location.hash === "#home", stopped, lists: closed };
+  };
+  assert.deepEqual(run(), { closed: true, stopped: true, lists: 1 }, "the feedback card's aria-modal inside a hidden parent does not block");
+  assert.equal(run({ modals: [el(true)] }).closed, false, "an open window above settings closes first");
+  assert.equal(run({ alerts: [el(true)] }).closed, false, "a ringing alert closes first");
+  assert.equal(run({ alerts: [el(false)] }).closed, true, "an alert hidden under settings does not block");
+  const sr = { value: "קול" };
+  assert.equal(run({ search: sr, active: sr }).closed, false, "the search field clears itself first");
+  assert.equal(run({ search: { value: "" }, active: null }).closed, true);
 });

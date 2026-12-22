@@ -51,7 +51,7 @@ export const checks = {
     if (body.lastRunAgeSec == null || body.lastRunAgeSec > 300) return `health: cron not running (last run ${body.lastRunAgeSec ?? "never"} s ago)`;
     if (body.scanState === "stopped") return "health: scan stopped (sources failing and budget spent)";
     if (body.pushState === "auth-fault") return "health: our push key is rejected (auth-fault)";
-    if (!body.ok || body.degraded) return { warn: `health: ${body.pushState || "not ok"} / scan ${body.scanState || "?"}` };
+    if (!body.ok || body.degraded) return { warn: `${body.pushState || "not ok"} / scan ${body.scanState || "?"}` };
     return null;
   }
 };

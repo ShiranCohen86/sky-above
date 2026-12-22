@@ -235,8 +235,12 @@
   // חלון מעל ההגדרות (ideas2/ideas3/ideas6, משוב, פתיחה) נסגר קודם, וחיפוש עם טקסט מתנקה קודם
   addEventListener("keydown", e => {
     if (e.key !== "Escape" || $("settings").hidden || location.hash !== "#settings") return;
-    if (document.querySelector('[aria-modal="true"]:not([hidden]),.modal-backdrop:not([hidden]),.i2-cam,.gb-class,.i6-cd,.skyptr,.tlvboard,#kids-panel,.kid,#search-panel')) return;
-    if (["feedback-modal", "welcome", "whatsnew"].some(id => { const el = $(id); return el && !el.hidden; })) return;
+    // נראה = יש לו מלבן על המסך: חלון בתוך הורה עם hidden (כמו כרטיס המשוב) לא נחשב פתוח
+    const seen = el => !!el && el.getClientRects().length > 0;
+    if ([...document.querySelectorAll('[aria-modal="true"],.modal-backdrop,.i2-cam,.gb-class,.i6-cd,.skyptr,.tlvboard,#kids-panel,.kid,#search-panel')].some(seen)) return;
+    if (["feedback-modal", "welcome", "whatsnew"].some(id => seen($(id)))) return;
+    // התראה שמצלצלת מעל ההגדרות (SOS) נסגרת קודם, בשרשרת של app.js
+    if ([...($("alerts")?.children || [])].some(seen)) return;
     const sr = $("set-search"); if (sr && sr.value && document.activeElement === sr) return;
     e.stopImmediatePropagation();
     if (typeof closeLists === "function") closeLists();
