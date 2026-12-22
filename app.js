@@ -398,7 +398,7 @@ function infoFor(a) {
   const c = { A1: "small", A2: "biz", A3: "narrow", A4: "narrow", A5: "wide", A6: "fighter", A7: "heli" }[a.category] || null;
   return { n: TYPES[a.t] || a.t, en: TYPES[a.t] || title(a.desc) || a.t, e: 0, c };
 }
-const sosFirst = new Map();
+const sosFirst = new Map(), ghost = new Map();
 function sosSeen(a, now, fresh = true) {
   const k = sosOf(a);
   if (!k) { sosFirst.delete(a.hex); return ""; }
@@ -415,12 +415,12 @@ function ingest(list, extraAge = 0, fresh = true) {
     const recAge = raw._age ?? extraAge, recFresh = fresh && !raw._stale;
     const call = (a.flight || "").trim();
     let p = planes.get(a.hex);
-    if (!p) { p = { hex: a.hex, alerted: 0 }; planes.set(a.hex, p); }
+    if (!p) { const g = ghost.get(a.hex) || []; p = { hex: a.hex, alerted: g[1] || 0, alertStages: g[2], ls: g[3] }; planes.set(a.hex, p); }
     const t0 = now - ((a.seen_pos || 0) + recAge) * 1000;
     if (p.lat0 != null) {
       const dt = Math.max(0, (t0 - p.t0) / 1000);
       const dist = Math.hypot((a.lat - p.lat0) * kyAt(a.lat), dlon(a.lon, p.lon0) * kxAt(a.lat));
-      if (dist > Math.max(p.kmh || 0, (a.gs || 0) * 1.852, 600) / 3600 * dt + 3 && dt < 300) {
+      if (dist > (a.gs >= 0 ? Math.max(p.kmh || 0, a.gs * 1.852) * 1.15 : Math.max(p.kmh || 0, 600)) / 3600 * dt + 3 && dt < 300) {
         p.seen = now;
         if (p.pending && t0 - p.pending[2] >= 5000 && Math.hypot((a.lat - p.pending[0]) * kyAt(a.lat), dlon(a.lon, p.pending[1]) * kxAt(a.lat)) <= 5) {
           p.pending = null;
@@ -443,7 +443,7 @@ function ingest(list, extraAge = 0, fresh = true) {
       kmh: (a.gs || 0) * 1.852, gsKnown: typeof a.gs === "number", altM: typeof a.alt_baro === "number" ? a.alt_baro * .3048 : typeof a.alt_geom === "number" ? a.alt_geom * .3048 : null,
       vs: (a.baro_rate ?? a.geom_rate) == null ? null : (a.baro_rate ?? a.geom_rate) * .3048 / 60,
       vsKnown: (a.baro_rate ?? a.geom_rate) != null, owner: a.ownOp || "", seen: now,
-      sos: sosSeen(a, now, recFresh), squawk: a.squawk || "", rate, srcType: a.type || "", ageS: Math.round((a.seen_pos || 0) + recAge)
+      gnd: onGround(a), sos: sosSeen(a, t0, recFresh), squawk: a.squawk || "", rate, srcType: a.type || "", ageS: Math.round((a.seen_pos || 0) + recAge)
     });
     if (was) { const [la, lo] = pos(p); p.eLat = was[0] - la; p.eLon = dlon(was[1], lo); p.eAt = Math.hypot(p.eLat * 111, p.eLon * 94) > 6 ? 0 : now; }
     const tr = p.trail || (p.trail = []);
@@ -458,7 +458,8 @@ function ingest(list, extraAge = 0, fresh = true) {
     if (!last || Math.hypot((a.lat - last[0]) * kyAt(a.lat), dlon(a.lon, last[1]) * kxAt(a.lat)) > .3) { tr.push([a.lat, a.lon, p.altM]); if (tr.length > 400) { tr.shift(); if (tracked === a.hex) trailDirty = true; } else if (tracked === a.hex) trailGrew = true; }
    } catch {}
   }
-  for (const [hex, p] of planes) if (now - p.seen > 60000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); if (hex !== picked) EXTRA.delete(hex); }
+  for (const [hex, p] of planes) if (now - p.seen > 60000) { if (p.marker) map.removeLayer(p.marker); if (p.alerted || p.ls) ghost.set(hex, [now, p.alerted, p.alertStages, p.ls]); planes.delete(hex); if (hex !== picked) EXTRA.delete(hex); }
+  for (const [hex, g] of ghost) if (now - g[0] > 72e5) ghost.delete(hex);
   extraSweep(now);
 }
 let loadSeq = 0, loadCtl = null, loadInFlight = false, nextLoadAt = 0, loadTimer = 0;
@@ -1105,7 +1106,7 @@ function checkAlerts() {
   if (document.hidden && !canNotify()) return;
   const lead = S.lead * 60, now = Date.now();
   for (const p of planes.values()) {
-    if (!p.hot || p.suspect || now - p.t0 > 60000) continue;
+    if (!p.hot || p.suspect || p.gnd || now - p.t0 > 60000) continue;
     const nk = nearFor(p), due = [];
     p.ls = p.ls || {};
     for (const loc of locs) {
@@ -1122,7 +1123,7 @@ function checkAlerts() {
     }
     if (!due.length) continue;
     due.sort((a, b) => (a.g.cpaKm - b.g.cpaKm) || (a.loc.id === "me" ? -1 : 1));
-    const cat = (p.followed && FLIGHT_CAT) || CATS.find(c => p.cats.includes(c.id) && S.alerts.includes(c.id) && c.id !== "over") || CATS.find(c => c.id === "over");
+    const cat = (p.followed && FLIGHT_CAT) || (p.sos || due[0].g.cpaKm <= S.near ? CATS.find(c => p.cats.includes(c.id) && S.alerts.includes(c.id) && c.id !== "over") : null) || CATS.find(c => c.id === "over");
     if (quietNow && !p.followed && !(p.sos && S.alerts.includes("sos")) || globalThis.skyMute?.[p.hex] > now && !(p.sos && (S.alerts.includes("sos") || p.followed))) continue; // השתקה כמו בשרת (סריקה 6, 24)
     const fired = [], sosBlocked = [], nearAny = (list, d) => list.some(f => movedKm(f.loc.ll, d.loc.ll) <= 12);
     const markSos1 = loc => { const once = store.get("sky-sos1", {}); once[p.hex + "|" + loc.id] = now; for (const h in once) if (now - once[h] > SOS_ONCE_MS) delete once[h]; store.set("sky-sos1", once); };
@@ -1147,7 +1148,7 @@ const RLM = "\u200F";
 const dirLine = s => S.lang === "en" || !s ? s : RLM + s;
 const reasonLine = (p, cat) => cat?.id === "flight" ? [p.planeWatch && !matchFlight(p.call, S.flights) ? t("followedPlane") : t("followedFlight", { f: p.call || p.followed }), p.sos ? t("sos_" + p.sos) : ""].filter(Boolean).join("\n") : cat?.id === "sos" && p.sos ? t("sos_" + p.sos) : t("pnChose", { c: catName(cat) });
 function pushNote(p, cat, when, photo, credit, soon, g = p, loc = null) {
-  const d = Math.max(1, Math.round(soon ? g.cpaKm : g.km)), over = d <= OVER_KM, call = label(p);
+  const d = Math.max(1, Math.round(soon ? g.cpaKm : g.km)), over = d <= OVER_KM, call = (l => l === p.hex.toUpperCase() ? typeName(p) : l)(label(p));
   const head = soon ? t(Math.abs(p.rateNow ?? p.rate ?? 0) > .3 ? "pnMayIn" : over ? "pnOverIn" : "pnNearIn", { call, d, when }) : t(over ? "pnOverNow" : "pnNearNow", { call, d });
   const n = x => Math.round(x).toLocaleString("en-US");
   const r = EXTRA.get(p.hex)?.route, pl = a => a?.city || a?.name || a?.iata || "";

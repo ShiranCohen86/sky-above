@@ -478,7 +478,8 @@
   function winOk(g, loc) {
     const w = IS3().win;
     if (w == null || !Number.isFinite(w) || (loc && loc.id !== "me")) return true;
-    return !g || g.km <= 3 || angDiff(g.bearing, w) <= 60;
+    // סריקה 6, 42: מטוס שיעבור ממש מעליך מקבל את האזהרה המוקדמת גם כשהוא בא מצד אחר של החלון
+    return !g || g.km <= 3 || (g.cpaT > 0 && g.cpaKm <= (globalThis.OVER_KM || 3)) || angDiff(g.bearing, w) <= 60;
   }
   window.__winOk = winOk;
   // תג אמינות: מקור + גיל נתון, במילים ובצבע מרוסן

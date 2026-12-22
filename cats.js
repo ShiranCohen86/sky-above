@@ -78,6 +78,7 @@ window.SOS_KM = 30;
 window.phaseOf = p => p && p.altM > 0 && p.altM < 3000 && p.vs != null ? p.vs < -2.5 ? "land" : p.vs > 2.5 ? "up" : "" : "";
 window.SOS_CONFIRM_MS = 20000;
 window.OVER_KM = 3;
+window.onGround = a => a.alt_baro === "ground" || a.gs < 40 && a.alt_baro < 2000 && a.category !== "A7" && ACINFO[a.t]?.c !== "heli";
 window.alertShape = p => { const c = p?.info?.c;
   return c === "heli" ? "heli" : c === "wide" || c === "giant" || p?.info?.cargo || CARGO.has(p?.pre) ? "wide" : c === "small" || c === "prop" ? "prop" : c === "fighter" || p?.mil || p?.info?.mil ? "fighter" : "jet"; };
 window.SOS_ONCE_MS = 24 * 3600000;
