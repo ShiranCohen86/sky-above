@@ -59,9 +59,10 @@ const srv = createServer(async (req, res) => {
   try {
     const file = join(root, path === "/" ? "index.html" : path);
     if (!file.startsWith(root)) throw 0;
+    const body = await readFile(file); // קודם הקובץ, אחר כך כותרות: קובץ חסר לא מפיל את השרת
     res.writeHead(200, { "Content-Type": MIME[extname(file)] || "application/octet-stream" });
-    res.end(await readFile(file));
-  } catch { res.writeHead(404); res.end(); }
+    res.end(body);
+  } catch { if (!res.headersSent) res.writeHead(404); res.end(); }
 });
 await new Promise(r => srv.listen(0, "127.0.0.1", r));
 const BASE = `http://127.0.0.1:${srv.address().port}`;

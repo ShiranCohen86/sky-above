@@ -1,5 +1,5 @@
 // גרסה ומה חדש; רשומה חדשה בראש בכל שחרור
-window.APP_VERSION = "2.44.1";
+window.APP_VERSION = "2.44.2";
 window.CHANGELOG = [
-  { version: "2.44.1", date: "2026-12-22", he: ["🌗 דף פרטיות כהה, מסך יציב"], en: ["🌗 Dark privacy page, steady top"] },
+  { version: "2.44.2", date: "2026-12-22", he: ["📡 נתונים חוזרים גם עם כמה מקומות"], en: ["📡 Data stays with several places"] },
 ];
