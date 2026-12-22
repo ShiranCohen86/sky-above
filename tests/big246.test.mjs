@@ -406,7 +406,9 @@ test("2.47 review r3, finding 1: a disputed plane still alerts for a followed fl
   const byFlight = pick(sub({ alerts: [], flights: ["ELY001"] }), [p], () => 0, N);
   assert.equal(byFlight.length, 1, "followed flight");
   assert.match(byFlight[0].payload.body, /position uncertain: sources disagree/);
-  assert.equal(pick(sub({ alerts: [], hexes: ["abc123"] }), [p], () => 0, N).length, 1, "followed plane");
+  const byPlane = pick(sub({ alerts: [], hexes: ["abc123"] }), [p], () => 0, N);
+  assert.equal(byPlane.length, 1, "followed plane");
+  assert.match(byPlane[0].payload.body, /position uncertain: sources disagree/);
   assert.equal(pick(sub({ alerts: ["narrow", "over"] }), [p], () => 0, N).length, 0, "others still skip it");
 });
 
@@ -425,4 +427,9 @@ test("2.47 review r3, finding 4: the weekly check counts 401/403 like other send
   assert.ok(s, "not deleted");
   assert.equal(s.authStreak, 1, "auth failure noted");
   assert.match(read("lib/pushhub.mjs"), /await mutate\(storage, \(\) => storage\.delete\(k\)\)/);
+  // גם רצף ארוך לא נמחק מהבדיקה השבועית: רק משהים
+  const dead = sub({ created: eve - 30 * 864e5, lastOkPushAt: eve - 8 * 864e5, authStreak: 9, authSince: eve - 5 * 864e5, updated: eve - 9 * 864e5 });
+  const st2 = mem({ "sub:b": dead });
+  await weeklyCheck(st2, [["sub:b", dead]], async () => 403, {}, eve);
+  assert.ok(await st2.get("sub:b"), "weekly check never deletes on 401/403");
 });
