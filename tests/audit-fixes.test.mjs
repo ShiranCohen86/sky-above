@@ -138,7 +138,9 @@ test("P3-3: one removal rule keeps the alert memory (ghost) whether the plane go
 test("P2-MAP-1 / P2-OBS-2: planes outside the view are hidden, and a bad record is reported once", () => {
   assert.match(app, /if \(el && !\(el\.style\.display = picked === p\.hex \|\| view\.contains\(\[p\.lat, p\.lon\]\) \? "" : "none"\)\) \{/);
   assert.match(app, /catch \(e\) \{ ingest\.e \|\|= \(window\.__skyErr \|\|= \[\]\)\.push\(\{ m: "ingest " \+ e \}\) \?\? 1; \}/);
-  assert.match(app, /!p\.stale && view\.contains\(\[p\.lat, p\.lon\]\) && p\.km <= \(m\?\.km \?\? 90\)/, "the one Tab stop is a plane that is shown");
+  // km קודם: למטוס שעוד לא עבר enrich אין km ואין lat, ו-view.contains([undefined, undefined]) זורק ב-Leaflet
+  // (ה-user-sim ב-CI תפס את זה: tick נפל כל שנייה ולא הופיעו מטוסים)
+  assert.match(app, /!p\.stale && p\.km <= \(m\?\.km \?\? 90\) && view\.contains\(\[p\.lat, p\.lon\]\) \? p : m/, "the one Tab stop is a plane that is shown");
   assert.match(app, /old = age > \(self\.staleS \|\| 30\);/);
   // ההשמה מחזירה "" (מוצג) או "none" (מוסתר), והעיצוב רץ רק על מוצג
   const el = { style: {} };

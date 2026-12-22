@@ -591,7 +591,7 @@ function tick() {
     return;
   }
   const view = map.getBounds().pad(.25);
-  const tabHex = picked || [...planes.values()].reduce((m, p) => !p.stale && view.contains([p.lat, p.lon]) && p.km <= (m?.km ?? 90) ? p : m, null)?.hex;
+  const tabHex = picked || [...planes.values()].reduce((m, p) => !p.stale && p.km <= (m?.km ?? 90) && view.contains([p.lat, p.lon]) ? p : m, null)?.hex;
   let n = 0;
   dropOld(Date.now(), 9e4);
   for (const p of planes.values()) {
