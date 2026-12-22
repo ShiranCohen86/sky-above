@@ -350,7 +350,7 @@ function cleanRecord(a) {
   const out = { hex: a.hex.toLowerCase(), lat: a.lat, lon: a.lon };
   const num = (f, lo, hi) => { if (Number.isFinite(a[f]) && a[f] >= lo && a[f] <= hi) out[f] = a[f]; };
   num("gs", 0, 1300); num("alt_geom", -2000, 65000); num("baro_rate", -20000, 20000); num("geom_rate", -20000, 20000);
-  num("seen_pos", 0, 3600); num("dbFlags", 0, 255); num("track_rate", -3, 3);
+  num("seen_pos", 0, 3600); num("dbFlags", 0, 255); num("track_rate", -3, 3); num("disputed", 1, 1);
   if (Number.isFinite(a.track)) out.track = ((a.track % 360) + 360) % 360;
   if (Number.isFinite(a.true_heading)) out.true_heading = ((a.true_heading % 360) + 360) % 360;
   if (a.alt_baro === "ground" || (Number.isFinite(a.alt_baro) && a.alt_baro >= -2000 && a.alt_baro <= 65000)) out.alt_baro = a.alt_baro;

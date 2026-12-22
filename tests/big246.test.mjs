@@ -337,6 +337,14 @@ test("2.46.1 (PR 98): two equally trusted sources far apart mark the plane as di
   assert.equal(slim(bestReport([r(ME[0]), r(ME[0] + 0.005), r(ME[0] + 0.2)])).disputed, undefined, "two of three agree");
   assert.equal(slim(bestReport([r(ME[0]), r(ME[0] + 0.2, { seen_pos: 50 })])).disputed, undefined, "a much older report doesn't make a dispute");
   assert.equal(slim({ ...r(ME[0]), disputed: true }).disputed, undefined, "only the merge can set it");
+  // מחלוקת שנמצאה ב-Vercel שורדת את האיחוד מחדש ב-Worker, אלא אם מקור נוסף מסכים
+  assert.equal(slim(bestReport([{ ...r(ME[0]), disputed: 1 }])).disputed, 1);
+  assert.equal(slim(bestReport([{ ...r(ME[0]), disputed: 1 }, r(ME[0] + 0.005)])).disputed, undefined);
+  // מטוס מהיר (480 קשר) שנקרא משני מקורות בהפרש של כ-20 שניות: כ-5 ק"מ, לא מחלוקת
+  const fast = o2 => r(ME[0], { gs: 480, track: 0, ...o2 });
+  assert.equal(slim(bestReport([fast(), { ...fast(), lat: ME[0] + 0.045 }])).disputed, undefined);
+  // האפליקציה עצמה מעבירה את השדה הלאה (cleanRecord של הלקוח)
+  assert.match(read("app.js"), /num\("disputed", 1, 1\);/);
   const { pick } = await import("../lib/alerts.mjs");
   const p = { ...r(ME[0]), disputed: 1 };
   assert.equal(pick(sub({ alerts: ["narrow", "over"] }), [p], () => 0, N).length, 0);
@@ -377,4 +385,14 @@ test("2.46.1 (PR 114): the first plane load waits for the version check, the upd
   assert.match(app, /"sheet", "album-sheet", "feedback-modal"/);
   assert.ok(html.indexOf('id="update-bar"') > html.indexOf("</main>"), "outside main, which settings hides");
   assert.match(read("style.css"), /\.updatebar\{position:fixed;/);
+});
+
+test("review 2.46.1: the app's own record cleaner keeps the disputed mark, so the in-app filter can act on it", () => {
+  const app = read("app.js"), i = app.indexOf("function cleanRecord(a) {"), j = app.indexOf("\n}\n", i);
+  const ctx = { Number, Math, String };
+  vm.createContext(ctx); vm.runInContext(app.slice(i, j + 2), ctx);
+  const base = { hex: "abc123", lat: 32, lon: 34.8 };
+  assert.equal(ctx.cleanRecord({ ...base, disputed: 1 }).disputed, 1);
+  assert.equal(ctx.cleanRecord({ ...base, disputed: true }).disputed, undefined);
+  assert.match(app, /dis: a\.disputed === 1/);
 });
