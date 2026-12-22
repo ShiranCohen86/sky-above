@@ -213,7 +213,11 @@ const SCENARIOS = {
       await a.press("#welcome-go"); // צעד 2: מיקום, עם הסבר לפני הבקשה
       await page.waitForTimeout(500); // קורא את ההסבר לפני שלוחץ (גם מגן הלחיצה הכפולה)
       await a.press("#welcome-go");
-      await waitVisible(page, "#welcome-cats", 8000); // צעד 3: קטגוריות וזמן מראש
+      await waitVisible(page, "#welcome-cats", 8000).catch(async e => { // צעד 3: קטגוריות וזמן מראש
+        const st = await page.evaluate(() => { const w = document.getElementById("welcome"), g = document.getElementById("welcome-go");
+          return `step=${(document.getElementById("welcome-step") || {}).textContent} go=${g && g.textContent}${g && g.disabled ? " (disabled)" : ""} msg=${(w && w.innerText || "").replace(/\s+/g, " ").slice(-160)}`; }).catch(() => "");
+        throw new Error("שלב 3 של מסך הפתיחה לא הופיע: " + st);
+      });
       const chip = page.locator('#welcome-cats [data-cat="fighter"]');
       if ((await chip.getAttribute("aria-pressed")) !== "true") await a.press('#welcome-cats [data-cat="fighter"]');
       await a.press("#welcome-go"); // בקשת התראות, אחרי ההסבר
