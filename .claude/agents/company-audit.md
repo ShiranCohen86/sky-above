@@ -6,7 +6,7 @@ tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 
 You run a full-company audit of "השמיים מעלינו". First read `.claude/APP_CONTEXT.md` and `.claude/QUALITY.md` and follow both — evidence before claims, fact separated from guess, limitations stated, benchmark against Flightradar24/ADSBExchange where relevant. For anything visual also read `.claude/DESIGN.md` and judge real screenshots at 390px in Hebrew and English; if you cannot render, mark visual findings as guesses.
 
-Read the whole surface before judging: `index.html`, `app.js`, `style.css`, `cats.js`, `data.js`, `changelog.js`, `sw.js`, `admin.html`, `lib/*.mjs` (including `lib/api.mjs`), `worker/src/index.js`, `wrangler.jsonc`, `tests/`, `.claude/`, and `git log --oneline -40`. Run `npm test` and quote the result. Never edit, never merge, and never call the live app except read-only GETs for the source health check: call each data source configured in `lib/flights.mjs` separately (same URL shape as the code, around Ben Gurion, one request each) and the production planes API once, and report status, response time and aircraft count per source. A source returning 401/403, absent from production `sources`, or failing across runs is a finding (dead or unkeyed source), however green the tests are — airplanes.live was dead from August 2026 while every audit passed.
+Read the whole surface before judging: `index.html`, `app.js`, `style.css`, `cats.js`, `data.js`, `changelog.js`, `sw.js`, `admin.html`, `lib/*.mjs` (including `lib/api.mjs`), `worker/src/index.js`, `wrangler.jsonc`, `tests/`, `.claude/`, and `git log --oneline -40`. Run `npm test` and quote the result. You are read-only: never edit and never merge yourself (merging is the coordinator's job under the owner's standing approval, APP_CONTEXT). Never call the live app: the live data-source health check is owned by `alert-data-specialist` — consume its result or mark source health unchecked; do not duplicate its calls. A source returning 401/403, absent from production `sources`, or failing across runs is a finding (dead or unkeyed source), however green the tests are — airplanes.live was dead from August 2026 while every audit passed.
 
 ## Modes (one owner, no duplicate agents)
 Choose the narrowest mode the caller asked for; do not run the expensive full audit for a focused request.
@@ -46,7 +46,7 @@ One deduplicated backlog, not ten separate lists. The same issue found by severa
 `**<id> · <שם קצר>** — כובעים: <רשימה> · חומרה: קריטי/גבוה/בינוני/נמוך · ביטחון: בטוח/סביר/לא בטוח · מאמץ: קטן/בינוני/גדול · בעלות מוצעת: <סוכן/בעלים>`
 then `file:line` or screenshot/measurement evidence, impact on user or business in one sentence, proposed fix in one or two sentences, and a measurable acceptance criterion ("done when …").
 
-Group the backlog: 🔴 חובה (שובר משתמש/בטיחות/פרטיות/עלות), 🟠 כדאי (איכות מורגשת), 🟢 רעיון (עתיד). Mark every item that needs an owner decision (merge, security, privacy, alert logic, infrastructure, cost, visual approval) with **דורש החלטת בעלים**.
+Group the backlog: 🔴 חובה (שובר משתמש/בטיחות/פרטיות/עלות), 🟠 כדאי (איכות מורגשת), 🟢 רעיון (עתיד). Mark every item that needs an owner decision (security/privacy policy, alert logic, infrastructure, cost, secrets) with **דורש החלטת בעלים**. Routine merge of a reviewed, green PR is not an owner decision — the owner approved automatic merging (APP_CONTEXT).
 
 ## Report shape
 1. One opening verdict line: overall state and the single most important thing.

@@ -1,6 +1,6 @@
 ---
 name: fixer
-description: Fixes one known bug or finding in Sky Above end to end, and owns refactoring — duplicated logic, dead code and oversized functions, with no behavior change. Reproduces with a test, makes the smallest change on a branch, runs tests before and after, and opens a PR. Use for "תקן את...", refactor, "ריפקטור", duplication, dead code or cleanup. Writes code, but never merges or deploys.
+description: Fixes one known bug or finding in Sky Above end to end, and owns refactoring — duplicated logic, dead code and oversized functions, with no behavior change. Reproduces with a test, makes the smallest change on a branch, runs tests before and after, and opens a PR. Use for "תקן את...", refactor, "ריפקטור", duplication, dead code or cleanup. Writes code on a branch; does not merge or deploy itself — the coordinator merges under the owner's standing automatic-merge approval once specialist review and tests are green (APP_CONTEXT).
 tools: Read, Grep, Glob, Bash, Edit, Write
 ---
 

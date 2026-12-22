@@ -31,7 +31,7 @@ test("primary row is one compact row: center / in-the-sky / flight alert / share
   const btns = sheetHtml.match(/<div class="sheet-btns">(.*?)<\/div>/)[1];
   assert.deepEqual([...btns.matchAll(/class="([\w-]+)"/g)].map(m => m[1]), ["follow", "skyptr-btn", "watch", "share"]); // שיתוף בשורה הראשית (2.27.0), פעולה אחת ברורה
   assert.equal((btns.match(/aria-pressed="false"/g) || []).length, 3); // שלושה toggle; שיתוף הוא פעולה, לא toggle
-  for (const [short, full] of [["followShort", "follow"], ["ptrShort", "ptrBtn"], ["watchShort", "watchBtn"], ["shareShort", "share"]])
+  for (const [short, full] of [["ptrShort", "ptrBtn"], ["watchShort", "watchBtn"], ["shareShort", "share"]])
     assert.match(app, new RegExp(`t\\("${short}"\\), t\\("${full}"\\)`)); // תווית קצרה + שם נגיש מלא
   assert.match(css, /\.sheet-btns\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(0,1fr\)\)/);
   assert.match(css, /\.sheet-btns button\{min-height:46px/);
@@ -84,12 +84,12 @@ test("pressed state visible on toggles inside and outside the fold", () => {
   assert.match(css, /#sheet \[aria-pressed=true\]\{background:var\(--acc\)/);
   assert.match(app, /btn\("\.watch", t\("watchShort"\), t\("watchBtn"\), !!\(p && isWatched\(p\)\)/);
   assert.match(app, /btn\("\.pwatch", t\("pwatchBtn"\), null, !!\(p && hexWatched\(p\.hex\)\)/);
-  assert.match(app, /btn\("\.follow", t\("followShort"\), t\("follow"\), following/);
+  assert.match(app, /btn\("\.follow", following \? t\("followingShort"\) : t\("followShort"\), following \? t\("following"\) : t\("follow"\), following/); // מצב מרכז בטקסט (45)
 });
 
 test("center button is a full toggle: second tap returns the map to my location", () => {
   assert.match(app, /following = !following; const p = planes\.get\(picked\); if \(following && p\) centerAbove\(\[p\.lat, p\.lon\]\); else if \(!following\) centerAbove\(me\); drawSheet\(\);/);
-  assert.match(app, /btn\("\.follow", t\("followShort"\), t\("follow"\), following, !p\);/);
+  assert.match(app, /btn\("\.follow", following \? t\("followingShort"\) : t\("followShort"\), following \? t\("following"\) : t\("follow"\), following, !p\);/);
 });
 
 test("photo credit readable and photo link never hijacks drag/minimized tap", async () => {

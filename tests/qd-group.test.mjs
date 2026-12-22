@@ -25,7 +25,7 @@ test("20: every API/JSON response carries CSP/HSTS/nosniff; voice.js no-cache; S
   assert.match(r.headers.get("strict-transport-security"), /max-age=/);
   assert.match(r.headers.get("content-security-policy"), /frame-ancestors 'none'/);
   assert.match(headers, /\/voice\.js\n {2}Cache-Control: no-cache/);
-  assert.match(sw, /\[\.\.\.LAZY\]\.map\(async p => \{ const r = await fetchT\(p, \{ cache: "no-cache" \}\)/);
+  assert.match(sw, /PRELOAD_LAZY\.map\(async p => \{ const r = await fetchT\(p, \{ cache: "no-cache" \}\)/); // precache מצומצם (46), עדיין no-cache
   assert.doesNotMatch(sw, /LAZY\]\.map\(async p => \{ const r = await fetchT\(p, \{ cache: "reload" \}\)/);
 });
 

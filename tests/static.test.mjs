@@ -200,18 +200,22 @@ test("refactor, release, docs, feedback and costs have owners among the 9 agents
   const quality = await read(".claude/QUALITY.md");
   assert.match(quality, /תיקון\/ריפקטור=`fixer`/);
   assert.match(quality, /שחרור וגרסאות\/עלויות ומכסות=`reliability-ops`/);
-  assert.match(quality, /QA\/משוב משתמשים/);
+  assert.match(quality, /QA\/טסטים וכיסוי\/משוב משתמשים/);
   assert.match(quality, /תיעוד=`code-reviewer`/);
 });
 
 test("source-owning agents and daily review must check data sources live", async () => {
   // airplanes.live returned 403 from Aug 2026 and no agent caught it:
   // tests mock responses, so only a live per-source call sees a dead source.
-  for (const f of ["alert-data-specialist.md", "reliability-ops.md", "company-audit.md"]) {
+  // בעלים יחיד לבדיקה החיה (38): alert-data מריץ, אחרים צורכים/מצביעים
+  const owner = await read(".claude/agents/alert-data-specialist.md");
+  assert.match(owner, /lib\/flights\.mjs/, "owner must enumerate sources from lib/flights.mjs");
+  assert.match(owner, /401\/403/, "owner must treat 401/403 as a dead source");
+  assert.match(owner, /aircraft count/, "owner must report per-source status/time/count");
+  for (const f of ["reliability-ops.md", "company-audit.md"]) {
     const text = await read(`.claude/agents/${f}`);
-    assert.match(text, /lib\/flights\.mjs/, `${f} must enumerate sources from lib/flights.mjs`);
-    assert.match(text, /401\/403/, `${f} must treat 401/403 as a dead source`);
-    assert.match(text, /aircraft count/, `${f} must report per-source status/time/count`);
+    assert.match(text, /alert-data-specialist/, `${f} must point to the live-check owner`);
+    assert.doesNotMatch(text, /call each source/, `${f} must not duplicate the live calls`);
   }
   const daily = await read(".claude/commands/daily-review.md");
   assert.match(daily, /Live source health check, every run/);

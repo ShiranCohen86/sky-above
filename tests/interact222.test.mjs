@@ -58,7 +58,7 @@ test("5: album focus on open and return target follow the opening origin", () =>
   assert.match(close, /window\.onAlbumClose\?\.\(\)/, "opened from kids center: return there");
   assert.match(close, /b==="nearlist"\)\{openList\(b\);\$\("album-open2"\)\.focus\(\)\}/);
   assert.match(app, /\$\("album-x"\)\.addEventListener\("click", closeAlbum\)/);
-  assert.match(app, /el\.id === "album-sheet" \? closeAlbum\(\)/); // גם גרירת סגירה
+  assert.match(app, /el\.id === "album-sheet"\) closeAlbum\(\);/); // גם גרירת סגירה, עם החזרת פוקוס (41)
   // פתיחה מההגדרות: main נהיה גלוי מיד, אחרת focus נופל ל-body
   assert.match(body(app, "function openList(id)"), /location\.hash = "#home"; route\(\);/);
 });
@@ -120,8 +120,8 @@ test("11: camera no-sensor hint does not overwrite calibration guidance", () => 
 
 test("12: settings select is not clipped in English; version and changelog", () => {
   assert.match(css, /\.line select\{flex:none;max-width:60%\}/);
-  assert.match(cl, /APP_VERSION = "2\.39\.6"/);
-  assert.match(cl, /version: "2\.39\.6"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
+  assert.match(cl, /APP_VERSION = "2\.39\.7"/);
+  assert.match(cl, /version: "2\.39\.7"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
   // 2.30.3+2.30.2+2.30.1+2.30.0 נשמרים ב-OLD_NEWS העצל (תקציב shell), "מה חדש" עדיין מציג
   assert.match(more, /OLD_NEWS = \[\{"version": "2\.39\.2"[^}]*קול עברית[^}]*Hebrew\/Arabic[^}]*\},\{"version": "2\.39\.1"[^}]*קול עברי[^}]*Hebrew voice[^}]*\},\{"version": "2\.39\.0"[^}]*כיול מצפן[^}]*Compass calibration[^}]*\},\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.31\.2"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.31\.1"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.31\.0"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.9"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.8"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.7"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.6"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.5"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.4"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.3"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.2"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.1"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.30\.0"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]\},\{"version": "2\.29\.0"[^}]*"he": \[[^\]]+\], "en": \[[^\]]+\]/);
   assert.doesNotMatch(cl, /2\.24\.0/); // הרשומה הישנה עברה ל-OLD_NEWS

@@ -7,10 +7,13 @@
 //
 // הרצה: npm i --no-save playwright && npx playwright install chromium webkit firefox
 //        node scripts/explorer.mjs [--sessions=12] [--steps=40] [--seed=..] [--memory=explorer-memory.json] [--out=explorer-report]
-// זה כלי בדיקה בלבד. יוצא עם 0 גם כשיש ממצאים; רק תקלה בכלי עצמו מחזירה 2. אין פנייה לשרתים החיים.
+// זה כלי בדיקה בלבד. אין פנייה לשרתים החיים. קוד יציאה (ממצא 35,
+// scripts/explorer-exit.mjs): 1 על js-error/crash, 2 על תקלת כלי, 0 אחרת.
+// נתיבי ה-workflow (owner step, אי אפשר לערוך workflows מכאן): ראה README.
 import { createServer } from "node:http";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
+import { explorerExitCode } from "./explorer-exit.mjs";
 
 let pw;
 for (const name of [process.env.PLAYWRIGHT_MODULE, "playwright", "playwright-core"].filter(Boolean)) {
@@ -274,4 +277,4 @@ md += `\n## מה זה לא בודק\nאמולציה בדפדפנים של Playwr
 await writeFile(join(OUT, "report.md"), md);
 await writeFile(join(OUT, "report.json"), JSON.stringify({ at: new Date().toISOString(), baseSeed: BASE_SEED, runs, findings: list.map(g => ({ ...g, seeds: [...g.seeds], devices: [...g.devices], modes: [...g.modes] })) }, null, 1));
 console.log(md);
-if (runs.length && runs.every(r => r.crashed)) process.exit(2);
+process.exit(explorerExitCode(runs)); // js-error/crash לא יוצאים 0 (ממצא 35)
