@@ -724,3 +724,16 @@ test("2.39.3 review fix: tapping alert while speak waits for templates cancels t
   resolveLoad(); await new Promise(r => setImmediate(r)); s.fireTimers();
   assert.equal(s.rec.spoken.length, 0, "pending speak does not start after the alert was handled");
 });
+
+test("scan 6, 57: every sentence of the real tower sample and alerts passes the server's announcement check", async () => {
+  const { ttsShapeOk } = await import("../lib/saytpl.mjs");
+  const split = s => s.match(/[^.!?]+[.!?]?/g).map(x => x.trim()).filter(Boolean);
+  for (const lang of ["he", "en", "fr", "ru", "ar"]) {
+    const s = sandbox({ lang: lang === "he" ? "he" : "en", style: "tower" });
+    for (const part of split(s.sampleSay(lang))) assert.ok(ttsShapeOk(part), `${lang}: ${part}`);
+  }
+  const he = sandbox({ style: "tower" });
+  for (const p of [{ hex: "x1", pre: "", call: "", reg: "4X-EDA", sos: "", km: 8, cpaKm: 5, bearing: 200, altM: 900, info: {} },
+    { hex: "x2", pre: "XYZ", call: "XYZ123", sos: "", km: 12, cpaKm: 1, bearing: 10, altM: 9000, info: { en: "Airbus A320" }, route: { from: { city: "Paphos" } } }])
+    for (const when of ["בעוד 2 דקות", "עכשיו"]) for (const part of split(he.spokenAlert(p, when, when !== "עכשיו"))) assert.ok(ttsShapeOk(part), part);
+});

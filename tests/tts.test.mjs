@@ -84,7 +84,7 @@ test("tts cache by text+lang: repeat served without upstream, lang separates", a
 
 test("tts upstream failure is honest: 429 stays 429, 500/throw/empty -> 502", async () => {
   clearTtsCache();
-  const run = (fetcher, ip) => handleApi(ttsReq({ text: "משפט " + ip, lang: "he" }, ip), ENV, { cache: null, fetcher });
+  const run = (fetcher, ip) => handleApi(ttsReq({ text: "משפט " + ip.replace(/\./g, " "), lang: "he" }, ip), ENV, { cache: null, fetcher });
   assert.equal((await run(async () => audioRes([], 429), "10.9.3.1")).status, 429);
   assert.equal((await run(async () => audioRes([], 500), "10.9.3.2")).status, 502);
   assert.equal((await run(async () => { throw new Error("net"); }, "10.9.3.3")).status, 502);
@@ -247,13 +247,15 @@ test("client suspended AudioContext and normal style: device voice, no fetch for
   assert.deepEqual(n.rec.spoken.map(u => u.text), ["הכרזה רגילה. עוד משפט"], "normal: one utterance, as before");
 });
 
+// סריקה 6, 57: משפט של 120 תווים בצורת הכרזה (voiceSay), שונה לפי n
+const ann = (ch, n) => { const a = ch.repeat(48), tail = `, ${n} km away, altitude 5 metres`, head = `${a}, to the `; return head + ch.repeat(120 - head.length - tail.length) + tail; };
 test("tts char budgets: sentence cap, IP/global per-minute and per-day chars", async () => {
   const fetcher = async () => audioRes([0x49,0x44,0x33,1]);
   const hi = { ipMinReq: 999, globalMinReq: 999, ipMinChars: 99999, globalMinChars: 99999,
     ipDayChars: 99999, globalDayChars: 99999 };
   const run = (text, ip, now, limits) => handleApi(ttsReq({ text, lang: "he" }, ip), ENV,
     { cache: null, fetcher, now, limits: { ...hi, ...limits } });
-  const t0 = Date.now() - 7200e3, long = n => "א".repeat(119) + n; // 120 תווים, שונים למטמון
+  const t0 = Date.now() - 7200e3, long = n => ann("א", n); // 120 תווים, שונים למטמון
   clearTtsCache();
   assert.equal((await run(long(1), "10.9.5.1", t0, {})).status, 200, "120 chars allowed");
   clearTtsCache(); // IP/דקה: 700 תווים
@@ -277,7 +279,7 @@ test("tts budgets atomic: a rejected request burns no other budget", async () =>
     ipDayChars: 99999, globalDayChars: 200 };
   const run = (text, now) => handleApi(ttsReq({ text, lang: "he" }, "10.9.8.1"), ENV,
     { cache: null, fetcher, now, limits: hi });
-  const t0 = Date.now() - 3600e3, long = n => "ב".repeat(119) + n;
+  const t0 = Date.now() - 3600e3, long = n => ann("ב", n);
   assert.equal((await run(long(1), t0)).status, 200);
   assert.equal((await run(long(2), t0)).status, 429, "global day cap rejects");
   // אם הדחייה הייתה שורפת ipMinChars (240), משפט של 20 היה נדחה על 250
@@ -296,7 +298,7 @@ test("tts global budgets survive IP-key flooding past the eviction cap", async (
   for (let i = 0; i < 1800; i++)
     assert.equal((await run("ד" + i, "10.9." + (i >> 8) + "." + (i & 255), hi)).status, 200);
   // התקרה הגלובלית ליום כבר עברה מזמן מההצפה; אם gd פונה ואופס, זה היה 200
-  const r = await run("ה".repeat(120), "10.9.250.1", { ...hi, globalDayChars: 1000 });
+  const r = await run(ann("ה", 0), "10.9.250.1", { ...hi, globalDayChars: 1000 });
   assert.equal(r.status, 429, "global day budget not reset by eviction");
 });
 

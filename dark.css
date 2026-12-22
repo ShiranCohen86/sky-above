@@ -31,3 +31,14 @@ html.dark input.sw:checked::after{background:#0f172a}
 html.night::after{content:"";position:fixed;inset:0;z-index:99990;pointer-events:none;background:#f00;mix-blend-mode:multiply}
 html.night .ac.sel svg{width:42px;height:42px;left:-21px;top:-21px;filter:drop-shadow(0 0 3px #fff)}
 html.night .ac.sel .cs{outline:2px solid #fff}
+
+/* סריקה 6, 71: כללי פתיחה שלא נכנסים לתקציב ה-shell (הקובץ נטען תמיד בפתיחה).
+   כפתור החיפוש נכנס לצד מונה המטוסים באותה שורה, כך ששורת המצב לא קופצת
+   כשהוא נוסף ולא נכנסת מתחת להודעה; ה-✕ של ההודעה בפינה כבר מהציור הראשון. */
+html .hud.top-start{display:grid;grid-template-columns:auto 1fr;justify-items:start;align-items:center}
+html .hud.top-start>*{grid-column:1/-1}
+html .hud.top-start>#count{grid-column:1}
+html .hud.top-start>#search-btn{grid-column:2;grid-row:1}
+@media(max-width:400px){html .hud.top-start>#search-btn span{display:none}}
+.note{padding-inline-end:54px}
+.note .note-x{position:absolute;top:6px;inset-inline-end:6px;width:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-weight:800}

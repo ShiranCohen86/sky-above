@@ -96,6 +96,9 @@ Daily counts (`ug:` keys, 14 days) become a numbered report for the admin page a
   secrets it answers 501 and the client falls back to the device voice
   with the same sentence split and squelch. Client side is lazy `voice.js`
   (Web Audio radio processing), preloaded when Tower voice is on.
+  It speaks only sentences shaped like the app's announcements or short
+  names (`lib/saytpl.mjs`, templates generated from the client by
+  `node scripts/saytpl-gen.mjs --write`; a test fails when they drift).
 - `worker/src/index.js` + `wrangler.jsonc` — Cloudflare Worker: static assets,
   the API above, one Durable Object (`Hub`) for subscriptions/VAPID/feedback,
   per-minute cron that reads the flight sources directly, `/admin/*` behind

@@ -601,8 +601,7 @@
   }
   addEventListener("skylang", () => { $("gb-set")?.remove(); buildGroupB(); if (classBox) { const h = $("gb-class-h"); if (h) h.textContent = tx("classTitle"); drawClass(); } });
   const gbCss = document.createElement("style");
-  gbCss.textContent = `.note{padding-inline-end:54px}.note .note-x{position:absolute;top:6px;inset-inline-end:6px;width:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-weight:800}
-body:has(.sheet:not([hidden])) .note{display:none}
+  gbCss.textContent = `body:has(.sheet:not([hidden])) .note{display:none}
 .alert-main>span:first-child svg{fill:var(--k);stroke:rgba(22,35,63,.8);stroke-width:.8;stroke-linejoin:round}
 .alert.sos .alert-main>span:first-child svg{fill:#fff}
 .demobar{white-space:normal;border-radius:18px;text-align:center}.demobar span{overflow:visible;text-overflow:clip}
