@@ -1,6 +1,8 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+// תור קול מאותחל לפני מאזינים מוקדמים: כשל boot (Leaflet) לא יפיל אותם ב-TDZ
+var voiceQ = [], voicePend = new Set();
 let swReg = null;
 const swReady = "serviceWorker" in navigator
   ? navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
@@ -243,6 +245,8 @@ if (typeof L === "undefined") {
   n.querySelector("button").addEventListener("click", () => location.reload());
   failRoute();
   try{applyLang();}catch{}
+  // כשל מטופל: ה-throw רק עוצר boot, לא js-error לא-מטופל (explorer/CI)
+  addEventListener("error", e => { if (/Leaflet failed to load/.test(e.error?.message || e.message || "")) e.preventDefault(); }, { once: true });
   throw new Error("Leaflet failed to load");
 }
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -949,7 +953,8 @@ function beep() {
   try { const o = actx.createOscillator(), g = actx.createGain(), n = { o, g }; o.frequency.value = 880; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .35); o.connect(g).connect(actx.destination); beepNodes.add(n); o.onended = () => beepNodes.delete(n); o.start(); o.stop(actx.currentTime + .35); } catch {}
 }
 var voiceQ = [], voiceCur = null, voiceActive = false, voiceCancelledAt = 0, voiceU = null, noiseBuf = null;
-const voiceTimers = new Set(), voicePend = new Set(), later = (fn, ms) => { const tm = setTimeout(() => { voiceTimers.delete(tm); fn(); }, ms); voiceTimers.add(tm); return tm; };
+const voiceTimers = new Set(), later = (fn, ms) => { const tm = setTimeout(() => { voiceTimers.delete(tm); fn(); }, ms); voiceTimers.add(tm); return tm; };
+var voicePend = new Set();
 const voiceFail = j => { if (j.pv && typeof note === "function") note(t("voiceFail"), false, "explain"); };
 function killVoice(sent) {
   try { if (sent || speechSynthesis.speaking || speechSynthesis.pending || speechSynthesis.paused) { voiceCancelledAt = Date.now(); speechSynthesis.cancel(); } } catch {}
@@ -1202,7 +1207,8 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null) {
   }
 }
 // פוקוס חוזר בסגירה
-const dropTop=(el,hide)=>{const f=el.contains(document.activeElement);hide();if(f)($("alerts").firstChild?.querySelector(".alert-main")||($("main").hidden?$("nav-settings"):$("count"))).focus()};
+// function: זמין גם ל-update-dismiss המוקדם בכשל boot, בלי TDZ
+function dropTop(el,hide){const f=el.contains(document.activeElement);hide();if(f)($("alerts").firstChild?.querySelector(".alert-main")||($("main").hidden?$("nav-settings"):$("count"))).focus()}
 const dismissAlert=b=>dropTop(b,()=>b.remove()), hideNote=()=>dropTop($("note"),()=>$("note").hidden=true);
 $("alerts").addEventListener("click", e => {
   const b = e.target.closest(".alert"); if (!b || !topTap(b, e)) return;

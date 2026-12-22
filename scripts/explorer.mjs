@@ -96,11 +96,14 @@ async function mockNetwork(page, r, place, mode) {
 
 // ---------- בדיקות אחרי כל פעולה ----------
 const OVERLAYS = "#sheet,#nearlist,#alerts-sheet,#album-sheet,#feedback-modal,#welcome,#whatsnew,#legend,#layers,#infobox,#settings";
-const state = page => page.evaluate(sel => ({
+const stateOnce = page => page.evaluate(sel => ({
   open: [...document.querySelectorAll(sel)].filter(el => !el.hidden).map(el => el.id).concat([...document.querySelectorAll(".modal-backdrop:not([hidden]),.i2-cam")].map(() => "modal")),
   muts: window.__m || 0, focus: document.activeElement === document.body ? "body" : (document.activeElement?.id || document.activeElement?.tagName || ""),
   url: location.href, lang: document.documentElement.lang
 }), OVERLAYS).catch(() => null);
+// ניווט באמצע (חזור ל-about:blank, reload) מפיל evaluate רגעית; זה לא crash.
+// ניסיון שני אחרי המתנה קצרה, ורק אז null אמיתי.
+const state = async page => await stateOnce(page) || (await page.waitForTimeout(600).catch(() => {}), stateOnce(page));
 async function checks(page) {
   return page.evaluate(() => {
     const out = [], vw = innerWidth, vh = innerHeight;
@@ -187,9 +190,19 @@ async function session(seed, browsers, mem) {
   if (w < .45) await page.locator("#welcome-skip").click({ timeout: 3000 }).catch(() => {});
   else if (w < .9) { await page.locator("#welcome-go").click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(300); await page.locator("#welcome-go").click({ timeout: 2000 }).catch(() => {}); }
   await page.waitForTimeout(1200);
+  let prevAct = "", prevOpen = [];
   for (let step = 1; step <= STEPS; step++) {
     const act = weighted(r, weights(mem)).k, A = ACTIONS[act];
-    const before = await state(page); if (!before) { found("crash", act, "", "הדף לא עונה", step); break; }
+    let before = await state(page);
+    if (!before || !before.url.startsWith(BASE)) {
+      // הפעולה הקודמת יצאה מהאפליקציה (חזור זרק באמצע ניווט, אז בדיקת
+      // ה-after לא רצה): ממצא left-app/back-exit והתאוששות, לא crash.
+      found(prevOpen.length ? "back-exit" : "left-app", prevAct || act, "", prevOpen.length ? `"חזור" יצא מהאפליקציה כשהיה פתוח: ${prevOpen.join(", ")}` : "יצא מהאפליקציה", step);
+      await page.goto(BASE + "/").catch(() => {}); await page.waitForTimeout(1500);
+      before = await state(page);
+      if (!before) { found("crash", act, "", "הדף לא עונה", step); break; }
+    }
+    prevAct = act; prevOpen = before.open;
     const e0 = errors.length, t0 = Date.now();
     let target = null;
     try { target = await A.fn(page, r, s); } catch (e) { target = null; log.push(`${step}. ${act}: ${String(e.message || e).split("\n")[0].slice(0, 80)}`); }

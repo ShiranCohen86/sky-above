@@ -356,7 +356,7 @@ test("51: HSTS on every static response, without includeSubDomains/preload", asy
   assert.match(headers, /\/sw\.js\n\s+Cache-Control: no-cache/);
 });
 
-test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, CACHE/VERSION in sync, shell 662 bytes free", async () => {
+test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, CACHE/VERSION in sync, shell 169 bytes free", async () => {
   const cl = await read("changelog.js"), more = await read("more.js"), sw = await read("sw.js");
   assert.equal(APP_VERSION, "2.39.7");
   assert.match(cl, /version: "2\.39\.7", date: "2026-12-22", he: \[[^\]]*נגישות וחיפוש בעברית[^\]]*\], en: \[[^\]]*Accessibility and Hebrew search[^\]]*\]/);
@@ -368,5 +368,5 @@ test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, CACHE/VE
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
   // פין מדויק, עודכן במכוון בקבוצה I: היה 35 פנויים ב-2.31.0; שורת המחיקה
   // קוצרה (ממצא 35) ורשומת ה-changelog קצרה מהקודמת, אז התפנו 63 בתים.
-  assert.equal(204800 - total, 662, `shell ${total}/204800`); // קבוצה C+G: drawFlights ל-lazy
+  assert.equal(204800 - total, 169, `shell ${total}/204800`); // קבוצה C+G: drawFlights ל-lazy
 });

@@ -244,5 +244,5 @@ test("version 2.39.7, shell within budget, legend lazy", async () => {
   const { SHELL_FILES } = await import("../scripts/check.mjs");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
-  assert.equal(204800 - total, 662, `shell ${total}/204800`); // קבוצה C+G: drawFlights ל-lazy
+  assert.equal(204800 - total, 169, `shell ${total}/204800`); // קבוצה C+G: drawFlights ל-lazy
 });
