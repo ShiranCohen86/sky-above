@@ -222,7 +222,8 @@ test("2.10.8: the daily cap counts the subscriber's local day and never overshoo
   const many = Array.from({ length: 5 }, (_, i) => ({ ...plane[0], hex: "abc12" + i }));
   const s = memStorage({ "sub:test1": z, "cap:test1:2026-12-18": DAILY_CAP - 2 });
   const r = await run(s, async () => many, async () => 201, t);
-  assert.equal(r.pushed, 2);
+  // 2.46: שני המטוסים יוצאים בהתראה אחת מאוחדת (רטט אחד), אבל שניהם נספרים במכסה
+  assert.equal(r.pushed, 1);
   assert.equal(await s.get("cap:test1:2026-12-18"), DAILY_CAP);
   // סריקה 6, 52: "ממש מעליי" לבד נעצר ב-14, כדי להשאיר מקום לסוגים שנבחרו
   const { TYPE_RESERVE } = await import("../lib/pushhub.mjs");

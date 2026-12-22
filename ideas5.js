@@ -154,7 +154,7 @@
   // ---------- הועברו מה-shell (תקציב הטעינה הראשונה) ----------
   // צליל ורטט לפי סוג התראה (166); app.js קורא אותם, ועד שהקובץ נטען יש ברירת מחדל
   globalThis.skyHz = { sos: 1320, flight: 990, over: 660, fighter: 520, heli: 440 };
-  globalThis.skyVib = { sos: [600, 200, 600, 200, 600], flight: [150, 100, 150, 100, 150], over: [700], fighter: [100, 80, 100, 80, 400] };
+  globalThis.skyVib = { sos: [600, 200, 600, 200, 600], flight: [150, 100, 150, 100, 150], over: [700], fighter: [100, 80, 100, 80, 400], heli: [80, 60, 80, 60, 80, 60, 80], giant: [500, 150, 500], four: [500, 150, 500], wide: [400, 150, 400], mil: [100, 60, 100, 60, 100], cargo: [250, 100, 250, 100, 250], prop: [200, 100, 200], small: [200, 100, 200], low: [120, 80, 500] };
   // השתקת מטוס מההתראה (160): ה-SW שומר במטמון ומודיע לחלון הפתוח
   globalThis.skyMute = globalThis.skyMute || {};
   caches?.open("sky-recent").then(c => c.match("mute")).then(r => r && r.json()).then(m => { if (m) Object.assign(globalThis.skyMute, m, { ...globalThis.skyMute }); }).catch(() => {});

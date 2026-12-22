@@ -3,7 +3,7 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-77c1eda91b";
+const CACHE = "sky-4216d45aeb";
 const VERSION = "2.45.0"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
@@ -148,8 +148,8 @@ self.addEventListener("fetch", e => {
     }
   }));
 });
-// רטט שונה לכל סוג התראה (166), מורגש גם בשעון: מצוקה ארוך, טיסה במעקב שלושה קצרים, מעליך אחד ארוך
-const VIB = { sos: [600, 200, 600, 200, 600], flight: [150, 100, 150, 100, 150], over: [700], fighter: [100, 80, 100, 80, 400] };
+// רטט שונה לכל סוג התראה (166) ולכל סוג כלי טיס (2.46): מסוק תקתוק מהיר, ענק שניים ארוכים, מדחף שניים קצרים
+const VIB = { sos: [600, 200, 600, 200, 600], flight: [150, 100, 150, 100, 150], over: [700], fighter: [100, 80, 100, 80, 400], heli: [80, 60, 80, 60, 80, 60, 80], giant: [500, 150, 500], four: [500, 150, 500], wide: [400, 150, 400], mil: [100, 60, 100, 60, 100], cargo: [250, 100, 250, 100, 250], prop: [200, 100, 200], small: [200, 100, 200], low: [120, 80, 500] };
 // פוש מהשרת: {title, body, hex, icon?, badge?, image?} — image היא תמונת המטוס עצמו כשיש
 self.addEventListener("push", e => {
   let d = {}; try { d = e.data.json(); } catch {}
