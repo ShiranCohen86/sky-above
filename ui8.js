@@ -154,7 +154,7 @@
   const orig = sel => sel ? document.querySelector("#i2-row " + sel) || document.querySelector(sel) : null;
   const labelOf = ([k, , sel]) => k === "noise" ? tx("noiseHub") : k === "kids" ? tx("kids") : deEmoji(orig(sel)?.textContent || "").trim();
   const labsOn = () => U().labs === true || (U().labs !== false && ageDays() >= 3);
-  let disc = null, showAllCtx = false, mainWasInert = false, backWatch = 0;
+  let disc = null, showAllCtx = false, discInert = [], backWatch = 0;
   // כלי שנפתח מ"גלו" ונסגר מחזיר פוקוס לכפתור שכבר מוסתר (מרכז הילדים, משוב בהגדרות). אז הפוקוס חוזר ל"גלו"
   const lost = el => !el || el === document.body || !el.isConnected || !el.getClientRects().length;
   function watchFocusBack() {
@@ -238,12 +238,14 @@
   const navLabel = () => { const b = $("nav-disc"); if (b) b.querySelector("span").textContent = tx("disc"); };
   function openDisc() {
     buildDisc();
+    if (!disc.hidden) return;
     if (location.hash === "#settings") { location.hash = "#home"; try { route(); } catch {} }
     try { if (!$("sheet").hidden) unpick(); closeLists(); shutPanels(); } catch {}
     drawDisc();
     disc.hidden = false;
     document.body.classList.add("u8-disc-open");
-    if ($("main")) { mainWasInert = $("main").inert; $("main").inert = true; }
+    // אינרטי על הילדים של #main ולא על #main עצמו: חלונות ideas2 סופרים inert על ילדי body, ולא נוגעים באותו אלמנט
+    discInert = [...($("main")?.children || [])].filter(el => !el.inert); for (const el of discInert) el.inert = true;
     for (const n of document.querySelectorAll(".bottomnav [aria-current]")) n.removeAttribute("aria-current");
     for (const id of ["nav-closest", "nav-alerts", "nav-settings"]) $(id)?.setAttribute("aria-expanded", "false");
     const b = $("nav-disc"); b?.setAttribute("aria-current", "page"); b?.setAttribute("aria-expanded", "true");
@@ -255,7 +257,7 @@
     if (!disc || disc.hidden) return;
     disc.hidden = true;
     document.body.classList.remove("u8-disc-open");
-    if ($("main")) $("main").inert = !!mainWasInert;
+    for (const el of discInert) el.inert = false; discInert = [];
     const b = $("nav-disc"); b?.removeAttribute("aria-current"); b?.setAttribute("aria-expanded", "false");
     try { setNav("nav-map"); } catch {}
     if (focusNav) b?.focus();
@@ -328,15 +330,15 @@
     const now = Date.now();
     for (const [k, l, f] of FILTERS) { const n = live.filter(f).length; if (n) seenF[k] = now; if (n || flt.has(k) || now - (seenF[k] || 0) < 30000) want.push({ key: k, f: k, txt: tx(l), n, on: flt.has(k) }); }
     const have = new Map([...box.children].map(b => [b.dataset.key, b]));
+    // קודם מוציאים שבבים שכבר לא צריך, ואז מסדרים: הזזה של שבב שבפוקוס מאבדת את הפוקוס
+    for (const [k, b] of have) if (!want.some(w => w.key === k)) { if (b.contains(document.activeElement)) box.querySelector(`button:not([data-key="${k}"])`)?.focus(); b.remove(); have.delete(k); }
     want.forEach((w, i) => {
       let b = have.get(w.key);
       if (!b) { b = document.createElement("button"); b.dataset.key = w.key; if (w.clr) { b.className = "u8-clr"; b.dataset.clr = w.clr; b.innerHTML = svg("filter") + "<span></span>"; } else { b.dataset.f = w.f; b.innerHTML = "<span></span> <b></b>"; } }
       const sp = b.querySelector("span"); if (sp.textContent !== w.txt) sp.textContent = w.txt;
       if (w.f) { const nb = b.querySelector("b"), s = String(w.n); if (nb.textContent !== s) nb.textContent = s; b.setAttribute("aria-pressed", String(!!w.on)); }
       if (box.children[i] !== b) box.insertBefore(b, box.children[i] || null);
-      have.delete(w.key);
     });
-    for (const b of have.values()) { if (b.contains(document.activeElement)) box.querySelector("button:not([data-key='" + b.dataset.key + "'])")?.focus(); b.remove(); }
     box.hidden = !want.length;
   });
 
@@ -468,7 +470,7 @@
     });
     for (const li of byHex.values()) if (!busy || !planes.has(li.dataset.hex)) li.remove();
   }
-  $("nearlist-body")?.addEventListener("click", e => { if (e.target.closest("[data-u8clr]")) { flt.clear(); saveFlt(); drawChips(); try { tick(); drawNearList(); } catch {} } });
+  $("nearlist-body")?.addEventListener("click", e => { if (e.target.closest("[data-u8clr]")) { flt.clear(); saveFlt(); drawChips(); try { tick(); drawNearList(); } catch {} ($("nearlist-body").querySelector(".near-row") || $("nearlist-x"))?.focus(); } });
   function patchRow(li, p) {
     const g = planeGroup(p), dot = li.querySelector(".gdot"), name = li.querySelector("b bdi"), sm = li.querySelector(".u8-t");
     const col = groupColor(g); if (dot.dataset.c !== col) { dot.dataset.c = col; dot.style.setProperty("--c", col); }

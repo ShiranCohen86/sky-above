@@ -106,7 +106,7 @@ test("46: immutable fonts/icons, trimmed lazy precache", async () => {
   assert.match(headers, /\/fonts\/rubik-hebrew-400-normal\.woff2\n {2}Cache-Control: public, max-age=31536000, immutable/);
   assert.match(headers, /\/fonts\/rubik\.css\n {2}Cache-Control: no-cache/);
   assert.match(headers, /\/icons\/\*\n {2}Cache-Control: public, max-age=31536000, immutable/);
-  assert.match(sw, /PRELOAD_LAZY = \["more\.js", "ideas\.js", "ideas2\.js", "ideas3\.js", "ui8\.js", "back\.js"\]/);
+  assert.match(sw, /PRELOAD_LAZY = \["more\.js", "ideas\.js", "ideas2\.js", "ideas3\.js", "ideas5\.js", "ui8\.js", "back\.js"\]/);
   assert.doesNotMatch(sw, /\[\.\.\.LAZY\]\.map/);
 });
 
