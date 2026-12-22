@@ -38,12 +38,12 @@ test("P1-REL-1: PLANES_MISS_PER_IP from env changes when new cells are refused",
 });
 
 test("P1-OBS-1: the live check passes on a healthy service and names what broke otherwise", async () => {
-  const { runChecks } = await import("../scripts/live-check.mjs");
+  const { runChecks, isFail, summarize } = await import("../scripts/live-check.mjs");
   const make = over => async url => {
     const path = new URL(url).pathname, o = over[path];
     if (o instanceof Error) throw o;
     const body = o ?? (path === "/" ? '<script src="app.js?v=1"></script>'
-      : path === "/health" ? { ok: true, pushState: "ok", scanState: "ok" }
+      : path === "/health" ? { ok: true, pushState: "ok", scanState: "ok", lastRunAgeSec: 20 }
       : { ac: [], sources: ["adsb.fi"], now: 1 });
     const status = o && o.status ? o.status : 200;
     return { status, text: async () => typeof body === "string" ? body : JSON.stringify(body), json: async () => body };
@@ -54,8 +54,17 @@ test("P1-OBS-1: the live check passes on a healthy service and names what broke 
   assert.match(r429.planes, /429/);
   const stale = await runChecks("https://x.test", opts(make({ "/api/planes": { ac: [], sources: ["adsb.fi"], stale: true } })));
   assert.match(stale.planes, /stale/);
-  const sick = await runChecks("https://x.test", opts(make({ "/health": { status: 503, ok: false, pushState: "source-stopped", scanState: "stopped" } })));
-  assert.match(sick.health, /source-stopped/);
+  const sick = await runChecks("https://x.test", opts(make({ "/health": { status: 503, ok: false, pushState: "source-stopped", scanState: "stopped", lastRunAgeSec: 30 } })));
+  assert.match(sick.health, /scan stopped/);
+  const deadCron = await runChecks("https://x.test", opts(make({ "/health": { status: 503, ok: false, pushState: "ok", scanState: "ok", lastRunAgeSec: 900 } })));
+  assert.match(deadCron.health, /cron not running/);
+  const authFault = await runChecks("https://x.test", opts(make({ "/health": { status: 503, ok: false, pushState: "auth-fault", scanState: "ok", lastRunAgeSec: 30 } })));
+  assert.match(authFault.health, /auth-fault/);
+  // מצב מתמשך שאינו תקלה (כל המנויים מושהים): אזהרה, לא ריצה אדומה כל 15 דקות
+  const paused = await runChecks("https://x.test", opts(make({ "/health": { status: 503, ok: false, pushState: "dead", scanState: "idle", lastRunAgeSec: 30 } })));
+  assert.deepEqual(paused.health, { warn: "health: dead / scan idle" });
+  assert.equal(isFail(paused.health), false);
+  assert.match(summarize(paused), /⚠️ health: health: dead/);
   const limited = await runChecks("https://x.test", opts(make({ "/health": { status: 429, error: "too many" } })));
   assert.equal(limited.health, null, "the health endpoint's own rate limit is not an outage");
   const down = await runChecks("https://x.test", opts(make({ "/": new Error("fetch failed") })));
@@ -75,6 +84,7 @@ test("P1-OBS-1 / P1-PROC-1: workflows run the live check, the review gate and a 
   assert.match(gate, /PR_BODY: \$\{\{ github\.event\.pull_request\.body \}\}/);
   assert.match(gate, /EXPECTED_HEAD: \$\{\{ github\.event\.pull_request\.head\.sha \}\}/);
   assert.match(gate, /node scripts\/check-pr-body\.mjs/);
+  assert.match(read("wrangler.jsonc"), /"keep_vars": true/, "limits raised in the dashboard survive the next deploy");
   const sim = read(".github/workflows/user-sim.yml");
   assert.match(sim, /schedule:\s*\n\s*- cron: "15 3 \* \* \*"/);
   for (const f of ["more.js", "ideas5.js", "voice.js", "dark.css"]) assert.match(sim, new RegExp(`- "${f.replace(".", "\\.")}"`), f);
@@ -127,7 +137,9 @@ test("P3-3: one removal rule keeps the alert memory (ghost) whether the plane go
 
 test("P2-MAP-1 / P2-OBS-2: planes outside the view are hidden, and a bad record is reported once", () => {
   assert.match(app, /if \(el && !\(el\.style\.display = picked === p\.hex \|\| view\.contains\(\[p\.lat, p\.lon\]\) \? "" : "none"\)\) \{/);
-  assert.match(app, /catch \(e\) \{ ingest\.e \|\|= \(window\.__skyErr \|\|= \[\]\)\.push\(\{ m: "ingest " \+ e, f: "app\.js" \}\) \?\? 1; \}/);
+  assert.match(app, /catch \(e\) \{ ingest\.e \|\|= \(window\.__skyErr \|\|= \[\]\)\.push\(\{ m: "ingest " \+ e \}\) \?\? 1; \}/);
+  assert.match(app, /!p\.stale && view\.contains\(\[p\.lat, p\.lon\]\) && p\.km <= \(m\?\.km \?\? 90\)/, "the one Tab stop is a plane that is shown");
+  assert.match(app, /old = age > \(self\.staleS \|\| 30\);/);
   // ההשמה מחזירה "" (מוצג) או "none" (מוסתר), והעיצוב רץ רק על מוצג
   const el = { style: {} };
   for (const [inView, shown] of [[true, true], [false, false]]) {
@@ -135,7 +147,7 @@ test("P2-MAP-1 / P2-OBS-2: planes outside the view are hidden, and a bad record 
     assert.equal(styled, shown); assert.equal(el.style.display, shown ? "" : "none");
   }
   // דוח השגיאות: מערך לפני ש-usage.js נטען, ותור אחריו; בשני המקרים רק פעם אחת
-  const run = sky => { const ingest = {}, window = { __skyErr: sky }; for (let i = 0; i < 3; i++) ingest.e ||= (window.__skyErr ||= []).push({ m: "ingest x", f: "app.js" }) ?? 1; return window.__skyErr; };
+  const run = sky => { const ingest = {}, window = { __skyErr: sky }; for (let i = 0; i < 3; i++) ingest.e ||= (window.__skyErr ||= []).push({ m: "ingest x" }) ?? 1; return window.__skyErr; };
   assert.equal(run(undefined).length, 1);
   let calls = 0; run({ push: () => { calls++; } }); assert.equal(calls, 1);
   assert.match(read("index.html"), /<div id="map" dir="ltr" role="region" data-i18n-aria="mapLabel">/, "aria-label on #map needs a role");
@@ -144,10 +156,13 @@ test("P2-MAP-1 / P2-OBS-2: planes outside the view are hidden, and a bad record 
 test("P1-SCALE-1 / P2-UX-1: idle polling and Escape in settings live in ideas5", () => {
   const i5 = read("ideas5.js");
   assert.match(i5, /const IDLE_MS = 180000, IDLE_GAP = 20000;/);
-  assert.match(i5, /if \(!fails && !picked && Date\.now\(\) - lastAct > IDLE_MS\) nextLoadAt = Math\.max\(nextLoadAt, Date\.now\(\) \+ IDLE_GAP\);/);
+  assert.match(i5, /idle = !fails && !picked && Date\.now\(\) - lastAct > IDLE_MS;/);
+  assert.match(i5, /if \(idle\) nextLoadAt = Math\.max\(nextLoadAt, Date\.now\(\) \+ IDLE_GAP\);/);
   assert.match(i5, /for \(const ev of \["pointerdown", "keydown", "wheel", "touchstart"\]\) addEventListener\(ev, woke, \{ capture: true, passive: true \}\);/);
   assert.match(i5, /load\.__i5 = true;/);
-  assert.match(i5, /escClose = e\.key === "Escape" && !\$\("settings"\)\.hidden && location\.hash === "#settings"/);
+  assert.match(i5, /if \(e\.key !== "Escape" \|\| \$\("settings"\)\.hidden \|\| location\.hash !== "#settings"\) return;/);
+  assert.match(i5, /e\.stopImmediatePropagation\(\);\n    if \(typeof closeLists === "function"\) closeLists\(\);/);
+  assert.match(i5, /\}, true\);\n  applyTheme\(\);/, "capture on window, before the app.js chain that would unpick the plane");
   assert.match(i5, /location\.hash = "#home"; \$\("nav-settings"\)\?\.focus\(\);/);
 });
 
@@ -155,20 +170,23 @@ test("P1-SCALE-1: the idle wrapper stretches the next poll only after 3 quiet mi
   const i5 = read("ideas5.js");
   const start = i5.indexOf("  const IDLE_MS"), end = i5.indexOf("  // ביקורת P2-UX-1");
   const listeners = {}; let now = 1e9, loads = 0;
-  const ctx = { Date: { now: () => now }, fails: 0, picked: null, nextLoadAt: 0,
+  const ctx = { Date: { now: () => now }, fails: 0, picked: null, nextLoadAt: 0, self: null,
     addEventListener: (ev, fn) => { listeners[ev] = fn; }, load: async () => { loads++; ctx.nextLoadAt = 0; } };
+  ctx.self = ctx;
   vm.createContext(ctx);
   vm.runInContext(i5.slice(start, end), ctx);
   await ctx.load();
   assert.equal(ctx.nextLoadAt, 0, "active user: the normal 8 s poll");
   now += 181000; await ctx.load();
   assert.equal(ctx.nextLoadAt, now + 20000, "idle: next poll in 20 s");
+  assert.equal(ctx.staleS, 60, "idle: the status turns stale only after 60 s");
   ctx.picked = "abc"; await ctx.load();
   assert.equal(ctx.nextLoadAt, 0, "a picked plane keeps the full rate");
   ctx.picked = null; await ctx.load();
   const before = loads;
   listeners.pointerdown();
   assert.equal(loads, before + 1, "first touch after idle loads now");
+  assert.equal(ctx.staleS, undefined);
   assert.equal(ctx.nextLoadAt, 0);
 });
 

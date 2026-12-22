@@ -217,35 +217,31 @@
   // זה רוב העומס על מכסת הבקשות היומית של השרת. מטוס נבחר נשאר בקצב מלא, ונגיעה ראשונה מושכת מיד
   const IDLE_MS = 180000, IDLE_GAP = 20000;
   let lastAct = Date.now();
-  const woke = () => { const was = Date.now() - lastAct > IDLE_MS; lastAct = Date.now(); if (was && !fails && Date.now() < nextLoadAt) { nextLoadAt = 0; load(); } };
+  const woke = () => { const was = Date.now() - lastAct > IDLE_MS; lastAct = Date.now(); self.staleS = undefined; if (was && !fails && Date.now() < nextLoadAt) { nextLoadAt = 0; load(); } };
   for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(ev, woke, { capture: true, passive: true });
   if (typeof load === "function" && !load.__i5) {
     const ld = load;
     load = async function (force) {
-      const r = await ld(force);
-      if (!fails && !picked && Date.now() - lastAct > IDLE_MS) nextLoadAt = Math.max(nextLoadAt, Date.now() + IDLE_GAP);
+      const r = await ld(force), idle = !fails && !picked && Date.now() - lastAct > IDLE_MS;
+      // במנוחה הנתון מגיע כל ~24 שניות ויכול להיות בן 25 שניות מהשרת: הסטטוס לא נצבע "ישן" לפני 60 שניות
+      self.staleS = idle ? 60 : undefined;
+      if (idle) nextLoadAt = Math.max(nextLoadAt, Date.now() + IDLE_GAP);
       return r;
     };
     load.__i5 = true;
   }
-  // ביקורת P2-UX-1: Escape סוגר את ההגדרות (הסייר: 17 פעמים ב-11 ריצות Escape לא סגר אותן). חלון מעליהן נסגר קודם,
-  // וחיפוש עם טקסט מתנקה קודם (שדה search מנקה את עצמו ב-Escape)
-  // המצב נקרא לפני כל מאזין אחר (window בשלב הלכידה) והסגירה קורית בסוף (window בבעבוע), רק אם אף מאזין לא עצר את
-  // האירוע: חלון של ideas2/ideas3 או הודעה שנסגרו באותה לחיצה לא גוררים גם סגירה של ההגדרות
-  let escClose = false;
+  // ביקורת P2-UX-1: Escape סוגר את ההגדרות (הסייר: 17 פעמים ב-11 ריצות Escape לא סגר אותן). נרשם על window בשלב הלכידה,
+  // לפני כל מאזין אחר, ועוצר את האירוע: אחרת השרשרת של app.js הייתה גם מבטלת את המטוס הנבחר שמתחת להגדרות.
+  // חלון מעל ההגדרות (ideas2/ideas3/ideas6, משוב, פתיחה) נסגר קודם, וחיפוש עם טקסט מתנקה קודם
   addEventListener("keydown", e => {
-    const sr = $("set-search");
-    escClose = e.key === "Escape" && !$("settings").hidden && location.hash === "#settings"
-      && !document.querySelector(".modal-backdrop:not([hidden]),.skyptr,.tlvboard,#kids-panel,.kid,#search-panel")
-      && !["feedback-modal", "welcome", "whatsnew", "note"].some(id => { const el = $(id); return el && !el.hidden; }) && !$("alerts")?.firstChild
-      && !(sr && sr.value && document.activeElement === sr);
-  }, true);
-  addEventListener("keydown", () => {
-    if (!escClose) return;
-    escClose = false;
+    if (e.key !== "Escape" || $("settings").hidden || location.hash !== "#settings") return;
+    if (document.querySelector('[aria-modal="true"]:not([hidden]),.modal-backdrop:not([hidden]),.i2-cam,.gb-class,.i6-cd,.skyptr,.tlvboard,#kids-panel,.kid,#search-panel')) return;
+    if (["feedback-modal", "welcome", "whatsnew"].some(id => { const el = $(id); return el && !el.hidden; })) return;
+    const sr = $("set-search"); if (sr && sr.value && document.activeElement === sr) return;
+    e.stopImmediatePropagation();
     if (typeof closeLists === "function") closeLists();
     location.hash = "#home"; $("nav-settings")?.focus();
-  });
+  }, true);
   applyTheme(); setup(); setTimeout(checkFixed, 4000);
   window.skyIdeas5 = { checkFixed, drawChips, filterSettings, shorten, applyTheme, theme, setFilter: g => { typeFilter = g; } };
 })();

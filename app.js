@@ -405,7 +405,7 @@ function sosSeen(a, now, fresh = true) {
   if (!sosFirst.has(a.hex)) sosFirst.set(a.hex, now);
   return DEMO || now - sosFirst.get(a.hex) >= SOS_CONFIRM_MS ? k : "";
 }
-function dropOld(now, ms) { // P3-3: one rule, ghost kept on both paths
+function dropOld(now, ms) {
   for (const [hex, p] of planes) if (now - p.seen > ms) { if (p.marker) map.removeLayer(p.marker); if (p.alerted || p.ls) ghost.set(hex, [now, p.alerted, p.alertStages, p.ls]); planes.delete(hex); sosFirst.delete(hex); if (hex !== picked) EXTRA.delete(hex); }
 }
 function ingest(list, extraAge = 0, fresh = true) {
@@ -458,7 +458,7 @@ function ingest(list, extraAge = 0, fresh = true) {
     }
     const last = tr[tr.length - 1];
     if (!last || Math.hypot((a.lat - last[0]) * kyAt(a.lat), dlon(a.lon, last[1]) * kxAt(a.lat)) > .3) { tr.push([a.lat, a.lon, p.altM]); if (tr.length > 400) { tr.shift(); if (tracked === a.hex) trailDirty = true; } else if (tracked === a.hex) trailGrew = true; }
-   } catch (e) { ingest.e ||= (window.__skyErr ||= []).push({ m: "ingest " + e, f: "app.js" }) ?? 1; }
+   } catch (e) { ingest.e ||= (window.__skyErr ||= []).push({ m: "ingest " + e }) ?? 1; }
   }
   dropOld(now, 6e4);
   for (const [hex, g] of ghost) if (now - g[0] > 72e5) ghost.delete(hex);
@@ -591,7 +591,7 @@ function tick() {
     return;
   }
   const view = map.getBounds().pad(.25);
-  const tabHex = picked || [...planes.values()].reduce((m, p) => !p.stale && p.km <= (m?.km ?? 90) ? p : m, null)?.hex;
+  const tabHex = picked || [...planes.values()].reduce((m, p) => !p.stale && view.contains([p.lat, p.lon]) && p.km <= (m?.km ?? 90) ? p : m, null)?.hex;
   let n = 0;
   dropOld(Date.now(), 9e4);
   for (const p of planes.values()) {
@@ -643,14 +643,14 @@ function tick() {
   const countText = state === "loading" ? t("loading") : state === "error" ? t("statusError") : t(S.me || DEMO ? "count" : "countArea", { n }).replace(/^1 planes/, "1 plane").replace(/^1 מטוסים/, "מטוס אחד");
   drawInactive();
   if ($("count").textContent !== countText) $("count").textContent = countText;
-  const st = $("status"), age = lastDataAt ? Math.round((Date.now() - lastDataAt) / 1000) : null;
+  const st = $("status"), age = lastDataAt ? Math.round((Date.now() - lastDataAt) / 1000) : null, old = age > (self.staleS || 30);
   const ago = age < 90 ? t("secs", { n: age }) : mins(age); // "לפני 3 דקות" ולא 180 שניות (167)
   const stText = state === "demo" ? t("statusDemo") : state === "loading" ? t("statusWait") : state === "error" ? t("statusError")
     : !navigator.onLine ? t("statusOffline", { s: ago })
     : fails || dataStale ? t("statusReconnect", { s: ago })
-    : t(age > 30 ? "statusStale" : "statusFresh", { s: ago }) + (dataPartial ? " · " + t("statusPartial") : srcList.length ? " · " + srcList.map(s => s.name).join(", ") : "");
+    : t(old ? "statusStale" : "statusFresh", { s: ago }) + (dataPartial ? " · " + t("statusPartial") : srcList.length ? " · " + srcList.map(s => s.name).join(", ") : "");
   if (st.textContent !== stText) st.textContent = stText;
-  st.classList.toggle("stale", state === "loading" || state === "error" || age > 30);
+  st.classList.toggle("stale", state === "loading" || state === "error" || old);
   layoutLabels();
   checkAlerts();
   if (!$("nearlist").hidden && tickN % 3 === 0 && !document.activeElement?.closest?.("#nearlist-body")) drawNearList();

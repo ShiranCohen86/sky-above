@@ -38,6 +38,7 @@ on:
       - "voice.js"
       - "cats2.js"
       - "dark.css"
+      - "fonts/rubik.css"
       - "changelog.js"
       - "config.js"
       - "sw.js"

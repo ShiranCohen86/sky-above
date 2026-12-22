@@ -42,11 +42,16 @@ export const checks = {
     if (body.stale) return "planes: only stale data (source refused or failed)";
     return null;
   },
+  // אדום רק כשהשרת לא עובד באמת: אין תשובה, ה-cron לא רץ 5 דקות, הסריקה עצרה, או מפתח הפוש שלנו שבור.
+  // מצבים מתמשכים שאינם תקלה (כל המנויים מושהים, דחיות פוש אצל מיעוט) הם אזהרה בסיכום הריצה, לא מייל כל 15 דקות
   async health(base, fetcher) {
     const { status, body } = await fetchJson(base + "/health", fetcher);
     if (status === 429) return null; // הגבלת קצב של /health עצמו, לא תקלה בשירות
     if (!body || typeof body.ok !== "boolean") return `health: status ${status}, no ok field`;
-    if (!body.ok) return `health: ${body.pushState || "not ok"} / scan ${body.scanState || "?"} (status ${status})`;
+    if (body.lastRunAgeSec == null || body.lastRunAgeSec > 300) return `health: cron not running (last run ${body.lastRunAgeSec ?? "never"} s ago)`;
+    if (body.scanState === "stopped") return "health: scan stopped (sources failing and budget spent)";
+    if (body.pushState === "auth-fault") return "health: our push key is rejected (auth-fault)";
+    if (!body.ok || body.degraded) return { warn: `health: ${body.pushState || "not ok"} / scan ${body.scanState || "?"}` };
     return null;
   }
 };
@@ -56,7 +61,7 @@ export async function runChecks(base = BASE, { fetcher = fetch, retry = RETRY, w
   for (const [name, fn] of Object.entries(checks)) {
     let err;
     try { err = await fn(base, fetcher); } catch (e) { err = `${name}: ${e.name === "AbortError" ? "timeout" : e.message}`; }
-    if (err && retry) {
+    if (typeof err === "string" && retry) {
       await wait(30000);
       try { err = await fn(base, fetcher); } catch (e) { err = `${name}: ${e.name === "AbortError" ? "timeout" : e.message}`; }
     }
@@ -65,12 +70,18 @@ export async function runChecks(base = BASE, { fetcher = fetch, retry = RETRY, w
   return results;
 }
 
+// תוצאה: null = תקין, מחרוזת = תקלה (הריצה נכשלת), { warn } = אזהרה בסיכום בלבד
+export const isFail = v => typeof v === "string";
+export function summarize(results) {
+  return Object.entries(results).map(([k, v]) => `- ${isFail(v) ? "❌" : v ? "⚠️" : "✅"} ${k}${isFail(v) ? ": " + v : v ? ": " + v.warn : ""}`).join("\n");
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const results = await runChecks();
-  const bad = Object.values(results).filter(Boolean);
-  const lines = Object.entries(results).map(([k, v]) => `- ${v ? "❌" : "✅"} ${k}${v ? ": " + v : ""}`);
-  const summary = `## Live check ${new Date().toISOString()}\n\n${BASE}\n\n${lines.join("\n")}\n`;
+  const bad = Object.values(results).filter(isFail);
+  const summary = `## Live check ${new Date().toISOString()}\n\n${BASE}\n\n${summarize(results)}\n`;
   console.log(summary);
+  for (const v of Object.values(results)) if (v && !isFail(v)) console.log(`::warning::${v.warn}`);
   if (process.env.GITHUB_STEP_SUMMARY) {
     const { appendFileSync } = await import("node:fs");
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
