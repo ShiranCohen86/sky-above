@@ -8,7 +8,7 @@
     he: {
       year: "🎉 השמיים שלי השנה", yearT: "🎉 השמיים שלי {y}", yearN: "עברו לידך בערך {n} מטוסים ב-{d} ימים שבהם האפליקציה הייתה פתוחה.", yearBusy: "היום הכי עמוס: {d} ({n} מטוסים)", yearTypes: "הדגמים הכי נפוצים: {list}", yearNear: "הכי קרוב: {n}, {km} ק\"מ ממך", yearLow: "הכי נמוך: {n}, בגובה {m} מטר", yearMore: "{c} מדינות בדרכון · {a} דגמים באלבום · {m} רגעים מעליי", yearFew: "עוד אין מספיק נתונים לשנה. הסיכום נבנה כשהאפליקציה פתוחה.", yearShare: "📤 לשתף כרטיס", yearCard: "השמיים שלי {y}", yearCardN: "{n} מטוסים עברו לידי",
       save: "🔋 חיסכון בנתונים", saveHint: "בודקים מטוסים לאט יותר ולא טוענים תמונות מראש. נדלק לבד גם בסוללה חלשה (20% ומטה) או כשהטלפון במצב חיסכון בנתונים.", saveAuto: "🔋 עברתי לחיסכון בנתונים: הסוללה חלשה או שהטלפון במצב חיסכון.",
-      vis: "👁️ להתריע רק על מטוסים שרואים בעין", visHint: "רק מטוס שיעבור עד כ-15 ק\"מ ממך באלכסון. כשהאפליקציה פתוחה מסננים גם לפי עננים. מצוקה וטיסה במעקב תמיד מתריעים.",
+      vis: "👁️ להתריע רק על מטוסים שרואים בעין", visHint: "רק מטוס שיעבור עד כ-15 ק\"מ ממך באלכסון (המרחק עם הגובה). כשהאפליקציה פתוחה מסננים גם לפי עננים. מצוקה וטיסה במעקב תמיד מתריעים.",
       flip: "🛬 להודיע כשמסלול הנחיתה בנתב\"ג מתהפך", flipHint: "כשהאפליקציה פתוחה. זיהוי מהמטוסים הנמוכים ליד השדה.", flipNote: "🛬 מסלול הנחיתה בנתב\"ג התחלף: נוחתים עכשיו על {r} (קודם {o}).",
       go: "🚶 לצאת עכשיו?", goT: "🚶 לצאת עכשיו או לחכות?", goNow: "כדאי לצאת עכשיו: {n} יעבור {d} ק\"מ ממך בעוד {w}.", goSoon: "כדאי לצאת בעוד {m} דקות: {n} יעבור {d} ק\"מ ממך.", goWait: "אין משהו מיוחד ברבע השעה הקרובה.", goCloud: "עדיף לחכות: מעונן מאוד ({c}%).", goClear: "צפי להתבהרות בסביבות {t}.", goVis: "👁️ רואים עכשיו בעין", goVisNone: "אין כרגע מטוס שקרוב מספיק לראות בעין.", goBest: "השעה הטובה היום: {t}.", goNoLoc: "צריך מיקום כדי לדעת מה עובר מעליך.",
       sky: "🌤️ השמיים היום", skyT: "🌤️ השמיים היום", night: "🌙 הלילה אצלך", nightQuiet: "צפוי לילה שקט יחסית: הרוח הרגילה, ונחיתות מגיעות מכיוון אחר.", nightLoud: "צפוי לילה רועש יותר: רוח מזרחית ב-{h} מתוך {n} שעות הלילה, ונחיתות עשויות להגיע ממערב מעל גוש דן.", nightLoudN: "צפוי לילה רועש יותר אצלך: ברוח הרגילה ({h} מתוך {n} שעות הלילה) הנחיתות מגיעות ממזרח לשדה, מהכיוון שלך.", nightFar: "אתה רחוק מנתב\"ג, אז הרעש מנחיתות כמעט לא משנה אצלך.", nightFlip: "רוח מזרחית ב-{h} מתוך {n} שעות הלילה: נחיתות עשויות להגיע ממערב, מעל גוש דן.", nightNote: "הערכה לפי תחזית הרוח ליד השדה, לא מידע רשמי.",
@@ -101,7 +101,9 @@
     return true;
   }
   // מטוס במעקב ומצוקה תמיד עוברים
-  globalThis.skyHide = p => IS().vis === true && !p.followed && !p.sos && !visible(p);
+  // להתראה: לפי הנקודה הקרובה ביותר במעבר (כמו בשרת), ו-15 ק"מ גם בלילה, כמו שכתוב בהגדרה
+  const visPass = p => visible(p.motionKnown && p.cpaT > 0 && p.cpaKm < p.km ? { ...p, km: p.cpaKm } : p, 0);
+  globalThis.skyHide = p => IS().vis === true && !p.followed && !p.sos && !visPass(p);
   // app.js מדלג על התראה בתוך האפליקציה כש-skyMute[hex] בעתיד. מטוס שלא רואים בעין נראה לו "מושתק",
   // בלי להיכנס לרשימת ההשתקות עצמה (Object.entries ומחיקה עובדים על האובייקט האמיתי בלבד)
   if (!globalThis.skyMute?.__i7) globalThis.skyMute = new Proxy(globalThis.skyMute || {}, { get(o, k) {
@@ -122,7 +124,7 @@
       if (saver() && !picked) { nextLoadAt = Math.max(nextLoadAt, Date.now() + 20000); self.staleS = 60; }
       return r;
     };
-    load.__i7 = load.__i5 = true;
+    load.__i7 = true;
   }
   if (typeof loadPhoto === "function" && !loadPhoto.__i7) {
     const lp = loadPhoto;
@@ -180,18 +182,22 @@
     if (list) store.set(NK, list.filter(x => now - x.t < 62 * 864e5).slice(-3000));
   }
   // מעברים נמוכים ליד נתב"ג: תא של כ-500 מטר
+  const lowAt = new Map(); let lowBuf = null, lowSaved = 0, lowPend = false;
   function lowRec() {
     if (!fresh() || document.hidden) return;
-    const o = objOf(LK, { c: {} }); let dirty = false;
+    const now = Date.now(), o = lowBuf || (lowBuf = objOf(LK, { c: {} })); let dirty = false;
     for (const p of live()) {
       if (p.gnd || !(p.altM > 0) || p.altM > 700 || !Number.isFinite(p.lat)) continue;
       if (kmTo([p.lat, p.lon], TLV) > 10) continue;
+      if (now - (lowAt.get(p.hex) || 0) < 600000) continue; // מעבר אחד למטוס, לא דגימה כל 5 שניות
+      lowAt.set(p.hex, now);
       const k = (Math.round(p.lat * 200) / 200).toFixed(3) + "," + (Math.round(p.lon * 200) / 200).toFixed(3);
       const c = o.c[k] || (Object.keys(o.c).length < 400 ? (o.c[k] = { n: 0, m: 0 }) : null);
       if (!c) continue;
       c.m = Math.round((c.m * c.n + p.altM) / (c.n + 1)); c.n++; dirty = true;
     }
-    if (dirty) store.set(LK, o);
+    if (dirty) lowPend = true;
+    if (lowPend && now - lowSaved > 60000) { store.set(LK, o); lowSaved = now; lowPend = false; lowBuf = null; } // כתיבה לכל היותר פעם בדקה
   }
 
   // ---------- 16. מסתובב מעליך / נחיתה שבוטלה ----------
@@ -200,7 +206,7 @@
     if (!fresh()) return;
     const now = Date.now();
     for (const p of live()) {
-      if (!Number.isFinite(p.lat) || !p.trackKnown) continue;
+      if (!Number.isFinite(p.lat) || !p.trackKnown || p.gnd) continue; // מטוס שנוסע על הקרקע לא "מסתובב"
       const h = hist.get(p.hex) || [];
       if (!h.length || now - h[h.length - 1].t >= 5000) h.push({ t: now, trk: p.track, alt: p.altM || 0, lat: p.lat, lon: p.lon, km: p.km });
       while (h.length && now - h[0].t > 600000) h.shift();
@@ -344,7 +350,7 @@
       : `<p>${esc(tx("noiseNone"))}</p>`;
     M()?.(tx("noiseT", { m: mName }), body + `<p class="hint">${esc(tx("noiseNote"))}</p>`, e => {
       if (!e.target.closest(".i7-csv")) return;
-      const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const q = v => `"${String(v ?? "").replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`; // לא נוסחה בגיליון
       const csv = "\uFEFF" + ["time,plane,type,db_estimate,km,altitude_m", ...list.map(x => [new Date(x.t).toISOString(), q(x.n), q(x.ty), x.db, x.km, x.m].join(","))].join("\n");
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = `sky-noise-${mk}.csv`;
       document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);

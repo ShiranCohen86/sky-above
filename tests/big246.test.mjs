@@ -19,14 +19,20 @@ test("idea 2: three planes in the same minute make one buzz that names the other
   const { run, BATCH_MAX } = await import("../lib/pushhub.mjs");
   const { batchLine } = await import("../lib/alerts.mjs");
   assert.equal(BATCH_MAX, 3);
-  assert.equal(batchLine("en", ["A", "B"]), "Also right now: A, B");
-  assert.match(batchLine("he", ["A"]), /באותה דקה גם: A/);
+  assert.equal(batchLine("en", ["A", "B"]), "Also on the way: A, B");
+  assert.match(batchLine("he", ["A"]), /גם בדרך אליך: A/);
   const heli = (hex, call, dLat) => ({ hex, flight: call, t: "A139", category: "A7", lat: ME[0] + dLat, lon: ME[1], gs: 60, alt_baro: 900, track: 180, seen_pos: 0 });
-  const planes = [heli("aaa001", "HEL1", 0.004), heli("aaa002", "HEL2", 0.005), heli("aaa003", "HEL3", 0.006)];
+  const planes = [heli("aaa001", "HEL1", 0.030), heli("aaa002", "HEL2", 0.034), heli("aaa003", "HEL3", 0.038)]; // 3-4 ק"מ, בדרך אליך: יקבלו גם שלב "בדקה לפני"
   const st = mem({ "sub:a": sub() }), out = [];
   await quiet(() => run(st, async () => planes, async (s, p) => { out.push(p); return 201; }, N, null, null, undefined, { groupCap: 99 }));
   assert.equal(out.length, 1, "one push, not three");
-  assert.match(out[0].body, /Also right now: /);
+  assert.match(out[0].body, /Also on the way: /);
+  const q = [...st.map.keys()].filter(k => k.startsWith("q:"));
+  assert.ok(q.some(k => k.includes("aaa002")) && q.some(k => k.includes("aaa003")), "the joined planes keep their own later alert");
+  // מטוסים בלי שלב מאוחר (כבר ממש קרובים) לא מתאחדים: כל אחד מקבל פוש משלו
+  const st2 = mem({ "sub:a": sub() }), out2 = [];
+  await quiet(() => run(st2, async () => [heli("bbb001", "HEL4", 0.004), heli("bbb002", "HEL5", 0.005)], async (s, p) => { out2.push(p); return 201; }, N, null, null, undefined, { groupCap: 99 }));
+  assert.equal(out2.length, 2);
   // שלב עם מצוקה לא מצטרף לאיחוד ותמיד מקבל פוש משלו
   const src = read("lib/pushhub.mjs");
   assert.match(src, /batchable = c => c\[0\]\.a\.prio >= 2 && !c\[0\]\.a\.sos/);
@@ -91,7 +97,7 @@ function load7({ LS = {}, planes = [], lang = "he", sunAlt = () => 30, now = Dat
 const pl = over => ({ hex: "4x0001", call: "ELY001", t: "B738", km: 3, altM: 3000, lat: 32.08, lon: 34.80, bearing: 90, track: 90, trackKnown: true, stale: false, kmh: 700, motionKnown: true, cpaT: 300, cpaKm: 1, ...over });
 
 test("idea 7: visible to the eye counts height and distance; hidden planes don't ring in the open app", () => {
-  const { I, sb, LS } = load7({ planes: [pl(), pl({ hex: "4x0002", km: 25, altM: 11000 })] });
+  const { I, sb, LS } = load7({ planes: [pl(), pl({ hex: "4x0002", km: 25, altM: 11000, cpaKm: 25 }), pl({ hex: "4x0008", km: 30, altM: 3000, cpaKm: 1, cpaT: 300 })] });
   assert.equal(I.visible(pl()), true);
   assert.equal(I.visible(pl({ km: 14, altM: 11000 })), false, "11 km up and 14 km away is over 15 km slant by day");
   assert.equal(I.visible(pl({ km: 14, altM: 11000 }), -10), true, "at night the lights are seen farther");
@@ -101,6 +107,7 @@ test("idea 7: visible to the eye counts height and distance; hidden planes don't
   LS["sky-ideas"] = { vis: true };
   assert.equal(sb.skyMute["4x0002"], Infinity, "too far to see: the app's mute check skips it");
   assert.equal(sb.skyMute["4x0001"], undefined, "visible plane still rings");
+  assert.equal(sb.skyMute["4x0008"], undefined, "30 km away now but passing overhead: judged by the closest point, like the server");
   assert.deepEqual(Object.keys(sb.skyMute), [], "the mute list itself stays empty");
   sb.planes.get("4x0002").followed = true;
   assert.equal(sb.skyMute["4x0002"], undefined, "a followed flight always rings");
@@ -255,4 +262,39 @@ test("2.46 wiring: ideas7 and sat.js are lazy, cached, published and loaded afte
   assert.match(read("_headers"), /\/ideas7\.js\n  Cache-Control: no-cache\n\/sat\.js/);
   assert.match(read("sat.js"), /License: MIT/);
   assert.match(read("lib/api.mjs"), /u\.pathname === "\/api\/iss"/);
+});
+
+test("review: a re-sync keeps the weekly check's date, so the 'still on' push stays once a week", async () => {
+  const { upsert, weeklyCheck } = await import("../lib/pushhub.mjs");
+  const eve = Date.UTC(2026, 11, 22, 16, 30);
+  const { b64u } = await import("../lib/webpush.mjs");
+  const keys = { p256dh: b64u(Uint8Array.from({ length: 65 }, (_, i) => (i === 0 ? 4 : i))), auth: b64u(new Uint8Array(16).fill(7)) };
+  const body = { sub: { endpoint: "https://fcm.googleapis.com/fcm/send/wk", keys }, lat: ME[0], lon: ME[1], alerts: ["heli"], lead: 3, near: 5, lang: "en", quiet: false };
+  const st = mem();
+  const r = await upsert(st, body, eve - 30 * 864e5);
+  assert.ok(!r.error, JSON.stringify(r));
+  const k = [...st.map.keys()].find(x => x.startsWith("sub:"));
+  const s0 = await st.get(k);
+  await st.put(k, { ...s0, lastOkPushAt: eve - 8 * 864e5 });
+  const send = async () => 201;
+  assert.equal(await weeklyCheck(st, [[k, await st.get(k)]], send, {}, eve), 1);
+  await upsert(st, body, eve + 3600e3); // הטלפון סנכרן שוב
+  assert.equal((await st.get(k)).chkAt, eve);
+  assert.equal(await weeklyCheck(st, [[k, await st.get(k)]], send, {}, eve + 864e5), 0, "not again the next evening");
+});
+
+test("review: batching only joins planes that get their own later alert, and the cap line counts them", () => {
+  const src = read("lib/pushhub.mjs");
+  assert.match(src, /const joins = e => batchable\(e\) && e\[0\]\.a\.stage !== "over" && e\[0\]\.a\.queue\?\.length > 0;/);
+  assert.match(src, /\(capCache\.get\(capKey\) \|\| 0\) \+ 1 \+ extraN >= capFor\(a\)/);
+  assert.match(src, /keep\.chkAt = existing\.chkAt/);
+});
+
+test("review: a low pass counts once per plane, and the noise CSV can't start a formula", () => {
+  const p = pl({ lat: 32.03, lon: 34.85, altM: 400 });
+  const { I, LS } = load7({ planes: [p] });
+  I.lowRec(); I.lowRec(); I.lowRec();
+  assert.equal(Object.values(LS["sky-low7"].c)[0].n, 1);
+  assert.match(src7, /replace\(\/\^\[=\+\\-@\\t\\r\]\/, "'\$&"\)/);
+  assert.match(read("lib/api.mjs"), /out\.status === 200 \? "public, max-age=3600" : "no-store"/);
 });
