@@ -31,6 +31,8 @@ async function load() {
     + (ai ? "" : " · הבדיקה האוטומטית כבויה: עוד לא הוגדר ANTHROPIC_API_KEY ב-Cloudflare");
   pushState();
   loadUsage();
+  call("/admin/health").then(async r => { const h = await r.json().catch(() => null);
+    if (h) $("stats").textContent += ` · מצב: ${h.pushState}/${h.scanState}${h.quotaWarn ? " · אזהרת מכסה" : ""}`; }).catch(() => {});
   const list = $("list"); list.textContent = "";
   for (const n of notes) {
     const box = document.createElement("article"); box.className = "note";

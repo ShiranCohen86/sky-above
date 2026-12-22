@@ -304,6 +304,11 @@ export default {
       const auth = await hub(env).adminAuth(who, key, env.ADMIN_KEY);
       if (auth === "blocked") return json(req, { error: "too many" }, 429);
       if (auth !== "ok") return json(req, { error: "wrong key" }, 401);
+      if (u.pathname === "/admin/health" && req.method === "GET") {
+        const m = await hub(env).health().catch(() => null);
+        const h = healthOf(m, Date.now(), sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY));
+        return json(req, { ...h, service: "sky-above", subs: m?.subs ?? null, quotaWarn: !!m?.quotaWarn }, h.ok ? 200 : 503, { "Cache-Control": "no-store" });
+      }
       if (u.pathname === "/admin/usage" && req.method === "GET") return json(req, await hub(env).usageView(who), 200, { "Cache-Control": "no-store" });
       if (u.pathname === "/admin/notes" && req.method === "GET") return json(req, { ...(await hub(env).notes(who)), ai: !!env.ANTHROPIC_API_KEY }, 200, { "Cache-Control": "no-store" });
       // משתמשים: מיקום אחרון מדויק, הגדרות, מכשיר ופעילות. רק אחרי אימות מנהל, בלי מטמון
@@ -335,10 +340,13 @@ export default {
     // נתוני טיסות: /api/planes, /api/route, /api/track, /api/tlv (lib/api.mjs)
     if (u.pathname.startsWith("/api/")) return handleApi(req, env, { spend: entries => hub(env).spend(entries) });
     if (u.pathname === "/health") {
+      // SA-SEC-04: ציבורי = ok בלבד. מנויים/מכסות/זמנים לא נחשפים לתזמון שריפת מכסה;
+      // הפירוט המלא ב-/admin/health מאחורי סיסמת המנהל.
       if (!allow("health:" + ipKey(clientIp(req)), 20)) return json(req, { error: "too many" }, 429, { "Retry-After": "60" });
       const m = await hub(env).health().catch(() => null);
-      const h = healthOf(m, Date.now(), sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY)); // cron מת או משיכות שנכשלות כל הזמן = לא בריא, לא ירוק קבוע
-      return json(req, { ...h, service: "sky-above", subs: m?.subs ?? null, quotaWarn: !!m?.quotaWarn }, h.ok ? 200 : 503, { "Cache-Control": "no-store" });
+      const h = healthOf(m, Date.now(), sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY));
+      // degraded = ביט אחד בלבד, כדי שה-live-check יבחין בין תקלה למצב מושהה/מואט בלי פירוט
+      return json(req, { ok: h.ok, degraded: !!(h.degraded || h.pushState === "dead"), service: "sky-above" }, h.ok ? 200 : 503, { "Cache-Control": "no-store" });
     }
     if (u.pathname === "/" || u.pathname === "/api") return json(req, { ok: true, name: "sky-above-api" });
     return json(req, { error: "not found" }, 404);
