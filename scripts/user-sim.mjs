@@ -11,6 +11,7 @@
 // 2 על תקלה בכלי עצמו (אין הרצות או כולן קרסו), 0 אחרת. warn/בעיות תצוגה/לא-נבדק בדוח בלבד.
 import { createServer } from "node:http";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { writeSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { simExitCode } from "./user-sim-exit.mjs";
 
@@ -350,6 +351,8 @@ const SCENARIOS = {
     }],
     ["keyboard", "מקלדת/שלט: מגיע לרשימה, פותח וסוגר, והפוקוס חוזר", async (page, a) => {
       if (a.touch && !a.tv) return "לא רלוונטי למכשיר מגע";
+      // מתחילים מראש הדף: אחרי שכלי מ"גלו" נסגר הפוקוס חוזר ללשונית "גלו" בסרגל, ו-WebKit לא חוזר מסוף הדף להתחלה ב-Tab
+      await page.evaluate(() => document.activeElement?.blur?.());
       const n = await a.reach("#count");
       if (n < 0) throw new Error("אי אפשר להגיע למונה המטוסים עם Tab");
       const ring = await page.evaluate(() => { const s = getComputedStyle(document.activeElement); return s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0 || s.boxShadow !== "none"; });
@@ -392,7 +395,7 @@ async function runOne(devKey, perKey, browsers) {
     let issues = [];
     if (status !== "skip") {
       await page.screenshot({ path: join(dir, shot) }).catch(() => {});
-      if (LOG_SHOTS && (status !== "ok" || ["first-open", "tap-plane", "switch-hebrew", "open-skip"].includes(id))) {
+      if (LOG_SHOTS && (status !== "ok" || ["first-open", "tap-plane", "switch-hebrew", "open-skip", "discover", "closest-list"].includes(id) && /s20fe|iphone-se|desktop-chrome/.test(devKey))) {
         const buf = await page.screenshot({ type: "jpeg", quality: 45, scale: "css" }).catch(() => null);
         if (buf) logShots.push([`${devKey}--${perKey}--${shot.replace(".png", ".jpg")}`, buf.toString("base64")]);
       }
@@ -448,5 +451,6 @@ await mkdir(OUT, { recursive: true });
 await writeFile(join(OUT, "report.json"), JSON.stringify({ at: new Date().toISOString(), runs }, null, 2));
 await writeFile(join(OUT, "report.md"), md);
 console.log(md);
-for (const [n, b64] of logShots) console.log(`SIMSHOT ${n} ${b64}`);
+// כתיבה סינכרונית: process.exit אחרי console.log על pipe זרק את רוב הצילומים מהלוג
+for (const [n, b64] of logShots) writeSync(1, `SIMSHOT ${n} ${b64}\n`);
 process.exit(simExitCode(runs)); // ממצא 13: fail/שגיאה/קריסה לא יוצאים 0 בשקט
