@@ -22,12 +22,8 @@ const EN = {
   <p><b>Camera and airport pickup:</b> in camera mode the picture stays on your device. A pickup flight is kept up to 30 hours (push before landing). With the evening summary: up to 3 days of planes passed near you, model names, records/challenge line. With alerts: average planes near you per hour ("Busiest times"). Flights log only on your phone. Also kept: planes you muted (a day), a takeoff flight (30 hours), watch mode, and in a friends challenge your name and scores (up to 90 days, removed when you leave).</p>
   <p><b>What there isn't:</b> an account, location history, fingerprinting, ad tracking, selling data. Not for navigation.</p>`
 };
-let lang = "en";
-try { const raw = localStorage.getItem("sky-settings"), saved = JSON.parse(raw || "{}").lang;
-  lang = saved === "he" || saved === "en" ? saved : raw && /^he|^iw/i.test(navigator.language || "") ? "he" : "en"; } catch {}
-const d = lang === "en" ? EN : HE;
-document.documentElement.lang = lang;
-document.documentElement.dir = lang === "en" ? "ltr" : "rtl";
+const lang = document.documentElement.lang === "he" ? "he" : "en", d = lang === "en" ? EN : HE; // lang.js: language, direction and dark theme
+document.title = d.t + " · " + document.title;
 document.getElementById("t").textContent = d.t;
 document.getElementById("body").innerHTML = d.body;
 if (lang === "en") { const b = document.querySelector(".back"); b.setAttribute("aria-label", "Back"); b.textContent = "←"; }

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 import vm from "node:vm";
+import { readFileSync } from "node:fs";
 
 const root = new URL("../", import.meta.url);
 const read = f => readFile(new URL(f, root), "utf8");
@@ -46,7 +47,9 @@ test("2: location banner has accessible X, never in demo, hidden over sheets", (
   assert.match(app, /class="note-x" aria-label="\$\{esc\(t\("dismiss"\)\)\}"/);
   assert.match(app, /e\.target\.closest\("\.note-x"\)/);
   assert.match(ideas3, /body:has\(\.sheet:not\(\[hidden\]\)\) \.note\{display:none\}/);
-  assert.match(ideas3, /\.note \.note-x\{position:absolute/);
+  // סריקה 6, 71: עיצוב ה-✕ ב-dark.css שנטען בפתיחה, לא אחרי ideas3 (בלי הבהוב)
+  assert.match(readFileSync(new URL("../dark.css", import.meta.url), "utf8"), /\.note \.note-x\{position:absolute/);
+  assert.doesNotMatch(ideas3, /\.note-x\{/);
   // טוסט נסגר לבד גם עם X וגם עם כפתור פעולה (זמן פעולה, לא לנצח)
   assert.match(app, /el\.querySelector\?\.\("#loc-btn,#retry-btn"\)/);
   assert.match(app, /armTop\(\$\("note"\), 864e5, 864e5/);
