@@ -2,7 +2,6 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 { const v = store.get("sky-theme"); document.documentElement.classList.toggle("dark", v == "dark" || v == "auto" && matchMedia("(prefers-color-scheme:dark)").matches); }
-// תור קול מאותחל לפני מאזינים מוקדמים: כשל boot (Leaflet) לא יפיל אותם ב-TDZ
 var voiceQ = [], voicePend = new Set();
 let swReg = null;
 const swReady = "serviceWorker" in navigator
@@ -245,7 +244,6 @@ if (typeof L === "undefined") {
   n.querySelector("button").addEventListener("click", () => location.reload());
   failRoute();
   try{applyLang();}catch{}
-  // כשל מטופל: ה-throw רק עוצר boot, לא js-error לא-מטופל (explorer/CI)
   addEventListener("error", e => { if (/Leaflet failed to load/.test(e.error?.message || e.message || "")) e.preventDefault(); }, { once: true });
   throw new Error("Leaflet failed to load");
 }
@@ -1206,7 +1204,6 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null) {
   }
 }
 // פוקוס חוזר בסגירה
-// function: זמין גם ל-update-dismiss המוקדם בכשל boot, בלי TDZ
 function dropTop(el,hide){const f=el.contains(document.activeElement);hide();if(f)($("alerts").firstChild?.querySelector(".alert-main")||($("main").hidden?$("nav-settings"):$("count"))).focus()}
 const dismissAlert=b=>dropTop(b,()=>b.remove()), hideNote=()=>dropTop($("note"),()=>$("note").hidden=true);
 $("alerts").addEventListener("click", e => {
@@ -1345,7 +1342,7 @@ $("delete-data").addEventListener("click", async e => {
       await sub.unsubscribe();
     }
   } catch { note(t("deleteFail"), false, "explain"); deleteArmed = 0; return; }
-  try { await caches.delete("sky-recent"); } catch {}
+  try { await caches.delete("sky-recent"); await window.skyIdeas6?.leave(); } catch {}
   try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s).filter(k => k.startsWith("sky-"))) s.removeItem(k); } catch {}
   location.href = "./";
 });

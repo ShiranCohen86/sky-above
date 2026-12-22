@@ -25,16 +25,21 @@
   // ---------- 161 + 177: סינון מהיר לפי סוג ברשימת הקרובים, שהוא גם הפירוט של המונה ----------
   let typeFilter = "";
   const baseNearest = nearestPlanes;
-  nearestPlanes = function () { const l = baseNearest(); return typeFilter ? l.filter(p => planeGroup(p) === typeFilter) : l; };
+  let inNear = false; // הסינון רק לרשימת "הכי קרוב", לא למסך הילדים (סריקה 6, ממצא 10)
+  nearestPlanes = function () { const l = baseNearest(); return typeFilter && inNear ? l.filter(p => planeGroup(p) === typeFilter) : l; };
   function drawChips() {
     const box = $("near-chips"); if (!box) return;
     const counts = {};
     for (const p of baseNearest()) { const g = planeGroup(p); counts[g] = (counts[g] || 0) + 1; }
     if (typeFilter && !counts[typeFilter]) typeFilter = ""; // הסוג נעלם: חוזרים להכל
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
-    const chips = [["", tx("all"), total], ...Object.keys(GROUPS).filter(g => counts[g]).sort((a, b) => counts[b] - counts[a]).map(g => [g, gname(g), counts[g]])];
+    const chips = [["", tx("all"), total], ...Object.keys(GROUPS).filter(g => counts[g]).map(g => [g, gname(g), counts[g]])];
     const html = total ? chips.map(([g, n, c]) => `<button class="chip" data-g="${g}" aria-pressed="${typeFilter === g}">${g ? `<span class="gdot" style="--c:${GROUPS[g].color}"></span>` : ""}${esc(n)} <b>${c}</b></button>`).join("") : "";
-    if (box.dataset.k !== html) { box.dataset.k = html; box.innerHTML = html; }
+    if (box.dataset.k !== html) { // הפוקוס נשאר על אותו כפתור אחרי ציור מחדש (סריקה 6, ממצא 27)
+      const fg = box.contains(document.activeElement) ? document.activeElement.dataset.g : null;
+      box.dataset.k = html; box.innerHTML = html;
+      if (fg != null) box.querySelector(`[data-g="${fg}"]`)?.focus();
+    }
     box.hidden = !total;
   }
   function buildChips() {
@@ -46,7 +51,7 @@
     });
   }
   const baseDrawNear = drawNearList;
-  drawNearList = function () { buildChips(); drawChips(); baseDrawNear(); };
+  drawNearList = function () { buildChips(); drawChips(); inNear = true; try { baseDrawNear(); } finally { inNear = false; } };
 
   // ---------- 172: חיפוש בהגדרות, והגדרות קצרות יותר ----------
   function buildSearch() {
@@ -152,7 +157,7 @@
   addEventListener("pagehide", () => store.set("sky-last-visit", Date.now()));
 
   document.head.appendChild(Object.assign(document.createElement("style"), { textContent:
-    ".near-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}" +
+    ".near-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.near-chips .chip{min-height:44px}" +
     ".chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--solid);color:var(--ink);font:inherit;font-size:14px}" +
     ".chip .gdot{width:12px;height:12px}.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}" +
     ".set-search{position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0 4px}" +

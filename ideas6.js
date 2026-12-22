@@ -7,7 +7,7 @@
     he: {
       heat: "🗺️ מפת החום שלי", heatT: "🗺️ איפה עוברים הכי הרבה מטוסים", heatHint: "מטוסים עד 25 ק\"מ ממך בשבוע האחרון, כפי שנאספו כשהאפליקציה פתוחה. אדום = הכי הרבה.", heatFew: "עוד אוסף נתונים. כדאי לחזור לכאן אחרי כמה שעות עם האפליקציה פתוחה.",
       guess: "🎯 נחש לאן", guessT: "🎯 לאן הוא טס?", guessQ: "{n} עובר לידך עכשיו. לאן הוא טס?", guessNone: "אין כרגע מטוס קרוב שידוע לאן הוא טס. ננסה שוב עוד רגע.", guessOk: "✅ נכון! +10 נקודות", guessBad: "❌ הוא טס ל{c}", guessPts: "{p} נקודות · {r} מתוך {n}", guessNext: "מטוס אחר",
-      grp: "🏅 אתגר חברים", grpT: "🏅 אתגר בין חברים", grpHint: "טבלה משותפת לחידון, לדרכון, ל\"נחש לאן\" ולאלבום. נשמרים רק השם שבחרת והניקוד.", grpName: "השם שיופיע בטבלה", grpNew: "ליצור קבוצה", grpJoin: "להצטרף לקבוצה", grpShare: "📤 להזמין חברים", grpLeave: "לצאת מהקבוצה",
+      grp: "🏅 אתגר חברים", grpT: "🏅 אתגר בין חברים", grpHint: "טבלה משותפת לחידון, לדרכון, ל\"נחש לאן\" ולאלבום. נשמרים רק השם שבחרת והניקוד.", grpName: "השם שיופיע בטבלה", grpNew: "ליצור קבוצה", grpJoin: "להצטרף לקבוצה", grpShare: "📤 להזמין חברים", grpLeave: "לצאת מהקבוצה", grpSwitch: "הצטרפות לקבוצה הזו תוציא אותך מהקבוצה הנוכחית.",
       grpQ: "חידון", grpP: "מדינות", grpG: "נחש לאן", grpS: "אלבום", grpMe: " (אני)", grpFail: "לא הצלחנו להתחבר לטבלה. ננסה שוב בפתיחה הבאה.", grpGone: "הקבוצה כבר לא קיימת.", grpFull: "הקבוצה מלאה (30 חברים).", grpInvite: "בוא לאתגר מטוסים בשמיים מעלינו! הצטרפות לקבוצה שלנו:", grpBadName: "צריך שם קצר לטבלה.",
       mom: "⭐ רגעים מעליי", momT: "⭐ רגעים מעליי", momHint: "כשמטוס עובר ממש מעליך והאפליקציה פתוחה, הרגע נשמר כאן עם מפה קטנה. נשמר רק בטלפון.", momNone: "עוד אין רגעים. בפעם הבאה שמטוס יעבור ממש מעליך, הוא יופיע כאן.", momNew: "⭐ נשמר רגע: {n} עבר ממש מעליך", momDel: "למחוק",
       res: "🚒 הצלה וכיבוי", resT: "🚒 מטוסי הצלה, כיבוי וטיסות מיוחדות", resNone: "אין כרגע באזור מטוסי כיבוי, הצלה או טיסות מיוחדות.", resMark: "לסמן אותם במפה", resFire: "מטוס כיבוי אש: מפזר מים או חומר מעכב בעירה על שריפות.", resHeli: "מסוק צבאי נמוך: לעיתים חילוץ או פינוי רפואי.", resVip: "טיסת מדינה: מטוס של נשיא, ממשלה או משלחת רשמית.", resOld: "מטוס היסטורי: כלי טיס ותיק, לרוב במטס או בתערוכה.", resFly: "מטס: מטוסים צבאיים בטיסת חג.", resShow: "במפה",
@@ -22,7 +22,7 @@
     en: {
       heat: "🗺️ My heat map", heatT: "🗺️ Where most planes pass", heatHint: "Planes within 25 km of you over the last week, collected while the app is open. Red = the most.", heatFew: "Still collecting. Check back after a few hours with the app open.",
       guess: "🎯 Guess where", guessT: "🎯 Where is it going?", guessQ: "{n} is passing near you now. Where is it flying to?", guessNone: "No nearby plane with a known destination right now. Let's try again in a moment.", guessOk: "✅ Right! +10 points", guessBad: "❌ It's flying to {c}", guessPts: "{p} points · {r} of {n}", guessNext: "Another plane",
-      grp: "🏅 Friends challenge", grpT: "🏅 Challenge your friends", grpHint: "A shared table for the quiz, passport, Guess where and the album. Only the name you pick and your scores are kept.", grpName: "Name shown in the table", grpNew: "Create a group", grpJoin: "Join the group", grpShare: "📤 Invite friends", grpLeave: "Leave the group",
+      grp: "🏅 Friends challenge", grpT: "🏅 Challenge your friends", grpHint: "A shared table for the quiz, passport, Guess where and the album. Only the name you pick and your scores are kept.", grpName: "Name shown in the table", grpNew: "Create a group", grpJoin: "Join the group", grpShare: "📤 Invite friends", grpLeave: "Leave the group", grpSwitch: "Joining this group takes you out of your current group.",
       grpQ: "Quiz", grpP: "Countries", grpG: "Guess", grpS: "Album", grpMe: " (me)", grpFail: "Couldn't reach the table. We'll try again next time.", grpGone: "This group no longer exists.", grpFull: "The group is full (30 members).", grpInvite: "Come spot planes with me on Sky Above! Join our group:", grpBadName: "Pick a short name for the table.",
       mom: "⭐ Moments above me", momT: "⭐ Moments above me", momHint: "When a plane passes right above you with the app open, the moment is saved here with a small map. Kept on this phone only.", momNone: "No moments yet. The next plane right above you will show up here.", momNew: "⭐ Moment saved: {n} passed right above you", momDel: "Delete",
       res: "🚒 Rescue & firefighting", resT: "🚒 Rescue, firefighting and special flights", resNone: "No firefighting, rescue or special flights around right now.", resMark: "Mark them on the map", resFire: "Firefighting plane: drops water or fire retardant on fires.", resHeli: "Low military helicopter: often rescue or medical evacuation.", resVip: "State flight: a president's, government or official delegation plane.", resOld: "Vintage aircraft: a historic plane, usually at a flypast or show.", resFly: "Flypast: military planes in a holiday flyover.", resShow: "On map",
@@ -156,18 +156,27 @@
   const grp = () => { const g = IS().group; return g && /^[a-z0-9]{10}$/.test(g.id || "") && /^[a-z0-9]{12}$/.test(g.mid || "") ? g : null; };
   const scores = () => ({ q: store.get("sky-quiz", {}).r || 0, p: Object.keys(store.get("sky-passport", {}) || {}).length, g: store.get(GK, {}).p || 0, s: Object.keys(store.get("sky-album", {}) || {}).length });
   const post = async (path, body) => { const r = await fetch(api() + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout?.(8000) }); const j = await r.json().catch(() => ({})); return { status: r.status, ...j }; };
-  let lastSync = 0;
+  let lastSync = 0, lastSent = "";
   async function groupSync(force) {
     const g = grp(); if (!g || DEMO || (!force && Date.now() - lastSync < 60000)) return null;
+    // ברקע או בלי שינוי בניקוד לא שולחים כל דקה (סריקה 6, ממצא 15); פעם ב-6 שעות כדי להישאר בטבלה
+    const k = JSON.stringify([g.id, g.name, scores()]);
+    if (!force && (document.hidden || (k === lastSent && Date.now() - lastSync < 6 * 3600000))) return null;
     lastSync = Date.now();
-    try { const r = await post("/group/score", { id: g.id, mid: g.mid, name: g.name, scores: scores() }); if (r.status === 404) setIS("group", undefined); return r; } catch { return null; }
+    try { const r = await post("/group/score", { id: g.id, mid: g.mid, name: g.name, scores: scores() }); if (r.status === 404) setIS("group", undefined); else if (r.ok) lastSent = k; return r; } catch { return null; }
+  }
+  // יציאה מהקבוצה מוחקת גם את השורה שלך בשרת (סריקה 6, ממצא 13). גם "למחוק את הנתונים שלי"
+  async function leave() {
+    const g = grp(); if (!g) return;
+    try { await post("/group/leave", { id: g.id, mid: g.mid }); } catch {}
+    setIS("group", undefined);
   }
   function table(members) {
     return `<table class="i6-tbl"><thead><tr><th></th><th>${esc(tx("grpQ"))}</th><th>${esc(tx("grpP"))}</th><th>${esc(tx("grpG"))}</th><th>${esc(tx("grpS"))}</th></tr></thead><tbody>`
       + members.map((m, i) => `<tr${m.me ? ' class="me"' : ""}><th scope="row">${i + 1}. <bdi>${esc(m.n)}</bdi>${m.me ? esc(tx("grpMe")) : ""}</th><td>${m.q}</td><td>${m.p}</td><td>${m.g}</td><td>${m.s}</td></tr>`).join("") + `</tbody></table>`;
   }
   function group(joinId) {
-    const form = id => `<p class="i3-muted">${esc(tx("grpHint"))}</p><div class="i3-form"><input id="i6-name" maxlength="20" autocomplete="nickname" aria-label="${esc(tx("grpName"))}" placeholder="${esc(tx("grpName"))}" value="${esc(IS().groupName || "")}"><button id="i6-go" data-join="${esc(id || "")}">${esc(tx(id ? "grpJoin" : "grpNew"))}</button></div><p id="i6-msg" role="status"></p>`;
+    const form = id => `<p class="i3-muted">${esc(tx("grpHint"))}</p>${id && grp() && grp().id !== id ? `<p class="i3-muted">${esc(tx("grpSwitch"))}</p>` : ""}<div class="i3-form"><input id="i6-name" maxlength="20" autocomplete="nickname" aria-label="${esc(tx("grpName"))}" placeholder="${esc(tx("grpName"))}" value="${esc(IS().groupName || "")}"><button id="i6-go" data-join="${esc(id || "")}">${esc(tx(id ? "grpJoin" : "grpNew"))}</button></div><p id="i6-msg" role="status"></p>`;
     const g = grp();
     const box = M()(tx("grpT"), g && !joinId ? `<p class="i3-muted">${esc(tx("grpHint"))}</p><div id="i6-tbl">…</div><button class="wide" id="i6-share">${esc(tx("grpShare"))}</button><button class="wide" id="i6-leave">${esc(tx("grpLeave"))}</button><p id="i6-msg" role="status"></p>` : form(joinId), async (e, b, close) => {
       const msg = b.querySelector("#i6-msg");
@@ -181,11 +190,12 @@
           const g2 = { id, mid: grp()?.id === id ? grp().mid : rnd(12), name };
           const r = await post("/group/score", { id: g2.id, mid: g2.mid, name, scores: scores() });
           if (!r.ok) { msg.textContent = tx(r.status === 404 ? "grpGone" : r.status === 409 ? "grpFull" : "grpFail"); return; }
+          if (grp() && grp().id !== id) await leave(); // מעבר לקבוצה אחרת: יוצאים מהקודמת
           setIS("group", g2); close(); group();
         } catch { msg.textContent = tx("grpFail"); }
         return;
       }
-      if (e.target.closest("#i6-leave")) { setIS("group", undefined); close(); return; }
+      if (e.target.closest("#i6-leave")) { await leave(); close(); return; }
       if (e.target.closest("#i6-share")) {
         const url = location.origin + location.pathname + "?group=" + grp().id, text = tx("grpInvite");
         try { if (navigator.share) { await navigator.share({ text, url }); return; } } catch (er) { if (er?.name === "AbortError") return; }
@@ -322,5 +332,5 @@
   setInterval(() => { collect(); watchMoments(); markRescue(); groupSync(); }, 60000);
   setInterval(() => { if (!document.hidden) watchMoments(); }, 5000);
   setTimeout(() => { collect(); weeklyNote(); groupSync(); }, 5000);
-  window.skyIdeas6 = { collect, weekStats, heatmap, watchMoments, moments, guess, group, groupSync, scores, resKind, cardHtml, TC, nextOver, countdown, sayNow, applyNight, buildSettings, TX };
+  window.skyIdeas6 = { leave, collect, weekStats, heatmap, watchMoments, moments, guess, group, groupSync, scores, resKind, cardHtml, TC, nextOver, countdown, sayNow, applyNight, buildSettings, TX };
 })();

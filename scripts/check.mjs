@@ -10,7 +10,7 @@ export const SHELL_FILES = ["index.html", "lang.js", "style.css", "app.js", "dat
 export const LAZY_FILES = ["more.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "ideas5.js", "ideas6.js", "pointer.js", "board.js", "voice.js"];
 export async function shellHash() {
   const h = createHash("sha256");
-  for (const f of [...SHELL_FILES, ...LAZY_FILES, "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"]) h.update(await read(f));
+  for (const f of [...SHELL_FILES, ...LAZY_FILES, "dark.css", "fonts/rubik.css", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"]) h.update(await read(f));
   return "sky-" + h.digest("hex").slice(0, 10);
 }
 

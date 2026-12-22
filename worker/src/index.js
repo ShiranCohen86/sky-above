@@ -9,7 +9,7 @@ import { spendGlobal } from "../../lib/budget.mjs";
 import { planesCached } from "../../lib/flights.mjs";
 import { route } from "../../lib/route.mjs";
 import { tlvBoard } from "../../lib/tlv.mjs";
-import { groupNew, groupScore, groupView } from "../../lib/groups.mjs";
+import { groupNew, groupScore, groupView, groupLeave } from "../../lib/groups.mjs";
 import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, auditUsersLog, listUsersAudit, saveNote, listNotes, deleteNote, markFixed, fixedOf, hashIp, sameKey } from "../../lib/feedback.mjs";
 import { requestMeta, adminUsers } from "../../lib/adminusers.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
@@ -49,6 +49,7 @@ export class Hub extends DurableObject {
   async groupNew() { return groupNew(this.ctx.storage); }
   async groupScore(b) { return groupScore(this.ctx.storage, b.id, b.mid, b.name, b.scores); }
   async groupView(b) { return groupView(this.ctx.storage, b.id, b.mid); }
+  async groupLeave(b) { return groupLeave(this.ctx.storage, b.id, b.mid); }
   async wake(at) {
     const cur = await this.ctx.storage.getAlarm();
     if (cur == null || cur > at) await this.ctx.storage.setAlarm(at);
@@ -276,11 +277,11 @@ export default {
     // אתגר בין חברים (184): קבוצה, ניקוד וטבלה. מגבלת קצב לכל כתובת
     if (u.pathname.startsWith("/group/") && req.method === "POST") {
       const kind = u.pathname.slice(7);
-      if (!["new", "score", "view"].includes(kind)) return json(req, { error: "not found" }, 404);
+      if (!["new", "score", "view", "leave"].includes(kind)) return json(req, { error: "not found" }, 404);
       if (!allow("grp:" + kind + ":" + ipKey(clientIp(req)), kind === "new" ? 3 : 20, kind === "new" ? 3600000 : 300000)) return json(req, { error: "too many" }, 429, { "Retry-After": "300" });
       const body = (await readJson(req)) || {};
-      const r = kind === "new" ? await hub(env).groupNew() : kind === "score" ? await hub(env).groupScore(body) : await hub(env).groupView(body);
-      return json(req, r, r.ok ? 200 : r.error === "not found" ? 404 : r.error === "full" ? 409 : 400, { "Cache-Control": "no-store" });
+      const r = kind === "new" ? await hub(env).groupNew() : kind === "score" ? await hub(env).groupScore(body) : kind === "leave" ? await hub(env).groupLeave(body) : await hub(env).groupView(body);
+      return json(req, r, r.ok ? 200 : r.error === "not found" ? 404 : r.error === "full" ? 409 : r.error === "too many" ? 429 : 400, { "Cache-Control": "no-store" });
     }
     // "תוקן בגרסה X" למי שכתב: רק לפי מזהי התגובות שנשמרו אצלו בטלפון (175)
     if (u.pathname === "/feedback/status" && req.method === "POST") {

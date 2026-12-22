@@ -16,3 +16,13 @@ html.dark .follow,html.dark .welcome-go,html.dark .feedback-fab,html.dark .modal
 html.dark select,html.dark input,html.dark textarea{background:var(--solid);color:var(--ink);border-color:#5b6b8c}
 html.dark .leaflet-tile-pane{filter:brightness(.78) contrast(1.05)}
 html.dark .leaflet-bar a{background:var(--solid);color:var(--ink);border-color:var(--line)}
+/* סריקה 6, ממצא 11: משטחים שחיברו צבע קבוע עם משתנה ולא היו קריאים במצב כהה */
+html.dark .updatebar{background:var(--solid);color:var(--ink)}
+html.dark .demobar{background:#e6edf8;color:#0f172a}
+html.dark .apt.from{color:#c4b5fd;border-color:#a78bfa}
+html.dark .status.inactive{color:#fda4af;border-color:#fda4af}
+html.dark .tlvboard .tb-chip[aria-pressed=true],html.dark .quiz-lvl [aria-pressed=true]{color:#0f172a}
+html.dark .rel-tag[data-k=adsb]{color:#86efac}html.dark .rel-tag[data-k=mlat],html.dark .rel-tag[data-k=old]{color:#fcd34d}html.dark .rel-tag[data-k=stale]{color:#fda4af}
+html.dark #sheet .rel-tag{background:transparent}
+html.dark .i4-rare{color:#fcd34d}
+html.dark input.sw:checked::after{background:#0f172a}

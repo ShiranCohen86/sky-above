@@ -59,11 +59,9 @@ window.alertStageDue=(p,lead,near,done=[])=>{
   const due = [lead, 60].filter(t => p.cpaT <= t && !tDone(t));
   return due.length && !(done.length && p.kmh < 50) ? "t" + Math.min(...due) : null;
 };
-// חיזוי מתעקם x0.94/ש'
 window.PREDICT_MAX_S=60;
 window.pathOf=(k,tr,r,secs,step=5)=>{r=Math.max(-3,Math.min(3,r||0));const pts=[[0,0]];let x=0,y=0;
 for(let t=0;t<secs;t+=step){const s=Math.min(step,secs-t),a=(tr+r*(1-.94**(t+s/2))/.061875)*Math.PI/180;x+=k*s*Math.sin(a)/3600;y+=k*s*Math.cos(a)/3600;pts.push([x,y]);}return pts;};
-// CPA מתעקם [שניות,ק"מ]
 window.cpaOf=(x,y,k,tr,r)=>{r=Math.max(-3,Math.min(3,r||0));const v=k/3600,a=tr*Math.PI/180,vx=v*Math.sin(a),vy=v*Math.cos(a);
 if(!v||Math.abs(r)<.03){const t=v?-(x*vx+y*vy)/(v*v):0;return[t,t>0?Math.hypot(x+vx*t,y+vy*t):Math.hypot(x,y)];}
 let best=[0,Math.hypot(x,y)],prev=best[1],px=0,py=0,t=0;
@@ -79,7 +77,6 @@ window.lookUpOf = (altM, km) => {
 window.SOS_KM = 30;
 window.phaseOf = p => p && p.altM > 0 && p.altM < 3000 && p.vs != null ? p.vs < -2.5 ? "land" : p.vs > 2.5 ? "up" : "" : "";
 window.SOS_CONFIRM_MS = 20000;
-// "מעליך" עד 3 ק"מ; צורת סמל
 window.OVER_KM = 3;
 window.alertShape = p => { const c = p?.info?.c;
   return c === "heli" ? "heli" : c === "wide" || c === "giant" || p?.info?.cargo || CARGO.has(p?.pre) ? "wide" : c === "small" || c === "prop" ? "prop" : c === "fighter" || p?.mil || p?.info?.mil ? "fighter" : "jet"; };

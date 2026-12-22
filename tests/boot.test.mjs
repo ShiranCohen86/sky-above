@@ -478,6 +478,6 @@ test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, shell 16
   assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE is the shell content hash");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
-  assert.equal(204800 - total, 178, // פין עודכן במכוון: קול עברי 2.39.1, הערות קוצרו לתקציב
+  assert.equal(204800 - total, 135, // פין עודכן במכוון: קול עברי 2.39.1, הערות קוצרו לתקציב
     `shell ${total}/204800`);
 });
