@@ -3,6 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { run, jumpGuard } from "../lib/pushhub.mjs";
+import { b64u } from "../lib/webpush.mjs";
+// מפתחות בדיקה מלאכותיים (נקודה בצורה תקינה, לא מפתח אמיתי), במקום וקטור הבדיקה של RFC 8291 שסורק הסודות מסמן
+const TEST_P256 = b64u(Uint8Array.from({ length: 65 }, (_, i) => (i === 0 ? 4 : i))), TEST_AUTH = b64u(new Uint8Array(16).fill(7));
 
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
 const quiet = async fn => { const l = console.log; console.log = () => {}; try { return await fn(); } finally { console.log = l; } };
@@ -53,7 +56,7 @@ test("2: in the app, the same cached bad fix does not confirm itself; a newer co
 
 import { upsert, setMaxSubs } from "../lib/pushhub.mjs";
 test("5: at the subscriber cap, the same device re-registering with a new endpoint replaces its old record", async () => {
-  const keys = { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" };
+  const keys = { p256dh: TEST_P256, auth: TEST_AUTH };
   const tok = "a".repeat(32), other = "b".repeat(32);
   const st = memStorage();
   setMaxSubs(2);
@@ -83,7 +86,7 @@ test("4: fewer storage writes — busy accumulator every 60 samples, scan order 
 
 import { queuedStillWanted, flushTests, muteHex } from "../lib/pushhub.mjs";
 test("7: 'Don't alert this plane' also stops stages already queued for it; SOS stages still go", async () => {
-  const sub0 = { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" },
+  const sub0 = { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh: TEST_P256, auth: TEST_AUTH },
     lat: 32.08, lon: 34.78, alerts: ["narrow", "sos"], lead: 3, near: 5, lang: "he", quiet: false, updated: N, mute: { abc123: N + 864e5 } };
   assert.equal(queuedStillWanted(sub0, { cat: "narrow", lat: 32.08, lon: 34.78 }, "abc123", N), false);
   assert.equal(queuedStillWanted(sub0, { cat: "sos", lat: 32.08, lon: 34.78 }, "abc123", N), true);

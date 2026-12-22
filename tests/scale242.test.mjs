@@ -3,6 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { setMaxSubs, maxSubsNow, upsert } from "../lib/pushhub.mjs";
+import { b64u } from "../lib/webpush.mjs";
+// מפתחות בדיקה מלאכותיים (נקודה בצורה תקינה, לא מפתח אמיתי), במקום וקטור הבדיקה של RFC 8291 שסורק הסודות מסמן
+const TEST_P256 = b64u(Uint8Array.from({ length: 65 }, (_, i) => (i === 0 ? 4 : i))), TEST_AUTH = b64u(new Uint8Array(16).fill(7));
 
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
 function memStorage(seed = {}) {
@@ -23,7 +26,7 @@ test("MAX_SUBS is configurable and capped", async () => {
   assert.equal(setMaxSubs("x"), 300);
   setMaxSubs(1);
   const st = memStorage({ "sub:old": sub(TLV) });
-  const r = await upsert(st, { sub: { endpoint: "https://fcm.googleapis.com/new", keys: { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" } }, lat: 32, lon: 34.8 }, NOW);
+  const r = await upsert(st, { sub: { endpoint: "https://fcm.googleapis.com/new", keys: { p256dh: TEST_P256, auth: TEST_AUTH } }, lat: 32, lon: 34.8 }, NOW);
   assert.equal(r.error, "full");
   setMaxSubs();
   assert.equal(maxSubsNow(), 300);
