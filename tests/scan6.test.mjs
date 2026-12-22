@@ -110,3 +110,19 @@ test("8: watch mode keeps the emergency line and doesn't repeat the first stage'
   assert.ok(overQ.length, "a 'right above you' stage is queued");
   for (const [, v] of overQ) assert.doesNotMatch(v.p.body, /km away/);
 });
+
+test("21-33: countdown closes with Back, takeoff promise only with live push, next hour is ahead, mute rule matches the server, settings search, version sort, last visit, buzz, CSV", async () => {
+  const [ideas, i6, board, app, i5, ptr, i2, i3] = await Promise.all(["ideas.js", "ideas6.js", "board.js", "app.js", "ideas5.js", "pointer.js", "ideas2.js", "ideas3.js"].map(read));
+  assert.match(ideas, /BACK_OVERLAYS = "[^"]*\.i6-cd"/); // 21
+  assert.match(i6, /document\.addEventListener\("keydown", onKey, true\)/);
+  assert.match(i6, /aria-modal", "true"/);
+  assert.match(board, /push = !!pOff && !pOff\.hidden/); // 22
+  const keep = new Function("d", "return " + board.match(/\(d => d >= -5 && d <= 60\)/)[0] + "(d)"); // 23
+  assert.deepEqual([-30, -5, 0, 45, 61].map(keep), [false, true, true, true, false]);
+  assert.match(app, /skyMute\?\.\[p\.hex\] > now && !\(p\.sos && \(S\.alerts\.includes\("sos"\) \|\| p\.followed\)\)/); // 24
+  assert.match(i5, /d\.open = true/); assert.match(i5, /id="set-none" role="status"/); assert.match(i5, /top:calc\(64px \+ var\(--st\)\)/); // 28
+  assert.match(i5, /versionNewer\(String\(x\), String\(m\)\)/); // 30
+  assert.match(i5, /visibilitychange", \(\) => \{ if \(document\.hidden\) store\.set\("sky-last-visit"/); // 31
+  assert.match(ptr, /Math\.abs\(diff\) > 20\) onIt = false/); assert.match(i2, /W \* \.2/); // 32
+  assert.match(i3, /tx\("csvH"\)\.split\(","\)/); // 33
+});

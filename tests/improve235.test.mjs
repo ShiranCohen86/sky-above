@@ -106,7 +106,7 @@ test("163, 170: flight log exports CSV and an image; busy chart opens with today
   assert.ok(I && I.logCsv, "exported");
   LS["sky-myflights"] = [{ id: "a", f: "LY1", date: "2026-12-01", from: { iata: "TLV", city: "Tel Aviv", lat: 32, lon: 34.9 }, to: { iata: "JFK", city: "New \"York\"", lat: 40.6, lon: -73.8 } }];
   const csv = I.logCsv();
-  assert.match(csv, /^"date","flight","from","from_city","to","to_city","km"\r\n"2026-12-01","LY1","TLV","Tel Aviv","JFK","New ""York""","\d+"$/);
+  assert.match(csv, /^"תאריך","טיסה","מוצא","עיר מוצא","יעד","עיר יעד","ק""מ"\r\n"2026-12-01","LY1","TLV","Tel Aviv","JFK","New ""York""","\d+"$/);
   const avg = Array(24).fill(null); for (let h = 6; h < 22; h++) avg[h] = h === 17 ? 9 : 2;
   assert.match(I.busyText({ avg, samples: 6000 }, 15).lines[0], /היום הכי כדאי להסתכל למעלה ב-17:00/);
   assert.doesNotMatch(I.busyText({ avg, samples: 6000 }, 22).lines[0], /היום הכי כדאי/, "nothing left today after 21:00");

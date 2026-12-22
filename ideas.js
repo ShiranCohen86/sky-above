@@ -349,7 +349,7 @@
     const p = planes.get(hex); if (!p || typeof sayText !== "function") return;
     const r = EXTRA.get(hex)?.route, pl = a => a?.city || a?.name || "", a = pl(r?.from), b = pl(r?.to);
     const tn = typeNm(p.t) || typeName(p), w = p.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p.km) });
-    sayText(a && b ? tx("kidSayRoute", { t: tn, a, b, w }) : tx("kidSayTxt", { t: tn, w }), true);
+    sayText(a && b ? tx("kidSayRoute", { t: tn, a, b, w }) : tx("kidSayTxt", { t: tn, w }), true, false, S.lang === "en" ? "en" : "he");
   }
   function openKid(trigger) {
     if (kidBox) return;

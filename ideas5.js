@@ -57,7 +57,7 @@
   function buildSearch() {
     const body = document.querySelector("#settings .setbody");
     if (!body || $("set-search")) return;
-    body.insertAdjacentHTML("afterbegin", `<div class="set-search"><input id="set-search" type="search" autocomplete="off" aria-label="${esc(tx("srch"))}" placeholder="${esc(tx("srchPh"))}"><p class="hint" id="set-none" hidden>${esc(tx("srchNone"))}</p></div>`);
+    body.insertAdjacentHTML("afterbegin", `<div class="set-search"><input id="set-search" type="search" autocomplete="off" aria-label="${esc(tx("srch"))}" placeholder="${esc(tx("srchPh"))}"><p class="hint" id="set-none" role="status" hidden>${esc(tx("srchNone"))}</p></div>`);
     $("set-search").addEventListener("input", filterSettings);
   }
   const norm = s => String(s || "").toLowerCase().replace(/["'״׳]/g, "");
@@ -67,11 +67,16 @@
     for (const g of body.querySelectorAll(":scope > .group")) {
       const items = [...g.querySelectorAll(".line, .wide, details.sub, .hint:not(#set-none)")].filter(el => !el.closest(".set-search"));
       let hit = !q || norm(g.querySelector("summary")?.textContent).includes(q);
+      const own = [];
       for (const el of items) {
-        const m = !q || hit || norm(el.textContent + " " + (el.getAttribute("aria-label") || "")).includes(q);
+        // סריקה 6, ממצא 28: "רדיוס" מוצא את הגדרת המרחק, ושורה שנמצאה פותחת את כל התת-קבוצות הסגורות שמעליה
+        const mine = !!q && (norm(el.textContent + " " + (el.getAttribute("aria-label") || "")).includes(q) || /^(רדיוס|radius|מרחק|distance)/.test(q) && !!el.querySelector?.("#near"));
+        const m = !q || hit || mine;
         el.classList.toggle("srch-hide", !!q && !m);
         if (q && m) hit = true;
+        if (mine && !el.matches("details.sub")) own.push(el);
       }
+      for (const el of own) for (let d = el.parentElement?.closest("details.sub"); d && g.contains(d); d = d.parentElement?.closest("details.sub")) { d.open = true; d.classList.remove("srch-hide"); }
       if (q) { g.classList.toggle("srch-hide", !hit); if (hit && g.tagName === "DETAILS") g.open = true; }
       else g.classList.remove("srch-hide");
       any = any || hit;
@@ -133,7 +138,7 @@
     const got = fixed && typeof fixed === "object" ? open.filter(x => typeof fixed[x.id] === "string") : [];
     if (!got.length) return;
     store.set("sky-myfb", store.get("sky-myfb", []).map(x => x && fixed[x.id] ? { ...x, fixed: fixed[x.id] } : x));
-    const v = got.map(x => fixed[x.id]).sort().at(-1);
+    const v = got.map(x => fixed[x.id]).reduce((m, x) => !m || versionNewer(String(x), String(m)) ? x : m, ""); // סריקה 6, 30: 2.10 אחרי 2.9
     if (typeof note === "function") note(got.length === 1 ? tx("fixed").replace("{v}", v) : tx("fixedN").replace("{n}", got.length).replace("{v}", v), false, "win");
   }
 
@@ -155,12 +160,14 @@
   }
   // "מה חדש מאז הביקור הקודם" (174)
   addEventListener("pagehide", () => store.set("sky-last-visit", Date.now()));
+  // סריקה 6, ממצא 31: אפליקציה מותקנת נסגרת בלי pagehide, אז שומרים גם כשהיא יורדת לרקע
+  document.addEventListener("visibilitychange", () => { if (document.hidden) store.set("sky-last-visit", Date.now()); });
 
   document.head.appendChild(Object.assign(document.createElement("style"), { textContent:
     ".near-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.near-chips .chip{min-height:44px}" +
     ".chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--solid);color:var(--ink);font:inherit;font-size:14px}" +
     ".chip .gdot{width:12px;height:12px}.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}" +
-    ".set-search{position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0 4px}" +
+    ".set-search{position:sticky;top:calc(64px + var(--st));z-index:1;background:var(--bg);padding:6px 0 4px}" +
     ".set-search input{width:100%;min-height:46px;padding:8px 14px;border:1px solid #8a9ab5;border-radius:var(--r-sm);background:var(--solid);color:var(--ink);font:inherit}" +
     ".srch-hide,.set-off{display:none!important}"
   }));

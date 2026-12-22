@@ -172,7 +172,7 @@
       arrow = q(".sp-arrow"), roseG = q(".sp-rose"), retry = q(".sp-retry"), letters = [...el.querySelectorAll(".sp-rose text")],
       calBox = q(".sp-cal"), calBar = q(".sp-calbar"), calFill = q(".sp-calfill"),
       calBtn = q(".sp-cal-btn"), calStart = q(".sp-cal-start"), calCancel = q(".sp-cal-cancel"), calReset = q(".sp-cal-reset");
-    let heading = null, tilt = null, mode = "wait", inacc = false, lastSay = "", listening = false, onIt = false;
+    let heading = null, tilt = null, mode = "wait", inacc = false, lastSay = "", listening = false, onIt = false, buzzAt = 0;
     stop = () => document.removeEventListener("keydown", onTab, true);
     const put = (n, v) => { if (n.textContent !== v) n.textContent = v; }; // רק כשהטקסט השתנה (ממצא 118)
     const focusCal = () => (calBtn.hidden ? q(".sp-x") : calBtn).focus();
@@ -262,7 +262,9 @@
         roseG.setAttribute("transform", `rotate(${(-faced).toFixed(1)})`);
         letters.forEach((t, i) => { const a = i * 45 * Math.PI / 180; t.setAttribute("transform", `rotate(${faced.toFixed(1)} ${(Math.sin(a) * 42).toFixed(1)} ${(-Math.cos(a) * 42).toFixed(1)})`); }); // letters stay upright
         arrow.firstChild.setAttribute("fill", Math.abs(diff) <= 12 ? "#3f9e4d" : "#eda100");
-        if (Math.abs(diff) <= 12 && !onIt) { try { navigator.vibrate && navigator.vibrate(90); } catch {} } onIt = Math.abs(diff) <= 12; // רטט כשמכוונים אל המטוס (173)
+        // רטט כשמכוונים אל המטוס (173). סריקה 6, ממצא 32: נדרך מחדש רק אחרי 20° ולא יותר מפעם ב-2 שניות, כדי שרעד המצפן ליד 12° לא ירטיט שוב ושוב
+        if (Math.abs(diff) <= 12 && !onIt && Date.now() - buzzAt > 2000) { buzzAt = Date.now(); try { navigator.vibrate && navigator.vibrate(90); } catch {} }
+        if (Math.abs(diff) <= 12) onIt = true; else if (Math.abs(diff) > 20) onIt = false;
         say = Math.abs(diff) <= 12 ? tx.ahead : fill(diff > 0 ? tx.right : tx.left, { d: Math.round(Math.abs(diff)) });
         put(sub, fill(tx.face, { dir: dirName(faced), d: Math.round(faced) % 360 }) + " · " + fill(tx.plane, { dir: dirName(b), d: b }));
         put(note, inacc ? tx.calib : "");

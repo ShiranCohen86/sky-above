@@ -316,7 +316,7 @@
         if (x < 0 || x > W || y < 0 || y > H) { out++; continue; }
         // רטט קצר כשהמטוס במרכז המסך (173), פעם אחת לכל מטוס עד שהוא יוצא מהמרכז
         const mid = Math.abs(x - W / 2) < W * .12 && Math.abs(y - H / 2) < H * .15;
-        if (mid && !aimed.has(p.hex)) { aimed.add(p.hex); try { navigator.vibrate?.(90); } catch {} } else if (!mid) aimed.delete(p.hex);
+        if (mid && !aimed.has(p.hex)) { aimed.add(p.hex); try { navigator.vibrate?.(90); } catch {} } else if (Math.abs(x - W / 2) > W * .2 || Math.abs(y - H / 2) > H * .25) aimed.delete(p.hex); // נדרך רק כשיצא בבירור מהמרכז (סריקה 6, 32)
         html += `<span class="i2-tag${sel && sel.hex === p.hex ? " sel" : ""}" data-hex="${esc(p.hex)}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px"><b>✈️ <bdi>${esc(nameOf(p))}</bdi></b><small>${esc(tx("camDist", { k: p.km.toFixed(1), a: fmt(p.altM) }))}</small></span>`;
       }
       if (layer.dataset.k !== html) { layer.dataset.k = html; layer.innerHTML = html; }

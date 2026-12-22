@@ -3,7 +3,7 @@
 (function () {
   const TX = {
     he: {
-      busy: "📊 מתי הכי עמוס", busyTitle: "📊 מתי הכי עמוס מעליך",
+      csvH: "תאריך,טיסה,מוצא,עיר מוצא,יעד,עיר יעד,ק\"מ", busy: "📊 מתי הכי עמוס", busyTitle: "📊 מתי הכי עמוס מעליך",
       busyHint: "כמה מטוסים יש בממוצע עד 15 ק\"מ ממך בכל שעה ביום. נאסף כשהאפליקציה פתוחה, ובשרת גם כשהיא סגורה אם הפעלת התראות לטלפון.",
       busyFew: "עוד אוסף נתונים. כדאי לחזור לכאן בעוד יום-יומיים, אז התמונה תהיה ברורה.",
       busyTop: "הכי עמוס: {h} (בערך {n} מטוסים בבת אחת)", busyLow: "הכי שקט ביום: {h} (בערך {n})", busyBest: "השעה הכי טובה לצפות לפני החושך: {h}", busyToday: "👀 היום הכי כדאי להסתכל למעלה ב-{h}, אז עוברים בערך {n} מטוסים.",
@@ -29,7 +29,7 @@
       kmUnit: "ק\"מ", mUnit: "מ'", srchClose: "סגירה"
     },
     en: {
-      busy: "📊 Busiest times", busyTitle: "📊 When it's busiest above you",
+      csvH: "date,flight,from,from_city,to,to_city,km", busy: "📊 Busiest times", busyTitle: "📊 When it's busiest above you",
       busyHint: "How many planes are within 15 km of you on average, for each hour of the day. Collected while the app is open, and by the server even when it's closed if phone alerts are on.",
       busyFew: "Still collecting. Check back in a day or two for a clear picture.",
       busyTop: "Busiest: {h} (about {n} planes at once)", busyLow: "Quietest in the day: {h} (about {n})", busyBest: "Best time to watch before dark: {h}", busyToday: "👀 Today's best time to look up is {h}, with about {n} planes passing.",
@@ -220,7 +220,7 @@
   function logCsv() {
     const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const rows = mine().sort((a, b) => String(a.date).localeCompare(String(b.date)));
-    return [["date", "flight", "from", "from_city", "to", "to_city", "km"], ...rows.map(x => [x.date, x.f, x.from.iata, place(x.from), x.to.iata, place(x.to), Math.round(gcKm(x.from, x.to))])].map(r => r.map(q).join(",")).join("\r\n");
+    return [tx("csvH").split(","), ...rows.map(x => [x.date, x.f, x.from.iata, place(x.from), x.to.iata, place(x.to), Math.round(gcKm(x.from, x.to))])].map(r => r.map(q).join(",")).join("\r\n");
   }
   function saveFile(blob, name) {
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
