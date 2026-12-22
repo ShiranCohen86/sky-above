@@ -199,6 +199,8 @@
     if (k === "kids") { window.skyIdeas?.openKids?.(); return; }
     const o = orig(it[2]);
     if (o) o.click();
+    // האלבום מ"גלו" נסגר חזרה למפה, לא לרשימת "הכי קרוב" (הכפתור המקורי ישב שם)
+    if (k === "album") try { albumReturn = null; } catch {}
   }
   const drawDisc = safe(() => {
     if (!disc) return;
@@ -513,12 +515,16 @@
     baseSheet();
     try {
       const sh = $("sheet"), p = planes.get(picked); if (!sh || !p) return;
-      const sky = sh.querySelector(".live .skyline");
-      if (sky) {
+      // השורה עוברת לראש הכרטיס כאלמנט משלה, לפני התמונה והשם (בלי flex/order, שלא התנהג אחיד בכל הדפדפנים)
+      const sky = sh.querySelector(".live .skyline"), top = sh.querySelector(":scope > .top");
+      let u = sh.querySelector(":scope > .u8-sky");
+      if (sky && top) {
         const eta = p.cpaT > 0 && p.cpaT < 1800 ? t("eta", { t: mins(p.cpaT), d: p.cpaKm.toFixed(1) }) : p.km < 3 ? t("overNow") : "";
         const txt = [eta, lookLine(p)].filter(Boolean).join(" · ");
-        if (sky.dataset.u8 !== txt) { sky.dataset.u8 = txt; sky.innerHTML = svg("eye") + `<span>${esc(txt)}</span>`; }
-      }
+        if (!u) { u = document.createElement("p"); u.className = "skyline u8-sky"; }
+        if (u.nextElementSibling !== top) sh.insertBefore(u, top);
+        if (u.dataset.u8 !== txt) { u.dataset.u8 = txt; u.innerHTML = svg("eye") + `<span>${esc(txt)}</span>`; }
+      } else u?.remove();
       for (const b of sh.querySelectorAll(".sheet-btns button, .smbox button")) { const s = deEmoji(b.textContent); if (s !== b.textContent) b.textContent = s; }
       // שתי התראות כמעט זהות: "התראה על הטיסה" בכפתור הראשי, ו"על המטוס הזה" רק כשאין מספר טיסה או כשכבר דלוקה
       const w = sh.querySelector(".watch"), pw = sh.querySelector(".pwatch"), hint = sh.querySelector(".smhint");

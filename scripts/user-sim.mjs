@@ -350,8 +350,9 @@ const SCENARIOS = {
     }],
     ["keyboard", "מקלדת/שלט: מגיע לרשימה, פותח וסוגר, והפוקוס חוזר", async (page, a) => {
       if (a.touch && !a.tv) return "לא רלוונטי למכשיר מגע";
-      // מתחילים מראש הדף: אחרי שכלי מ"גלו" נסגר הפוקוס חוזר ללשונית "גלו" בסרגל, ו-WebKit לא חוזר מסוף הדף להתחלה ב-Tab
-      await page.evaluate(() => document.activeElement?.blur?.());
+      // מתחילים מראש הדף (הקישור "לדלג לרשימה"): אחרי שכלי מ"גלו" נסגר הפוקוס חוזר ללשונית "גלו" בסרגל,
+      // ו-WebKit לא חוזר מסוף הדף להתחלה ב-Tab (blur משאיר את נקודת ההתחלה של Tab במקום)
+      await page.evaluate(() => { const s = document.getElementById("u8-skip"); if (s) s.focus(); else document.activeElement?.blur?.(); });
       const n = await a.reach("#count");
       if (n < 0) throw new Error("אי אפשר להגיע למונה המטוסים עם Tab");
       const ring = await page.evaluate(() => { const s = getComputedStyle(document.activeElement); return s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0 || s.boxShadow !== "none"; });
