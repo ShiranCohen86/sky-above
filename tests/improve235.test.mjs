@@ -137,7 +137,7 @@ test("161, 172, 176, 177, 178: chips, settings search and hints, dark mode", asy
   assert.match(i4, /id="set-search" type="search"/);
   assert.match(i4, /\["lead", "hLead"\], \["near", "hNear"\]/);
   assert.match(i4, /store\.get\(THEME, "light"\)/, "light stays the default");
-  assert.match(app, /loadJs\("usage\.js"\)\)\.then\(\(\) => loadJs\("ideas5\.js"\)\)/);
+  assert.match(app, /retryFocus\(\); loadJs\("ideas5\.js"\)\.catch\(\(\) => \{\}\);/); // ideas5 נטען מיד ולא תלוי בשרשרת (סריקה 6, ממצא 9)
   assert.match(app, /store\.get\("sky-theme"\); document\.documentElement\.classList\.toggle\("dark"/);
   assert.match(html, /<link rel="stylesheet" href="dark\.css">/);
   assert.match(dark, /^html\.dark\{color-scheme:dark;/m);

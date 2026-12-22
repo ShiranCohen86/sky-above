@@ -80,3 +80,33 @@ test("4: fewer storage writes — busy accumulator every 60 samples, scan order 
   assert.match(hub, /const BUSY_SAVE_EVERY = 60;/);
   assert.match(hub, /SCANAT_WRITE_MS = 300000/);
 });
+
+import { queuedStillWanted, flushTests, muteHex } from "../lib/pushhub.mjs";
+test("7: 'Don't alert this plane' also stops stages already queued for it; SOS stages still go", async () => {
+  const sub0 = { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" },
+    lat: 32.08, lon: 34.78, alerts: ["narrow", "sos"], lead: 3, near: 5, lang: "he", quiet: false, updated: N, mute: { abc123: N + 864e5 } };
+  assert.equal(queuedStillWanted(sub0, { cat: "narrow", lat: 32.08, lon: 34.78 }, "abc123", N), false);
+  assert.equal(queuedStillWanted(sub0, { cat: "sos", lat: 32.08, lon: 34.78 }, "abc123", N), true);
+  const st = memStorage({ "sub:aa": sub0, "pos:abc123": { lat: 32.1, lon: 34.78, at: N - 10000 },
+    "q:aa:abc123:over": { at: N - 1000, cat: "narrow", near: 5, call: "ELY1", lat: 32.08, lon: 34.78, locId: "me", p: { title: "ELY1 מעליך ממש עכשיו", body: "x", hex: "abc123" } } });
+  const sent = [];
+  await quiet(() => flushTests(st, async (s, p) => { sent.push(p.title); return 201; }, N));
+  assert.deepEqual(sent, []);
+});
+
+test("8: watch mode keeps the emergency line and doesn't repeat the first stage's distance in the 'right above you' push", async () => {
+  const st = memStorage({ "sub:a": sub({ watch: true, alerts: ["sos", "over", "wide"], lang: "en" }) });
+  // מטוס במצוקה שעובר מעליך בעוד 2 דקות, וטיסה רגילה שתעבור מעל
+  const sosP = { hex: "4b1802", flight: "THY1", t: "B77W", lat: HOME[0] + 16 / KY, lon: HOME[1], track: 180, gs: 300, alt_baro: 8000, seen_pos: 0, squawk: "7700", emergency: "general" };
+  const sent = [];
+  const send = async (s, p) => { sent.push(p); return 201; };
+  const ely = { hex: "738077", flight: "ELY1", t: "B789", lat: HOME[0] + 28 / KY, lon: HOME[1], track: 180, gs: 450, alt_baro: 9000, seen_pos: 0 };
+  await quiet(() => run(st, async () => [sosP, ely], send, N - 25000, null, null, undefined, { groupCap: 99 }));
+  await quiet(() => run(st, async () => [{ ...sosP, lat: sosP.lat - 0.0012 }, { ...ely, lat: ely.lat - 0.06 }], send, N, null, null, undefined, { groupCap: 99 }));
+  const sosPush = sent.find(p => /🆘/.test(p.body || ""));
+  assert.ok(sosPush, "an SOS push is sent: " + JSON.stringify(sent.map(p => [p.title, p.body])));
+  assert.match(sosPush.title, /^🆘 /);
+  const overQ = [...st.map].filter(([k]) => k.startsWith("q:") && k.endsWith(":over"));
+  assert.ok(overQ.length, "a 'right above you' stage is queued");
+  for (const [, v] of overQ) assert.doesNotMatch(v.p.body, /km away/);
+});

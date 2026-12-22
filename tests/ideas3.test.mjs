@@ -147,7 +147,7 @@ test("my flights: the route lookup turns LY into the ICAO callsign and needs bot
 
 test("wiring: loaded after ideas2, cached per version, buttons in the Closest row, server route and privacy", async () => {
   const [app, sw, check, headers, worker, ideas2, privacy, cl] = await Promise.all(["app.js", "sw.js", "scripts/check.mjs", "_headers", "worker/src/index.js", "ideas2.js", "privacy.js", "changelog.js"].map(read));
-  assert.match(app, /loadJs\("ideas2\.js"\)\)\.then\(\(\) => loadJs\("ideas3\.js"\)\)/);
+  assert.match(app, /\["ideas\.js", "ideas2\.js", "ideas3\.js", "ideas4\.js", "usage\.js", "ideas6\.js"\]\.reduce/);
   assert.match(sw, /"ideas3\.js"/);
   assert.match(check, /"ideas3\.js"/);
   assert.match(headers, /\/ideas3\.js\n  Cache-Control: no-cache/);

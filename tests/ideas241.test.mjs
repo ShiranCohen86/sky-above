@@ -42,7 +42,7 @@ test("188: watch mode keeps a one-line body and no big photo", async () => {
   const c = clean({ sub: { endpoint: "https://fcm.googleapis.com/fcm/send/w", keys: { p256dh, auth } }, lat: 32, lon: 34.8, watch: true });
   assert.equal(c.sub.watch, true);
   const hub = await read("lib/pushhub.mjs"), alerts = await read("lib/alerts.mjs");
-  assert.match(hub, /if \(s\.watch && a\.watchLine\) \{ body = a\.watchLine; overBody = a\.watchLine; \}/);
+  assert.match(hub, /if \(s\.watch && a\.watchLine\) \{/); // ההתנהגות נבדקת ב-scan6.test.mjs (ממצא 8)
   assert.match(hub, /photo && !s\.watch \? \{ image: photo\.image \}/);
   assert.match(alerts, /watchLine: rtl\(lang, where \|\| name\)/);
 });
@@ -64,7 +64,7 @@ test("181-195: the ideas file wires every idea into the Closest row, settings an
   assert.match(s, /p\.cpaKm <= OVER_KM && \(!best \|\| p\.cpaT < best\.cpaT\)/);
   assert.match(s, /mix-blend-mode:multiply/);
   assert.match(s, /\/group\/score/); assert.match(s, /\?group=/);
-  assert.match(app, /loadJs\("ideas5\.js"\)\)\.then\(\(\) => loadJs\("ideas6\.js"\)\)/);
+  assert.match(app, /\["ideas\.js", "ideas2\.js", "ideas3\.js", "ideas4\.js", "usage\.js", "ideas6\.js"\]\.reduce/);
   assert.match(sw, /"ideas6\.js"/);
   assert.match(app, /\(\{ digest, pickup, takeoff, dx, watch \}\)/);
 });

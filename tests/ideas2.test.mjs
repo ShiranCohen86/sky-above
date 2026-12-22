@@ -155,7 +155,7 @@ test("who takes off over me: near the path from Ben Gurion to the destination, f
 
 test("wiring: lazy file, shortcuts, camera permission, share preview and privacy", async () => {
   const app = await read("app.js"), sw = await read("sw.js"), check = await read("scripts/check.mjs"), headers = await read("_headers");
-  assert.match(app, /loadJs\("ideas\.js"\)\.then\(\(\) => loadJs\("ideas2\.js"\)\)/);
+  assert.match(app, /\["ideas\.js", "ideas2\.js", "ideas3\.js", "ideas4\.js", "usage\.js", "ideas6\.js"\]\.reduce/); // סדר טעינה בלי עצירה בכשל (סריקה 6, ממצא 9)
   assert.match(sw, /"ideas2\.js"/); assert.match(check, /"ideas2\.js"/);
   assert.match(headers, /\/ideas2\.js\n  Cache-Control: no-cache/);
   assert.match(headers, /camera=\(self\)/);
