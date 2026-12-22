@@ -26,3 +26,8 @@ html.dark .rel-tag[data-k=adsb]{color:#86efac}html.dark .rel-tag[data-k=mlat],ht
 html.dark #sheet .rel-tag{background:transparent}
 html.dark .i4-rare{color:#fcd34d}
 html.dark input.sw:checked::after{background:#0f172a}
+
+/* צפייה לילית (סריקה 6, ממצא 25): אדום טהור בלי שחור נוסף, כך שטקסט על רקע כהה נשאר קריא, והמטוס הנבחר מסומן גם בגודל ובמסגרת ולא רק בצבע */
+html.night::after{content:"";position:fixed;inset:0;z-index:99990;pointer-events:none;background:#f00;mix-blend-mode:multiply}
+html.night .ac.sel svg{width:42px;height:42px;left:-21px;top:-21px;filter:drop-shadow(0 0 3px #fff)}
+html.night .ac.sel .cs{outline:2px solid #fff}

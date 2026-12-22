@@ -101,7 +101,7 @@
   const theme = () => { const v = store.get(THEME, "light"); return ["auto", "light", "dark"].includes(v) ? v : "light"; };
   const mq = window.matchMedia?.("(prefers-color-scheme: dark)") || { matches: false };
   function applyTheme() {
-    const dark = theme() === "dark" || theme() === "auto" && mq.matches;
+    const dark = theme() === "dark" || theme() === "auto" && mq.matches || document.documentElement.classList.contains("night"); // צפייה לילית מדליקה גם כהה (סריקה 6, 25)
     document.documentElement.classList.toggle("dark", dark);
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0f172a" : "#f4f7fb");
   }

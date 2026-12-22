@@ -109,7 +109,7 @@
       if (j.error) { list.innerHTML = `<p class="tb-msg">${esc(tx.fail)}</p>`; return; }
       const words = q.trim().toLowerCase();
       const nowMin = mins(ilNow(j.now || Date.now())), tk = takeoffNow();
-      const keep = f => !flt || (flt === "il" ? IL_AIR.test(String(f.airline || "")) : flt === "late" ? ["warn", "bad"].includes(statusOf(f, lang).tone) : Math.abs(mins(f.est || f.sched) - nowMin) <= 60);
+      const keep = f => !flt || (flt === "il" ? IL_AIR.test(String(f.airline || "")) : flt === "late" ? ["warn", "bad"].includes(statusOf(f, lang).tone) : (d => d >= -5 && d <= 60)(mins(f.est || f.sched) - nowMin));
       const rows = (Array.isArray(j.flights) ? j.flights : []).filter(f => keep(f) && (!words || [f.flight, f.airline, f.city && f.city.en, f.city && f.city.he, ...(f.also || [])].join(" ").toLowerCase().includes(words)));
       let html = "", nowShown = false;
       for (const f of rows) {
@@ -146,7 +146,8 @@
       const b = e.target.closest("[data-tk]"); if (!b) return;
       const f = b.getAttribute("aria-pressed") === "true" ? "" : b.dataset.tk;
       dispatchEvent(new CustomEvent("skytakeoff", { detail: { f } })); // ideas2.js שומר ומסנכרן
-      const push = typeof Notification !== "undefined" && Notification.permission === "granted";
+      // סריקה 6, ממצא 22: ההבטחה רק כשההתראות לטלפון באמת פעילות בשרת (כפתור "כבה" מוצג רק אז), לא רק כשיש הרשאה
+      const pOff = document.getElementById("push-off"), push = !!pOff && !pOff.hidden;
       el.querySelector(".tb-note").textContent = f ? tx.tkSet.replace("{f}", f) + (push ? "" : " " + tx.tkNoPush) : "";
       draw();
     });

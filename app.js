@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-{ const v = store.get("sky-theme"); document.documentElement.classList.toggle("dark", v == "dark" || v == "auto" && matchMedia("(prefers-color-scheme:dark)").matches); }
+{ const v = store.get("sky-theme"), n = !!store.get("sky-ideas", {}).night, h = document.documentElement.classList; h.toggle("night", n); h.toggle("dark", n || v == "dark" || v == "auto" && matchMedia("(prefers-color-scheme:dark)").matches); }
 var voiceQ = [], voicePend = new Set();
 let swReg = null;
 const swReady = "serviceWorker" in navigator
@@ -1123,7 +1123,7 @@ function checkAlerts() {
     if (!due.length) continue;
     due.sort((a, b) => (a.g.cpaKm - b.g.cpaKm) || (a.loc.id === "me" ? -1 : 1));
     const cat = (p.followed && FLIGHT_CAT) || CATS.find(c => p.cats.includes(c.id) && S.alerts.includes(c.id) && c.id !== "over") || CATS.find(c => c.id === "over");
-    if (quietNow && !p.followed && !(p.sos && S.alerts.includes("sos")) || globalThis.skyMute?.[p.hex] > now && !p.sos) continue;
+    if (quietNow && !p.followed && !(p.sos && S.alerts.includes("sos")) || globalThis.skyMute?.[p.hex] > now && !(p.sos && (S.alerts.includes("sos") || p.followed))) continue; // השתקה כמו בשרת (סריקה 6, 24)
     const fired = [], sosBlocked = [], nearAny = (list, d) => list.some(f => movedKm(f.loc.ll, d.loc.ll) <= 12);
     const markSos1 = loc => { const once = store.get("sky-sos1", {}); once[p.hex + "|" + loc.id] = now; for (const h in once) if (now - once[h] > SOS_ONCE_MS) delete once[h]; store.set("sky-sos1", once); };
     const sos1Due = d => d.sosDue || cat.id === "sos";

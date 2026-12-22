@@ -6,14 +6,14 @@
   const TX = {
     he: {
       heat: "🗺️ מפת החום שלי", heatT: "🗺️ איפה עוברים הכי הרבה מטוסים", heatHint: "מטוסים עד 25 ק\"מ ממך בשבוע האחרון, כפי שנאספו כשהאפליקציה פתוחה. אדום = הכי הרבה.", heatFew: "עוד אוסף נתונים. כדאי לחזור לכאן אחרי כמה שעות עם האפליקציה פתוחה.",
-      guess: "🎯 נחש לאן", guessT: "🎯 לאן הוא טס?", guessQ: "{n} עובר לידך עכשיו. לאן הוא טס?", guessNone: "אין כרגע מטוס קרוב שידוע לאן הוא טס. ננסה שוב עוד רגע.", guessOk: "✅ נכון! +10 נקודות", guessBad: "❌ הוא טס ל{c}", guessPts: "{p} נקודות · {r} מתוך {n}", guessNext: "מטוס אחר",
+      guess: "🎯 נחש לאן", guessT: "🎯 לאן הוא טס?", guessQ: "{n} עובר לידך עכשיו. לאן הוא טס?", guessNone: "אין כרגע מטוס קרוב שידוע לאן הוא טס. ננסה שוב עוד רגע.", guessOk: "✅ נכון! +10 נקודות", guessOk0: "✅ נכון! על המטוס הזה כבר קיבלת נקודות היום", guessBad: "❌ הוא טס ל{c}", guessPts: "{p} נקודות · {r} מתוך {n}", guessNext: "מטוס אחר",
       grp: "🏅 אתגר חברים", grpT: "🏅 אתגר בין חברים", grpHint: "טבלה משותפת לחידון, לדרכון, ל\"נחש לאן\" ולאלבום. נשמרים רק השם שבחרת והניקוד.", grpName: "השם שיופיע בטבלה", grpNew: "ליצור קבוצה", grpJoin: "להצטרף לקבוצה", grpShare: "📤 להזמין חברים", grpLeave: "לצאת מהקבוצה", grpSwitch: "הצטרפות לקבוצה הזו תוציא אותך מהקבוצה הנוכחית.",
       grpQ: "חידון", grpP: "מדינות", grpG: "נחש לאן", grpS: "אלבום", grpMe: " (אני)", grpFail: "לא הצלחנו להתחבר לטבלה. ננסה שוב בפתיחה הבאה.", grpGone: "הקבוצה כבר לא קיימת.", grpFull: "הקבוצה מלאה (30 חברים).", grpInvite: "בוא לאתגר מטוסים בשמיים מעלינו! הצטרפות לקבוצה שלנו:", grpBadName: "צריך שם קצר לטבלה.",
       mom: "⭐ רגעים מעליי", momT: "⭐ רגעים מעליי", momHint: "כשמטוס עובר ממש מעליך והאפליקציה פתוחה, הרגע נשמר כאן עם מפה קטנה. נשמר רק בטלפון.", momNone: "עוד אין רגעים. בפעם הבאה שמטוס יעבור ממש מעליך, הוא יופיע כאן.", momNew: "⭐ נשמר רגע: {n} עבר ממש מעליך", momDel: "למחוק",
-      res: "🚒 הצלה וכיבוי", resT: "🚒 מטוסי הצלה, כיבוי וטיסות מיוחדות", resNone: "אין כרגע באזור מטוסי כיבוי, הצלה או טיסות מיוחדות.", resMark: "לסמן אותם במפה", resFire: "מטוס כיבוי אש: מפזר מים או חומר מעכב בעירה על שריפות.", resHeli: "מסוק צבאי נמוך: לעיתים חילוץ או פינוי רפואי.", resVip: "טיסת מדינה: מטוס של נשיא, ממשלה או משלחת רשמית.", resOld: "מטוס היסטורי: כלי טיס ותיק, לרוב במטס או בתערוכה.", resFly: "מטס: מטוסים צבאיים בטיסת חג.", resShow: "במפה",
+      res: "🚒 הצלה וכיבוי", resLg: "טבעת טורקיז: הצלה, כיבוי וטיסה מיוחדת", resT: "🚒 מטוסי הצלה, כיבוי וטיסות מיוחדות", resNone: "אין כרגע באזור מטוסי כיבוי, הצלה או טיסות מיוחדות.", resMark: "לסמן אותם במפה", resFire: "מטוס כיבוי אש: מפזר מים או חומר מעכב בעירה על שריפות.", resHeli: "מסוק צבאי נמוך: לעיתים חילוץ או פינוי רפואי.", resVip: "טיסת מדינה: מטוס של נשיא, ממשלה או משלחת רשמית.", resOld: "מטוס היסטורי: כלי טיס ותיק, לרוב במטס או בתערוכה.", resFly: "מטס: מטוסים צבאיים בטיסת חג.", resShow: "במפה",
       watch: "⌚ התראה קצרה לשעון חכם", watchHint: "בשעון תופיע שורה אחת: לאן להסתכל. הרטט שונה לכל סוג.",
       night: "🔴 צפייה לילית (מסך אדום)", nightHint: "מסך אדום כהה שלא מסנוור כשמסתכלים לשמיים בלילה.",
-      week: "📅 הסיכום השבועי", weekT: "📅 השבוע שלך בשמיים", weekLine: "השבוע עברו לידך {n} מטוסים מ-{c} מדינות.", weekBusy: "היום הכי עמוס: {d} ({n} מטוסים)", weekFew: "עוד אין מספיק נתונים לשבוע. הסיכום נבנה כשהאפליקציה פתוחה.", weekNote: "📅 השבוע עברו לידך {n} מטוסים מ-{c} מדינות. לסיכום המלא: \"עוד בשמיים\" ← הסיכום השבועי.",
+      week: "📅 הסיכום השבועי", weekT: "📅 השבוע שלך בשמיים", weekLine: "השבוע עברו לידך {n} מטוסים מ-{c} מדינות.", weekBusy: "היום הכי עמוס: {d} ({n} מטוסים)", weekFew: "עוד אין מספיק נתונים לשבוע. הסיכום נבנה כשהאפליקציה פתוחה.", weekNote: "📅 השבוע עברו לידך {n} מטוסים. הסיכום המלא בכפתור \"📅 הסיכום השבועי\" ב\"הכי קרוב אליי\".", weekLineN: "השבוע עברו לידך {n} מטוסים.",
       card: "📇 כרטיס הדגם", cardPax: "נוסעים: בערך {n}", cardSpd: "מהירות שיוט: בערך {n} קמ\"ש", cardYear: "טס לראשונה ב-{y}", cardEng: "מנועים: {n}", cardCrew: "צוות: {n}", cardNote: "המספרים מעוגלים, ומשתנים לפי חברת התעופה.",
       cd: "⏱️ המטוס הבא מעליי", cdT: "המטוס הבא מעליך", cdNone: "אין כרגע מטוס בדרך ממש מעליך", cdIn: "בעוד", cdClose: "סגירה",
       say: "🔊 מה מעליי עכשיו", sayNone: "אין כרגע מטוסים קרובים אלייך.", sayHead: "עכשיו יש {n} מטוסים עד 30 קילומטר ממך.", sayOne: "הכי קרוב: {t}{a}, {d} קילומטר ל{dir}, בגובה {h} מטר.", sayNext: "הבא שיעבור מעליך: {t}, בעוד {w}.",
@@ -21,14 +21,14 @@
     },
     en: {
       heat: "🗺️ My heat map", heatT: "🗺️ Where most planes pass", heatHint: "Planes within 25 km of you over the last week, collected while the app is open. Red = the most.", heatFew: "Still collecting. Check back after a few hours with the app open.",
-      guess: "🎯 Guess where", guessT: "🎯 Where is it going?", guessQ: "{n} is passing near you now. Where is it flying to?", guessNone: "No nearby plane with a known destination right now. Let's try again in a moment.", guessOk: "✅ Right! +10 points", guessBad: "❌ It's flying to {c}", guessPts: "{p} points · {r} of {n}", guessNext: "Another plane",
+      guess: "🎯 Guess where", guessT: "🎯 Where is it going?", guessQ: "{n} is passing near you now. Where is it flying to?", guessNone: "No nearby plane with a known destination right now. Let's try again in a moment.", guessOk: "✅ Right! +10 points", guessOk0: "✅ Right! You already got points for this plane today", guessBad: "❌ It's flying to {c}", guessPts: "{p} points · {r} of {n}", guessNext: "Another plane",
       grp: "🏅 Friends challenge", grpT: "🏅 Challenge your friends", grpHint: "A shared table for the quiz, passport, Guess where and the album. Only the name you pick and your scores are kept.", grpName: "Name shown in the table", grpNew: "Create a group", grpJoin: "Join the group", grpShare: "📤 Invite friends", grpLeave: "Leave the group", grpSwitch: "Joining this group takes you out of your current group.",
       grpQ: "Quiz", grpP: "Countries", grpG: "Guess", grpS: "Album", grpMe: " (me)", grpFail: "Couldn't reach the table. We'll try again next time.", grpGone: "This group no longer exists.", grpFull: "The group is full (30 members).", grpInvite: "Come spot planes with me on Sky Above! Join our group:", grpBadName: "Pick a short name for the table.",
       mom: "⭐ Moments above me", momT: "⭐ Moments above me", momHint: "When a plane passes right above you with the app open, the moment is saved here with a small map. Kept on this phone only.", momNone: "No moments yet. The next plane right above you will show up here.", momNew: "⭐ Moment saved: {n} passed right above you", momDel: "Delete",
-      res: "🚒 Rescue & firefighting", resT: "🚒 Rescue, firefighting and special flights", resNone: "No firefighting, rescue or special flights around right now.", resMark: "Mark them on the map", resFire: "Firefighting plane: drops water or fire retardant on fires.", resHeli: "Low military helicopter: often rescue or medical evacuation.", resVip: "State flight: a president's, government or official delegation plane.", resOld: "Vintage aircraft: a historic plane, usually at a flypast or show.", resFly: "Flypast: military planes in a holiday flyover.", resShow: "On map",
+      res: "🚒 Rescue & firefighting", resLg: "Teal ring: rescue, firefighting or special flight", resT: "🚒 Rescue, firefighting and special flights", resNone: "No firefighting, rescue or special flights around right now.", resMark: "Mark them on the map", resFire: "Firefighting plane: drops water or fire retardant on fires.", resHeli: "Low military helicopter: often rescue or medical evacuation.", resVip: "State flight: a president's, government or official delegation plane.", resOld: "Vintage aircraft: a historic plane, usually at a flypast or show.", resFly: "Flypast: military planes in a holiday flyover.", resShow: "On map",
       watch: "⌚ Short alerts for a smartwatch", watchHint: "The watch shows one line: where to look. Each type vibrates differently.",
       night: "🔴 Night viewing (red screen)", nightHint: "A dark red screen that doesn't dazzle you when you look up at night.",
-      week: "📅 Weekly summary", weekT: "📅 Your week in the sky", weekLine: "This week {n} planes passed near you, from {c} countries.", weekBusy: "Busiest day: {d} ({n} planes)", weekFew: "Not enough data for the week yet. It's built while the app is open.", weekNote: "📅 This week {n} planes passed near you, from {c} countries. Full summary: More in the sky → Weekly summary.",
+      week: "📅 Weekly summary", weekT: "📅 Your week in the sky", weekLine: "This week {n} planes passed near you, from {c} countries.", weekBusy: "Busiest day: {d} ({n} planes)", weekFew: "Not enough data for the week yet. It's built while the app is open.", weekNote: "📅 This week {n} planes passed near you. Full summary: the \"📅 Weekly summary\" button in Closest to me.", weekLineN: "This week {n} planes passed near you.",
       card: "📇 Type card", cardPax: "Passengers: about {n}", cardSpd: "Cruise speed: about {n} km/h", cardYear: "First flew in {y}", cardEng: "Engines: {n}", cardCrew: "Crew: {n}", cardNote: "Numbers are rounded and vary by airline.",
       cd: "⏱️ Next plane above me", cdT: "Next plane above you", cdNone: "No plane is on its way right above you now", cdIn: "in", cdClose: "Close",
       say: "🔊 What's above me now", sayNone: "There are no planes near you right now.", sayHead: "There are {n} planes within 30 kilometers of you.", sayOne: "Closest: {t}{a}, {d} kilometers to the {dir}, at {h} meters.", sayNext: "Next one right above you: {t}, in {w}.",
@@ -69,8 +69,8 @@
   }
   function weekly() {
     const s = weekStats();
-    const dname = d => tx("days")[new Date(d + "T12:00").getDay()];
-    M()(tx("weekT"), s.n < 5 ? `<p>${esc(tx("weekFew"))}</p>` : `<p class="i2-rec"><b>${esc(tx("weekLine", { n: s.n, c: s.c }))}</b></p>` + (s.busy ? `<p class="i2-rec">${esc(tx("weekBusy", { d: dname(s.busy.d), n: s.busy.n }))}</p>` : ""));
+    const dname = d => (TX[S.lang] || TX.he).days[new Date(d + "T12:00").getDay()]; // tx() מחזיר מחרוזת (סריקה 6, ממצא 18)
+    M()(tx("weekT"), s.n < 5 ? `<p>${esc(tx("weekFew"))}</p>` : `<p class="i2-rec"><b>${esc(tx(s.c >= 2 ? "weekLine" : "weekLineN", { n: s.n, c: s.c }))}</b></p>` + (s.busy ? `<p class="i2-rec">${esc(tx("weekBusy", { d: dname(s.busy.d), n: s.busy.n }))}</p>` : ""));
   }
   // פעם בשבוע, ביום ראשון, הודעה קצרה עם הסיכום
   function weeklyNote() {
@@ -109,13 +109,15 @@
   function watchMoments() {
     if (!S.me || !fresh() || document.hidden) return;
     for (const p of live()) {
-      if (!(p.km <= OVER_KM && p.altM > 0) || Date.now() - (momentAt.get(p.hex) || 0) < 30 * 60000) continue;
+      // סריקה 6, ממצא 20: מטוס נשמר פעם ב-6 שעות גם אחרי טעינה מחדש, לא על הקרקע, והודעה רק לרגע הראשון ביום
+      if (!(p.km <= OVER_KM && p.altM > 300) || Date.now() - (momentAt.get(p.hex) || 0) < 30 * 60000) continue;
       momentAt.set(p.hex, Date.now());
+      if (moments().some(x => x.hex === p.hex && Date.now() - x.at < 6 * 3600000)) continue;
       const r = route(p), kx = 111.32 * Math.cos(S.me[0] * Math.PI / 180);
       const near = live().filter(q => q.km <= 15).slice(0, 15).map(q => [+((q.lon - S.me[1]) * kx).toFixed(2), +((q.lat - S.me[0]) * 110.57).toFixed(2), q.hex === p.hex ? 1 : 0]);
       const m = { at: Date.now(), hex: p.hex, n: nameOf(p), t: typeName(p), alt: Math.round(p.altM), km: +p.km.toFixed(1), from: r?.from?.city || "", to: r?.to?.city || "", tr: Math.round(p.track || 0), near };
       store.set(MK, [m, ...moments()].slice(0, 50));
-      if (typeof note === "function") note(tx("momNew", { n: m.n }), false, "win");
+      if (typeof note === "function" && IS().momToast !== day()) { setIS("momToast", day()); note(tx("momNew", { n: m.n }), false, "win"); }
     }
   }
   const momentSvg = m => `<svg class="i6-mom" viewBox="-16 -16 32 32" aria-hidden="true"><circle r="15" fill="none" stroke="currentColor" opacity=".25"/><circle r="5" fill="none" stroke="currentColor" opacity=".25"/>`
@@ -127,24 +129,30 @@
 
   // ---------- "נחש לאן" (183) ----------
   const GK = "sky-guess";
-  function guess() {
-    const sc = () => { const v = store.get(GK, {}); return { p: v.p || 0, r: v.r || 0, n: v.n || 0 }; };
+  async function guess() {
+    const sc = () => { const v = store.get(GK, {}); return { p: v.p || 0, r: v.r || 0, n: v.n || 0, h: Array.isArray(v.h) ? v.h : [] }; };
     let q = null, p = null;
+    const asked = new Set();
+    // מסלולים נטענים קודם למטוסים הקרובים, כמו בחידון (סריקה 6, ממצא 19)
+    const near = live().filter(x => x.km <= 40).sort((a, b) => a.km - b.km).slice(0, 6);
+    if (typeof loadExtra === "function") { near.forEach(x => loadExtra(x.hex)); for (let i = 0; i < 8 && !near.some(x => route(x)?.to?.city); i++) await new Promise(r => setTimeout(r, 400)); }
     const pickQ = () => {
       const build = window.skyIdeas?.buildQuiz;
-      const cands = live().filter(x => x.km <= 40 && route(x)?.to?.city).sort((a, b) => a.km - b.km);
-      for (const x of cands) { const qq = build && build(x, route(x), "dest"); if (qq) { p = x; q = { ...qq, opts: [qq.right, ...qq.opts.filter(o => o !== qq.right).slice(0, 2)].sort(() => Math.random() - .5) }; return true; } }
+      const cands = live().filter(x => x.km <= 40 && route(x)?.to?.city && !asked.has(x.hex)).sort((a, b) => a.km - b.km);
+      for (const x of cands) { const qq = build && build(x, route(x), "dest"); if (qq) { p = x; asked.add(x.hex); q = { ...qq, opts: [qq.right, ...qq.opts.filter(o => o !== qq.right).slice(0, 2)].sort(() => Math.random() - .5) }; return true; } }
       return false;
     };
     const html = () => { const s = sc(); return pickQ() ? `<p class="i2-rec"><b>${esc(tx("guessQ", { n: nameOf(p) }))}</b></p><div class="quiz-opts">${q.opts.map(o => `<button class="quiz-opt" data-g="${esc(o)}"><bdi lang="en" dir="ltr">${esc(o)}</bdi></button>`).join("")}</div><p class="quiz-res" role="status"></p><p class="hint">${esc(tx("guessPts", s))}</p><button class="wide i6-gnext">${esc(tx("guessNext"))}</button>` : `<p>${esc(tx("guessNone"))}</p><p class="hint">${esc(tx("guessPts", s))}</p>`; };
     M()(tx("guessT"), html(), (e, b) => {
       if (e.target.closest(".i6-gnext")) { b.querySelector(".i2-body").innerHTML = html(); return; }
       const o = e.target.closest("[data-g]"); if (!o || o.disabled || !q) return;
-      const ok = o.dataset.g === q.right, s = sc(), s2 = { p: s.p + (ok ? 10 : 0), r: s.r + (ok ? 1 : 0), n: s.n + 1 };
+      // נקודות פעם אחת לכל מטוס ביום, כדי שאי אפשר לצבור על אותו מטוס לטבלת החברים
+      const ok = o.dataset.g === q.right, s = sc(), hk = p.hex + day(), fresh1 = !s.h.includes(hk);
+      const s2 = { p: s.p + (ok && fresh1 ? 10 : 0), r: s.r + (ok ? 1 : 0), n: s.n + 1, h: fresh1 ? [...s.h, hk].slice(-100) : s.h };
       store.set(GK, s2);
       b.querySelectorAll("[data-g]").forEach(x => { x.disabled = true; x.classList.toggle("ok", x.dataset.g === q.right); });
       if (!ok) o.classList.add("bad");
-      b.querySelector(".quiz-res").textContent = ok ? tx("guessOk") : tx("guessBad", { c: q.right });
+      b.querySelector(".quiz-res").textContent = ok ? tx(fresh1 ? "guessOk" : "guessOk0") : tx("guessBad", { c: q.right });
       b.querySelector(".hint").textContent = tx("guessPts", s2);
       groupSync();
     });
@@ -216,8 +224,14 @@
   const VIP = /^(SAM|RRR|GAF|CTM|ASY|IAM|SPAR)\d/;
   const resKind = p => FIRE.has(p.t) ? (/^(AT8T|AT6T|CL2T|CL4T)$/.test(p.t) ? "resFire" : "resOld") : VIP.test(p.call || "") ? "resVip" : (p.mil || p.info?.mil) && p.info?.c === "heli" && p.altM < 1000 ? "resHeli" : (p.mil || p.info?.mil) && typeof flyoverDay === "function" && flyoverDay() ? "resFly" : "";
   const marked = () => IS().rescueMark === true;
+  // סריקה 6, ממצא 26: הסימון ב-data-res ולא במחלקה (tick() בונה מחדש את className כל שנייה ומחק אותו),
+  // טבעת בטורקיז בלי הבהוב כדי שלא תיראה כמו מצוקה, ושורה במקרא כשהסימון פעיל
   function markRescue() {
-    for (const p of planes.values()) p.marker?.getElement()?.firstChild?.classList?.toggle("i6-res", marked() && !!resKind(p));
+    const on = marked();
+    for (const p of planes.values()) { const ac = p.marker?.getElement()?.firstChild; if (!ac?.dataset) continue; if (on && resKind(p)) ac.dataset.res = "1"; else delete ac.dataset.res; }
+    const lg = $("legend"), row = lg?.querySelector(".lg-res");
+    if (lg && on && !row) lg.insertAdjacentHTML("beforeend", `<div class="lg-row lg-res"><span class="i6-lgring" aria-hidden="true"></span>${esc(tx("resLg"))}</div>`);
+    else if (row && !on) row.remove();
   }
   function rescue() {
     const draw = () => { const l = live().filter(p => resKind(p)).sort((a, b) => a.km - b.km); return (l.length ? l.map(p => `<div class="i2-rec"><span><b><bdi>${esc(nameOf(p))}</bdi></b> · ${esc(typeName(p))} · ${p.km.toFixed(1)} ${esc(t("km"))}<br>${esc(tx(resKind(p)))}</span><button data-rhex="${esc(p.hex)}">${esc(tx("resShow"))}</button></div>`).join("") : `<p>${esc(tx("resNone"))}</p>`)
@@ -260,13 +274,15 @@
   function nextOver() { let best = null; for (const p of live()) if (p.motionKnown && p.cpaT > 0 && p.cpaT < 3600 && p.cpaKm <= OVER_KM && (!best || p.cpaT < best.cpaT)) best = p; return best; }
   function countdown() {
     if (cdBox) return;
-    cdBox = document.createElement("div"); cdBox.className = "i6-cd"; cdBox.setAttribute("role", "dialog"); cdBox.setAttribute("aria-label", tx("cdT"));
+    cdBox = document.createElement("div"); cdBox.className = "i6-cd"; cdBox.setAttribute("role", "dialog"); cdBox.setAttribute("aria-modal", "true"); cdBox.setAttribute("aria-label", tx("cdT"));
     cdBox.innerHTML = `<p class="i6-cd-h">${esc(tx("cdT"))}</p><p class="i6-cd-n" role="timer" aria-live="off"></p><p class="i6-cd-w"></p><button class="wide i6-cd-x">${esc(tx("cdClose"))}</button>`;
     document.body.appendChild(cdBox);
     const back = document.activeElement;
-    const close = () => { clearInterval(cdTimer); cdBox?.remove(); cdBox = null; if (back?.isConnected) back.focus(); };
+    // סריקה 6, ממצא 21: Escape ו"חזור" של אנדרואיד (שמשגר Escape על document) סוגרים, ו-Tab נשאר בתוך החלון
+    const onKey = e => { if (e.key === "Escape") { e.stopImmediatePropagation(); close(); } else if (e.key === "Tab") { e.preventDefault(); cdBox?.querySelector(".i6-cd-x")?.focus(); } };
+    const close = () => { clearInterval(cdTimer); document.removeEventListener("keydown", onKey, true); cdBox?.remove(); cdBox = null; if (back?.isConnected) back.focus(); };
     cdBox.querySelector(".i6-cd-x").addEventListener("click", close);
-    cdBox.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+    document.addEventListener("keydown", onKey, true);
     const tickCd = () => {
       const p = nextOver(), n = cdBox.querySelector(".i6-cd-n"), w = cdBox.querySelector(".i6-cd-w");
       if (!p) { n.textContent = "—"; w.textContent = tx("cdNone"); return; }
@@ -288,10 +304,14 @@
   }
 
   // ---------- הגדרות: שעון חכם (188) וצפייה לילית (189) ----------
+  // סריקה 6, ממצא 25: המחלקה night על html (הסגנון ב-dark.css, ו-app.js מדליק אותה כבר בטעינה, לפני המפה),
+  // יחד עם מצב כהה. נכבית לבד כשהשמש זורחת אחרי שהודלקה בלילה (או 12 שעות אחרי שהודלקה ביום).
+  const sunUp = t => S.me && typeof window.sunAlt === "function" ? window.sunAlt(S.me[0], S.me[1], t) > 0 : null;
   function applyNight() {
-    let ov = $("i6-night");
-    if (IS().night && !ov) { document.body.insertAdjacentHTML("beforeend", '<div id="i6-night" class="i6-night" aria-hidden="true"></div>'); }
-    else if (!IS().night && ov) ov.remove();
+    const on = IS().night, at = typeof on === "number" ? on : 0, now = Date.now();
+    if (on && sunUp(now) && (!sunUp(at) || now - at > 12 * 3600000)) { setIS("night", undefined); const c = $("i6-night"); if (c) c.checked = false; }
+    const h = document.documentElement.classList, n = !!IS().night;
+    if (h.contains("night") !== n) { h.toggle("night", n); if (window.skyIdeas5?.applyTheme) window.skyIdeas5.applyTheme(); else if (n) h.add("dark"); }
   }
   function buildSettings() {
     const lines = [["watch", "watchHint", "quiet"], ["night", "nightHint", "colorByType"]];
@@ -299,7 +319,7 @@
       if ($("i6-" + k)) continue;
       const anchor = $(after)?.closest(".line"); if (!anchor) continue;
       anchor.insertAdjacentHTML("beforebegin", `<label class="line"><span data-i6="${k}">${esc(tx(k))}</span><input type="checkbox" class="sw" id="i6-${k}"${IS()[k] ? " checked" : ""}></label><p class="hint" data-i6="${h}">${esc(tx(h))}</p>`);
-      $("i6-" + k).addEventListener("change", e => { setIS(k, e.target.checked || undefined); if (k === "watch") pushSync(true); else applyNight(); });
+      $("i6-" + k).addEventListener("change", e => { setIS(k, e.target.checked ? (k === "night" ? Date.now() : true) : undefined); if (k === "watch") pushSync(true); else applyNight(); });
     }
   }
 
@@ -322,15 +342,15 @@
 .i6-card{margin:10px 0 4px;border:1px solid var(--line);border-radius:14px;padding:8px 12px;background:var(--solid)}.i6-card summary{font-weight:700;min-height:32px;cursor:pointer}.i6-card ul{margin:6px 0;padding-inline-start:20px}
 .i6-cd{position:fixed;inset:0;z-index:1700;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
 .i6-cd-h{font-size:22px;font-weight:700;margin:0}.i6-cd-n{font-size:min(30vw,160px);font-weight:800;line-height:1.1;margin:12px 0;font-variant-numeric:tabular-nums}.i6-cd-w{font-size:20px;color:var(--muted);min-height:30px}.i6-cd .wide{max-width:320px}
-.ac.i6-res::before{box-shadow:0 0 0 3px #dc2626;animation:i6p 1.6s ease-in-out infinite}@keyframes i6p{50%{box-shadow:0 0 0 7px rgba(220,38,38,.25)}}
-.i6-night{position:fixed;inset:0;z-index:99990;pointer-events:none;background:#ff1a1a;mix-blend-mode:multiply}.i6-night::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.35)}
-@media (prefers-reduced-motion:reduce){.ac.i6-res::before{animation:none}}`;
+.ac[data-res]::before{box-shadow:0 0 0 3px #0d9488,0 0 0 5px #fff}.i6-lgring{display:inline-block;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 3px #0d9488;margin-inline-end:8px;vertical-align:middle}
+
+`;
   document.head.appendChild(css);
 
   buildButtons(); buildSettings(); applyNight(); joinFromLink(); shortcut();
   addEventListener("hashchange", shortcut);
-  setInterval(() => { collect(); watchMoments(); markRescue(); groupSync(); }, 60000);
-  setInterval(() => { if (!document.hidden) watchMoments(); }, 5000);
+  setInterval(() => { collect(); watchMoments(); markRescue(); groupSync(); applyNight(); }, 60000);
+  setInterval(() => { if (!document.hidden) { watchMoments(); markRescue(); } }, 5000);
   setTimeout(() => { collect(); weeklyNote(); groupSync(); }, 5000);
   window.skyIdeas6 = { leave, collect, weekStats, heatmap, watchMoments, moments, guess, group, groupSync, scores, resKind, cardHtml, TC, nextOver, countdown, sayNow, applyNight, buildSettings, TX };
 })();

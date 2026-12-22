@@ -82,7 +82,7 @@ test("41-45: live regions, focus return, loc hint, class busy/back, center state
   assert.match(app, /data-hex="\$\{fk\}"/);
   assert.match(app, /dismissPanel = el => \{ const hadFocus/);
   assert.match(app, /lh\.hidden = !!S\.me \|\|/, "loc hint clears on success");
-  assert.match(ideas, /\.gb-class"; \/\/ כיתה: חזור סוגר/);
+  assert.match(ideas, /\.gb-class,\.i6-cd"; \/\/ כיתה: חזור סוגר/);
   assert.match(app, /stopAlertSound\(true\); dropTop\(\$\("update-bar"\)/, "closing bar stops only current voice");
   assert.match(app, /followingShort/);
   assert.match(ideas3, /gb-class-btn"\)\?\.setAttribute\("aria-expanded", "false"\)/);

@@ -40,7 +40,7 @@ test("160: a muted plane is skipped for 24 h, emergencies still alert, and the m
   assert.match(sw, /action: "mute", title: "לא להתריע על המטוס הזה"/);
   assert.match(sw, /\/push\/mute/);
   assert.match(worker, /u\.pathname === "\/push\/mute"/);
-  assert.match(app, /globalThis\.skyMute\?\.\[p\.hex\] > now && !p\.sos/);
+  assert.match(app, /globalThis\.skyMute\?\.\[p\.hex\] > now && !\(p\.sos && \(S\.alerts\.includes\("sos"\) \|\| p\.followed\)\)/);
 });
 
 test("166: sound and vibration differ by alert type", async () => {
@@ -138,7 +138,7 @@ test("161, 172, 176, 177, 178: chips, settings search and hints, dark mode", asy
   assert.match(i4, /\["lead", "hLead"\], \["near", "hNear"\]/);
   assert.match(i4, /store\.get\(THEME, "light"\)/, "light stays the default");
   assert.match(app, /retryFocus\(\); loadJs\("ideas5\.js"\)\.catch\(\(\) => \{\}\);/); // ideas5 נטען מיד ולא תלוי בשרשרת (סריקה 6, ממצא 9)
-  assert.match(app, /store\.get\("sky-theme"\); document\.documentElement\.classList\.toggle\("dark"/);
+  assert.match(app, /store\.get\("sky-theme"\), n = !!store\.get\("sky-ideas", \{\}\)\.night, h = document\.documentElement\.classList; h\.toggle\("night", n\); h\.toggle\("dark", n \|\|/);
   assert.match(html, /<link rel="stylesheet" href="dark\.css">/);
   assert.match(dark, /^html\.dark\{color-scheme:dark;/m);
   assert.ok(existsSync(new URL("../ideas5.js", import.meta.url)));

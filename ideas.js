@@ -644,7 +644,7 @@ window.alertDiag = (st = {}) => {
   // ---------- כפתור "חזור" באנדרואיד ----------
   // כל חלון שנפתח מוסיף צעד בהיסטוריה, ו"חזור" סוגר את החלון העליון (כמו Escape) במקום לצאת מהאפליקציה.
   // ההגדרות כבר עובדות דרך #settings. צעד שנשאר אחרי סגירה בכפתור מדולג לבד.
-  const BACK_OVERLAYS = "#sheet,#nearlist,#alerts-sheet,#album-sheet,#feedback-modal,#welcome,#whatsnew,#legend,#layers,#infobox,.kid,#kids-panel,#search-panel,.tlvboard,.skyptr,.gb-class"; // כיתה: חזור סוגר אותה ועדכון לא טוען מחדש באמצע (43)
+  const BACK_OVERLAYS = "#sheet,#nearlist,#alerts-sheet,#album-sheet,#feedback-modal,#welcome,#whatsnew,#legend,#layers,#infobox,.kid,#kids-panel,#search-panel,.tlvboard,.skyptr,.gb-class,.i6-cd"; // כיתה: חזור סוגר אותה ועדכון לא טוען מחדש באמצע (43)
   const openOverlays = () => [...document.querySelectorAll(BACK_OVERLAYS)].filter(el => !el.hidden).length + document.querySelectorAll(".modal-backdrop:not([hidden]),.i2-cam").length;
   window.skyBusy = () => openOverlays() > 0; // עדכון גרסה לא טוען מחדש באמצע חלון מהקבצים הנוספים (ממצא 86)
   let backOpen = openOverlays(), backDepth = history.state?.skyBack || 0, backHref = location.href;
