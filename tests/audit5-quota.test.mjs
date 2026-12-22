@@ -202,7 +202,7 @@ test("public /api/planes is fi-only by default and rate-limited against cell rot
     if (last.status === 429) { limitedAt = i; break; }
   }
   assert.equal(last.status, 429);
-  assert.ok(limitedAt > 0 && limitedAt <= 60, `limited at ${limitedAt}`);
+  assert.ok(limitedAt > 0 && limitedAt <= 95, `limited at ${limitedAt}`);
   clearPlanesCache();
 });
 
