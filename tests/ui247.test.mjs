@@ -82,21 +82,18 @@ test("2.47, first open: one layer at a time; no What's new and no red dot for a 
   assert.match(more, /const picks = \["over", "fighter", "heli", \.\.\.\(welcomeMore \?/);
 });
 
-test("2.47, fix 30: the map library has a local copy, identical to the one from unpkg", async () => {
-  for (const [f, re] of [["vendor/leaflet.js", /leaflet\.js" integrity="sha256-([^"]+)"/], ["vendor/leaflet.css", /leaflet\.css" integrity="sha256-([^"]+)"/]]) {
-    const buf = await readFile(new URL("../" + f, import.meta.url));
-    assert.equal(createHash("sha256").update(buf).digest("base64"), html.match(re)[1], f);
-  }
+test("PERF-03: map library is the local vendor copy; missing library shows a list, not a blank screen", async () => {
+  assert.match(html, /src="vendor\/leaflet\.js"/);
+  assert.match(html, /href="vendor\/leaflet\.css"/);
+  assert.doesNotMatch(html, /unpkg/);
+  assert.doesNotMatch(lf, /document\.write/);
   assert.match(await read("vendor/leaflet-LICENSE.txt"), /BSD 2-Clause/);
-  // בלי L: טוען את העותק המקומי ואז בודק שוב; גם בלי עותק: רשימה במקום מסך ריק
-  const writes = [], ev = {};
-  const mk = src => ({ window: {}, document: { currentScript: { src }, write: h => writes.push(h), documentElement: { lang: "he" } }, addEventListener: (t, f) => { ev[t] = f; } });
-  const c1 = mk("https://x/lf.js"); c1.window = c1; vm.runInNewContext(lf, c1);
-  assert.match(writes[0], /vendor\/leaflet\.js/); assert.match(writes[0], /lf\.js\?2/);
-  const c2 = mk("https://x/lf.js?2"); c2.window = c2; vm.runInNewContext(lf, c2);
-  assert.equal(c2.SKY_NOMAP, true); assert.equal(typeof ev.DOMContentLoaded, "function");
-  const c3 = mk("https://x/lf.js"); c3.window = c3; c3.L = {}; writes.length = 0; vm.runInNewContext(lf, c3);
-  assert.equal(writes.length, 0, "Leaflet loaded: nothing to do");
+  const ev = {};
+  const mk = () => ({ window: {}, document: { documentElement: { lang: "he" } }, addEventListener: (t, f) => { ev[t] = f; } });
+  const c1 = mk(); c1.window = c1; vm.runInNewContext(lf, c1);
+  assert.equal(c1.SKY_NOMAP, true); assert.equal(typeof ev.DOMContentLoaded, "function");
+  const c2 = mk(); c2.window = c2; c2.L = {}; vm.runInNewContext(lf, c2);
+  assert.equal(c2.SKY_NOMAP, undefined, "Leaflet loaded: nothing to do");
 });
 
 test("2.47, settings: five sections; the three 2.46 switches in the right place; delete looks dangerous", () => {

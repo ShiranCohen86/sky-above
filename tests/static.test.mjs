@@ -70,10 +70,11 @@ test("only alerts are live regions, and touch targets are at least 44px", async 
   assert.match(css, /\.tag\.hot\{[^}]*color:#20060b/);
 });
 
-test("Leaflet CDN files carry SRI and the admin key stays in sessionStorage", async () => {
+test("Leaflet is the local vendor copy and the admin key stays in sessionStorage", async () => {
   const html = await read("index.html"), admin = await read("admin.js"), headers = await read("_headers");
-  assert.match(html, /leaflet\.css" integrity="sha256-p4NxAoJBhIIN\+hmNHrzRCf9tD\/miZyoHS5obTRR9BMY="/);
-  assert.match(html, /leaflet\.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2\/Z9VM\+kNiyxNV1lvTlZBo="/);
+  assert.match(html, /href="vendor\/leaflet\.css"/);
+  assert.match(html, /src="vendor\/leaflet\.js"/);
+  assert.doesNotMatch(html, /unpkg/);
   assert.match(admin, /sessionStorage\.setItem\("sky-admin"/);
   assert.doesNotMatch(admin, /localStorage\.setItem\("sky-admin"/);
   assert.match(headers, /X-Content-Type-Options: nosniff/);
@@ -272,7 +273,8 @@ test("audit 22/23/39: CSP, secret ignores, manifest id/lang, external admin scri
   const headers = await read("_headers"), gitignore = await read(".gitignore"),
     assets = await read(".assetsignore"), manifest = JSON.parse(await read("manifest.webmanifest")),
     adminHtml = await read("admin.html");
-  assert.match(headers, /Content-Security-Policy: default-src 'self'; script-src 'self' https:\/\/unpkg\.com/);
+  assert.match(headers, /Content-Security-Policy: default-src 'self'; script-src 'self';/);
+  assert.doesNotMatch(headers, /unpkg/);
   assert.doesNotMatch(headers, /script-src[^;]*unsafe-inline/);
   for (const pat of [".env", "*.pem", "*.key"]) {
     assert.ok(gitignore.includes(pat), `gitignore missing ${pat}`);
@@ -297,7 +299,7 @@ test("first-load shell stays within budget and icons cannot break SW install", a
   assert.ok(raw < 240 * 1024, `shell is ${raw} bytes raw, cap 240KB`);
   const sw = await read("sw.js"), html = await read("index.html");
   assert.match(sw, /Promise\.allSettled\(\[[\s\S]*\.\.\.ICONS\.map/, "icons precache in background, allSettled so one icon cannot break install");
-  assert.match(html, /rel="preconnect" href="https:\/\/unpkg\.com"/);
+  assert.doesNotMatch(html, /unpkg/, "PERF-03: no third-party map library");
   assert.doesNotMatch(html, /Rubik:wght@400;500;700;800/);
 });
 

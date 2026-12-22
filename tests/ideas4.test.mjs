@@ -186,7 +186,7 @@ test("board renders all four sections in Hebrew and English; sheet line only whe
 test("wiring: lazy load chain, SW/check lists, headers, version in sync", async () => {
   const [app, sw, check, headers, changelog] = await Promise.all([read("app.js"), read("sw.js"), read("scripts/check.mjs"), read("_headers"), read("changelog.js")]);
   assert.match(app, /ideas4: "skyIdeas4"/);
-  assert.match(app, /\["ideas\.js", "ideas2\.js", "ideas3\.js", "ideas4\.js", "usage\.js", "ideas6\.js"\]\.reduce/);
+  assert.match(app, /\["ideas\.js","ideas2\.js","ideas3\.js","ideas4\.js","usage\.js","ideas6\.js","ideas5\.js"\]\.reduce/);
   assert.match(app, /skyLine4\?\.\(p\)/);
   assert.match(app, /class="ics"/);
   assert.match(app, /TXT\[S\.lang\]\.icsShort \|\| "📅"/, "before ideas4 loads the button shows the emoji, never the raw key");
