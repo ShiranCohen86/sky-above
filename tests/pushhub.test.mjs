@@ -327,7 +327,8 @@ test("2.11.1: server load limits", async () => {
   const hub = await readFile(new URL("../lib/pushhub.mjs", import.meta.url), "utf8");
   const fl = await readFile(new URL("../lib/flights.mjs", import.meta.url), "utf8");
   const w = await readFile(new URL("../worker/src/index.js", import.meta.url), "utf8");
-  assert.match(hub, /GROUP_CONCURRENCY = 1/); // קבוצה אחת בכל פעם: adsb.fi מרשה ~בקשה לשנייה, והמשיכה ישירה מה-Worker
+  assert.match(hub, /GROUP_CONCURRENCY = 4/); // משיכה מקבילה מוגבלת (ממצא 4), ריווח fi נשמר ב-fiGate
+  assert.match(fl, /fiGate\(opts\.fiGapMs\)/);
   assert.match(fl, /const SOURCE_MS = 3500/);
   assert.doesNotMatch(w, /cellCache/);
 });
