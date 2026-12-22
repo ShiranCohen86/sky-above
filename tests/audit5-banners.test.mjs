@@ -28,7 +28,7 @@ test("banner lane: below the counter, clear of the fab column, clicks pass throu
   const note = rule(".note");
   assert.match(note, /top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\)\)/, "טוסט מתחת לערימת הבאנרים");
   assert.match(note, /inset-inline:10px 70px/, "טוסט באותו נתיב, לא על הכפתורים");
-  assert.match(css, /\.updatebar\{top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\)\);bottom:auto;inset-inline-start:10px;max-width:calc\(100vw - 122px\)/,
+  assert.match(css, /\.updatebar\{position:fixed;top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\)\);bottom:auto;inset-inline-start:10px;max-width:calc\(100vw - 122px\)/,
     "פס עדכון מתחת לבאנרים+טוסט ולא נכנס לעמודת הכפתורים");
   assert.match(css, /\.areanote\{[^}]*top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\) \+ var\(--updh,0px\)\)/,
     "הערת אזור מתחת לכל הערימה");

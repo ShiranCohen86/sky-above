@@ -39,7 +39,7 @@ test("icon and badge follow the aircraft shape", async () => {
   const { shapeOf, iconsFor } = await import("../lib/alerts.mjs");
   assert.equal(shapeOf(plane(inbound({ t: "EC35" }), ME)), "heli");
   assert.equal(shapeOf(plane(inbound({ t: "B77W" }), ME)), "wide");
-  assert.equal(shapeOf(plane(inbound({ t: "ZZZZ", category: "A6" }), ME)), "fighter");
+  assert.notEqual(shapeOf(plane(inbound({ t: "ZZZZ", category: "A6" }), ME)), "fighter"); // A6 אינו בהכרח קרב (2.46.1)
   assert.equal(shapeOf(plane(inbound({ t: "NG5" }), ME)), "prop");
   assert.deepEqual(iconsFor("../x"), { icon: "icons/n-jet.png", badge: "icons/b-jet.png" });
   const { existsSync } = await import("node:fs");
@@ -96,9 +96,10 @@ test("alert body says where to look", () => {
   assert.match(out[0].payload.body, /הסתכל לכיוון צפון/);
 });
 
-test("unknown high-performance type (A6) classifies as fighter", () => {
+test("unknown high-performance type (A6) is not claimed to be a fighter (2.46.1, from PR 98)", () => {
   const p = plane(inbound({ t: "ZZZZ", category: "A6", flight: "" }), ME);
-  assert.ok(p.cats.includes("fighter"));
+  assert.ok(!p.cats.includes("fighter"));
+  assert.equal(pick(sub(["fighter"]), [inbound({ t: "ZZZZ", category: "A6", flight: "" })], () => 0).length, 0);
 });
 
 test("missing track or speed invents no course: no soon alert, overhead only when close now", () => {

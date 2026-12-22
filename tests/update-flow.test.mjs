@@ -22,7 +22,7 @@ test("version check bypasses the SW cache and runs on open/foreground/interval",
 test("auto reload is once per version and never over an open sheet/modal", () => {
   // מגן לולאה עם חותמת זמן, לא חסימה לכל חיי הדף
   assert.match(app, /prev\.v === v && Date\.now\(\) - prev\.at < 2 \* 60 \* 1000/);
-  assert.match(app, /"sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "alerts-sheet", "settings"/);
+  assert.match(app, /"sheet", "album-sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "alerts-sheet", "settings"/);
   // כפתור הרענון לא מוחק מטמוני shell (ממצא 11): מחיקה הרסה פתיחה בלי רשת
   const apply = app.slice(app.indexOf("async function applyUpdate"), app.indexOf("function reloadOnceFor"));
   assert.doesNotMatch(apply, /caches\.delete/);
@@ -50,7 +50,7 @@ test("old client + newer server version is detected in one open", async () => {
 });
 
 test("update check runs immediately on entry, not after a delay", () => {
-  assert.match(app, /\ncheckForUpdate\(true\); \/\/ מיד בכניסה/);
+  assert.match(app, /\nconst updFirst = checkForUpdate\(true\);/); // מיד בכניסה, והטעינה הראשונה מחכה לו (2.46.1)
   assert.doesNotMatch(app, /setTimeout\(checkForUpdate/);
   assert.match(app, /\["pageshow", "focus", "online"\]\) addEventListener\(ev, \(\) => checkForUpdate\(\)\)/);
   // רישום SW מוקדם, לפני המפה, ותמיד מול הרשת

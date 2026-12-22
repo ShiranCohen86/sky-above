@@ -25,7 +25,7 @@ test("alert banners and toasts sit at the top, never the bottom", () => {
   assert.doesNotMatch(css, /176px/, "banners no longer hide under the button column");
   assert.match(css, /\.note\{[^}]*top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\)\)/);
   assert.doesNotMatch(css, /\.note\{[^}]*bottom:/, "toast is not at the bottom");
-  assert.match(css, /\.updatebar\{top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\)\);bottom:auto;inset-inline-start:10px;max-width:calc\(100vw - 122px\)/);
+  assert.match(css, /\.updatebar\{position:fixed;top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\)\);bottom:auto;inset-inline-start:10px;max-width:calc\(100vw - 122px\)/);
   // 2.22.4 (משוב שירן): overlay קבוע למעלה בלי layout shift —
   // HUD/כפתורים/תפריטים לא זזים כשבאנר/טוסט מופיע, אין topoff שדוחף אותם
   assert.doesNotMatch(css, /topoff/, "nothing pushes the HUD down for an alert");
