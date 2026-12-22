@@ -231,8 +231,10 @@ test("full day: fi every minute for every group, lol enrichment within 450", asy
     assert.ok(r.sourceUsed <= 450, `minute ${min}: lol budget exceeded`);
   }
   assert.equal(fiCalls, 4320); // 3 קבוצות × 1440 דקות
-  assert.equal(lolCalls, 450);
-  assert.equal((await s.get("metrics")).upstream, 450);
+  // רזרבת חילוץ (ממצא 6): העשרה לא שורפת את כל התקציב, אבל כמעט כולו
+  // מנוצל עד סוף היום כשהרזרבה דועכת. לעולם לא מעל 450.
+  assert.ok(lolCalls >= 445 && lolCalls <= 450, `lolCalls=${lolCalls}`);
+  assert.equal((await s.get("metrics")).upstream, lolCalls);
   assert.equal((await s.get("metrics")).fiUpstream, 4320);
   assert.equal(okRuns, 1440);
   const gaps = lolMins.slice(1).map((m, i) => m - lolMins[i]);
@@ -267,8 +269,8 @@ test("fi failure activates lol: enrichment slot, and rescue for a non-enriched g
   assert.equal(r.fetchOk, 1);
   assert.equal(r.lolCalls, 1);
   assert.ok(seen.some(x => x.sources.includes("adsb.lol")));
-  // שתי קבוצות: מועמדת ההעשרה היא B (מחכה ל-lol הכי הרבה), אבל A נסרקת
-  // ראשונה ו-fi נכשל לה — החילוץ לוקח את הסלוט, B מסתפקת ב-fi הדקה הזו
+  // שתי קבוצות במשיכה מקבילה (ממצא 4): מועמדת ההעשרה B תופסת את ה-lol
+  // היחיד של הדקה ב-claim סינכרוני, A לא שורפת lol שני בחילוץ באותה דקה
   const gKey = g => { let h = 5381; for (const c of g) h = ((h << 5) + h + c.codePointAt(0)) >>> 0; return "g" + h.toString(16); };
   const s2 = mem({
     "sub:a": subAt(31, 35),
@@ -277,9 +279,9 @@ test("fi failure activates lol: enrichment slot, and rescue for a non-enriched g
   });
   const seen2 = [];
   const r2 = await run(s2, fakePlanes({ fiOk: false, seen: seen2 }), async () => 201, NOW, null, null, 45, { daily: 450 });
-  assert.equal(r2.lolRescue, 1);
   assert.equal(r2.lolCalls, 1, "exactly one lol call this minute");
-  assert.ok(seen2.some(x => x.rescue && x.sources.join() === "adsb.lol"));
+  assert.equal(r2.fetchOk, 1, "the enriched group still gets lol data");
+  assert.ok(seen2.some(x => x.enrich && x.sources.includes("adsb.lol")));
   // בלי סלוט פנוי אין lol גם בחילוץ: הקבוצה מחכה, התקציב לא נשרף
   const s3 = mem({ "sub:a": subAt(32, 34.8), lolPace: { nextAt: NOW + 180000 } });
   const seen3 = [];
