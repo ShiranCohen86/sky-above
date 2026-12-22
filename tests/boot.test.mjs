@@ -470,14 +470,14 @@ test("39/41: single yellow is owner decision everywhere; help names only live so
 
 test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, shell 169 bytes free", async () => {
   const cl = await read("changelog.js"), more = await read("more.js"), sw = await read("sw.js");
-  assert.match(cl, /APP_VERSION = "2\.42\.0"/);
-  assert.match(cl, /version: "2\.42\.0", date: "2026-12-21", he: \[[^\]]*מוכן להרבה משתמשים[^\]]*\], en: \[[^\]]*Ready for many users[^\]]*\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.41\.0"[^}]*\},\{"version": "2\.40\.0"[^}]*\},\{"version": "2\.39\.3"[^}]*\},\{"version": "2\.39\.2"[^}]*קול עברית[^}]*Hebrew\/Arabic[^}]*\},\{"version": "2\.39\.1"[^}]*קול עברי[^}]*Hebrew voice[^}]*\},\{"version": "2\.39\.0"[^}]*כיול מצפן[^}]*Compass calibration[^}]*\},\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
-  assert.match(sw, /const VERSION = "2\.42\.0"/);
+  assert.match(cl, /APP_VERSION = "2\.43\.0"/);
+  assert.match(cl, /version: "2\.43\.0", date: "2026-12-22", he: \[[^\]]*תיקונים: התראות, לילה וקבוצות[^\]]*\], en: \[[^\]]*Fixes: alerts, night and groups[^\]]*\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.41\.0"[^}]*\},\{"version": "2\.40\.0"[^}]*\},\{"version": "2\.39\.7"[^}]*\},\{"version": "2\.39\.3"[^}]*\},\{"version": "2\.39\.2"[^}]*קול עברית[^}]*Hebrew\/Arabic[^}]*\},\{"version": "2\.39\.1"[^}]*קול עברי[^}]*Hebrew voice[^}]*\},\{"version": "2\.39\.0"[^}]*כיול מצפן[^}]*Compass calibration[^}]*\},\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
+  assert.match(sw, /const VERSION = "2\.43\.0"/);
   const { shellHash, SHELL_FILES } = await import("../scripts/check.mjs");
   assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE is the shell content hash");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
-  assert.equal(204800 - total, 310, // פין עודכן במכוון: קול עברי 2.39.1, הערות קוצרו לתקציב
+  assert.equal(204800 - total, 280, // פין עודכן במכוון: קול עברי 2.39.1, הערות קוצרו לתקציב
     `shell ${total}/204800`);
 });
