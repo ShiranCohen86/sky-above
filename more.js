@@ -315,11 +315,11 @@ async function drawRecent() {
     if (r) {
       const swList = await r.json();
       const seen = new Set(list.map(x => x.hex + x.at));
-      list = [...swList.filter(x => !seen.has(x.hex + x.at)), ...list].sort((a, b) => b.at - a.at).slice(0, 10);
+      list = [...swList.filter(x => !seen.has(x.hex + x.at)), ...list].sort((a, b) => b.at - a.at).slice(0, 30); // 30 נשמרים לספירת התקרה היומית (סריקה 6, 53), 10 מוצגים
       store.set("sky-recent", list);
     }
   } catch {}
-  box.innerHTML = list.length ? list.map(r => {
+  box.innerHTML = list.length ? list.slice(0, 10).map(r => {
     const when = new Date(r.at).toLocaleTimeString(S.lang === "he" ? "he-IL" : "en-GB", { hour: "2-digit", minute: "2-digit" });
     return `<button class="recent-row" data-hex="${esc(r.hex)}"><span class="near-main"><b><bdi>${esc(r.name)}</bdi></b><small><bdi>${esc(r.type)}</bdi>${r.place ? " · " + esc(r.place) : ""}</small></span><span class="near-meta">${esc(when)}</span></button>`;
   }).join("") : `<p class="hint">${esc(t(DEMO ? "recentDemoEmpty" : "recentEmpty"))}</p>`;
@@ -504,7 +504,7 @@ function drawWelcome() {
       const c = CATS.find(x => x.id === id);
       return `<button class="chip" data-cat="${id}" aria-pressed="${S.alerts.includes(id)}">${c.icon} ${esc(catName(c))}${id === "fighter" ? " (" + esc(t("rare")) + ")" : ""}</button>`;
     }).join("");
-    lead.innerHTML = [1, 3, 5, 8].map(n => `<button class="chip" data-lead="${n}" aria-pressed="${S.lead === n}">${n === 1 ? t("m1") : t("mN", { n })}</button>`).join("");
+    lead.innerHTML = [1, 2, 3, 5].map(n => `<button class="chip" data-lead="${n}" aria-pressed="${S.lead === n}">${n === 1 ? t("m1") : t("mN", { n })}</button>`).join("");
     $("welcome-cats-h").textContent = t("welcomeCats");
     $("welcome-lead-h").textContent = t("welcomeLead");
   }

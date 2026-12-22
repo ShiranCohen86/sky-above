@@ -520,7 +520,7 @@ function enrich(p) {
   Object.assign(p, geom(q ? { ...p, lat: q[0], lon: q[1] } : p, me));
   p.cats = CATS.filter(c => c.t(p)).map(c => c.id);
   p.planeWatch = (S.watchHex || []).some(w => w.h === p.hex);
-  p.followed = matchFlight(p.call, S.flights) || (p.planeWatch ? (p.call || p.reg || p.hex.toUpperCase()) : "");
+  p.followed = matchFlight(p.call, S.flights) || matchFlight(EXTRA.get(p.hex)?.route?.iataCall, S.flights) || (p.planeWatch ? (p.call || p.reg || p.hex.toUpperCase()) : "");
   p.hot = alertLocs().length > 0 && (!!p.followed || p.cats.some(c => S.alerts.includes(c)));
   const nk = nearFor(p);
   p.approaching = p.hot && alertLocs().some(l => { const g = l.id === "me" ? p : geom(p, l.ll); return g.km <= nk || (g.cpaT > 0 && g.cpaT <= S.lead * 60 + 120 && g.cpaKm <= nk); });
@@ -1124,7 +1124,8 @@ function checkAlerts() {
     if (!due.length) continue;
     due.sort((a, b) => (a.g.cpaKm - b.g.cpaKm) || (a.loc.id === "me" ? -1 : 1));
     const cat = (p.followed && FLIGHT_CAT) || (p.sos || due[0].g.cpaKm <= S.near ? CATS.find(c => p.cats.includes(c.id) && S.alerts.includes(c.id) && c.id !== "over") : null) || CATS.find(c => c.id === "over");
-    if (quietNow && !p.followed && !(p.sos && S.alerts.includes("sos")) || globalThis.skyMute?.[p.hex] > now && !(p.sos && (S.alerts.includes("sos") || p.followed))) continue; // השתקה כמו בשרת (סריקה 6, 24)
+    const hush = quietNow && !p.followed && !(p.sos && S.alerts.includes("sos"));
+    if (hush && document.hidden || globalThis.skyMute?.[p.hex] > now && !(p.sos && (S.alerts.includes("sos") || p.followed))) continue; // השתקה כמו בשרת (סריקה 6, 24)
     const fired = [], sosBlocked = [], nearAny = (list, d) => list.some(f => movedKm(f.loc.ll, d.loc.ll) <= 12);
     const markSos1 = loc => { const once = store.get("sky-sos1", {}); once[p.hex + "|" + loc.id] = now; for (const h in once) if (now - once[h] > SOS_ONCE_MS) delete once[h]; store.set("sky-sos1", once); };
     const sos1Due = d => d.sosDue || cat.id === "sos";
@@ -1136,7 +1137,7 @@ function checkAlerts() {
       if (d.loc.id === "me") { p.alerted = now; p.alertStages = d.st.stages; }
       fired.push(d);
       const soon = d.stage !== "over" && d.stage !== "sos";
-      showAlert(p, cat, soon ? t("in", { t: mins(d.g.cpaT) }) : t("now"), soon, d.stage, d.g, d.loc);
+      showAlert(p, cat, soon ? t("in", { t: mins(d.g.cpaT) }) : t("now"), soon, d.stage, d.g, d.loc, hush);
     }
   }
 }
@@ -1185,7 +1186,7 @@ function armTop(el,ms,cap,close){
 function topTap(el,e){const q=el.__top;if(!q||!e.detail)return true;
  if(Date.now()-q.born<500||!q.down||q.down.at<q.born||q.down.bad)return false;
  return Date.now()>=(q.sup||0)||!!e.target.closest(".alert-x,button:not(.alert-main)");}
-function showAlert(p, cat, when, soon, stage, g = p, loc = null) {
+function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
   const b = document.createElement("div");
   b.className = "alert" + (p.sos ? " sos" : stage === "over" ? " over" : ""); b.dataset.hex = p.hex;
   if (p.sos) b.setAttribute("role", "alert");
@@ -1195,6 +1196,7 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null) {
   $("alerts").prepend(b);
   while ($("alerts").children.length > 2) dismissAlert($("alerts").lastChild);
   armTop(b, 15000, 60000, () => dismissAlert(b));
+  if (hush) return;
   if (!DEMO && !document.hidden) { beep(p.sos ? "sos" : cat.id); speak(p, when, soon, g, loc); }
   if (!DEMO && !S.pushOff && swReg && canNotify() && !classOn()) {
     const photo = EXTRA.get(p.hex)?.photo?.src, credit = EXTRA.get(p.hex)?.photo?.by;
@@ -1549,7 +1551,7 @@ function retryFocus() {
 function saveRecent(p, cat, ctx) {
   const list = store.get("sky-recent", []);
   list.unshift({ hex: p.hex, name: label(p), type: typeName(p), cat: cat.id, place: ctx?.place || "", at: Date.now(), km: ctx?.km, cpaKm: ctx?.cpaKm, bearing: ctx?.bearing });
-  store.set("sky-recent", list.slice(0, 10));
+  store.set("sky-recent", list.slice(0, 30));
 }
 function albumGet() { const a = store.get("sky-album", {}); return a && typeof a === "object" && !Array.isArray(a) ? a : {}; }
 function albumAdd(p) {

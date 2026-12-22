@@ -524,7 +524,9 @@ window.alertDiag = (st = {}) => {
     const quietNow = S.quiet && S.quietFrom !== S.quietTo &&
       (S.quietFrom > S.quietTo ? hour >= S.quietFrom || hour < S.quietTo : hour >= S.quietFrom && hour < S.quietTo);
     const today = new Date().toDateString();
-    const recentToday = store.get("sky-recent", []).filter(r => r && new Date(r.at).toDateString() === today).length;
+    // סריקה 6, 53: התקרה סופרת רק סוגים (לא מצוקה וטיסה במעקב), ו"ממש מעליי" לבד נעצר כבר ב-14
+    const todays = store.get("sky-recent", []).filter(r => r && new Date(r.at).toDateString() === today && r.cat !== "sos" && r.cat !== "flight");
+    const overToday = todays.filter(r => r.cat === "over").length;
     const reasons = alertDiag({
       hasLoc: !!S.me, hasCats: S.alerts.length > 0 || S.flights.length > 0 || S.watchHex.length > 0,
       quietNow, pushOff: !!S.pushOff,
@@ -533,7 +535,7 @@ window.alertDiag = (st = {}) => {
       dataStale: typeof dataStale !== "undefined" && (dataStale || fails >= 3),
       dataPartial: typeof dataPartial !== "undefined" && dataPartial,
       placesInactive: places().filter(x => x.on && !placeActiveHour(x.h0, x.h1, hour)).length,
-      capReached: recentToday >= 20
+      capReached: todays.length >= 20 || overToday >= 14
     });
     const nearSel = $("sim-near"), near = nearSel ? +nearSel.value : S.near;
     const sim = simulatePasses(passes(), { alerts: S.alerts, near, quiet: S.quiet, quietFrom: S.quietFrom, quietTo: S.quietTo });

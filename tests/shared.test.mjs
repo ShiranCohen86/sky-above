@@ -32,7 +32,7 @@ function clientDecision(a, alerts, flights = [], near = 5) {
   const S = { alerts, flights, me: ME, near, lead: 3 };
   const nearFor = extractFn("nearFor", { S, SOS_KM, OVER_KM: globalThis.OVER_KM });
   const geom = extractFn("geom", { dlon, kxAt, kyAt, cpaOf: globalThis.cpaOf });
-  const enrich = extractFn("enrich", { PREDICT_MAX_S: 60, cpaOf: globalThis.cpaOf, dlon, pos, geom, alertLocs: () => [{ id: "me", ll: ME }], me: ME, CATS, S, matchFlight, nearFor, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), kyAt, kxAt, KY: () => kyAt(ME[0]) });
+  const enrich = extractFn("enrich", { EXTRA: new Map(), PREDICT_MAX_S: 60, cpaOf: globalThis.cpaOf, dlon, pos, geom, alertLocs: () => [{ id: "me", ll: ME }], me: ME, CATS, S, matchFlight, nearFor, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), kyAt, kxAt, KY: () => kyAt(ME[0]) });
   enrich(p);
   if (!p.hot) return null;
   return globalThis.alertStageDue(p, 180, nearFor(p), []); // אותה החלטה אמיתית כמו checkAlerts ב-app.js (ממצא 12)
