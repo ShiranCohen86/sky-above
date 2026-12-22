@@ -72,8 +72,9 @@ const root = process.cwd();
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".webmanifest": "application/manifest+json", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json" };
 const srv = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^(\.\.[/\\])+/, "");
-  try { const file = join(root, path === "/" ? "index.html" : path); if (!file.startsWith(root)) throw 0; res.writeHead(200, { "Content-Type": MIME[extname(file)] || "application/octet-stream" }); res.end(await readFile(file)); }
-  catch { res.writeHead(404); res.end(); }
+  // קודם קוראים את הקובץ ורק אז כותבים כותרות: קובץ חסר נתן 200 ואז 404 על אותה תשובה והפיל את כל הריצה
+  try { const file = join(root, path === "/" ? "index.html" : path); if (!file.startsWith(root)) throw 0; const body = await readFile(file); res.writeHead(200, { "Content-Type": MIME[extname(file)] || "application/octet-stream" }); res.end(body); }
+  catch { if (!res.headersSent) res.writeHead(404); res.end(); console.log("404 " + path); }
 });
 await new Promise(r => srv.listen(0, "127.0.0.1", r));
 const BASE = `http://127.0.0.1:${srv.address().port}`;
