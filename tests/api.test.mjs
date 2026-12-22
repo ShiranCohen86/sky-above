@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { handleApi } from "../lib/api.mjs";
+import { handleApi, clearApiMemCache } from "../lib/api.mjs";
 import { clearPlanesCache } from "../lib/flights.mjs";
 
 const req = (path, ip, method = "GET") => new Request("https://sky-above.shiranc86.workers.dev" + path,
@@ -34,7 +34,7 @@ const memCache = () => {
 };
 
 test("api/planes is fi-only by default: public clients never burn the lol quota", async () => {
-  clearPlanesCache();
+  clearPlanesCache(); clearApiMemCache();
   const calls = [];
   const r = await handleApi(req("/api/planes?lat=32.05&lon=34.80", "10.0.0.1"), {}, { cache: null, fetcher: sourceFetcher(calls) });
   assert.equal(r.status, 200);
@@ -48,7 +48,7 @@ test("api/planes is fi-only by default: public clients never burn the lol quota"
 });
 
 test("api/planes never calls adsb.lol, even with a key in the Worker env", async () => {
-  clearPlanesCache();
+  clearPlanesCache(); clearApiMemCache();
   const calls = [];
   await handleApi(req("/api/planes?lat=31.05&lon=34.80", "10.0.0.2"), { ADSB_LOL_API_KEY: "test-key" },
     { cache: null, fetcher: sourceFetcher(calls) });
@@ -57,19 +57,19 @@ test("api/planes never calls adsb.lol, even with a key in the Worker env", async
 });
 
 test("api/planes reports fi failure honestly and 502s only when fi (and fallback) fail", async () => {
-  clearPlanesCache();
+  clearPlanesCache(); clearApiMemCache();
   const partial = await handleApi(req("/api/planes?lat=30.05&lon=34.80", "10.0.0.3"), {},
     { cache: null, fetcher: sourceFetcher([], { lolOk: false }) });
   assert.equal(partial.status, 200, "lol being down is irrelevant to the fi-only public API");
   const pj = await partial.json();
   assert.deepEqual(pj.sources, ["adsb.fi"]);
   assert.deepEqual(pj.failed, []);
-  clearPlanesCache();
+  clearPlanesCache(); clearApiMemCache();
   const dead = await handleApi(req("/api/planes?lat=29.05&lon=34.80", "10.0.0.4"), {},
     { cache: null, fetcher: sourceFetcher([], { fiOk: false, lolOk: false }) });
   assert.equal(dead.status, 502, "502 only when every source fails");
   assert.deepEqual((await dead.json()).failed, ["adsb.fi"]);
-  clearPlanesCache();
+  clearPlanesCache(); clearApiMemCache();
   const rescued = await handleApi(req("/api/planes?lat=28.05&lon=34.80", "10.0.0.4"), {},
     { cache: null, fetcher: sourceFetcher([], { fiOk: false, lolOk: true }), spend: async () => true });
   assert.equal(rescued.status, 200, "budgeted lol rescue instead of אין חיבור");
@@ -88,10 +88,10 @@ test("api/planes validates input, method and unknown routes", async () => {
 });
 
 test("api cache: nearby clients share one upstream fetch per cell", async () => {
-  clearPlanesCache();
+  clearPlanesCache(); clearApiMemCache();
   const calls = [], cache = memCache(), fetcher = sourceFetcher(calls);
-  const a = await handleApi(req("/api/planes?lat=32.051&lon=34.801", "10.0.0.6"), {}, { cache, fetcher });
-  const b = await handleApi(req("/api/planes?lat=32.049&lon=34.799", "10.0.0.7"), {}, { cache, fetcher });
+  const a = await handleApi(req("/api/planes?lat=32.041&lon=34.841", "10.0.0.6"), {}, { cache, fetcher });
+  const b = await handleApi(req("/api/planes?lat=32.011&lon=34.811", "10.0.0.7"), {}, { cache, fetcher });
   assert.equal(a.status, 200); assert.equal(b.status, 200);
   assert.equal(calls.length, 1, "second client in the same cell is served from cache");
   assert.equal(cache.map.size, 1);
@@ -129,7 +129,7 @@ test("client and worker point at the same-origin API, no Vercel dependency", asy
 });
 
 test("api/planes falls back to the old egress with src=fi when direct fi fails", async () => {
-  clearPlanesCache();
+  clearPlanesCache(); clearApiMemCache();
   const calls = [];
   const fetcher = async (url, opt) => {
     calls.push(String(url));
