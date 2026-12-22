@@ -43,3 +43,32 @@ test("71: the search button sits beside the plane count from the first paint, an
   assert.match(i3, /anchor\.insertAdjacentHTML\("afterend", `<button class="pill srch-btn" id="search-btn"/);
   assert.match(dark, /\.note \.note-x\{position:absolute/);
 });
+
+// 2.44.2: "אין נתונים" אחרי 2.44.0. תקרת משיכות חדשות ל-IP הייתה 12 בדקה; בלי מטמון
+// משותף בין isolates בית אחד עם מקומות שמורים עבר אותה וקיבל 429 ריק.
+test("2.44.2: one home polling 4 cells with no shared cache keeps getting planes, and a refused fetch serves the last answer", async () => {
+  const { handleApi, clearApiMemCache } = await import("../lib/api.mjs");
+  const { clearPlanesCache } = await import("../lib/flights.mjs");
+  const plane = { hex: "abc123", flight: "ELY1", t: "B738", lat: 32.05, lon: 34.8, alt_baro: 10000, gs: 400, track: 90, seen_pos: 1 };
+  const fetcher = async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ ac: [plane] }), text: async () => "" });
+  const req = (la, lo, ip) => new Request(`https://sky-above.shiranc86.workers.dev/api/planes?lat=${la}&lon=${lo}`,
+    { headers: { "cf-connecting-ip": ip, origin: "https://sky-above.shiranc86.workers.dev" } });
+  const realNow = Date.now; let now = realNow() + 3600e3; Date.now = () => now;
+  try {
+    const cells = [[31.04, 34.81], [31.24, 34.81], [31.44, 34.81], [31.64, 34.81]];
+    for (let s = 0; s < 60; s += 8) for (const [la, lo] of cells) {
+      clearApiMemCache(); clearPlanesCache(); // כל בקשה ב-isolate אחר: אין מטמון זיכרון משותף
+      assert.equal((await handleApi(req(la, lo, "10.77.0.1"), {}, { cache: null, fetcher })).status, 200, `cell ${la} at ${s}s`);
+      now += 2000;
+    }
+    // תקרת ה-IP מוצתה בתאים חדשים; תא שכבר נמשך מוגש מהזיכרון במקום 429
+    now += 61000; clearApiMemCache(); clearPlanesCache();
+    assert.equal((await handleApi(req(30.04, 34.81, "10.77.0.2"), {}, { cache: null, fetcher })).status, 200);
+    now += 26000; // התשובה פגה בזיכרון
+    for (let i = 0; i < 40; i++) { clearPlanesCache(); await handleApi(req(20 + i * 0.2, 34.81, "10.77.0.2"), {}, { cache: null, fetcher }); }
+    clearPlanesCache();
+    const r = await handleApi(req(30.04, 34.81, "10.77.0.2"), {}, { cache: null, fetcher });
+    assert.equal(r.status, 200, "last answer, not an empty 429");
+    assert.equal((await r.json()).stale, true);
+  } finally { Date.now = realNow; clearApiMemCache(); clearPlanesCache(); }
+});
