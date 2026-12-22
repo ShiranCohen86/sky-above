@@ -59,7 +59,7 @@
   function buildSearch() {
     const body = document.querySelector("#settings .setbody");
     if (!body || $("set-search")) return;
-    body.insertAdjacentHTML("afterbegin", `<div class="set-search"><input id="set-search" type="search" autocomplete="off" aria-label="${esc(tx("srch"))}" placeholder="${esc(tx("srchPh"))}"><p class="hint" id="set-none" role="status" hidden>${esc(tx("srchNone"))}</p></div>`);
+    body.insertAdjacentHTML("afterbegin", `<div class="set-search"><label class="sr-only" for="set-search">${esc(tx("srch"))}</label><input id="set-search" type="search" autocomplete="off" aria-label="${esc(tx("srch"))}" placeholder="${esc(tx("srchPh"))}"><p class="hint" id="set-none" role="status" hidden>${esc(tx("srchNone"))}</p></div>`);
     $("set-search").addEventListener("input", filterSettings);
   }
   const norm = s => String(s || "").toLowerCase().replace(/["'״׳]/g, "");
@@ -184,7 +184,7 @@
 
   function setup() { buildSearch(); buildTheme(); addHints(); shorten(); }
   for (const id of ["quiet", "voice"]) $(id)?.addEventListener("change", () => { shorten(); addHints(); });
-  addEventListener("skylang", () => { setup(); drawTheme(); addHints(); const s = $("set-search"); if (s) { s.placeholder = tx("srchPh"); s.setAttribute("aria-label", tx("srch")); $("set-none").textContent = tx("srchNone"); } $("near-chips")?.setAttribute("aria-label", tx("filterLbl")); if ($("near-chips")) $("near-chips").dataset.k = ""; });
+  addEventListener("skylang", () => { setup(); drawTheme(); addHints(); const s = $("set-search"); if (s) { s.placeholder = tx("srchPh"); s.setAttribute("aria-label", tx("srch")); const lb = document.querySelector('label[for="set-search"]'); if (lb) lb.textContent = tx("srch"); $("set-none").textContent = tx("srchNone"); } $("near-chips")?.setAttribute("aria-label", tx("filterLbl")); if ($("near-chips")) $("near-chips").dataset.k = ""; });
   addEventListener("hashchange", () => { if (location.hash !== "#settings" && $("set-search")?.value) { $("set-search").value = ""; filterSettings(); } });
   // סריקה 6, 85: "נתריע כשהטיסה תגיע" רק כשההתראות לטלפון באמת פעילות; אחרת אומרים שההתראה תגיע רק כשהאפליקציה פתוחה
   const pushOn = () => DEMO || (typeof pushLive !== "undefined" && pushLive);

@@ -1487,7 +1487,7 @@ function drawNearList() {
   const html = list.length ? `<ul class="near-ul">${list.map(p => {
     const g = planeGroup(p);
     const when = p.motionKnown && p.cpaT > 0 && p.cpaT < 1800 ? " · " + esc(t("in", { t: mins(p.cpaT) })) : "";
-    return `<li><button class="near-row" data-hex="${esc(p.hex)}"><span class="gdot" style="--c:${groupColor(g)}"></span><span class="near-main"><b><bdi>${esc(label(p))}</bdi></b><small><bdi>${esc(typeName(p))}</bdi> · ${p.km.toFixed(1)} ${t("km")} · ${esc(dir(p.bearing))}${when}</small></span></button></li>`;
+    return `<li><button class="near-row" data-hex="${esc(p.hex)}"><span class="gdot" style="--c:${groupColor(g)}"></span><span class="near-main"><b><bdi>${esc(label(p))}</bdi></b><small><bdi>${esc(typeName(p))}</bdi> · <bdi>${p.km.toFixed(1)} ${t("km")}</bdi> · ${esc(dir(p.bearing))}${when}</small></span></button></li>`;
   }).join("")}</ul>` : dataState() === "loading" ? `<p class="hint">${esc(t("listLoading"))}</p>`
     : dataState() === "error" ? `<p class="hint">${esc(t("noData"))}</p><button class="wide" data-retry="1">${esc(t("retry"))}</button>`
     : `<p class="hint">${esc(t(S.only && planes.size ? "listOnly" : "listEmpty"))}</p>`;

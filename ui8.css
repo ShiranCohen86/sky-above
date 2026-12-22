@@ -157,3 +157,19 @@ html.u8 #update-bar button{flex:none;padding:4px 10px}
 .sheet.min{touch-action:none}
 .alert{touch-action:pan-y}
 #album-sheet::before{content:"";position:absolute;top:7px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#94a3b8}
+
+/* --- Master Audit שלב 5: נגישות ו-quick wins --- */
+/* A11Y-01: פוקוס תכנותי על כותרות לא מצייר מלבן ענק; פוקוס מקלדת נשאר נראה */
+[tabindex="-1"]:focus{outline:none}
+/* A11Y-02: קו מתאר כהה ועבה יותר למטוס הצהוב (היה 1.85:1 על מפה חיוורת) */
+.ac svg path,.ac svg .eng{stroke:#16233f;stroke-width:1.6}
+.fab svg.lg-ico{stroke:#16233f;stroke-width:1.4}
+/* UX-03: שבבי סינון נחתכים עם fade בשני הקצוות, לא חיתוך חד */
+.u8-chips{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
+/* UX-21: התראות לא נמתחות לרוחב מסך גדול */
+.alerts{max-width:520px}
+/* UX-06: פס demo קומפקטי, שורה אחת, מעל הניווט ולא חופף zoom/קרדיט */
+.demobar{bottom:calc(var(--navh) + 10px);inset-inline-start:12px;max-width:calc(100vw - 24px);font-size:14px;padding-inline-start:12px}
+.demobar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* UX-22: landscape נמוך — התראה קומפקטית, המפה נשארת נראית */
+@media(max-height:500px){html.u8 .alert{min-height:40px;padding:2px 2px 2px 8px}html.u8 .alert-txt{-webkit-line-clamp:2;max-height:2.6em}}
