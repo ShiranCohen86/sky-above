@@ -4,6 +4,9 @@ name: User simulation
 # רץ ידנית (Actions → User simulation → Run workflow) ועל PR שנוגע במסכים.
 # לא חוסם מיזוג: הדוח מופיע בסיכום ההרצה, והצילומים בקובץ user-sim-report.
 on:
+  # ביקורת P1-PROC-1: גם פעם ביום על main, כדי ששבירה בזרימת משתמש תתגלה גם בלי PR
+  schedule:
+    - cron: "15 3 * * *"
   workflow_dispatch:
     inputs:
       devices:
@@ -22,7 +25,25 @@ on:
       - "lang.js"
       - "cats.js"
       - "data.js"
+      - "more.js"
+      - "ideas.js"
+      - "ideas2.js"
+      - "ideas3.js"
+      - "ideas4.js"
+      - "ideas5.js"
+      - "ideas6.js"
+      - "usage.js"
+      - "pointer.js"
+      - "board.js"
+      - "voice.js"
+      - "cats2.js"
+      - "dark.css"
+      - "fonts/rubik.css"
+      - "changelog.js"
+      - "config.js"
+      - "sw.js"
       - "scripts/user-sim.mjs"
+      - "scripts/user-sim-exit.mjs"
       - ".github/workflows/user-sim.yml"
 
 permissions:

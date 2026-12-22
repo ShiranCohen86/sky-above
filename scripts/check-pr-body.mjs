@@ -13,8 +13,8 @@
 // --head (או EXPECTED_HEAD ב-CI, למשל github.event.pull_request.head.sha):
 // ה-commit שנסקר חייב להיות HEAD של ה-PR או קידומת שלו; בלי זה נבדק רק
 // הפורמט, והסוקר/הממזג אחראים לוודא שלא נוסף commit מהותי אחרי הסקירה.
-// חיווט ל-CI דורש עריכת workflow (בעלים, ראה README "Owner CI steps");
-// הסקריפט והטסט כאן מוכנים לזה.
+// מחובר ל-CI ב-.github/workflows/pr-review-gate.yml (ביקורת P1-PROC-1). כדי שיחסום מיזוג
+// הבעלים מסמן אותו כבדיקה חובה (README "CI and owner settings").
 import { readFileSync } from "node:fs";
 
 const FIELDS = [

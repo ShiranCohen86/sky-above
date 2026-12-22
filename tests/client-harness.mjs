@@ -31,7 +31,7 @@ export function makeClient(opts = {}) {
     "var planes = new Map();",
     lineSrc("const kyAt ="), lineSrc("const kxAt ="), lineSrc("const dlon ="), fnSrc("movedKm"),
     lineSrc("const title = s =>"), fnSrc("cleanRecord"), fnSrc("infoFor"), "const sosFirst = new Map(), ghost = new Map();", fnSrc("sosSeen"),
-    fnSrc("ingest"), fnSrc("pos"), lineSrc("function shown(p)"), "let placesCache = null, placesAt = 0;", lineSrc("const placeId ="), fnSrc("alertLocs"),
+    fnSrc("dropOld"), fnSrc("ingest"), fnSrc("pos"), lineSrc("function shown(p)"), "let placesCache = null, placesAt = 0;", lineSrc("const placeId ="), fnSrc("alertLocs"),
     fnSrc("geom"), fnSrc("enrich"), fnSrc("nearFor"), lineSrc("const canNotify ="), fnSrc("alertCooldown"),
     "function showAlert(p, cat, when, soon, stage, g = p, loc = null) { fired.push({ hex: p.hex, cat: cat.id, when, soon, stage, km: g.km, cpaKm: g.cpaKm, cpaT: g.cpaT, loc: loc && loc.id }); }",
     fnSrc("checkAlerts"),

@@ -11,10 +11,17 @@ import vm from "node:vm";
 
 const dlon = (a, b) => ((a - b + 540) % 360) - 180;
 const app = (await readFile(new URL("../app.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../more.js", import.meta.url), "utf8"));
+// ingest מסיר מטוסים ישנים דרך dropOld (כלל הסרה אחד, ביקורת P3-3): מוציאים גם אותו לאותו הקשר
+const withDropOld = (name, sandbox) => {
+  if (name !== "ingest") return "";
+  const i = app.indexOf("function dropOld(");
+  if (!("sosFirst" in sandbox)) sandbox.sosFirst = new Map();
+  return app.slice(i, app.indexOf("\n}\n", i) + 3) + "\n";
+};
 const extractFn = (name, sandbox) => {
   const start = app.indexOf(`function ${name}(`);
   assert.notEqual(start, -1, `${name} not found`);
-  return vm.runInNewContext(`${app.slice(start, app.indexOf("\n}\n", start) + 3)}\n${name};`, sandbox);
+  return vm.runInNewContext(`${withDropOld(name, sandbox)}${app.slice(start, app.indexOf("\n}\n", start) + 3)}\n${name};`, sandbox);
 };
 
 test("A2-01 no inline script in any page (CSP blocks it)", async () => {

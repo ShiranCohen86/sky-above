@@ -1,0 +1,29 @@
+name: Live check
+
+# ניטור חי של הייצור (ביקורת P1-OBS-1): כל 15 דקות בודק שהאפליקציה עולה,
+# ש-/api/planes מחזיר נתונים ושה-/health תקין. ריצה שנכשלת = מייל מ-GitHub
+# לבעל המאגר (Settings → Notifications → Actions: "Send notifications for failed workflows only").
+# שים לב: GitHub מכבה ריצות מתוזמנות אחרי 60 יום בלי פעילות במאגר.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-check
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check production
+        run: node scripts/live-check.mjs

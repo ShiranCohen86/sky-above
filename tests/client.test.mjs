@@ -10,11 +10,18 @@ const kyAt = lat => 111.13292 - 0.55982 * Math.cos(2 * lat * Math.PI / 180) + 0.
 const kxAt = lat => Math.max(5, 111.32 * Math.cos(lat * Math.PI / 180));
 const dlon = (a, b) => ((a - b + 540) % 360) - 180;
 // מחלץ פונקציה אחת מ-app.js ומריץ אותה עם תלויות מדומות
+// ingest מסיר מטוסים ישנים דרך dropOld (כלל הסרה אחד, ביקורת P3-3): מוציאים גם אותו לאותו הקשר
+const withDropOld = (name, sandbox) => {
+  if (name !== "ingest") return "";
+  const i = app.indexOf("function dropOld(");
+  if (!("sosFirst" in sandbox)) sandbox.sosFirst = new Map();
+  return app.slice(i, app.indexOf("\n}\n", i) + 3) + "\n";
+};
 function extractFn(name, sandbox) {
   const start = app.indexOf(`function ${name}(`);
   assert.notEqual(start, -1, `${name} not found`);
   const end = app.indexOf("\n}\n", start) + 3;
-  return vm.runInNewContext(`${app.slice(start, end)}\n${name};`, sandbox);
+  return vm.runInNewContext(`${withDropOld(name, sandbox)}${app.slice(start, end)}\n${name};`, sandbox);
 }
 
 test("cleanSettings falls back per-field on corrupt stored settings", () => {

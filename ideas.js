@@ -633,6 +633,20 @@ window.alertDiag = (st = {}) => {
 @media(prefers-reduced-motion:reduce){.kid,.kids,.quiz .modal-card{animation:none}}`;
   document.head.appendChild(css);
 
+  // ביקורת P2-UX-1: הסייר מצא "📍 מקומות שמורים" בעברית אחרי מעבר לאנגלית. הקובץ בנה את הטקסטים פעם אחת ולא הקשיב להחלפת שפה
+  function relabelSettings() {
+    const set = (el, v) => { if (el && el.textContent !== v) el.textContent = v; };
+    set($("places")?.previousElementSibling, tx("places"));
+    const n = $("place-name"); if (n) { n.placeholder = tx("placeName"); n.setAttribute("aria-label", tx("placeName")); }
+    set($("place-form")?.querySelector("button"), tx("placeSave"));
+    set($("place-pick"), tx("placePick"));
+    const g = $("ideas-set");
+    if (g) { set(g.querySelector("summary h2"), tx("group")); set(g.querySelector(".line span"), tx("digest")); set(g.querySelector(".hint"), tx("digestHint")); }
+    if ($("places")) drawPlaces();
+    if ($("diag-box")) drawDiag();
+    kidsBtnLabel();
+  }
+  if (typeof addEventListener === "function") addEventListener("skylang", relabelSettings);
   buildSettings();
   buildKidsBtn();
   scanRare();

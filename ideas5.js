@@ -213,6 +213,39 @@
     if (v && Date.now() - v.at < 120000 && Array.isArray(v.c) && typeof map !== "undefined") { map.setView(v.c, v.z || 9, { animate: false }); if (v.p && planes.get(v.p) && typeof pick === "function") pick(v.p); } } catch {}
   // סריקה 6, 96: כיבוי שנכשל אומר שההתראות עוד עלולות להגיע, ולא "מחיקה"
   if (typeof TXT === "object") { Object.assign(TXT.he, { pushOffFail: "לא הצלחתי לכבות את ההתראות בשרת, אז הן עוד עלולות להגיע. נסה שוב כשיש חיבור." }); Object.assign(TXT.en, { pushOffFail: "Couldn't turn off notifications on the server, so they may still arrive. Try again when you're online." }); }
+  // ביקורת P1-SCALE-1: אפליקציה פתוחה בלי שום נגיעה 3 דקות (טאבלט על השולחן, טלוויזיה) שואלת כל 20 שניות ולא כל 8.
+  // זה רוב העומס על מכסת הבקשות היומית של השרת. מטוס נבחר נשאר בקצב מלא, ונגיעה ראשונה מושכת מיד
+  const IDLE_MS = 180000, IDLE_GAP = 20000;
+  let lastAct = Date.now();
+  const woke = () => { const was = Date.now() - lastAct > IDLE_MS; lastAct = Date.now(); self.staleS = undefined; if (was && !fails && Date.now() < nextLoadAt) { nextLoadAt = 0; load(); } };
+  for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(ev, woke, { capture: true, passive: true });
+  if (typeof load === "function" && !load.__i5) {
+    const ld = load;
+    load = async function (force) {
+      const r = await ld(force), idle = !fails && !picked && Date.now() - lastAct > IDLE_MS;
+      // במנוחה הנתון מגיע כל ~24 שניות ויכול להיות בן 25 שניות מהשרת: הסטטוס לא נצבע "ישן" לפני 60 שניות
+      self.staleS = idle ? 60 : undefined;
+      if (idle) nextLoadAt = Math.max(nextLoadAt, Date.now() + IDLE_GAP);
+      return r;
+    };
+    load.__i5 = true;
+  }
+  // ביקורת P2-UX-1: Escape סוגר את ההגדרות (הסייר: 17 פעמים ב-11 ריצות Escape לא סגר אותן). נרשם על window בשלב הלכידה,
+  // לפני כל מאזין אחר, ועוצר את האירוע: אחרת השרשרת של app.js הייתה גם מבטלת את המטוס הנבחר שמתחת להגדרות.
+  // חלון מעל ההגדרות (ideas2/ideas3/ideas6, משוב, פתיחה) נסגר קודם, וחיפוש עם טקסט מתנקה קודם
+  addEventListener("keydown", e => {
+    if (e.key !== "Escape" || $("settings").hidden || location.hash !== "#settings") return;
+    // נראה = יש לו מלבן על המסך: חלון בתוך הורה עם hidden (כמו כרטיס המשוב) לא נחשב פתוח
+    const seen = el => !!el && el.getClientRects().length > 0;
+    if ([...document.querySelectorAll('[aria-modal="true"],.modal-backdrop,.i2-cam,.gb-class,.i6-cd,.skyptr,.tlvboard,#kids-panel,.kid,#search-panel')].some(seen)) return;
+    if (["feedback-modal", "welcome", "whatsnew"].some(id => seen($(id)))) return;
+    // התראה שמצלצלת מעל ההגדרות (SOS) נסגרת קודם, בשרשרת של app.js
+    if ([...($("alerts")?.children || [])].some(seen)) return;
+    const sr = $("set-search"); if (sr && sr.value && document.activeElement === sr) return;
+    e.stopImmediatePropagation();
+    if (typeof closeLists === "function") closeLists();
+    location.hash = "#home"; $("nav-settings")?.focus();
+  }, true);
   applyTheme(); setup(); setTimeout(checkFixed, 4000);
   window.skyIdeas5 = { checkFixed, drawChips, filterSettings, shorten, applyTheme, theme, setFilter: g => { typeFilter = g; } };
 })();
