@@ -235,3 +235,98 @@ test("P2-UX-1: Escape closes settings even with the hidden feedback card in the 
   assert.equal(run({ search: sr, active: sr }).closed, false, "the search field clears itself first");
   assert.equal(run({ search: { value: "" }, active: null }).closed, true);
 });
+
+// ---- 5 ממצאי סקירת הסוכנים של 2026-12-22 (אושרו: "את כל ה-5") ----
+const N5 = Date.UTC(2026, 11, 22, 10, 0), ME5 = [32.0853, 34.7818];
+const sub5 = over => ({ endpoint: "https://fcm.googleapis.com/x", keys: { p256dh: "k", auth: "a" }, lat: ME5[0], lon: ME5[1],
+  alerts: ["over", "heli"], flights: [], lead: 3, near: 5, lang: "en", quiet: false, updated: N5, ...over });
+function mem5(seed = {}) {
+  const m = new Map(Object.entries(seed));
+  return { map: m, get: async k => m.get(k), put: async (k, v) => { m.set(k, v); },
+    delete: async k => m.delete(k), list: async ({ prefix }) => new Map([...m].filter(([k]) => k.startsWith(prefix))) };
+}
+
+test("review 1: a manual location keeps 'above you' after 3 days; an old live location still says 'near'", async () => {
+  const { pick } = await import("../lib/alerts.mjs");
+  const a = [{ hex: "ccc333", flight: "ELY1", t: "B738", lat: ME5[0], lon: ME5[1], gs: 0, alt_baro: 9000, track: 0 }];
+  const old = N5 - 5 * 864e5;
+  assert.doesNotMatch(pick(sub5({ locAt: old }), a, () => 0, N5)[0].payload.title, /above you/i);
+  assert.match(pick(sub5({ locAt: old, manual: true }), a, () => 0, N5)[0].payload.title, /above you/i);
+  // השרת שומר את הסימון רק כשהלקוח שולח true, והלקוח שולח אותו
+  assert.match(read("lib/pushhub.mjs"), /\.\.\.\(body\.manual === true \? \{ manual: true \} : \{\}\)/);
+  assert.match(app, /acc: S\.meAcc \?\? null, manual: S\.meManual, locAt:/);
+});
+
+test("review 2: muting a followed flight drops its queued stages; an emergency still goes", async () => {
+  const { queuedStillWanted } = await import("../lib/pushhub.mjs");
+  const cur = sub5({ alerts: ["sos", "over"], flights: ["ELY1"], mute: { ccc333: N5 + 864e5 } });
+  const v = { cat: "flight", call: "ELY1", lat: ME5[0], lon: ME5[1] };
+  assert.equal(queuedStillWanted(cur, v, "ccc333", N5), false, "muted followed flight");
+  assert.equal(queuedStillWanted(cur, { ...v, sos: true }, "ccc333", N5), true, "muted but squawking an emergency");
+  assert.equal(queuedStillWanted(cur, { ...v, cat: "sos" }, "ccc333", N5), true);
+  assert.equal(queuedStillWanted({ ...cur, mute: {} }, v, "ccc333", N5), true, "not muted");
+  // pick מסמן מטוס במצוקה, והסימון נשמר בשלב שבתור
+  const { pick } = await import("../lib/alerts.mjs");
+  const sos = pick(sub5({ alerts: ["sos", "over"] }), [{ hex: "ddd444", flight: "ELY2", t: "B738", lat: ME5[0], lon: ME5[1], gs: 0, alt_baro: 9000, track: 0, squawk: "7700" }], () => 0, N5);
+  assert.equal(sos[0].sos, true);
+  assert.match(read("lib/pushhub.mjs"), /place: a\.place, \.\.\.\(a\.sos \? \{ sos: true \} : \{\}\)/);
+});
+
+test("review 3: the alert that fills the daily cap says it is the last one today", async () => {
+  const { run } = await import("../lib/pushhub.mjs");
+  const { capLastLine } = await import("../lib/alerts.mjs");
+  assert.match(capLastLine("en", 20), /last alert today \(20 a day\)/);
+  assert.match(capLastLine("he", 20), /האחרונה להיום/);
+  const plane = { hex: "eee555", flight: "ELY9", t: "A139", category: "A7", lat: ME5[0] + 0.004, lon: ME5[1], gs: 60, alt_baro: 900, track: 180, seen_pos: 0 };
+  const bodies = async capNow => {
+    const st = mem5({ "sub:a": sub5({ alerts: ["heli"] }), "cap:a:2026-12-22": capNow }), out = [];
+    const l = console.log; console.log = () => {};
+    try { await run(st, async () => [plane], async (s, p) => { out.push(p.body); return 201; }, N5, null, null, undefined, { groupCap: 99 }); }
+    finally { console.log = l; }
+    return out;
+  };
+  const last = await bodies(19), earlier = await bodies(3);
+  assert.equal(last.length, 1); assert.equal(earlier.length, 1);
+  assert.match(last[0], /last alert today/);
+  assert.doesNotMatch(earlier[0], /last alert today/);
+});
+
+test("review 4: five runs with no adsb.fi (direct or Vercel) turn health red even when the lol rescue keeps data coming", async () => {
+  const { recordMetrics, healthOf } = await import("../lib/pushhub.mjs");
+  const st = mem5(); let t = N5;
+  const base = { subs: 1, live: 1, groups: 1, fetchOk: 1, fetchFail: 0, scanState: "ok" };
+  for (let i = 0; i < 4; i++) { t += 60000; await recordMetrics(st, { ...base, via: { direct: 0, fallback: 0, rescue: 1 } }, t); }
+  let h = healthOf(await st.get("metrics"), t);
+  assert.equal(h.ok, true); assert.equal(h.via.fiDownStreak, 4);
+  t += 60000; await recordMetrics(st, { ...base, via: { direct: 0, fallback: 0, rescue: 1 } }, t);
+  h = healthOf(await st.get("metrics"), t);
+  assert.equal(h.ok, false); assert.equal(h.via.fiPath, "down"); assert.equal(h.degraded, true);
+  t += 60000; await recordMetrics(st, { ...base, via: { direct: 0, fallback: 1, rescue: 0 } }, t);
+  h = healthOf(await st.get("metrics"), t);
+  assert.equal(h.ok, true); assert.equal(h.via.fiPath, "fallback-only", "fi through Vercel works again, the dependency stays visible");
+  const { runChecks } = await import("../scripts/live-check.mjs");
+  const f = body => async url => { const p = new URL(url).pathname, b = p === "/health" ? body : p === "/" ? '<script src="app.js"></script>' : { ac: [], sources: ["adsb.fi"] };
+    return { status: 200, text: async () => typeof b === "string" ? b : JSON.stringify(b), json: async () => b }; };
+  const down = await runChecks("https://x.test", { fetcher: f({ ok: false, degraded: true, lastRunAgeSec: 30, scanState: "ok", via: { fiPath: "down" } }), retry: false });
+  assert.match(down.health, /Vercel fallback/);
+  const only = await runChecks("https://x.test", { fetcher: f({ ok: true, lastRunAgeSec: 30, scanState: "ok", via: { fiPath: "fallback-only" } }), retry: false });
+  assert.deepEqual(only.health, { warn: "all data today came through the Vercel fallback" });
+});
+
+test("review 5: a full daily group limit frees the slots of groups nobody joined within an hour", async () => {
+  const { groupNew, groupScore, GROUPS_PER_DAY } = await import("../lib/groups.mjs");
+  const st = mem5({ grpday: { day: "2026-12-22", n: GROUPS_PER_DAY } });
+  for (let i = 0; i < 5; i++) st.map.set("grp:empty0000" + i, { at: N5 - 2 * 3600000, m: {} });
+  st.map.set("grp:fresh00000", { at: N5 - 600000, m: {} });
+  st.map.set("grp:joined0000", { at: N5 - 5 * 3600000, m: { abcdefghijkl: { n: "Dana", q: 1, at: N5 - 5 * 3600000 } } });
+  const r = await groupNew(st, N5);
+  assert.equal(r.ok, true);
+  assert.equal([...st.map.keys()].filter(k => k.startsWith("grp:empty")).length, 0);
+  assert.ok(st.map.has("grp:fresh00000"), "a group made minutes ago is kept for its creator");
+  assert.ok(st.map.has("grp:joined0000"));
+  assert.equal(st.map.get("grpday").n, GROUPS_PER_DAY - 5 + 1);
+  // בלי קבוצות ריקות ישנות התקרה עדיין עוצרת
+  const full = mem5({ grpday: { day: "2026-12-22", n: GROUPS_PER_DAY } });
+  assert.deepEqual(await groupNew(full, N5), { error: "too many" });
+  assert.equal(typeof groupScore, "function");
+});

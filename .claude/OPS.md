@@ -75,7 +75,7 @@
 
 ## ניטור חי (ביקורת P1-OBS-1, 2.45.0)
 
-`.github/workflows/live-check.yml` מריץ את `scripts/live-check.mjs` כל 15 דקות מ-GitHub: האפליקציה עולה, `/api/planes` מחזיר נתונים טריים מתל אביב, ו-`/health` תקין. הריצה אדומה רק כשהשירות באמת לא עובד: אין תשובה, ה-cron לא רץ 5 דקות, `scanState=stopped`, או `auth-fault` (מפתח הפוש שלנו). מצבים מתמשכים אחרים (`dead`, `push-rejected`, `degraded`) הם אזהרה בסיכום הריצה בלבד, ו-429 של `/health` עצמו לא נחשב. כל בדיקה מנסה שוב אחרי 30 שניות. ריצה אדומה = מייל מ-GitHub לבעלים (Settings → Notifications → Actions). GitHub מכבה ריצות מתוזמנות אחרי 60 יום בלי פעילות במאגר, אז אחרי הפסקה ארוכה בודקים שהיא עדיין פעילה. הרצה ידנית: Actions → Live check → Run workflow, או `node scripts/live-check.mjs`.
+`.github/workflows/live-check.yml` מריץ את `scripts/live-check.mjs` כל 15 דקות מ-GitHub: האפליקציה עולה, `/api/planes` מחזיר נתונים טריים מתל אביב, ו-`/health` תקין. הריצה אדומה רק כשהשירות באמת לא עובד: אין תשובה, ה-cron לא רץ 5 דקות, `scanState=stopped`, `auth-fault` (מפתח הפוש שלנו), או `via.fiPath=down` (adsb.fi לא הגיע 5 ריצות רצופות, לא ישירות ולא דרך Vercel; רק חילוץ lol עובד). `via.fiPath=fallback-only` (היום הכול דרך Vercel) הוא אזהרה. מצבים מתמשכים אחרים (`dead`, `push-rejected`, `degraded`) הם אזהרה בסיכום הריצה בלבד, ו-429 של `/health` עצמו לא נחשב. כל בדיקה מנסה שוב אחרי 30 שניות. ריצה אדומה = מייל מ-GitHub לבעלים (Settings → Notifications → Actions). GitHub מכבה ריצות מתוזמנות אחרי 60 יום בלי פעילות במאגר, אז אחרי הפסקה ארוכה בודקים שהיא עדיין פעילה. הרצה ידנית: Actions → Live check → Run workflow, או `node scripts/live-check.mjs`.
 
 ## ניטור חיצוני ל-/health (ממצא 15, פעולת בעלים)
 

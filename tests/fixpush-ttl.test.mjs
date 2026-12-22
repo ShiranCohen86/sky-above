@@ -160,4 +160,4 @@ test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, CACHE/VE
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
   assert.ok(204800 - total >= 90, `shell ${total}/204800`);
 });
-const SHELL_FREE = 125; // קול עברי 2.39.1: בחירת קול inline, הערות קוצרו
+const SHELL_FREE = 105; // קול עברי 2.39.1: בחירת קול inline, הערות קוצרו

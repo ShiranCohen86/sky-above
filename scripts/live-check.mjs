@@ -51,7 +51,9 @@ export const checks = {
     if (body.lastRunAgeSec == null || body.lastRunAgeSec > 300) return `health: cron not running (last run ${body.lastRunAgeSec ?? "never"} s ago)`;
     if (body.scanState === "stopped") return "health: scan stopped (sources failing and budget spent)";
     if (body.pushState === "auth-fault") return "health: our push key is rejected (auth-fault)";
+    if (body.via?.fiPath === "down") return "health: adsb.fi unreachable directly and through the Vercel fallback (only the small adsb.lol rescue works)";
     if (!body.ok || body.degraded) return { warn: `${body.pushState || "not ok"} / scan ${body.scanState || "?"}` };
+    if (body.via?.fiPath === "fallback-only") return { warn: "all data today came through the Vercel fallback" };
     return null;
   }
 };
