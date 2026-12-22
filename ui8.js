@@ -514,7 +514,8 @@
   drawSheet = function () {
     baseSheet();
     try {
-      const sh = $("sheet"), p = planes.get(picked); if (!sh || !p) return;
+      const sh = $("sheet"), p = planes.get(picked); if (!sh) return;
+      if (!p) { sh.querySelector(":scope > .u8-sky")?.remove(); return; } // המטוס יצא מהטווח: השורה הישנה לא נשארת מעל "המטוס כבר לא כאן"
       // השורה עוברת לראש הכרטיס כאלמנט משלה, לפני התמונה והשם (בלי flex/order, שלא התנהג אחיד בכל הדפדפנים)
       const sky = sh.querySelector(".live .skyline"), top = sh.querySelector(":scope > .top");
       let u = sh.querySelector(":scope > .u8-sky");
