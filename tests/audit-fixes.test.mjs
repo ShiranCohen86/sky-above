@@ -43,7 +43,7 @@ test("P1-OBS-1: the live check passes on a healthy service and names what broke 
     const path = new URL(url).pathname, o = over[path];
     if (o instanceof Error) throw o;
     const body = o ?? (path === "/" ? '<script src="app.js?v=1"></script>'
-      : path === "/health" ? { ok: true, pushState: "ok", scanState: "ok", lastRunAgeSec: 20 }
+      : path === "/health" ? { ok: true, degraded: false, service: "sky-above" }
       : { ac: [], sources: ["adsb.fi"], now: 1 });
     const status = o && o.status ? o.status : 200;
     return { status, text: async () => typeof body === "string" ? body : JSON.stringify(body), json: async () => body };
@@ -61,10 +61,10 @@ test("P1-OBS-1: the live check passes on a healthy service and names what broke 
   const authFault = await runChecks("https://x.test", opts(make({ "/health": { status: 503, ok: false, pushState: "auth-fault", scanState: "ok", lastRunAgeSec: 30 } })));
   assert.match(authFault.health, /auth-fault/);
   // מצב מתמשך שאינו תקלה (כל המנויים מושהים): אזהרה, לא ריצה אדומה כל 15 דקות
-  const paused = await runChecks("https://x.test", opts(make({ "/health": { status: 503, ok: false, pushState: "dead", scanState: "idle", lastRunAgeSec: 30 } })));
-  assert.deepEqual(paused.health, { warn: "dead / scan idle" });
+  const paused = await runChecks("https://x.test", opts(make({ "/health": { status: 503, ok: false, degraded: true, service: "sky-above" } })));
+  assert.deepEqual(paused.health, { warn: "degraded (details in /admin/health)" });
   assert.equal(isFail(paused.health), false);
-  assert.match(summarize(paused), /⚠️ health: dead \/ scan idle/);
+  assert.match(summarize(paused), /⚠️ health: degraded/);
   const limited = await runChecks("https://x.test", opts(make({ "/health": { status: 429, error: "too many" } })));
   assert.equal(limited.health, null, "the health endpoint's own rate limit is not an outage");
   const down = await runChecks("https://x.test", opts(make({ "/": new Error("fetch failed") })));

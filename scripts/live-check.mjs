@@ -48,11 +48,15 @@ export const checks = {
     const { status, body } = await fetchJson(base + "/health", fetcher);
     if (status === 429) return null; // הגבלת קצב של /health עצמו, לא תקלה בשירות
     if (!body || typeof body.ok !== "boolean") return `health: status ${status}, no ok field`;
-    if (body.lastRunAgeSec == null || body.lastRunAgeSec > 300) return `health: cron not running (last run ${body.lastRunAgeSec ?? "never"} s ago)`;
+    // SA-SEC-04: /health ציבורי מחזיר ok בלבד; הפירוט ב-/admin/health.
+    // ok=false כבר מכסה cron מת, סריקה עצורה ומפתח פוש שבור (healthOf).
+    if ("lastRunAgeSec" in body && (body.lastRunAgeSec == null || body.lastRunAgeSec > 300)) return `health: cron not running (last run ${body.lastRunAgeSec ?? "never"} s ago)`;
     if (body.scanState === "stopped") return "health: scan stopped (sources failing and budget spent)";
     if (body.pushState === "auth-fault") return "health: our push key is rejected (auth-fault)";
     if (body.via?.fiPath === "down") return "health: adsb.fi unreachable directly and through the Vercel fallback (only the small adsb.lol rescue works)";
-    if (!body.ok || body.degraded) return { warn: `${body.pushState || "not ok"} / scan ${body.scanState || "?"}` };
+    if (!body.ok && body.degraded) return { warn: "degraded (details in /admin/health)" };
+    if (!body.ok) return "health: service not ok (details in /admin/health)";
+    if (body.degraded) return { warn: `${body.pushState || "degraded"} / scan ${body.scanState || "?"}` };
     if (body.via?.fiPath === "fallback-only") return { warn: "all data today came through the Vercel fallback" };
     return null;
   }
