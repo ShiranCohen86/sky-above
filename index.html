@@ -32,20 +32,20 @@
 </head>
 <body>
 <main id="main">
-<div class="hud top-start"><button class="pill" id="count" aria-expanded="false" aria-controls="nearlist">Loading…</button><p class="status" id="status">Waiting for flight data…</p><p class="sr-only" id="data-live" aria-live="polite"></p><button class="status inactive" id="inactive" hidden></button></div>
+<div class="hud top-start"><button class="pill" id="count" aria-expanded="false" aria-controls="nearlist">Loading…</button><p class="status" id="status">Waiting for flight data…</p><p class="sr-only" id="data-live" aria-live="polite" aria-atomic="true"></p><button class="status inactive" id="inactive" hidden></button></div>
 <div class="hud top-end">
 <button class="fab" id="layers-btn" data-i18n-aria="mapType" aria-expanded="false" aria-controls="layers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 13l9 5 9-5"/></svg></button>
 <button class="fab legend-fab" id="legend-btn" data-i18n-aria="legend" aria-expanded="false" aria-controls="legend"><svg class="lg-ico" viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-9.8c.55.9.8 2.1.8 3.6v4l7.1 4.6v1.6L.8 2.7v3.4l2.3 2.1v1.1L.7 8.5 0 9.6-.7 8.5l-2.4.8V8.2L-.8 6.1V2.7L-7.9 5V3.4L-.8-1.2v-4c0-1.5.25-2.7.8-3.6z"/></svg><span data-i18n="legend">Legend</span></button>
 <button class="fab" id="locate" data-i18n-aria="myLocation"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></svg></button>
 </div>
-<div class="menu" id="layers" hidden role="menu"></div>
+<div class="menu" id="layers" hidden role="menu" tabindex="-1"></div>
 <div class="legend" id="legend" role="dialog" aria-labelledby="lg-h" tabindex="-1" hidden></div>
-<div class="demobar" id="demo-bar" hidden><span data-i18n="demoBar"></span><button id="demo-exit" data-i18n="demoExit"></button></div>
+<div class="demobar" id="demo-bar" hidden role="status"><span data-i18n="demoBar"></span><button id="demo-exit" data-i18n="demoExit"></button></div>
 <div class="zoomctl"><button id="zoom-in" data-i18n-aria="zoomIn">+</button><button id="zoom-out" data-i18n-aria="zoomOut">−</button></div>
 <p class="credit" id="credit" dir="ltr"></p>
 <button class="info" id="info-btn" aria-expanded="false" aria-controls="infobox" data-i18n-aria="infoLabel">i</button>
 <p class="areanote" id="area-note" hidden><span data-i18n="areaNote"></span> <button id="area-back" data-i18n="areaBack"></button></p>
-<p class="infobox" id="infobox" hidden></p>
+<p class="infobox" id="infobox" hidden tabindex="-1"></p>
 <section class="sheet" id="sheet" hidden role="dialog" aria-modal="false" aria-labelledby="sheet-t"></section>
 <section class="sheet nearlist" id="nearlist" hidden role="dialog" aria-modal="false" aria-labelledby="nearlist-title">
 <button class="x" id="nearlist-x" data-i18n-aria="close">✕</button>
@@ -85,11 +85,11 @@
 <button class="wide" id="whatsnew-ok" data-i18n="gotIt"></button>
 </section>
 <button class="feedback-fab" id="feedback-fab" aria-haspopup="dialog" aria-controls="feedback-modal" data-i18n-aria="fbOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 10.5h8M8 13.5h5"/></svg></button>
-<div class="demobar updatebar" id="update-bar" hidden><span id="update-text" data-i18n="appUpdated"></span><button id="update-refresh" data-i18n="refresh"></button><button id="update-dismiss" data-i18n="close"></button></div>
+<div class="demobar updatebar" id="update-bar" hidden><span id="update-text" data-i18n="appUpdated" aria-live="polite"></span><button id="update-refresh" data-i18n="refresh"></button><button id="update-dismiss" data-i18n="close"></button></div>
 <div id="map" dir="ltr" data-i18n-aria="mapLabel"></div>
 </main>
-<p class="note" id="note" role="status" aria-live="polite" hidden></p>
-<div class="alerts" id="alerts" aria-live="polite"></div>
+<p class="note" id="note" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+<div class="alerts" id="alerts" aria-live="polite" aria-atomic="false"></div>
 <nav class="bottomnav" data-i18n-aria="navLabel">
 <a href="#home" id="nav-map" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg><span data-i18n="map"></span></a>
 <button id="nav-closest" aria-expanded="false" aria-controls="nearlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i18n="closest"></span></button>
@@ -146,7 +146,7 @@
 </details>
 <details class="group">
 <summary><h2 data-i18n="location"></h2></summary>
-<p class="hint" id="where"></p><p class="hint warn" id="loc-hint" hidden></p>
+<p class="hint" id="where"></p><p class="hint warn" id="loc-hint" hidden role="status"></p>
 <button class="wide" id="use-gps" data-i18n="useGps"></button>
 <label class="line"><span data-i18n="city"></span><select id="city"></select></label>
 <button class="wide" id="use-center" data-i18n="useCenter"></button>

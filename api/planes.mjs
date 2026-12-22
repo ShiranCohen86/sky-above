@@ -4,7 +4,7 @@
 // src קובע אילו מקורות מותר למשוך כאן: fi = רק adsb.fi (בלי לגעת במכסת
 // adsb.lol היומית), lol = רק adsb.lol, both = שניהם. בלי src = fi בלבד,
 // ברירת המחדל הבטוחה למכסה; העשרת lol חייבת לבקש אותה במפורש.
-import { planesCached } from "../lib/flights.mjs";
+import { planesCached, snapCell } from "../lib/flights.mjs";
 
 import { allow, vercelIp, ipKey } from "../lib/ratelimit.mjs";
 import { corsHeaders } from "../lib/cors.mjs";
@@ -41,14 +41,12 @@ export async function GET(request) {
   // גם עם מפתח: תקרה למופע על קריאות מקור (ממצא 7). ה-Worker כבר מגביל
   // גלובלית ב-DO; כאן זה בלם שני, ומטמון התא למטה חותך את רוב הקריאות.
   if (!allow("planes:global", 90)) return json(request, { error: "too many requests" }, 429, { "Retry-After": "60" });
-  // מיקום מוצמד לרשת של 0.05 מעלות (כ-5 ק"מ): קואורדינטות אקראיות לא מייצרות פנייה חדשה למקורות על כל בקשה,
+  // מיקום מוצמד לאותה רשת תאים כמו ה-Worker (snapCell, 0.1 מעלות):
+  // קואורדינטות אקראיות לא מייצרות פנייה חדשה למקורות על כל בקשה,
   // ומשתמשים קרובים חולקים את אותה תשובה במטמון. הרדיוס של 111 ק"מ מכסה את ההפרש
-  const snap = v => (Math.round(v * 20) / 20).toFixed(2);
-  const data = await planesCached(snap(la), snap(lo), {
+  const data = await planesCached(snapCell(la), snapCell(lo), {
     key: (globalThis.process?.env?.ADSB_LOL_API_KEY) || "",
-    sources: sourcesForSrc(u.searchParams.get("src")),
-    // רדיוס רחב (dist, עד 250) רק ל-Worker עם המפתח: סריקה רחבה אחת לכל הארץ
-    nm: keyed ? u.searchParams.get("dist") : undefined
+    sources: sourcesForSrc(u.searchParams.get("src"))
   });
   // גם בכשל מחזירים ספירה כנה לפי מקור, כדי שה-Worker יספור lol שנשרף כאן
   if (!data.sources.length) return json(request, { error: "no source", failed: data.failed,

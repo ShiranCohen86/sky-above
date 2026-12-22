@@ -355,7 +355,7 @@
     if (kidBox) return;
     kidBack = trigger || document.activeElement;
     kidBox = document.createElement("section");
-    kidBox.className = "kid"; kidBox.setAttribute("role", "dialog"); kidBox.setAttribute("aria-labelledby", "kid-h");
+    kidBox.className = "kid"; kidBox.setAttribute("role", "dialog"); kidBox.setAttribute("aria-modal", "true"); kidBox.setAttribute("aria-labelledby", "kid-h");
     kidBox.innerHTML = `<div class="kid-head"><h2 id="kid-h">${esc(tx("kidTitle"))}</h2><button class="kid-x">${esc(tx("kidBack"))}</button></div><div class="kid-ch"></div><div class="kid-list"></div>`
       + `<div class="kid-btns"><button class="kid-album">${esc(tx("kidAlbum"))}</button><button class="kid-quiz">${esc(tx("kidQuiz"))}</button></div>`;
     document.body.appendChild(kidBox);
@@ -644,7 +644,7 @@ window.alertDiag = (st = {}) => {
   // ---------- כפתור "חזור" באנדרואיד ----------
   // כל חלון שנפתח מוסיף צעד בהיסטוריה, ו"חזור" סוגר את החלון העליון (כמו Escape) במקום לצאת מהאפליקציה.
   // ההגדרות כבר עובדות דרך #settings. צעד שנשאר אחרי סגירה בכפתור מדולג לבד.
-  const BACK_OVERLAYS = "#sheet,#nearlist,#alerts-sheet,#album-sheet,#feedback-modal,#welcome,#whatsnew,#legend,#layers,#infobox,.kid,#kids-panel,#search-panel,.tlvboard,.skyptr";
+  const BACK_OVERLAYS = "#sheet,#nearlist,#alerts-sheet,#album-sheet,#feedback-modal,#welcome,#whatsnew,#legend,#layers,#infobox,.kid,#kids-panel,#search-panel,.tlvboard,.skyptr,.gb-class"; // כיתה: חזור סוגר אותה ועדכון לא טוען מחדש באמצע (43)
   const openOverlays = () => [...document.querySelectorAll(BACK_OVERLAYS)].filter(el => !el.hidden).length + document.querySelectorAll(".modal-backdrop:not([hidden]),.i2-cam").length;
   window.skyBusy = () => openOverlays() > 0; // עדכון גרסה לא טוען מחדש באמצע חלון מהקבצים הנוספים (ממצא 86)
   let backOpen = openOverlays(), backDepth = history.state?.skyBack || 0, backHref = location.href;

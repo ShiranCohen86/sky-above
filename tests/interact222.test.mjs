@@ -58,7 +58,7 @@ test("5: album focus on open and return target follow the opening origin", () =>
   assert.match(close, /window\.onAlbumClose\?\.\(\)/, "opened from kids center: return there");
   assert.match(close, /b==="nearlist"\)\{openList\(b\);\$\("album-open2"\)\.focus\(\)\}/);
   assert.match(app, /\$\("album-x"\)\.addEventListener\("click", closeAlbum\)/);
-  assert.match(app, /el\.id === "album-sheet" \? closeAlbum\(\)/); // גם גרירת סגירה
+  assert.match(app, /el\.id === "album-sheet"\) closeAlbum\(\);/); // גם גרירת סגירה, עם החזרת פוקוס (41)
   // פתיחה מההגדרות: main נהיה גלוי מיד, אחרת focus נופל ל-body
   assert.match(body(app, "function openList(id)"), /location\.hash = "#home"; route\(\);/);
 });

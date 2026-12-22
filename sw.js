@@ -30,6 +30,10 @@ const LEAFLET = /^https:\/\/unpkg\.com\/leaflet@1\.9\.4\/dist\/[\w./-]+$/;
 // אבל אחרי פעם אחת נשמרים ב-STATIC, כדי שיעבדו גם בלי רשת וישרדו עדכון.
 // קודם רשת, כדי שגרסה חדשה תגיע מיד כשהיא זמינה
 const LAZY = new Set(["more.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "ideas5.js", "ideas6.js", "pointer.js", "board.js", "voice.js"]);
+// precache מצומצם (46): רק ה-lazy הראשונים שנטענים כמעט תמיד. השאר
+// (ideas4/usage/pointer/board/voice, ~108KB) נטענים על דרישה ונשמרים
+// ב-STATIC אחרי שימוש ראשון — התקנה/עדכון לא מורידים אותם מראש.
+const PRELOAD_LAZY = ["more.js", "ideas.js", "ideas2.js", "ideas3.js"];
 const relOf = url => { const scope = new URL(self.registration.scope).pathname, p = new URL(url).pathname; return p.startsWith(scope) ? p.slice(scope.length) : p.replace(/^\//, ""); };
 // מעבר מגרסה ישנה: Leaflet/lazy/אייקונים שישבו במטמון הגרסה הישן עוברים ל-STATIC
 // לפני שה-activate מוחק אותו, כדי שהעדכון הראשון עם המבנה החדש לא יאבד אותם.
@@ -77,7 +81,7 @@ self.addEventListener("install", e => { e.waitUntil((async () => {
     // קבצי lazy של הגרסה הזו נשמרים גם במטמון הגרסה, כדי ש-app.js מהמטמון לא ירוץ עם lazy חדש מהרשת
     // no-cache ולא reload (ממצא 20): קובץ lazy שלא השתנה חוזר 304 בלי גוף,
     // במקום להוריד את כל ה-lazy מחדש בכל עדכון; השתנה = גוף חדש של הגרסה
-    ...[...LAZY].map(async p => { const r = await fetchT(p, { cache: "no-cache" }); if (r.ok) await c.put(p, await clean(r)); }),
+    ...PRELOAD_LAZY.map(async p => { const r = await fetchT(p, { cache: "no-cache" }); if (r.ok) await c.put(p, await clean(r)); }),
     ...["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"].map(async u => {
       if (await st.match(u)) return;
       const r = await fetchT(u);

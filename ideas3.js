@@ -301,6 +301,21 @@
   // ---------- חיפוש חי: טיסה / חברה / רישום / דגם, רק במטוסים שעל המפה עכשיו ----------
   // שמות חברות ודגמים תמיד באנגלית, גם בממשק עברי. אין חיפוש בשרת ואין הבטחה על מטוס שלא באזור.
   let iataRev = null; // ICAO -> [IATA], נבנה פעם אחת
+  // כינויי חיפוש בעברית (44): שמות חברות/דגמים נשארים באנגלית בתצוגה,
+  // אבל מי שמקליד "אל על" או "דרימליינר" מוצא את המטוס החי.
+  const HE_AIRLINE = { ELY: "אל על", ISR: "ישראייר", AIZ: "ארקיע", RYR: "ריינאייר", WZZ: "וויז וויזאייר", WMT: "וויז", WUK: "וויז",
+    EZY: "איזיגט איזי גט", EJU: "איזיגט", EZS: "איזיגט", THY: "טורקיש טורקיה", PGT: "פגסוס", UAE: "אמירייטס אמירויות",
+    FDB: "פליידובאי דובאי", ETD: "אתיחאד", DLH: "לופטהנזה", AFR: "אייר פראנס צרפת", BAW: "בריטיש בריטניה", KLM: "קאלם הולנד",
+    AEE: "אייגיאן יוון", AUA: "אוסטריאן אוסטריה", SWR: "סוויס שוויץ", ITY: "איטה איטליה", LOT: "לוט פולין",
+    UAL: "יונייטד", DAL: "דלתא", AAL: "אמריקן", RJA: "ירדן רויאל גורדניאן", MSR: "מצרים", ETH: "אתיופיאן אתיופיה",
+    QTR: "קטאר", CPA: "קתאי", AIC: "הודו אינדיה", SVA: "סעודיה", GFA: "מפרץ גאלף", FDX: "מטען פדקס", UPS: "מטען",
+    IAF: "חיל האוויר צבאי", RCH: "צבא ארצות הברית", BBG: "בלובירד", TUS: "טוס", CYP: "קפריסין", FIN: "פינאייר פינלנד",
+    SAS: "סקנדינביה", IBE: "איבריה ספרד", VLG: "וולינג", TAP: "פורטוגל", BEL: "בריסל בלגיה", AHY: "אזרבייגן",
+    UZB: "אוזבקיסטן", HVN: "וייטנאם", CAL: "טייוואן צינה", SXS: "סאן אקספרס", TOM: "טוי", TVS: "סמארטווינגס",
+    ENT: "אנטר", BTI: "אייר בלטיק", AEA: "אייר אירופה", NOZ: "נורווגיה", NSZ: "נורווגיה", ICL: "מטען", CLX: "מטען קרגו" };
+  const HE_TYPE = [[/^B7|^B38|^B39/, "בואינג"], [/^A3|^A2/, "איירבוס"], [/^B78/, "דרימליינר"], [/^B74/, "גמבו"],
+    [/^A38/, "ענק"], [/^C17|^C13|^A400/, "מטען צבאי"], [/^F1|^F2|^F3/, "קרב צבאי"], [/^H|^EC|^AS|^R44|^UH|^AH/, "מסוק"],
+    [/^C1|^P28|^SR2|^DA4/, "קטן פרטי"], [/^GLF|^CL6|^E55/, "פרטי סילון"], [/^AT7|^DH8/, "מדחף"], [/^E1|^E7|^BCS/, "אמבראר"]];
   function searchFields(p) {
     const G = globalThis, call = String(p.call || "").toUpperCase(), pre = String(p.pre || call.slice(0, 3)).toUpperCase();
     const variants = [], iata = [];
@@ -316,8 +331,9 @@
     return {
       variants, iata, pre: pre.toLowerCase(), t: String(p.t || "").toLowerCase(), hex: String(p.hex || "").toLowerCase(),
       reg: String(p.reg || "").toUpperCase().replace(/[^A-Z0-9]/g, "").toLowerCase(),
-      texts: [[airlineName.toLowerCase(), 70], [typeFull.toLowerCase(), 66], [String(p.owner || "").toLowerCase(), 60], [String(p.desc || "").toLowerCase(), 52]],
-      phrase: [airlineName.toLowerCase(), typeFull.toLowerCase()]
+      texts: [[airlineName.toLowerCase(), 70], [typeFull.toLowerCase(), 66], [String(p.owner || "").toLowerCase(), 60], [String(p.desc || "").toLowerCase(), 52],
+        [HE_AIRLINE[pre] || "", 72], [HE_TYPE.filter(([re]) => re.test(String(p.t || "").toUpperCase())).map(([, w]) => w).join(" "), 68]],
+      phrase: [airlineName.toLowerCase(), typeFull.toLowerCase(), HE_AIRLINE[pre] || ""]
     };
   }
   function tokenScore(tok, f) {
@@ -333,7 +349,7 @@
     }
     for (const [txt, w] of f.texts) {
       if (!txt) continue;
-      const words = txt.split(/[^a-z0-9]+/).filter(Boolean);
+      const words = txt.split(/[^a-z0-9\u0590-\u05FF]+/).filter(Boolean);
       if (words.some(wd => wd === tok || (tc && wd === tc))) upd(w + 6);
       else if (words.some(wd => wd.startsWith(tok) || (tc && wd.startsWith(tc)))) upd(w);
       else if (tok.length >= 3 && txt.includes(tok)) upd(w - 10);
@@ -343,7 +359,7 @@
   // כל מילה בחיפוש חייבת להתאים לאיזה שדה; דירוג לפי חוזק ההתאמה ואז מרחק
   function searchPlanes(q, list) {
     const query = String(q || "").trim().toLowerCase(), tokens = query.split(/\s+/).filter(Boolean);
-    if (query.replace(/[^a-z0-9]/g, "").length < 2 || !tokens.length) return [];
+    if (query.replace(/[^a-z0-9\u0590-\u05FF]/g, "").length < 2 || !tokens.length) return []; // עברית היא חיפוש (44)
     const out = [];
     for (const p of list || [...planes.values()]) {
       if (!p || p.stale) continue; // מיקום ישן אינו "חי"
@@ -512,13 +528,17 @@
       + `<span><bdi>${esc(typeName(p))}</bdi> · ${esc(d)} · ${p.km.toFixed(1)} ${esc(tx("kmUnit"))}${p.altM > 0 ? " · " + Math.round(p.altM).toLocaleString(S.lang === "en" ? "en-US" : "he-IL") + " " + esc(tx("mUnit")) : ""}</span></div>`
       + list.slice(1).map(x => `<p class="gb-class-row"><bdi>${esc(label(x))}</bdi> · <bdi>${esc(typeName(x))}</bdi> · ${x.km.toFixed(1)} ${esc(tx("kmUnit"))}</p>`).join("");
   }
-  function drawClass() { const b = classBox?.querySelector(".gb-class-body"); if (b) { const h = classHtml(); if (b.dataset.k !== h) { b.dataset.k = h; b.innerHTML = h; } } }
+  function drawClass() { const b = classBox?.querySelector(".gb-class-body"); if (!b) return; const h = classHtml();
+    if (b.dataset.k !== h) { b.dataset.k = h; b.innerHTML = h; }
+    const near = [...planes.values()].filter(p => !p.stale && Number.isFinite(p.km)).sort((a, c) => a.km - c.km)[0];
+    const live = classBox.querySelector("#gb-class-live"), txt = near ? `${label(near)} · ${typeName(near)}` : "";
+    if (live && live.dataset.k !== txt) { live.dataset.k = txt; live.textContent = txt; } } // מכריז רק כשהקרוב ביותר מתחלף (41)
   function openClass(trigger) {
     if (classBox) return closeClass();
     classBack = trigger || document.activeElement;
     classBox = document.createElement("section");
-    classBox.className = "gb-class"; classBox.setAttribute("role", "dialog"); classBox.setAttribute("aria-labelledby", "gb-class-h");
-    classBox.innerHTML = `<div class="gb-class-head"><h2 id="gb-class-h">${esc(tx("classTitle"))}</h2><button class="gb-class-x">${esc(tx("classExit"))}</button></div><div class="gb-class-body"></div>`;
+    classBox.className = "gb-class"; classBox.setAttribute("role", "dialog"); classBox.setAttribute("aria-modal", "true"); classBox.setAttribute("aria-labelledby", "gb-class-h");
+    classBox.innerHTML = `<div class="gb-class-head"><h2 id="gb-class-h">${esc(tx("classTitle"))}</h2><button class="gb-class-x">${esc(tx("classExit"))}</button></div><p class="sr-only" id="gb-class-live" aria-live="polite"></p><div class="gb-class-body"></div>`;
     document.body.appendChild(classBox);
     document.body.classList.add("gb-class-on");
     try { if (typeof stopAlertSound === "function") stopAlertSound(); window.speechSynthesis?.cancel(); } catch {} // שקט מרגע הכניסה
@@ -529,6 +549,7 @@
   function closeClass() {
     classBox?.remove(); classBox = null;
     document.body.classList.remove("gb-class-on");
+    $("gb-class-btn")?.setAttribute("aria-expanded", "false"); // גם בסגירה ב-X/Escape/חזור (45)
     if (classBack?.isConnected && classBack !== document.body && !classBack.closest?.("[hidden]")) classBack.focus();
     classBack = null;
   }

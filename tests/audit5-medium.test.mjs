@@ -356,7 +356,7 @@ test("51: HSTS on every static response, without includeSubDomains/preload", asy
   assert.match(headers, /\/sw\.js\n\s+Cache-Control: no-cache/);
 });
 
-test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, CACHE/VERSION in sync, shell 99 bytes free", async () => {
+test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, CACHE/VERSION in sync, shell 169 bytes free", async () => {
   const cl = await read("changelog.js"), more = await read("more.js"), sw = await read("sw.js");
   assert.equal(APP_VERSION, "2.42.0");
   assert.match(cl, /version: "2\.42\.0", date: "2026-12-21", he: \[[^\]]*מוכן להרבה משתמשים[^\]]*\], en: \[[^\]]*Ready for many users[^\]]*\]/);

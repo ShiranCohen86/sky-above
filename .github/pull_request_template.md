@@ -15,8 +15,9 @@
 <!-- למלא אחרי סקירה עצמאית לפי התחום. ממצא קריטי/גבוה פתוח חוסם מיזוג.
      "review running/pending" אינו סקירה. תוויות באנגלית גם מתקבלות:
      Reviewer / Reviewed commit / What was checked / Findings / Not checked.
-     בדיקה: PR_BODY="$(gh pr view --json body -q .body)" node scripts/check-pr-body.mjs -->
+     בדיקה: PR_BODY="$(gh pr view --json body -q .body)" node scripts/check-pr-body.mjs --head="$(gh pr view --json headRefOid -q .headRefOid)" -->
 
+- מחבר:
 - סוקר:
 - Commit שנסקר:
 - מה נבדק:

@@ -74,8 +74,8 @@ test("planesCached shares one fetch per cell and never caches a total failure", 
   clearPlanesCache();
   let calls = 0;
   const fetcher = async () => { calls++; return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ ac: [] }), text: async () => "" }; };
-  await planesCached(32.051, 34.801, { fetcher });
-  await planesCached(32.049, 34.799, { fetcher }); // אותו תא
+  await planesCached(32.041, 34.841, { fetcher });
+  await planesCached(32.011, 34.811, { fetcher }); // אותו תא
   assert.equal(calls, 2, "two sources, once, for both callers");
   await planesCached(33.05, 34.80, { fetcher }); // תא אחר
   assert.equal(calls, 4);

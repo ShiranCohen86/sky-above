@@ -20,6 +20,32 @@ document.head.appendChild(Object.assign(document.createElement("style"), { textC
 // והסקריפט הישן רץ באיחור, ביצוע שני לא מכפיל מאזינים ולא נופל על הכרזה כפולה.
 var moreOnce = !window.__skyMore; window.__skyMore = true;
 var fbReturnFocus = null, fbCloseTimer = null;
+// רשימת טיסות במעקב + טופס הוספה: עצל כאן, לא ב-shell (תקציב פתיחה)
+window.__drawFlights = function () {
+  const box = $("flights-list"); if (!box) return;
+  box.innerHTML = S.flights.map(f => `<span class="flight-chip"><bdi>${esc(f)}</bdi><button data-f="${esc(f)}" aria-label="${esc(t("flightsRemove", { f }))}">✕</button></span>`).join("")
+    + S.watchHex.map(w => `<span class="flight-chip">✈ <bdi>${esc(w.n || w.h.toUpperCase())}</bdi><button data-h="${esc(w.h)}" aria-label="${esc(t("flightsRemove", { f: w.n || w.h }))}">✕</button></span>`).join("");
+  $("cats-warn").hidden = S.alerts.length > 0 || S.flights.length > 0 || S.watchHex.length > 0;
+}
+if (moreOnce) $("flights-list").addEventListener("click", e => {
+  const h = e.target.closest("[data-h]");
+  if (h) { S.watchHex = S.watchHex.filter(w => w.h !== h.dataset.h); save(); pushSync(true); drawFlights(); drawInactive(); $("flight-in").focus(); return; }
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  S.flights = S.flights.filter(x => x !== b.dataset.f); save(); pushSync(true); drawFlights(); drawInactive();
+  $("flight-in").focus();
+});
+if (moreOnce) $("flight-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = flightNorm($("flight-in").value), st = $("flights-status"), inp = $("flight-in");
+  const bad = msg => { st.textContent = msg; inp.setAttribute("aria-invalid", "true"); inp.focus(); };
+  if (!/^[A-Z0-9]{3,8}$/.test(f)) return bad(t("flightsBad"));
+  if (S.flights.includes(f)) return bad(t("flightsHave", { f }));
+  if (S.flights.length >= FLIGHTS_MAX) return bad(t("flightsFull", { n: FLIGHTS_MAX }));
+  inp.removeAttribute("aria-invalid");
+  S.flights = [...S.flights, f]; save(); pushSync(true); inp.value = "";
+  st.textContent = t("watchAdded", { f }); drawFlights(); drawInactive(); tick();
+});
+window.__drawFlights();
 function openFeedback(trigger) {
   clearTimeout(fbCloseTimer);
   fbReturnFocus = trigger || document.activeElement;
