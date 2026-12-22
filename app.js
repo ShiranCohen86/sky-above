@@ -638,7 +638,7 @@ function tick() {
       if (dim) el.setAttribute("aria-hidden", "true"); else el.removeAttribute("aria-hidden");
     }
   }
-  n ||= m; // 2.47.1
+  n ||= Date.now() - lastDataAt > 3e4 ? m : 0; // 2.47.1
   const state = dataState();
   if (state !== tick._ds) { if (state === "error" && tick._ds) $("data-live").textContent = t("statusError"); tick._ds = state; }
   const countText = state === "loading" ? t("loading") : state === "error" ? t("statusError") : t(S.me || DEMO ? "count" : "countArea", { n }).replace(/^1 planes/, "1 plane").replace(/^1 מטוסים/, "מטוס אחד");

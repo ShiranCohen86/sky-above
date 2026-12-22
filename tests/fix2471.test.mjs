@@ -26,13 +26,13 @@ test("fallback data age is counted once: in age, not also in seen_pos", async ()
 
 test("old data is kept for less time: Vercel CDN and the worker cache count the age", () => {
   assert.match(read("api/planes.mjs"), /"CDN-Cache-Control": `max-age=\$\{Math\.max\(1, 20 - \(Number\(data\.age\) \|\| 0\)\)\}`/);
-  assert.match(read("lib/api.mjs"), /ttl: data\.stale \? 0 : Math\.max\(0, Math\.min\(25, 30 - \(data\.age \|\| 0\)\)\)/);
+  assert.match(read("lib/api.mjs"), /ttl: data\.stale \? 0 : Math\.max\(5, Math\.min\(25, 30 - \(data\.age \|\| 0\)\)\)/);
 });
 
 test("when all data is old the counter counts the planes on the map, not 0", () => {
   const app = read("app.js");
   assert.match(app, /if \(p\.km <= 90\) p\.stale \? m\+\+ : n\+\+;/);
-  assert.match(app, /n \|\|= m;/);
+  assert.match(app, /n \|\|= Date\.now\(\) - lastDataAt > 3e4 \? m : 0;/);
 });
 
 test("layout: labels avoid your dot and the airport pin, alerts sit under the top bar, compact status and alerts", () => {

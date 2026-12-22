@@ -711,8 +711,8 @@
   function topOffset() {
     const h = document.querySelector(".hud.top-start");
     if (!h || typeof ResizeObserver === "undefined") return;
-    const set = () => { const b = Math.round(h.getBoundingClientRect().bottom); if (b > 0) document.documentElement.style.setProperty("--u8top", b + "px"); };
-    new ResizeObserver(set).observe(h); set();
+    const set = () => { const b = Math.round(h.getBoundingClientRect().bottom); if (b > 0) document.documentElement.style.setProperty("--u8top", b + "px"); else document.documentElement.style.removeProperty("--u8top"); };
+    new ResizeObserver(set).observe(h); addEventListener("resize", set); set();
   }
 
   // ---------- הפעלה ----------

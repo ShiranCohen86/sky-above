@@ -188,7 +188,7 @@ export class Hub extends DurableObject {
         throw err;
       }
       // תשובה ממטמון התא (עד 25 שניות): הגיל נוסף למיקום, כדי שהחיזוי יתחיל מהזמן הנכון
-      const age = Math.max(0, Math.min(60, Number(data.age) || 0)), ac = data.ac || [];
+      const age = Math.max(0, Math.min(180, Number(data.age) || 0)), ac = data.ac || [];
       const out = age ? ac.map(a => a && typeof a === "object" ? { ...a, seen_pos: (Number(a.seen_pos) || 0) + age } : a) : ac;
       out.calls = data.calls || 0; out.fiCalls = data.fiCalls || 0; out.lolCalls = data.lolCalls || 0;
       out.sources = data.sources; out.cached = !!data.cached;
