@@ -240,8 +240,11 @@
     let y = 270;
     for (const x of show) {
       g.direction = "ltr"; g.textAlign = rtl ? "right" : "left";
-      g.fillStyle = "#16233f"; font(38, 700); g.fillText(`${x.from.iata} → ${x.to.iata}`, x0, y);
-      g.fillStyle = "#5b6b8c"; font(30); g.fillText(`${x.f} · ${x.date || ""} · ${place(x.from)} → ${place(x.to)}`.slice(0, 60), x0, y + 38);
+      // סריקה 6, 75: בעברית החץ מצביע שמאלה (א ← ב), כמו בשאר האפליקציה, ושורה ארוכה נחתכת בגבול מילה
+      // (הקנבס מצייר משמאל לימין, אז בעברית היעד נכתב ראשון כדי שהמוצא יהיה מימין)
+      const rt = (a, b) => rtl ? `${b} ← ${a}` : `${a} → ${b}`, cut = (s, n) => s.length <= n ? s : s.slice(0, n).replace(/\s+\S*$/, "") + "…";
+      g.fillStyle = "#16233f"; font(38, 700); g.fillText(rt(x.from.iata, x.to.iata), x0, y);
+      g.fillStyle = "#5b6b8c"; font(30); g.fillText(cut(`${x.f} · ${x.date || ""} · ${rt(place(x.from), place(x.to))}`, 60), x0, y + 38);
       y += rowH;
     }
     g.direction = rtl ? "rtl" : "ltr"; g.textAlign = "start";
@@ -478,7 +481,8 @@
   function winOk(g, loc) {
     const w = IS3().win;
     if (w == null || !Number.isFinite(w) || (loc && loc.id !== "me")) return true;
-    return !g || g.km <= 3 || angDiff(g.bearing, w) <= 60;
+    // סריקה 6, 42: מטוס שיעבור ממש מעליך מקבל את האזהרה המוקדמת גם כשהוא בא מצד אחר של החלון
+    return !g || g.km <= 3 || (g.cpaT > 0 && g.cpaKm <= (globalThis.OVER_KM || 3)) || angDiff(g.bearing, w) <= 60;
   }
   window.__winOk = winOk;
   // תג אמינות: מקור + גיל נתון, במילים ובצבע מרוסן

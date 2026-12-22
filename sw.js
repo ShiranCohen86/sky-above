@@ -3,8 +3,8 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-63bf60c16a";
-const VERSION = "2.43.0"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-7d419d186e";
+const VERSION = "2.44.0"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
@@ -29,7 +29,7 @@ const LEAFLET = /^https:\/\/unpkg\.com\/leaflet@1\.9\.4\/dist\/[\w./-]+$/;
 // קבצים שנטענים רק כשצריך (אלבום, משוב, מצפן, לוח נתב"ג): לא בהורדה הראשונה,
 // אבל אחרי פעם אחת נשמרים ב-STATIC, כדי שיעבדו גם בלי רשת וישרדו עדכון.
 // קודם רשת, כדי שגרסה חדשה תגיע מיד כשהיא זמינה
-const LAZY = new Set(["more.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "ideas5.js", "ideas6.js", "pointer.js", "board.js", "voice.js"]);
+const LAZY = new Set(["more.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "ideas5.js", "ideas6.js", "pointer.js", "board.js", "voice.js", "cats2.js"]);
 // precache מצומצם (46): רק ה-lazy הראשונים שנטענים כמעט תמיד. השאר
 // (ideas4/usage/pointer/board/voice, ~108KB) נטענים על דרישה ונשמרים
 // ב-STATIC אחרי שימוש ראשון — התקנה/עדכון לא מורידים אותם מראש.
@@ -158,7 +158,7 @@ self.addEventListener("push", e => {
     try {
       const c = await caches.open(RECENT);
       const old = await c.match("recent").then(r => r ? r.json() : []).catch(() => []);
-      const list = [{ hex: d.hex, name: d.ctx?.name || d.title || "", type: d.ctx?.type || "", cat: d.ctx?.cat || "", place: d.ctx?.place || "", at: d.ctx?.at || Date.now(), km: d.ctx?.km, cpaKm: d.ctx?.cpaKm, bearing: d.ctx?.bearing }, ...old].slice(0, 10);
+      const list = [{ hex: d.hex, name: d.ctx?.name || d.title || "", type: d.ctx?.type || "", cat: d.ctx?.cat || "", place: d.ctx?.place || "", at: d.ctx?.at || Date.now(), km: d.ctx?.km, cpaKm: d.ctx?.cpaKm, bearing: d.ctx?.bearing }, ...old].slice(0, 30);
       await c.put("recent", new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json" } }));
     } catch {}
   })());
@@ -176,7 +176,7 @@ self.addEventListener("push", e => {
   // האפליקציה הפתוחה כבר הציגה את אותו שלב: מחליפים בשקט, בלי רטט שני.
   // גם כשסגרת אותו כבר (ממצא 60): סגירות מ-5 הדקות האחרונות נשמרות
   // כפתורים בהתראה על מטוס (160): הצגה במפה, והשתקת המטוס ל-24 שעות
-  if (d.hex) o.actions = d.lang === "en" ? [{ action: "map", title: "Show on map" }, { action: "mute", title: "Don't alert this plane" }] : [{ action: "map", title: "הצגה במפה" }, { action: "mute", title: "לא להתריע על המטוס הזה" }];
+  if (d.hex) o.actions = d.lang === "en" ? [{ action: "map", title: "Show on map" }, { action: "mute", title: "Mute this plane for 24 h" }] : [{ action: "map", title: "הצגה במפה" }, { action: "mute", title: "השתקת המטוס ל-24 שעות" }];
   const quiet = () => { o.renotify = false; o.silent = true; delete o.vibrate; };
   e.waitUntil(Promise.all([self.registration.getNotifications({ tag }).catch(() => []), closedRecently()]).then(([ns, closed]) => {
     if (st && (ns.some(n => n.data?.st === st && Date.now() - n.timestamp < 3e5) || Date.now() - (closed[tag + "|" + st] || 0) < 3e5)) quiet();

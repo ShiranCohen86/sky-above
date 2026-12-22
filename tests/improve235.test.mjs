@@ -37,7 +37,7 @@ test("160: a muted plane is skipped for 24 h, emergencies still alert, and the m
   await upsert(s, body, NOW + 1000);
   assert.ok((await s.get(k)).mute.abc123, "kept after resync");
   const sw = await read("sw.js"), app = await read("app.js"), worker = await read("worker/src/index.js");
-  assert.match(sw, /action: "mute", title: "לא להתריע על המטוס הזה"/);
+  assert.match(sw, /action: "mute", title: "השתקת המטוס ל-24 שעות"/);
   assert.match(sw, /\/push\/mute/);
   assert.match(worker, /u\.pathname === "\/push\/mute"/);
   assert.match(app, /globalThis\.skyMute\?\.\[p\.hex\] > now && !\(p\.sos && \(S\.alerts\.includes\("sos"\) \|\| p\.followed\)\)/);
@@ -74,7 +74,7 @@ test("169: departure takeoff alert from the board, pushed before takeoff and whe
   assert.equal(r.sent, 1); assert.match(sent[1].title, /LY1 המריאה/);
   assert.equal(TAKEOFF_SOON_MIN, 20);
   const board = await read("board.js"), i2 = await read("ideas2.js");
-  assert.match(board, /data-tk=/); assert.match(board, /new CustomEvent\("skytakeoff"/);
+  assert.match(board, /data-tk=/); assert.match(board, /new CustomEvent\(dir === "A" \? "skypickup" : "skytakeoff"/);
   assert.match(board, /\["il", tx\.fIl\], \["late", tx\.fLate\], \["hour", tx\.fHour\]/);
   assert.match(i2, /addEventListener\("skytakeoff"/);
   assert.match(await read("app.js"), /\(\{ digest, pickup, takeoff, dx, watch \}\)/);
@@ -138,7 +138,7 @@ test("161, 172, 176, 177, 178: chips, settings search and hints, dark mode", asy
   assert.match(i4, /\["lead", "hLead"\], \["near", "hNear"\]/);
   assert.match(i4, /store\.get\(THEME, "light"\)/, "light stays the default");
   assert.match(app, /retryFocus\(\); loadJs\("ideas5\.js"\)\.catch\(\(\) => \{\}\);/); // ideas5 נטען מיד ולא תלוי בשרשרת (סריקה 6, ממצא 9)
-  assert.match(app, /store\.get\("sky-theme"\), n = !!store\.get\("sky-ideas", \{\}\)\.night, h = document\.documentElement\.classList; h\.toggle\("night", n\); h\.toggle\("dark", n \|\|/);
+  assert.match(await readFile(new URL("../lang.js", import.meta.url), "utf8"), /localStorage\.getItem\("sky-theme"\)[^;]*;[^\n]*h\.toggle\("dark",dk\)/); // 2.44.0: בטעינה המוקדמת, לפני הצביעה הראשונה h\.toggle\("dark", n \|\|/);
   assert.match(html, /<link rel="stylesheet" href="dark\.css">/);
   assert.match(dark, /^html\.dark\{color-scheme:dark;/m);
   assert.ok(existsSync(new URL("../ideas5.js", import.meta.url)));

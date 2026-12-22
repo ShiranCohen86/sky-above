@@ -101,7 +101,7 @@ test("32-40: screen fixes are wired", async () => {
   assert.match(app, /dispatchEvent\(new Event\("skylang"\)\)/); // 35
   for (const f of [i2, i3]) assert.match(f, /addEventListener\("skylang"/);
   assert.match(i2, /h\.tabIndex = -1; h\.focus\(\)/);
-  assert.match(i2, /\.i2-row\{display:flex;flex-wrap:nowrap;overflow-x:auto/); // 38 + קבוצה B: שורה אחת אחרי הרשימה
+  assert.match(i2, /\.i2-row\{display:flex;flex-wrap:wrap/); // 38 + קבוצה B: שורה אחת אחרי הרשימה
   assert.match(i2, /camCalStop/); // 39
   assert.match(i2, /camDist/);
   assert.match(i3, /busyNowLbl/); // 40

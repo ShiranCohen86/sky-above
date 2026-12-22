@@ -12,7 +12,7 @@
       placeUse: "להשתמש ב{n}", placeDel: "למחוק את {n}", placeNone: "עוד אין מקומות שמורים.", placeFull: "אפשר לשמור עד 6 מקומות.", placeNeed: "קודם צריך מיקום, מה-GPS או מהמפה.",
       placeSet: "המיקום החי עכשיו {n}. מקומות מופעלים ממשיכים במקביל.", placeOn: "התראות על {n}", placeHint: "מקום מופעל מקבל התראות במקביל למיקום החי, גם כשהאפליקציה סגורה. שם, מיקום ושעות פעילות של מקום מופעל נשלחים לשרת ההתראות ונמחקים בכיבוי או במחיקה. עד 3 מקומות מופעלים.", placeMaxOn: "אפשר להפעיל עד 3 מקומות. כבו אחד כדי להפעיל אחר.", placeSavedOn: "{n} נשמר וההתראות עליו פועלות במקביל למיקום החי.", placeSavedOff: "{n} נשמר. אפשר להפעיל עליו התראות במתג.", pickNote: "הקש על המפה במקום שבו תרצה לקבל התראות.", picked: "המיקום נבחר. ההתראות עכשיו לפי הנקודה הזו.",
       kidTitle: "✈️ מטוסים מעליי", kidBack: "חזרה למפה", kidAlbum: "📒 האלבום שלי", kidQuiz: "🎯 חידון", kidNone: "כרגע אין מטוסים קרובים. נחכה יחד!",
-      kidLook: "הסתכלו ל{d}", kidSayLbl: "להקריא על {t}", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. הוא טס מ{a} ל{b}. {w}", kidOver: "ממש מעליך!", kidFar: "במרחק {d} ק\"מ", kidHigh: "גבוה מאוד בשמיים", kidMid: "באמצע השמיים", kidLow: "נמוך, קל לראות",
+      kidLook: "הסתכלו ל{d}", kidSayLbl: "להקריא על {t}", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. הוא טס מ-{a} ל-{b}. {w}", kidOver: "ממש מעליך!", kidFar: "במרחק {d} ק\"מ", kidHigh: "גבוה מאוד בשמיים", kidMid: "באמצע השמיים", kidLow: "נמוך, קל לראות",
       quiz: "🎯 נחש את המטוס", quizQ_model: "איזה דגם מטוס זה?", quizQ_airline: "איזו חברת תעופה זו?",
       quizQ_country: "לאיזו מדינה הוא טס?", quizQ_dest: "לאיזו עיר הוא טס?", quizQ_alt: "באיזה גובה הוא טס עכשיו?", quizQ_speed: "באיזו מהירות הוא טס עכשיו?",
       quizRight: "✅ נכון! התשובה: {n}", quizWrong: "❌ כמעט. התשובה: {n}", quizNext: "שאלה הבאה", quizClose: "סגירה", quizWait: "רגע…",
@@ -524,7 +524,9 @@ window.alertDiag = (st = {}) => {
     const quietNow = S.quiet && S.quietFrom !== S.quietTo &&
       (S.quietFrom > S.quietTo ? hour >= S.quietFrom || hour < S.quietTo : hour >= S.quietFrom && hour < S.quietTo);
     const today = new Date().toDateString();
-    const recentToday = store.get("sky-recent", []).filter(r => r && new Date(r.at).toDateString() === today).length;
+    // סריקה 6, 53: התקרה סופרת רק סוגים (לא מצוקה וטיסה במעקב), ו"ממש מעליי" לבד נעצר כבר ב-14
+    const todays = store.get("sky-recent", []).filter(r => r && new Date(r.at).toDateString() === today && r.cat !== "sos" && r.cat !== "flight");
+    const overToday = todays.filter(r => r.cat === "over").length;
     const reasons = alertDiag({
       hasLoc: !!S.me, hasCats: S.alerts.length > 0 || S.flights.length > 0 || S.watchHex.length > 0,
       quietNow, pushOff: !!S.pushOff,
@@ -533,7 +535,7 @@ window.alertDiag = (st = {}) => {
       dataStale: typeof dataStale !== "undefined" && (dataStale || fails >= 3),
       dataPartial: typeof dataPartial !== "undefined" && dataPartial,
       placesInactive: places().filter(x => x.on && !placeActiveHour(x.h0, x.h1, hour)).length,
-      capReached: recentToday >= 20
+      capReached: todays.length >= 20 || overToday >= 14
     });
     const nearSel = $("sim-near"), near = nearSel ? +nearSel.value : S.near;
     const sim = simulatePasses(passes(), { alerts: S.alerts, near, quiet: S.quiet, quietFrom: S.quietFrom, quietTo: S.quietTo });
@@ -613,10 +615,10 @@ window.alertDiag = (st = {}) => {
 .kid-list{display:grid;gap:12px}.kid-row{display:flex;gap:8px;align-items:stretch}.kid-row .kid-card{flex:1}.kid-say{min-width:64px;font-size:28px;border-radius:24px}.kid-card{display:flex;align-items:center;gap:16px;text-align:start;background:var(--solid);border:2px solid var(--line);border-radius:24px;padding:16px;min-height:110px}
 .kid-card svg{width:72px;height:72px;flex:none;fill:var(--c)}.kid-card span{display:flex;flex-direction:column;gap:4px}.kid-card b{font-size:24px}.kid-card small{font-size:17px;color:var(--muted)}.kid-card em{font-style:normal;font-size:15px}
 .kid-none{font-size:20px;text-align:center;margin:40px 0}.kid-arrow{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--acc-soft);border:2px solid var(--acc);border-radius:24px;padding:10px}.kid-arrow svg{width:120px;height:120px}.kid-arrow path{fill:var(--acc)}.kid-arrow text{font-size:13px;font-weight:800;fill:var(--muted)}.kid-arrow b{font-size:26px}.kid-arrow small{font-size:18px;color:var(--muted);font-weight:700}.kid-card svg path,.kid-card svg ellipse{fill:var(--c);stroke:rgba(22,35,63,.85);stroke-width:.8}.quiz-sil svg path,.quiz-sil svg ellipse{fill:#eda100;stroke:rgba(22,35,63,.85);stroke-width:.7}.kid-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto}.kid-btns button{min-height:64px;font-size:20px;font-weight:800;border-radius:20px}
-.quiz-lvl{display:flex;gap:6px;justify-content:center;margin-top:8px}.quiz-lvl button{min-height:40px;padding:4px 14px;border-radius:999px}.quiz-lvl [aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}.quiz-img{width:100%;max-height:42dvh;object-fit:cover;border-radius:16px;margin:8px 0 2px}.quiz-sil{display:grid;place-items:center;background:var(--acc-soft);min-height:180px}.quiz-sil svg{width:150px;height:150px;fill:#eda100}.quiz-clue{font-weight:700;text-align:center;font-size:16px}.quiz h2:focus{outline:none}.quiz-opts{display:grid;gap:8px;margin:10px 0}.quiz-opt{min-height:52px;font-weight:700;font-size:17px;border-radius:14px}
+.quiz-lvl{display:flex;gap:6px;justify-content:center;margin-top:8px}.quiz-lvl button{min-height:44px;padding:4px 14px;border-radius:999px}.quiz-lvl [aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}.quiz-img{width:100%;max-height:42dvh;object-fit:cover;border-radius:16px;margin:8px 0 2px}.quiz-sil{display:grid;place-items:center;background:var(--acc-soft);min-height:180px}.quiz-sil svg{width:150px;height:150px;fill:#eda100}.quiz-clue{font-weight:700;text-align:center;font-size:16px}.quiz h2:focus{outline:none}.quiz-opts{display:grid;gap:8px;margin:10px 0}.quiz-opt{min-height:52px;font-weight:700;font-size:17px;border-radius:14px}
 .quiz-opt.ok{background:#15803d;border-color:#15803d;color:#fff}.quiz-opt.bad{background:#dc2626;border-color:#dc2626;color:#fff}.quiz-res{font-size:19px;font-weight:800;margin:4px 0}.quiz .row{display:flex;gap:8px}.quiz .row button{flex:1}
 .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:8px 0}.pp-flag{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}.pp-flag b{font-size:34px;line-height:1}.pp-flag small{font-size:12px}
-.place-hours{display:flex;align-items:center;gap:8px;padding:0 6px 6px;font-size:14px;color:var(--muted)}.place-hours select{min-height:40px}
+.place-hours{display:flex;align-items:center;gap:8px;padding:0 6px 6px;font-size:14px;color:var(--muted)}.place-hours select{min-height:44px}
 .place-row{display:flex;align-items:center;gap:8px;padding:2px 0;flex:1 1 100%}.place-row .place-use{flex:1;text-align:start;background:none;border:0;min-height:44px;font-weight:700;padding:0 6px;color:var(--ink)}.place-row .place-del{background:none;border:0;min-width:44px;min-height:44px;color:var(--muted);margin-inline-start:auto}
 .kids-fab svg{width:28px;height:28px;stroke-width:2.4}.kids-fab[aria-expanded="true"]{background:var(--acc-soft);color:var(--acc);border-color:var(--acc)}
 .kids{position:fixed;z-index:1550;top:282px;inset-inline-end:12px;width:min(366px,calc(100vw - 24px));overflow-y:auto;background:var(--solid);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow-lg);padding:12px;animation:in .18s}

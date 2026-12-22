@@ -30,3 +30,4 @@ document.documentElement.lang = lang;
 document.documentElement.dir = lang === "en" ? "ltr" : "rtl";
 document.getElementById("t").textContent = d.t;
 document.getElementById("body").innerHTML = d.body;
+if (lang === "en") { const b = document.querySelector(".back"); b.setAttribute("aria-label", "Back"); b.textContent = "←"; }

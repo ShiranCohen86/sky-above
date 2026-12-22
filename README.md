@@ -79,8 +79,8 @@ Daily counts (`ug:` keys, 14 days) become a numbered report for the admin page a
   before first paint), Leaflet (unpkg CDN, SRI), `data.js`, `config.js`,
   `cats.js`, `changelog.js`, `app.js`, `style.css`, `sw.js`, `privacy.html`,
   `admin.html` + `admin.js`. Lazy files load after first paint or on demand
-  (`more.js`, `ideas.js`–`ideas4.js`, `usage.js`, `pointer.js`, `board.js`,
-  `voice.js`); the SW precaches only the first lazy files and caches the rest
+  (`more.js`, `ideas.js`–`ideas6.js`, `usage.js`, `pointer.js`, `board.js`,
+  `voice.js`, `cats2.js`); the SW precaches only the first lazy files and caches the rest
   after first use, so install does not download the whole lazy set.
 - `lib/*.mjs` — shared server code: flight sources and merging
   (`flights.mjs`), route lookup (`route.mjs`, adsbdb), alert decision
@@ -115,11 +115,18 @@ Daily counts (`ug:` keys, 14 days) become a numbered report for the admin page a
 
 ## Deploy and rollback
 
-Merging to `main` deploys one thing: Cloudflare Workers Builds serves the
-app, the flight-data API, push and cron.
-Rollback = revert the merge commit on `main` (or redeploy a previous commit in
-the Cloudflare dashboard). The service worker cache name is derived
-from shell content (`scripts/bump-cache.mjs`), so a rollback also rolls the cache.
+Merging to `main` deploys two things: Cloudflare Workers Builds serves the
+app, the flight-data API, push and cron, and Vercel deploys the fallback
+egress (`api/*.mjs`, see `vercel.json`).
+Rollback = roll forward: re-release the old code under a **higher** version
+(for example 2.44.1 with 2.43.0's code). An open page reloads or shows the
+update bar only when `APP_VERSION` goes up, so a plain revert that lowers the
+version keeps running on every open phone until the app is closed. Reverting
+the merge commit (or redeploying an older commit in the Cloudflare dashboard)
+also brings back that version's server behavior, and keys that newer code
+prunes (`grp:`, `pkd:`, `fbfix:`) stay without a pruner until the next
+release. The service worker cache name is derived from shell content
+(`scripts/bump-cache.mjs`), so either way the cache rolls with the code.
 VAPID backup/rotation procedure: `.claude/OPS.md`.
 
 Secrets live only in the Cloudflare Worker settings (`ADMIN_KEY`, optional
@@ -170,9 +177,9 @@ Third-party data and tiles remain under their own terms above.
 - `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` (optional secrets): Azure Speech
   for the real Tower radio voice (`he-IL-AvriNeural` /
   `en-US-ChristopherNeural`). **Use the Free F0 tier only — never S0 /
-  pay-as-you-go.** `/api/tts` is a public proxy with in-isolate char budgets
-  (per-IP and global, per-minute and per-day), not a persistent billing
-  guard; on F0 the worst case is the free quota running out and Tower
+  pay-as-you-go.** `/api/tts` is a public proxy with a global per-minute and per-day
+  char budget kept in the Durable Object, plus per-IP budgets in isolate
+  memory; it is not a persistent billing guard; on F0 the worst case is the free quota running out and Tower
   falling back to the device voice, never a bill. Create a Speech resource
   on F0 in the Azure portal, copy KEY 1 and the region (e.g. `westeurope`)
   into the Worker's Variables and Secrets. Without them Tower uses the

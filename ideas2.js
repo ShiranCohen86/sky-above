@@ -205,6 +205,13 @@
     setIS("takeoff", /^[A-Z0-9]{3,8}$/.test(f) && /\d/.test(f) ? { f, at: Date.now() } : undefined);
     if (typeof pushSync === "function") pushSync(true);
   });
+  // "להתריע כשהיא נוחתת" מלוח הנחיתות (סריקה 6, 93): אותה התראת "אוספים מהשדה"
+  addEventListener("skypickup", e => {
+    const f = flightNorm(e.detail?.f || "");
+    setIS("pickup", /^[A-Z0-9]{3,8}$/.test(f) && /\d/.test(f) ? { f, at: Date.now() } : undefined);
+    if (typeof pushSync === "function") pushSync(true);
+    if (typeof drawPkBar === "function") drawPkBar();
+  });
   // כשהאפליקציה פתוחה: הודעה קצרה כשהטיסה נחתה (הפוש מהשרת מכסה את הזמן שהיא סגורה)
   let pkCheck = 0, pkRow = null, pkKey = "";
   async function watchPickup() {
@@ -403,7 +410,7 @@
   const lab = s => esc(s).replace(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u, '<span aria-hidden="true">$1</span> ');
   function relabel() {
     for (const b of document.querySelectorAll("[data-i2]")) b.innerHTML = lab(tx(b.dataset.i2));
-    $("i2-row")?.setAttribute("aria-label", tx("more"));
+    if ($("i2-h")) $("i2-h").textContent = tx("more"); // סריקה 6, 66: כותרת גלויה, והשורה נשברת לכמה שורות במקום גלילה נסתרת
     const nb = $("noise-btn"); if (nb) { nb.setAttribute("aria-label", tx("noise")); nb.title = tx("noise"); }
     const sh = $("i2-share"); if (sh) sh.textContent = tx("share"); // "לשתף את האפליקציה" בשפה החדשה (ממצא 89)
   }
@@ -411,7 +418,7 @@
   function buildButtons() {
     const tlv = $("tlv-open"), alb = $("album-open2");
     if (tlv && !$("i2-row")) {
-      ($("nearlist-body") || tlv).insertAdjacentHTML($("nearlist-body") ? "afterend" : "beforebegin", `<div id="i2-row" class="i2-row" role="group" aria-label="${esc(tx("more"))}"></div>`); // כלים אחרי הרשימה, לא מחסן לפניה
+      ($("nearlist-body") || tlv).insertAdjacentHTML($("nearlist-body") ? "afterend" : "beforebegin", `<h3 class="i2-h" id="i2-h">${esc(tx("more"))}</h3><div id="i2-row" class="i2-row" role="group" aria-labelledby="i2-h"></div>`); // כלים אחרי הרשימה, לא מחסן לפניה
       const row = $("i2-row");
       for (const b of [tlv, alb]) if (b) { b.classList.remove("wide"); row.appendChild(b); } // אותם כפתורים, רק במקום אחר
       row.insertAdjacentHTML("beforeend", ["departs", "pickup", "camera", "records", "challenge"].map(k => `<button data-i2="${k}" aria-haspopup="dialog">${lab(tx(k))}</button>`).join(""));
@@ -473,7 +480,7 @@
   }
 
   const css = document.createElement("style");
-  css.textContent = `.i2-row{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:8px;margin:10px 0 2px;padding:2px 0 6px}.i2-row::-webkit-scrollbar{display:none}.i2-row button{flex:none;white-space:nowrap;min-height:44px;border-radius:999px;font-weight:700;padding:0 14px}
+  css.textContent = `.i2-row{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px;padding:2px 0 6px}.i2-h{margin:12px 0 0;font-size:15px;font-weight:800}.i2-row button{flex:none;white-space:nowrap;min-height:44px;border-radius:999px;font-weight:700;padding:0 14px}
 #nav-closest.i2-new{position:relative}#nav-closest.i2-new::after{content:"";position:absolute;top:6px;inset-inline-end:calc(50% - 20px);width:10px;height:10px;border-radius:50%;background:#ef4444;border:2px solid var(--panel)}
 .i2-pkbar{position:absolute;z-index:1001;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--sb));max-width:90%;min-height:44px;border-radius:999px;background:var(--panel);box-shadow:var(--shadow);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body:has(.sheet:not([hidden])) .i2-pkbar{display:none}

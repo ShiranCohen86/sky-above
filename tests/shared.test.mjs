@@ -24,7 +24,7 @@ const { CATS, ACINFO, TYPES, sosOf, matchFlight, SOS_KM, FLIGHT_CAT } = globalTh
 function clientDecision(a, alerts, flights = [], near = 5) {
   const planes = new Map();
   const infoFor = extractFn("infoFor", { ACINFO, TYPES, title: s => s || "" });
-  const ingest = extractFn("ingest", { alertedAt: new Map(), planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf, sosSeen: a => sosOf(a), kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
+  const ingest = extractFn("ingest", { ghost: new Map(), onGround: a => globalThis.onGround(a), alertedAt: new Map(), planes, infoFor, cleanRecord: extractFn("cleanRecord", {}), dlon, title: s => s || "", tracked: null, DEMO: false, map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf, sosSeen: a => sosOf(a), kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
   ingest([a]);
   const p = planes.get(a.hex);
   if (!p || p.suspect) return null;
@@ -32,7 +32,7 @@ function clientDecision(a, alerts, flights = [], near = 5) {
   const S = { alerts, flights, me: ME, near, lead: 3 };
   const nearFor = extractFn("nearFor", { S, SOS_KM, OVER_KM: globalThis.OVER_KM });
   const geom = extractFn("geom", { dlon, kxAt, kyAt, cpaOf: globalThis.cpaOf });
-  const enrich = extractFn("enrich", { PREDICT_MAX_S: 60, cpaOf: globalThis.cpaOf, dlon, pos, geom, alertLocs: () => [{ id: "me", ll: ME }], me: ME, CATS, S, matchFlight, nearFor, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), kyAt, kxAt, KY: () => kyAt(ME[0]) });
+  const enrich = extractFn("enrich", { EXTRA: new Map(), PREDICT_MAX_S: 60, cpaOf: globalThis.cpaOf, dlon, pos, geom, alertLocs: () => [{ id: "me", ll: ME }], me: ME, CATS, S, matchFlight, nearFor, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), kyAt, kxAt, KY: () => kyAt(ME[0]) });
   enrich(p);
   if (!p.hot) return null;
   return globalThis.alertStageDue(p, 180, nearFor(p), []); // אותה החלטה אמיתית כמו checkAlerts ב-app.js (ממצא 12)

@@ -77,12 +77,15 @@ const srv = createServer(async (req, res) => {
 });
 await new Promise(r => srv.listen(0, "127.0.0.1", r));
 const BASE = `http://127.0.0.1:${srv.address().port}`;
+const BLANK_TILE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
 const CORS = { "Access-Control-Allow-Origin": "*" };
 async function mockNetwork(page, r, place, mode) {
   const list = fleet(r, place.latitude, place.longitude, mode);
   await page.route(/\/api\/(route|track|tlv)/, x => x.fulfill({ status: 404, headers: CORS, body: "" }));
   await page.route(/sky-above\.shiranc86\.workers\.dev/, x => x.fulfill({ status: 200, contentType: "application/json", headers: CORS, body: "{}" }));
   await page.route(/adsb\.fi|adsb\.lol|opensky-network|planespotters|adsbdb|hexdb/, x => x.fulfill({ status: 503, headers: CORS, body: "" }));
+  // סריקה 6, 64: אריחי מפה מקומיים (PNG שקוף 1x1), לא תעבורה אוטומטית לשרתי Esri/OSM/OpenTopoMap
+  await page.route(/arcgisonline\.com|tile\.openstreetmap\.org|tile\.opentopomap\.org/, x => x.fulfill({ status: 200, contentType: "image/png", body: BLANK_TILE }));
   let calls = 0;
   await page.route(/\/api\/planes/, async x => {
     calls++;
