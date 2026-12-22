@@ -61,7 +61,7 @@ test("2.47, Closest: only the list, solid, sorted by distance, in three heights;
 
 test("2.47, plane card: 'above you in X, look this way' comes first; long names wrap to two lines", () => {
   assert.match(ui8, /if \(u\.nextElementSibling !== top\) sh\.insertBefore\(u, top\);/, "the line moves above the photo and the name");
-  assert.match(css, /#sheet \.live \.skyline\{display:none\}/);
+  assert.match(css, /#sheet \.live \.skyline,#sheet\.min \.u8-sky\{display:none\}/);
   assert.doesNotMatch(css, /display:contents/, "no flex/order reshuffle: it hid the card in WebKit on a small screen");
   assert.match(css, /#sheet h2\{white-space:normal;[^}]*-webkit-line-clamp:2/);
   assert.match(ui8, /\[eta, lookLine\(p\)\]\.filter\(Boolean\)\.join\(" · "\)/);
