@@ -41,25 +41,19 @@ behavior tests for new coverage.
 
 CI (`.github/workflows/ci.yml`) syntax-checks every JS/MJS file and runs the tests on each PR.
 
-### Owner CI steps (workflow files cannot be edited by agents)
+### CI and owner settings
 
-These are ready to paste in the GitHub UI; until then the scripts run locally:
+Workflows: `ci.yml` (syntax, tests, offline worker bundle, 10-minute timeout), `pr-review-gate.yml`
+(PR body must name an independent reviewer and the reviewed HEAD; `scripts/check-pr-body.mjs`),
+`user-sim.yml` (screen PRs + daily on main), `explorer.yml` (screen PRs + daily), `live-check.yml`
+(production check every 15 minutes, `scripts/live-check.mjs`).
 
-1. `ci.yml`: add `timeout-minutes: 10` to the test job (today a hung job can
-   burn the 360-minute default), and after the test step add
-   `npm run check`, `npm run check:worker`, and a PR-body gate step:
-   `PR_BODY="${{ github.event.pull_request.body }}" EXPECTED_HEAD="${{ github.event.pull_request.head.sha }}" node scripts/check-pr-body.mjs`
-   (pull_request events only; the validator requires Author ≠ Reviewer, a
-   known specialist agent, and the reviewed commit equal to PR HEAD).
-2. `user-sim.yml` / `explorer.yml` path filters miss lazy screen files.
-   Add to both: `more.js`, `ideas.js`, `ideas2.js`, `ideas3.js`, `ideas4.js`,
-   `usage.js`, `pointer.js`, `board.js`, `voice.js`, `changelog.js`,
-   `config.js`, `sw.js`, `data.js` (explorer already has some), plus
-   `scripts/user-sim-exit.mjs` / `scripts/explorer-exit.mjs` respectively.
-   Explorer now exits 1 on a JS error/crash, so its PR job can go red for a
-   real error while UX findings stay report-only.
-3. Optional: install wrangler in CI (`npm i --no-save wrangler`) so
-   `npm run check:worker` also runs the real `wrangler deploy --dry-run`.
+Owner-only settings (GitHub / Cloudflare UI):
+1. Branch protection on `main`: require `CI / test` and `Review gate / body`.
+2. Cloudflare → Workers → sky-above → Builds: turn off non-production branch builds (they always fail
+   on PR branches and train everyone to ignore red checks).
+3. Optional: install wrangler in CI (`npm i --no-save wrangler`) so `npm run check:worker` also runs
+   the real `wrangler deploy --dry-run`.
 
 Two browser agents (Playwright, mocked flight data, no live servers):
 - `scripts/user-sim.mjs` — fixed scenarios on 10 devices × 2 personas (`user-sim.yml`).

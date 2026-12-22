@@ -52,7 +52,27 @@
   Cache-Control: no-cache
 /voice.js
   Cache-Control: no-cache
-/fonts/*
+/ideas5.js
+  Cache-Control: no-cache
+/ideas6.js
+  Cache-Control: no-cache
+/cats2.js
+  Cache-Control: no-cache
+/dark.css
+  Cache-Control: no-cache
+/fonts/rubik.css
+  Cache-Control: no-cache
+/fonts/rubik-hebrew-400-normal.woff2
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/rubik-hebrew-500-normal.woff2
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/rubik-hebrew-700-normal.woff2
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/rubik-latin-400-normal.woff2
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/rubik-latin-500-normal.woff2
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/rubik-latin-700-normal.woff2
   Cache-Control: public, max-age=31536000, immutable
 /icons/*
   Cache-Control: public, max-age=31536000, immutable

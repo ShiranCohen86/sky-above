@@ -32,9 +32,10 @@ test("13+37+36: worker check, coverage and branch scripts exist and are wired", 
   const files = await bundleFiles(cfg.main);
   assert.ok(files.size >= 10, "bundle imports resolve offline");
   const readme = await read("README.md");
-  assert.match(readme, /Owner CI steps/);
-  assert.match(readme, /timeout-minutes: 10/);
-  assert.match(readme, /EXPECTED_HEAD/);
+  // ביקורת P1-PROC-1: השלבים שחיכו לבעלים חוברו ל-workflows עצמם
+  assert.match(readme, /CI and owner settings/);
+  assert.match(await read(".github/workflows/ci.yml"), /timeout-minutes: 10/);
+  assert.match(await read(".github/workflows/pr-review-gate.yml"), /EXPECTED_HEAD/);
   assert.match(readme, /source-text/);
 });
 
@@ -45,9 +46,10 @@ test("35: explorer exits nonzero on js-error/crash, zero on UX findings", async 
   assert.equal(explorerExitCode([{ crashed: "x", finds: [] }, { finds: [] }]), 1);
   assert.equal(explorerExitCode([{ crashed: "x" }]), 2);
   assert.equal(explorerExitCode([]), 2);
-  const readme = await read("README.md");
-  for (const f of ["ideas4.js", "pointer.js", "board.js", "voice.js", "explorer-exit.mjs", "user-sim-exit.mjs"])
-    assert.ok(readme.includes(f), `owner path step lists ${f}`);
+  // ביקורת P1-PROC-1: מסנני הנתיבים עודכנו ב-workflows עצמם
+  const [sim, exp] = await Promise.all([".github/workflows/user-sim.yml", ".github/workflows/explorer.yml"].map(read));
+  for (const f of ["pointer.js", "board.js", "voice.js", "ideas5.js"]) { assert.ok(sim.includes(`"${f}"`), `user-sim path ${f}`); assert.ok(exp.includes(`"${f}"`), `explorer path ${f}`); }
+  assert.ok(sim.includes('"scripts/user-sim-exit.mjs"')); assert.ok(exp.includes('"scripts/explorer-exit.mjs"'));
 });
 
 test("38+39: one live-source owner, designer rotation, owners, auto-merge rule", async () => {
@@ -99,7 +101,9 @@ test("44: Hebrew search aliases find airlines and types", async () => {
 
 test("46: immutable fonts/icons, trimmed lazy precache", async () => {
   const [headers, sw] = await Promise.all(["_headers", "sw.js"].map(read));
-  assert.match(headers, /\/fonts\/\*\n {2}Cache-Control: public, max-age=31536000, immutable/);
+  // ביקורת P2-OPS-1: כל קובץ גופן בשמו (wildcard היה מקבע גם את fonts/rubik.css), ו-rubik.css עצמו no-cache
+  assert.match(headers, /\/fonts\/rubik-hebrew-400-normal\.woff2\n {2}Cache-Control: public, max-age=31536000, immutable/);
+  assert.match(headers, /\/fonts\/rubik\.css\n {2}Cache-Control: no-cache/);
   assert.match(headers, /\/icons\/\*\n {2}Cache-Control: public, max-age=31536000, immutable/);
   assert.match(sw, /PRELOAD_LAZY = \["more\.js", "ideas\.js", "ideas2\.js", "ideas3\.js"\]/);
   assert.doesNotMatch(sw, /\[\.\.\.LAZY\]\.map/);

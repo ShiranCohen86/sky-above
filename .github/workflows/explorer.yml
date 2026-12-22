@@ -28,7 +28,16 @@ on:
       - "style.css"
       - "lang.js"
       - "cats.js"
+      - "ideas4.js"
+      - "ideas5.js"
+      - "ideas6.js"
+      - "pointer.js"
+      - "board.js"
+      - "voice.js"
+      - "cats2.js"
+      - "dark.css"
       - "scripts/explorer.mjs"
+      - "scripts/explorer-exit.mjs"
       - ".github/workflows/explorer.yml"
 
 permissions:

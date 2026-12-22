@@ -14,7 +14,10 @@ const dlon = (a, b) => ((a - b + 540) % 360) - 180;
 const extractFn = (name, sandbox = {}) => {
   const start = app.indexOf(`function ${name}(`);
   assert.notEqual(start, -1, name);
-  return vm.runInNewContext(`${app.slice(start, app.indexOf("\n}\n", start) + 3)}\n${name};`, sandbox);
+  // ingest מסיר מטוסים ישנים דרך dropOld (ביקורת P3-3): אותו הקשר
+  const d = app.indexOf("function dropOld("), pre = name === "ingest" ? app.slice(d, app.indexOf("\n}\n", d) + 3) + "\n" : "";
+  if (pre && !("sosFirst" in sandbox)) sandbox.sosFirst = new Map();
+  return vm.runInNewContext(`${pre}${app.slice(start, app.indexOf("\n}\n", start) + 3)}\n${name};`, sandbox);
 };
 // CATS/ACINFO אמיתיים מהריפו, כמו שהשרת טוען אותם
 globalThis.window ??= globalThis;

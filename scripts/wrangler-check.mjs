@@ -7,7 +7,7 @@
 //    ואין ערך שנראה כמו סוד ב-vars (סודות רק ב-Variables and Secrets).
 // אם wrangler מותקן (node_modules/.bin או PATH) רץ גם
 // `wrangler deploy --dry-run` אמיתי; אם לא, מדווח skipped ולא נכשל —
-// התקנת wrangler היא צעד בעלים/CI (ראה README "Owner CI steps").
+// התקנת wrangler היא צעד בעלים/CI (ראה README "CI and owner settings").
 // הרצה: npm run check:worker
 import { readFile, stat } from "node:fs/promises";
 import { existsSync } from "node:fs";

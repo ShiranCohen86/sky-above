@@ -1,0 +1,26 @@
+name: Review gate
+
+# ביקורת P1-PROC-1: גוף ה-PR חייב לנקוב בסוקר שאינו המחבר, ב-commit שנסקר (= HEAD),
+# במה נבדק, בממצאים ובמה לא נבדק (scripts/check-pr-body.mjs). רץ גם כשגוף ה-PR נערך.
+# כדי שזה יחסום מיזוג: Settings → Branches → main → Require status checks → "Review gate / body".
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  body:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check PR body for an independent review
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/check-pr-body.mjs

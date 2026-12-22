@@ -1,0 +1,79 @@
+#!/usr/bin/env node
+// בדיקה חיה של השירות בייצור (ביקורת P1-OBS-1): רצה מ-GitHub Actions כל 15 דקות.
+// נכשלת (exit 1) כשהאפליקציה לא עולה, כש-/api/planes לא מחזיר נתונים (כמו תקלת
+// "אין נתונים" של 2.44.0), או כש-/health מדווח שהשרת לא תקין. ריצה אדומה = מייל
+// מ-GitHub לבעל המאגר. כל בדיקה מנסה שוב פעם אחת אחרי 30 שניות, כדי שתקלה רגעית
+// אחת ברשת לא תשלח התראת שווא.
+// שימוש: node scripts/live-check.mjs [--base=https://...] [--no-retry]
+const arg = name => (process.argv.find(a => a.startsWith(`--${name}=`)) || "").split("=").slice(1).join("=");
+const BASE = (arg("base") || process.env.LIVE_BASE || "https://sky-above.shiranc86.workers.dev").replace(/\/+$/, "");
+const RETRY = !process.argv.includes("--no-retry");
+// תל אביב: תמיד יש שם מטוסים או לפחות תשובה תקינה מהמקור
+const LAT = 32.08, LON = 34.78;
+const UA = "sky-above-live-check (github actions)";
+
+export async function fetchJson(url, fetcher = fetch, timeoutMs = 20000) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), timeoutMs);
+  try {
+    const r = await fetcher(url, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: ac.signal });
+    let body = null;
+    try { body = await r.json(); } catch { body = null; }
+    return { status: r.status, body };
+  } finally { clearTimeout(t); }
+}
+
+// כל בדיקה מחזירה null כשתקין, או מחרוזת שמסבירה מה שבור
+export const checks = {
+  async app(base, fetcher) {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
+    try {
+      const r = await fetcher(base + "/", { headers: { "User-Agent": UA }, signal: ac.signal });
+      const html = await r.text();
+      if (r.status !== 200) return `app: status ${r.status}`;
+      if (!/<script[^>]+app\.js/.test(html)) return "app: index.html without app.js";
+      return null;
+    } finally { clearTimeout(t); }
+  },
+  async planes(base, fetcher) {
+    const { status, body } = await fetchJson(`${base}/api/planes?lat=${LAT}&lon=${LON}`, fetcher);
+    if (status !== 200) return `planes: status ${status}${body && body.error ? " (" + body.error + ")" : ""}`;
+    if (!body || !Array.isArray(body.ac)) return "planes: answer without an ac list";
+    if (!Array.isArray(body.sources) || !body.sources.length) return "planes: answer without a source";
+    if (body.stale) return "planes: only stale data (source refused or failed)";
+    return null;
+  },
+  async health(base, fetcher) {
+    const { status, body } = await fetchJson(base + "/health", fetcher);
+    if (status === 429) return null; // הגבלת קצב של /health עצמו, לא תקלה בשירות
+    if (!body || typeof body.ok !== "boolean") return `health: status ${status}, no ok field`;
+    if (!body.ok) return `health: ${body.pushState || "not ok"} / scan ${body.scanState || "?"} (status ${status})`;
+    return null;
+  }
+};
+
+export async function runChecks(base = BASE, { fetcher = fetch, retry = RETRY, wait = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+  const results = {};
+  for (const [name, fn] of Object.entries(checks)) {
+    let err;
+    try { err = await fn(base, fetcher); } catch (e) { err = `${name}: ${e.name === "AbortError" ? "timeout" : e.message}`; }
+    if (err && retry) {
+      await wait(30000);
+      try { err = await fn(base, fetcher); } catch (e) { err = `${name}: ${e.name === "AbortError" ? "timeout" : e.message}`; }
+    }
+    results[name] = err;
+  }
+  return results;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const results = await runChecks();
+  const bad = Object.values(results).filter(Boolean);
+  const lines = Object.entries(results).map(([k, v]) => `- ${v ? "❌" : "✅"} ${k}${v ? ": " + v : ""}`);
+  const summary = `## Live check ${new Date().toISOString()}\n\n${BASE}\n\n${lines.join("\n")}\n`;
+  console.log(summary);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const { appendFileSync } = await import("node:fs");
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+  }
+  process.exit(bad.length ? 1 : 0);
+}

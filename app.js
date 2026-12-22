@@ -405,6 +405,9 @@ function sosSeen(a, now, fresh = true) {
   if (!sosFirst.has(a.hex)) sosFirst.set(a.hex, now);
   return DEMO || now - sosFirst.get(a.hex) >= SOS_CONFIRM_MS ? k : "";
 }
+function dropOld(now, ms) { // P3-3: one rule, ghost kept on both paths
+  for (const [hex, p] of planes) if (now - p.seen > ms) { if (p.marker) map.removeLayer(p.marker); if (p.alerted || p.ls) ghost.set(hex, [now, p.alerted, p.alertStages, p.ls]); planes.delete(hex); sosFirst.delete(hex); if (hex !== picked) EXTRA.delete(hex); }
+}
 function ingest(list, extraAge = 0, fresh = true) {
   const now = Date.now();
   for (const raw of Array.isArray(list) ? list : []) {
@@ -455,9 +458,9 @@ function ingest(list, extraAge = 0, fresh = true) {
     }
     const last = tr[tr.length - 1];
     if (!last || Math.hypot((a.lat - last[0]) * kyAt(a.lat), dlon(a.lon, last[1]) * kxAt(a.lat)) > .3) { tr.push([a.lat, a.lon, p.altM]); if (tr.length > 400) { tr.shift(); if (tracked === a.hex) trailDirty = true; } else if (tracked === a.hex) trailGrew = true; }
-   } catch {}
+   } catch (e) { ingest.e ||= (window.__skyErr ||= []).push({ m: "ingest " + e, f: "app.js" }) ?? 1; }
   }
-  for (const [hex, p] of planes) if (now - p.seen > 60000) { if (p.marker) map.removeLayer(p.marker); if (p.alerted || p.ls) ghost.set(hex, [now, p.alerted, p.alertStages, p.ls]); planes.delete(hex); if (hex !== picked) EXTRA.delete(hex); }
+  dropOld(now, 6e4);
   for (const [hex, g] of ghost) if (now - g[0] > 72e5) ghost.delete(hex);
   extraSweep(now);
 }
@@ -590,7 +593,7 @@ function tick() {
   const view = map.getBounds().pad(.25);
   const tabHex = picked || [...planes.values()].reduce((m, p) => !p.stale && p.km <= (m?.km ?? 90) ? p : m, null)?.hex;
   let n = 0;
-  for (const [hex, p] of planes) if (Date.now() - p.seen > 90000) { if (p.marker) map.removeLayer(p.marker); planes.delete(hex); sosFirst.delete(hex); }
+  dropOld(Date.now(), 9e4);
   for (const p of planes.values()) {
     enrich(p);
     if (p.km <= 90 && !p.stale) n++;
@@ -613,7 +616,7 @@ function tick() {
       }
     }
     const el = p.marker.getElement();
-    if (el && (picked === p.hex || view.contains([p.lat, p.lon]))) {
+    if (el && !(el.style.display = picked === p.hex || view.contains([p.lat, p.lon]) ? "" : "none")) {
       const ac = el.firstChild, dim = S.only && !p.hot && picked !== p.hex, name = label(p);
       const cls = "ac g-" + g + (p.stale ? " stale" : "") + (p.hot && !p.stale ? " hot" : "") + (p.approaching && !p.stale ? " near" : "") + (p.sos && !p.stale ? " sos" : "") + (picked === p.hex ? " sel" : "") + (dim ? " dim" : "") + (ac.classList.contains("nolab") ? " nolab" : "");
       if (ac.className !== cls) ac.className = cls;
