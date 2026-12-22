@@ -133,6 +133,7 @@ function actor(page, dev) {
   return {
     tv, touch, reach,
     async press(sel) {
+      if (!sel.startsWith(".alert")) await clearOverlays(page);
       const loc = page.locator(sel).first();
       await loc.waitFor({ state: "visible", timeout: 8000 });
       if (tv) { const n = await reach(sel); if (n < 0) throw new Error(`אי אפשר להגיע עם השלט אל ${sel}`); await page.keyboard.press("Enter"); return n; }
@@ -144,6 +145,14 @@ function actor(page, dev) {
       await page.locator(sel).selectOption(value);
     },
   };
+}
+// כמו משתמש אמיתי: סוגרים כרטיסי התראה והודעה קופצת שמכסים את מה שרוצים ללחוץ עליו
+// (סריקה 6, ממצא 6: הם הופיעו מעל הפאנלים מיד אחרי מסך הפתיחה וכל לחיצה חיכתה 30 שניות)
+async function clearOverlays(page) {
+  await page.evaluate(() => {
+    for (const x of document.querySelectorAll("#alerts .alert-x")) x.click();
+    const n = document.getElementById("note"); if (n && !n.hidden && n.dataset.kind !== "data") n.hidden = true;
+  }).catch(() => {});
 }
 const visible = (page, sel) => page.locator(sel).first().isVisible().catch(() => false);
 const waitVisible = (page, sel, ms = 6000) => page.locator(sel).first().waitFor({ state: "visible", timeout: ms });
@@ -160,6 +169,7 @@ async function pickPlaneOnMap(page, a) {
     return els[0] ? { x: els[0].x + els[0].width / 2, y: els[0].y + els[0].height / 2 } : null;
   });
   if (!box) throw new Error("לא רואים אף מטוס על המפה במסך");
+  await clearOverlays(page);
   if (a.touch) await page.touchscreen.tap(box.x, box.y); else await page.mouse.click(box.x, box.y);
   await waitVisible(page, "#sheet");
 }
@@ -346,7 +356,7 @@ async function runOne(devKey, perKey, browsers) {
     if (broken) { status = "skip"; note = "דולג כי צעד קודם נכשל"; }
     else {
       try { const r = await fn(page, a); if (typeof r === "string") note = r; }
-      catch (e) { if (e instanceof NotTested) { status = "skip"; note = "לא נבדק: " + e.message; } else if (e instanceof Warn) { status = "warn"; note = e.message; } else { status = "fail"; note = String(e.message || e).split("\n")[0]; if (["first-open", "open-skip", "see-planes"].includes(id)) broken = true; } }
+      catch (e) { if (e instanceof NotTested) { status = "skip"; note = "לא נבדק: " + e.message; } else if (e instanceof Warn) { status = "warn"; note = e.message; } else { status = "fail"; note = (m => m[0] + (m.find(l => /intercepts pointer events|not visible|not stable/.test(l)) ? " · " + m.find(l => /intercepts pointer events|not visible|not stable/.test(l)).trim().slice(0, 160) : ""))(String(e.message || e).split("\n")); if (["first-open", "open-skip", "see-planes"].includes(id)) broken = true; } }
       await page.waitForTimeout(400);
     }
     let issues = [];

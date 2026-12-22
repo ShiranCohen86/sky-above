@@ -50,3 +50,33 @@ test("2: in the app, the same cached bad fix does not confirm itself; a newer co
   assert.deepEqual(c.fired, []);
   assert.equal(poll(24, bad, 0).suspect, false); // דיווח חדש ועקבי מאשר
 });
+
+import { upsert, setMaxSubs } from "../lib/pushhub.mjs";
+test("5: at the subscriber cap, the same device re-registering with a new endpoint replaces its old record", async () => {
+  const keys = { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" };
+  const tok = "a".repeat(32), other = "b".repeat(32);
+  const st = memStorage();
+  setMaxSubs(2);
+  try {
+    assert.equal((await upsert(st, { sub: { endpoint: "https://fcm.googleapis.com/one", keys }, lat: 32, lon: 34.8, token: tok }, N)).ok, true);
+    assert.equal((await upsert(st, { sub: { endpoint: "https://fcm.googleapis.com/two", keys }, lat: 32, lon: 34.8, token: other }, N)).ok, true);
+    const r = await upsert(st, { sub: { endpoint: "https://fcm.googleapis.com/one-new", keys }, lat: 32, lon: 34.8, token: tok }, N + 1000);
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.equal([...st.map.keys()].filter(k => k.startsWith("sub:")).length, 2);
+    const stranger = await upsert(st, { sub: { endpoint: "https://fcm.googleapis.com/three", keys }, lat: 32, lon: 34.8, token: "c".repeat(32) }, N + 2000);
+    assert.equal(stranger.error, "full");
+  } finally { setMaxSubs(); }
+});
+
+test("6: welcome keeps the type/lead step when notifications are already allowed; the simulator closes overlays like a user", async () => {
+  const more = await read("more.js"), sim = await read("scripts/user-sim.mjs");
+  assert.match(more, /if \(step === 2 && a\.push && a\.push !== "granted"\) \{ closeWelcome\(\); return; \}/);
+  assert.match(sim, /async function clearOverlays\(page\)/);
+  assert.match(sim, /intercepts pointer events/);
+});
+
+test("4: fewer storage writes — busy accumulator every 60 samples, scan order every 5 minutes", async () => {
+  const hub = await read("lib/pushhub.mjs");
+  assert.match(hub, /const BUSY_SAVE_EVERY = 60;/);
+  assert.match(hub, /SCANAT_WRITE_MS = 300000/);
+});

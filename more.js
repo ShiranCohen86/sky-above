@@ -449,7 +449,7 @@ function welcomeNext(step, action) {
 function setWelcomeStep(step) {
   const a = permAnswers();
   if (step === 1 && a.loc) step = 2; // שאלה שנענתה לא חוזרת
-  if (step === 2 && a.push) { closeWelcome(); return; }
+  if (step === 2 && a.push && a.push !== "granted") { closeWelcome(); return; } // התראות כבר מאושרות: צעד 3 נשאר בשביל בחירת הסוגים (סריקה 6, ממצא 6)
   welcomeStep = step; welcomeMsg = ""; welcomeStepAt = Date.now();
   if (step >= 0) store.set("sky-welcome-step", step);
   drawWelcome();

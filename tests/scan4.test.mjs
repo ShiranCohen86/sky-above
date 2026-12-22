@@ -121,9 +121,9 @@ test("41-46: my flights fixes", async () => {
 test("47/48: busy samples survive a restart and reset after a move", async () => {
   const s = memStorage();
   const sub = { lat: 32, lon: 34.8, zone: "Asia/Jerusalem" };
-  for (let i = 0; i < 15; i++) await noteBusy(s, "id1", sub, [], NOW + i * 60000);
-  assert.ok((await s.get("bza:id1")).n >= 15, "saved every ~15 samples");
-  await noteBusy(s, "id1", { ...sub, lat: 32.5 }, [], NOW + 16 * 60000);
+  for (let i = 0; i < 60; i++) await noteBusy(s, "id1", sub, [], NOW + i * 40000);
+  assert.ok((await s.get("bza:id1")).n >= 60, "saved every 60 samples (scan 6, finding 4: write quota)");
+  await noteBusy(s, "id1", { ...sub, lat: 32.5 }, [], NOW + 61 * 40000);
   assert.equal(await s.get("bza:id1"), undefined, "a move of 10 km or more starts over");
 });
 
