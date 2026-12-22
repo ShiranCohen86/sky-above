@@ -199,6 +199,12 @@
     });
     drawPickup(box);
   }
+  // התראת המראה מלוח נתב"ג (169): הלוח שולח את הטיסה, כאן נשמרת ונשלחת לשרת
+  addEventListener("skytakeoff", e => {
+    const f = flightNorm(e.detail?.f || "");
+    setIS("takeoff", /^[A-Z0-9]{3,8}$/.test(f) && /\d/.test(f) ? { f, at: Date.now() } : undefined);
+    if (typeof pushSync === "function") pushSync(true);
+  });
   // כשהאפליקציה פתוחה: הודעה קצרה כשהטיסה נחתה (הפוש מהשרת מכסה את הזמן שהיא סגורה)
   let pkCheck = 0, pkRow = null, pkKey = "";
   async function watchPickup() {
@@ -241,6 +247,7 @@
     const video = box.querySelector("video"), layer = box.querySelector(".i2-cam-l"), hint = box.querySelector(".i2-cam-h");
     const HF = 55, tH = Math.tan(HF / 2 * R); // שדה הראייה האופקי של מצלמה אחורית בטלפון לאורך
     let stream = null, heading = null, pitch = 0, raf = 0, last = 0, got = false, cal = 0, sel = null, msgUntil = 0;
+    const aimed = new Set();
     // תקרה 60° כמו בכיול המצפן: ערך שמור פגום לא מסובב את המצלמה
     const off = () => { const o = IS().camOff; if (!o || !Number.isFinite(o.h) || !Number.isFinite(o.p)) return { h: 0, p: 0 };
       const h = norm(o.h); return { h: Math.abs(h) > 60 ? 0 : h, p: Math.max(-60, Math.min(60, o.p)) }; };
@@ -307,6 +314,9 @@
         if (Math.abs(da) > 80 || Math.abs(de) > 80) { out++; continue; }
         const x = W / 2 + Math.tan(da * R) / tH * W / 2, y = H / 2 - Math.tan(de * R) / tV * H / 2;
         if (x < 0 || x > W || y < 0 || y > H) { out++; continue; }
+        // רטט קצר כשהמטוס במרכז המסך (173), פעם אחת לכל מטוס עד שהוא יוצא מהמרכז
+        const mid = Math.abs(x - W / 2) < W * .12 && Math.abs(y - H / 2) < H * .15;
+        if (mid && !aimed.has(p.hex)) { aimed.add(p.hex); try { navigator.vibrate?.(90); } catch {} } else if (Math.abs(x - W / 2) > W * .2 || Math.abs(y - H / 2) > H * .25) aimed.delete(p.hex); // נדרך רק כשיצא בבירור מהמרכז (סריקה 6, 32)
         html += `<span class="i2-tag${sel && sel.hex === p.hex ? " sel" : ""}" data-hex="${esc(p.hex)}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px"><b>✈️ <bdi>${esc(nameOf(p))}</bdi></b><small>${esc(tx("camDist", { k: p.km.toFixed(1), a: fmt(p.altM) }))}</small></span>`;
       }
       if (layer.dataset.k !== html) { layer.dataset.k = html; layer.innerHTML = html; }

@@ -36,7 +36,7 @@ test("159: client sends and keeps quiet hours, settings have from/until pickers"
   assert.match(app, /quietFrom: 23, quietTo: 7/);
   assert.match(html, /id="qf"/); assert.match(html, /id="qt"/);
   assert.match(hub, /quietFrom/);
-  assert.match(app, /quietNow && !p\.followed && !\(p\.sos && S\.alerts\.includes\("sos"\)\)\) continue/);
+  assert.match(app, /quietNow && !p\.followed && !\(p\.sos && S\.alerts\.includes\("sos"\)\)/);
 });
 
 test("49: a turning plane says it may pass near you, server and client", async () => {
@@ -67,6 +67,6 @@ test("72, 134, 149: backup warning, darker plane outline, admin link only on adm
   assert.match(priv, /מוצפן בסיסמת המנהל/); assert.match(priv, /encrypted with the admin password/); assert.match(admin, /מוצפן בסיסמת המנהל/);
   assert.match(await read("style.css"), /\.ac svg path,\.ac svg \.eng\{fill:var\(--c\);stroke:#16233fe6;stroke-width:1\.05/);
   assert.match(await read("index.html"), /<span id="adm" hidden>/);
-  assert.match(await read("app.js"), /\$\("adm"\)\.hidden = !store\.get\("sky-admin-dev", 0\)/);
+  assert.match(await read("ideas5.js"), /\$\("adm"\)\.hidden = !store\.get\("sky-admin-dev", 0\)/);
   assert.match(adminJs, /localStorage\.setItem\("sky-admin-dev", "1"\)/);
 });

@@ -1,0 +1,33 @@
+/* מצב כהה מלא (176). חל רק כשיש class="dark" על html; ideas4.js מחליט לפי בחירה בהגדרות או לפי הטלפון */
+html.dark{color-scheme:dark;
+  --bg:#0f172a;--panel:rgba(17,26,46,.95);--solid:#162033;--ink:#e6edf8;--muted:#a3b2cc;
+  --line:#33425e;--acc:#7aa2ff;--acc-soft:#1e2c4d;--hot:#fb7185;--hot-soft:#3a1a24;--sky:#7aa2ff;
+  --shadow:0 2px 12px rgba(0,0,0,.45);--shadow-lg:0 8px 32px rgba(0,0,0,.55)}
+html.dark #map{background:#111a2c}
+html.dark .alert{background:color-mix(in srgb,var(--k) 22%,#162033);border-color:color-mix(in srgb,var(--k) 45%,#162033)}
+html.dark .alert.sos{background:#991b1b}
+html.dark .alert-main>span:first-child{background:color-mix(in srgb,var(--k) 30%,#162033)}
+html.dark .note{background:color-mix(in srgb,var(--k) 22%,#162033)}
+html.dark .ac .cs,html.dark .credit{background:rgba(22,32,51,.93)}
+html.dark .ac.sel .cs{background:#3b2216}
+html.dark .apt,html.dark .demobar button{background:#162033}
+html.dark .sos-banner{background:#3a1416;color:#fecaca}
+html.dark .follow,html.dark .welcome-go,html.dark .feedback-fab,html.dark .modal-actions .primary,html.dark #sheet [aria-pressed=true],html.dark .chip[aria-pressed=true]{color:#0f172a}
+html.dark select,html.dark input,html.dark textarea{background:var(--solid);color:var(--ink);border-color:#5b6b8c}
+html.dark .leaflet-tile-pane{filter:brightness(.78) contrast(1.05)}
+html.dark .leaflet-bar a{background:var(--solid);color:var(--ink);border-color:var(--line)}
+/* סריקה 6, ממצא 11: משטחים שחיברו צבע קבוע עם משתנה ולא היו קריאים במצב כהה */
+html.dark .updatebar{background:var(--solid);color:var(--ink)}
+html.dark .demobar{background:#e6edf8;color:#0f172a}
+html.dark .apt.from{color:#c4b5fd;border-color:#a78bfa}
+html.dark .status.inactive{color:#fda4af;border-color:#fda4af}
+html.dark .tlvboard .tb-chip[aria-pressed=true],html.dark .quiz-lvl [aria-pressed=true]{color:#0f172a}
+html.dark .rel-tag[data-k=adsb]{color:#86efac}html.dark .rel-tag[data-k=mlat],html.dark .rel-tag[data-k=old]{color:#fcd34d}html.dark .rel-tag[data-k=stale]{color:#fda4af}
+html.dark #sheet .rel-tag{background:transparent}
+html.dark .i4-rare{color:#fcd34d}
+html.dark input.sw:checked::after{background:#0f172a}
+
+/* צפייה לילית (סריקה 6, ממצא 25): אדום טהור בלי שחור נוסף, כך שטקסט על רקע כהה נשאר קריא, והמטוס הנבחר מסומן גם בגודל ובמסגרת ולא רק בצבע */
+html.night::after{content:"";position:fixed;inset:0;z-index:99990;pointer-events:none;background:#f00;mix-blend-mode:multiply}
+html.night .ac.sel svg{width:42px;height:42px;left:-21px;top:-21px;filter:drop-shadow(0 0 3px #fff)}
+html.night .ac.sel .cs{outline:2px solid #fff}

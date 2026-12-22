@@ -89,7 +89,9 @@ test("A2-04/20/21 ingest: jump needs confirmation, stale flagged, missing vs unk
   assert.equal(p.vsKnown, false); assert.equal(p.vs, null);
   ingest([{ ...base, lat: 33.5, seen_pos: 300 }]); // קפיצה + ישן: נדחה, לא מתקבל אחרי זמן
   assert.equal(p.lat0, 32); assert.equal(p.suspect, true);
-  ingest([{ ...base, lat: 33.51, seen_pos: 300 }]); // דיווח שני עקבי מאשר
+  ingest([{ ...base, lat: 33.51, seen_pos: 300 }]); // אותו רגע דיווח שוב (מטמון): לא מאשר (סריקה 6, ממצא 2)
+  assert.equal(p.lat0, 32);
+  ingest([{ ...base, lat: 33.51, seen_pos: 290 }]); // דיווח חדש יותר ועקבי מאשר
   assert.equal(p.lat0, 33.51); assert.equal(p.stale, true);
 });
 

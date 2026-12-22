@@ -49,7 +49,7 @@ test("client: SOS re-alerts after a regular stage, once per location, quiet hour
     "החסימה הגורפת שבלעה SOS הוסרה");
   assert.match(app, /st\.sosAlerted/, "דגל SOS נפרד לכל מיקום, לא שלבים רגילים");
   assert.match(app, /const sosDue = p\.sos && !st\.sosAlerted/, "SOS עוקף שלבים/cooldown פעם אחת");
-  assert.match(app, /quietNow && !p\.followed && !\(p\.sos && S\.alerts\.includes\("sos"\)\)\) continue/, "שעות שקט: מצוקה וטיסה במעקב עוברות (החלטת בעלים 53)");
+  assert.match(app, /quietNow && !p\.followed && !\(p\.sos && S\.alerts\.includes\("sos"\)\)/, "שעות שקט: מצוקה וטיסה במעקב עוברות (החלטת בעלים 53)");
 });
 
 // ---------- סקירה חוסמת (alert-data): לולאת פוש flight+SOS + ממצא 17 בלקוח בלי שלבים קודמים ----------

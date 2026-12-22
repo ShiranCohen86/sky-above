@@ -44,13 +44,10 @@ P8:{en:"P-8 Poseidon",n:"P-8 פוסידון",e:2,c:"narrow",mil:1},G550:{en:"Gul
 };
 window.CARGO = new Set(["FDX","UPS","GTI","CLX","ABW","CKS","BOX","GEC","MPH","ICL","BCS","DHK","DHX","NCA","ADB","CAO","SQC"]);
 window.ISRAELI = new Set(["ELY","ISR","AIZ","ICL","IAF"]);
-// squawk: 7700/7600/7500
 window.SOS = {"7700":"general","7600":"radio","7500":"hijack"};
-// חירום מדווח -> סוג מוכר
 window.SOS_EMERG = {general:"general",lifeguard:"general",minfuel:"general",nordo:"radio",unlawful:"hijack",downed:"general"};
 const ownKey = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : "";
 window.sosOf = a => (a && (ownKey(SOS, a.squawk) || ownKey(SOS_EMERG, a.emergency))) || "";
-// כללי התראה; שקט שעתיים
 window.alertCooldownMin = (kmh, motionKnown) => !motionKnown || kmh < 200 ? 120 : 20;
 window.alertStageDue=(p,lead,near,done=[])=>{
   if (done.includes("over") || done.includes("once")) return null; const tDone = t => done.some(d => d[0] === "t" && +d.slice(1) <= t);
@@ -62,11 +59,9 @@ window.alertStageDue=(p,lead,near,done=[])=>{
   const due = [lead, 60].filter(t => p.cpaT <= t && !tDone(t));
   return due.length && !(done.length && p.kmh < 50) ? "t" + Math.min(...due) : null;
 };
-// חיזוי מתעקם x0.94/ש'
 window.PREDICT_MAX_S=60;
 window.pathOf=(k,tr,r,secs,step=5)=>{r=Math.max(-3,Math.min(3,r||0));const pts=[[0,0]];let x=0,y=0;
 for(let t=0;t<secs;t+=step){const s=Math.min(step,secs-t),a=(tr+r*(1-.94**(t+s/2))/.061875)*Math.PI/180;x+=k*s*Math.sin(a)/3600;y+=k*s*Math.cos(a)/3600;pts.push([x,y]);}return pts;};
-// CPA מתעקם [שניות,ק"מ]
 window.cpaOf=(x,y,k,tr,r)=>{r=Math.max(-3,Math.min(3,r||0));const v=k/3600,a=tr*Math.PI/180,vx=v*Math.sin(a),vy=v*Math.cos(a);
 if(!v||Math.abs(r)<.03){const t=v?-(x*vx+y*vy)/(v*v):0;return[t,t>0?Math.hypot(x+vx*t,y+vy*t):Math.hypot(x,y)];}
 let best=[0,Math.hypot(x,y)],prev=best[1],px=0,py=0,t=0;
@@ -82,12 +77,11 @@ window.lookUpOf = (altM, km) => {
 window.SOS_KM = 30;
 window.phaseOf = p => p && p.altM > 0 && p.altM < 3000 && p.vs != null ? p.vs < -2.5 ? "land" : p.vs > 2.5 ? "up" : "" : "";
 window.SOS_CONFIRM_MS = 20000;
-// "מעליך" עד 3 ק"מ; צורת סמל
 window.OVER_KM = 3;
 window.alertShape = p => { const c = p?.info?.c;
   return c === "heli" ? "heli" : c === "wide" || c === "giant" || p?.info?.cargo || CARGO.has(p?.pre) ? "wide" : c === "small" || c === "prop" ? "prop" : c === "fighter" || p?.mil || p?.info?.mil ? "fighter" : "jet"; };
 window.SOS_ONCE_MS = 24 * 3600000;
-window.FIRE = new Set(["AT8T","AT6T","CL2T","CL4T"]);
+window.FIRE = new Set(["AT8T","AT6T","CL2T","CL4T","DC3","C47","B17","P51","SPIT","AN2","JU52","B25","T6","L749","CONI"]);
 let flyC = [-1, false];
 window.flyoverDay = (ms = Date.now()) => { const k = Math.floor(ms / 36e5); if (flyC[0] !== k) { const o = {}; try { for (const x of new Intl.DateTimeFormat("en-u-ca-hebrew", { timeZone: "Asia/Jerusalem", month: "long", day: "numeric", weekday: "short" }).formatToParts(ms)) o[x.type] = x.value; } catch {} const d = +o.day, w = o.weekday;
   flyC = [k, o.month === "Iyar" && (d === 5 ? !/Mon|Fri|Sat/.test(w) : (d === 3 || d === 4) && w === "Thu" || d === 6 && w === "Tue")]; } return flyC[1]; };
@@ -109,7 +103,7 @@ window.CATS = [
   {id:"over", icon:"🎯", en:"Right over me (within 3 km)", name:"עוברים ממש מעליי (עד 3 ק\"מ)", t:p => p.km <= 3 || p.motionKnown && p.cpaT > 0 && p.cpaT <= 480 && p.cpaKm <= 3},
   {id:"land", icon:"🛬", en:"Landing soon", name:"נוחת בקרוב", t:p => phaseOf(p) === "land"},
   {id:"up", icon:"↗️", en:"Taking off", name:"ממריא", t:p => phaseOf(p) === "up"},
-  {id:"special", icon:"🚒", en:"Special flights (firefighting, rescue, flypast)", name:"טיסות מיוחדות (כיבוי, חילוץ, מטס)", t:p => FIRE.has(p.t) || !!(p.mil || p.info.mil) && (p.info.c === "heli" && p.altM != null && p.altM < 1000 || flyoverDay())},
+  {id:"special", icon:"🚒", en:"Special flights (firefighting, rescue, flypast, VIP, vintage)", name:"טיסות מיוחדות (כיבוי, חילוץ, מטס, נשיאותי, היסטורי)", t:p => FIRE.has(p.t) || /^(SAM|RRR|GAF|CTM|ASY|IAM|SPAR)\d/.test(p.call) || !!(p.mil || p.info.mil) && (p.info.c === "heli" && p.altM != null && p.altM < 1000 || flyoverDay())},
   {id:"rare", icon:"🦄", en:"Rare visitor (type or airline not seen for 30 days)", name:"אורח נדיר (דגם או חברה שלא נראו 30 יום)", t:p => !!p.rare || !!(globalThis.rareOf && rareOf(p))}
 ];
 window.flightNorm = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -121,7 +115,6 @@ function fltParts(s) {
   const pre = m[1].length === 3 ? [m[1]] : [].concat(map[m[1]] || []);
   return { pre, n: +m[2], suf: m[3] };
 }
-// מפוענח פעם אחת
 const fltCache = new WeakMap();
 const fltList = list => { let v = fltCache.get(list); if (!v) { v = list.map(raw => { const f = flightNorm(raw); return [f, f && fltParts(f)]; }).filter(x => x[0]); fltCache.set(list, v); } return v; };
 window.matchFlight = (call, list) => {

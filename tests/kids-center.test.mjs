@@ -9,7 +9,7 @@ const [html, app, ideas, ideas2, cl] = await Promise.all(["index.html", "app.js"
 
 test("kids button sits under the speaker in the map button column, toggle closes", () => {
   // ideas נטען לפני ideas2: כפתור הילד נכנס אחרי locate, הרמקול נכנס אחרי locate מעליו
-  assert.match(app, /loadJs\("ideas\.js"\)\.then\(\(\) => loadJs\("ideas2\.js"\)\)/);
+  assert.match(app, /\["ideas\.js", "ideas2\.js", "ideas3\.js", "ideas4\.js", "usage\.js", "ideas6\.js"\]\.reduce/);
   assert.match(ideas, /const anchor = \$\("noise-btn"\) \|\| \$\("locate"\);/);
   assert.match(ideas, /anchor\.insertAdjacentHTML\("afterend", `<button class="fab kids-fab" id="kids-btn" aria-expanded="false" aria-controls="kids-panel"/);
   assert.match(ideas2, /loc\.insertAdjacentHTML\("afterend", `<button class="fab i2-noise" id="noise-btn"/);
@@ -59,7 +59,7 @@ test("album opened from kids center returns there; nearlist return unchanged", (
 });
 
 test("version 2.31.3 and shell stays within budget (center code is lazy)", async () => {
-  assert.match(cl, /APP_VERSION = "2.39.7"/);
+  assert.match(cl, /APP_VERSION = "2.43.0"/);
   const more = await read("more.js"); // רשומת 2.24.0 עברה ל-OLD_NEWS העצל (תקציב shell), "מה חדש" עדיין מציג אותה
   assert.match(more, /"version": "2\.24\.0"[^]*מרכז ילדים/);
   assert.match(more, /"version": "2\.24\.0"[^]*Kids center/);

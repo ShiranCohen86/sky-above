@@ -2,14 +2,15 @@
 // הרשמה להתראות פוש, ובדיקה של השמיים כל דקה. הכול באותו Worker ובאותו origin.
 
 import { DurableObject } from "cloudflare:workers";
-import { vapid, upsert, remove, run, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, callBudgetFor, sourceDailyFor } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, muteHex, setMaxSubs, callBudgetFor, sourceDailyFor } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
 import { handleApi } from "../../lib/api.mjs";
 import { spendGlobal } from "../../lib/budget.mjs";
 import { planesCached } from "../../lib/flights.mjs";
 import { route } from "../../lib/route.mjs";
 import { tlvBoard } from "../../lib/tlv.mjs";
-import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, auditUsersLog, listUsersAudit, saveNote, listNotes, deleteNote, hashIp, sameKey } from "../../lib/feedback.mjs";
+import { groupNew, groupScore, groupView, groupLeave } from "../../lib/groups.mjs";
+import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, auditUsersLog, listUsersAudit, saveNote, listNotes, deleteNote, markFixed, fixedOf, hashIp, sameKey } from "../../lib/feedback.mjs";
 import { requestMeta, adminUsers } from "../../lib/adminusers.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
 import { allow, clientIp, ipKey } from "../../lib/ratelimit.mjs";
@@ -23,10 +24,12 @@ const json = (req, body, status = 200, extra = {}) =>
 
 // מקום אחד ששומר את כל המנויים ואת מפתחות ה-VAPID
 export class Hub extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); setMaxSubs(env?.MAX_SUBS); }
   async key() { return (await vapid(this.ctx.storage)).publicKey; }
   // מכשיר חדש מקבל מיד התראת "ההתראות פעילות". מינוי מזויף נדחה כבר בשליחה הזו
   async subscribe(body, who, meta) { return upsert(this.ctx.storage, body, Date.now(), who, welcome(this.ctx.storage, sendPush), meta); }
   async unsubscribe(endpoint, token) { return remove(this.ctx.storage, endpoint, token); }
+  async mute(endpoint, token, hex) { return muteHex(this.ctx.storage, endpoint, token, hex); }
   async busy(endpoint, token) { return busyOf(this.ctx.storage, endpoint, token); }
   async test(endpoint, token) {
     const r = await queueTest(this.ctx.storage, endpoint, Date.now(), undefined, token);
@@ -41,6 +44,12 @@ export class Hub extends DurableObject {
     await this.wake(await enqueue(this.ctx.storage, id));
     return { ok: true, id };
   }
+  async fixedOf(ids) { return fixedOf(this.ctx.storage, ids); }
+  async markFixed(id, ver, who) { const ok = await markFixed(this.ctx.storage, id, ver); if (ok) await auditLog(this.ctx.storage, who, true, "fixed"); return ok; }
+  async groupNew() { return groupNew(this.ctx.storage); }
+  async groupScore(b) { return groupScore(this.ctx.storage, b.id, b.mid, b.name, b.scores); }
+  async groupView(b) { return groupView(this.ctx.storage, b.id, b.mid); }
+  async groupLeave(b) { return groupLeave(this.ctx.storage, b.id, b.mid); }
   async wake(at) {
     const cur = await this.ctx.storage.getAlarm();
     if (cur == null || cur > at) await this.ctx.storage.setAlarm(at);
@@ -181,9 +190,9 @@ export class Hub extends DurableObject {
       return out;
     }, undefined, Date.now(), async call => {
       try { return await route(call); } catch { return null; } // מסלול הוא תוספת, כשל לא עוצר התראה
-    }, hex => photoFor(hex), budget, { ...opts, daily, fetchBoard: async () => {
-      // "אוספים מהשדה": לוח הנחיתות של נתב"ג ישירות מ-data.gov.il
-      return (await tlvBoard("A")).flights;
+    }, hex => photoFor(hex), budget, { ...opts, daily, fetchBoard: async (dir = "A") => {
+      // "אוספים מהשדה" (נחיתות) והתראת המראה (המראות): לוח נתב"ג ישירות מ-data.gov.il
+      return (await tlvBoard(dir === "D" ? "D" : "A")).flights;
     } });
   }
 }
@@ -233,6 +242,11 @@ export default {
       const r = await hub(env).unsubscribe(body && body.endpoint, body && body.token);
       return json(req, r, r.error === "bad token" ? 403 : 200);
     }
+    if (u.pathname === "/push/mute" && req.method === "POST") {
+      const body = await readJson(req);
+      const r = await hub(env).mute(body && body.endpoint, body && body.token, body && body.hex);
+      return json(req, r, r.ok ? 200 : r.error === "not subscribed" ? 404 : r.error === "bad token" ? 403 : 400);
+    }
     // "מתי הכי עמוס מעליך": נתוני השעות של המנוי, רק עם הטוקן שלו
     if (u.pathname === "/push/busy" && req.method === "POST") {
       const body = await readJson(req);
@@ -260,6 +274,21 @@ export default {
       const r = await hub(env).feedback(await hashIp(req.headers.get("CF-Connecting-IP"), env.IP_HASH_SECRET), text, body.lang);
       return json(req, r, r.ok ? 200 : 429);
     }
+    // אתגר בין חברים (184): קבוצה, ניקוד וטבלה. מגבלת קצב לכל כתובת
+    if (u.pathname.startsWith("/group/") && req.method === "POST") {
+      const kind = u.pathname.slice(7);
+      if (!["new", "score", "view", "leave"].includes(kind)) return json(req, { error: "not found" }, 404);
+      if (!allow("grp:" + kind + ":" + ipKey(clientIp(req)), kind === "new" ? 3 : 20, kind === "new" ? 3600000 : 300000)) return json(req, { error: "too many" }, 429, { "Retry-After": "300" });
+      const body = (await readJson(req)) || {};
+      const r = kind === "new" ? await hub(env).groupNew() : kind === "score" ? await hub(env).groupScore(body) : kind === "leave" ? await hub(env).groupLeave(body) : await hub(env).groupView(body);
+      return json(req, r, r.ok ? 200 : r.error === "not found" ? 404 : r.error === "full" ? 409 : r.error === "too many" ? 429 : 400, { "Cache-Control": "no-store" });
+    }
+    // "תוקן בגרסה X" למי שכתב: רק לפי מזהי התגובות שנשמרו אצלו בטלפון (175)
+    if (u.pathname === "/feedback/status" && req.method === "POST") {
+      if (!allow("fbst:" + ipKey(clientIp(req)), 10, 300000)) return json(req, { error: "too many" }, 429, { "Retry-After": "300" });
+      const body = await readJson(req);
+      return json(req, { fixed: await hub(env).fixedOf(body && body.ids) }, 200, { "Cache-Control": "no-store" });
+    }
     // דף המנהל: הסיסמה ADMIN_KEY מוגדרת ב-Cloudflare בלבד, אף פעם לא בקוד
     if (u.pathname.startsWith("/admin/")) {
       if (!env.ADMIN_KEY) return json(req, { error: "not configured" }, 503);
@@ -286,6 +315,10 @@ export default {
       if (u.pathname === "/admin/restore" && req.method === "POST") {
         const r = await hub(env).restore(await readJson(req, 1000000), who);
         return json(req, r, r.ok ? 200 : 400, { "Cache-Control": "no-store" });
+      }
+      if (u.pathname === "/admin/fixed" && req.method === "POST") {
+        const body = await readJson(req);
+        return json(req, { ok: await hub(env).markFixed(body && body.id, body && body.ver, who) }, 200, { "Cache-Control": "no-store" });
       }
       if (u.pathname === "/admin/delete" && req.method === "POST") {
         const body = await readJson(req);

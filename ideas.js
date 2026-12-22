@@ -12,11 +12,11 @@
       placeUse: "להשתמש ב{n}", placeDel: "למחוק את {n}", placeNone: "עוד אין מקומות שמורים.", placeFull: "אפשר לשמור עד 6 מקומות.", placeNeed: "קודם צריך מיקום, מה-GPS או מהמפה.",
       placeSet: "המיקום החי עכשיו {n}. מקומות מופעלים ממשיכים במקביל.", placeOn: "התראות על {n}", placeHint: "מקום מופעל מקבל התראות במקביל למיקום החי, גם כשהאפליקציה סגורה. שם, מיקום ושעות פעילות של מקום מופעל נשלחים לשרת ההתראות ונמחקים בכיבוי או במחיקה. עד 3 מקומות מופעלים.", placeMaxOn: "אפשר להפעיל עד 3 מקומות. כבו אחד כדי להפעיל אחר.", placeSavedOn: "{n} נשמר וההתראות עליו פועלות במקביל למיקום החי.", placeSavedOff: "{n} נשמר. אפשר להפעיל עליו התראות במתג.", pickNote: "הקש על המפה במקום שבו תרצה לקבל התראות.", picked: "המיקום נבחר. ההתראות עכשיו לפי הנקודה הזו.",
       kidTitle: "✈️ מטוסים מעליי", kidBack: "חזרה למפה", kidAlbum: "📒 האלבום שלי", kidQuiz: "🎯 חידון", kidNone: "כרגע אין מטוסים קרובים. נחכה יחד!",
-      kidLook: "הסתכלו ל{d}", kidOver: "ממש מעליך!", kidFar: "במרחק {d} ק\"מ", kidHigh: "גבוה מאוד בשמיים", kidMid: "באמצע השמיים", kidLow: "נמוך, קל לראות",
+      kidLook: "הסתכלו ל{d}", kidSayLbl: "להקריא על {t}", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. הוא טס מ{a} ל{b}. {w}", kidOver: "ממש מעליך!", kidFar: "במרחק {d} ק\"מ", kidHigh: "גבוה מאוד בשמיים", kidMid: "באמצע השמיים", kidLow: "נמוך, קל לראות",
       quiz: "🎯 נחש את המטוס", quizQ_model: "איזה דגם מטוס זה?", quizQ_airline: "איזו חברת תעופה זו?",
       quizQ_country: "לאיזו מדינה הוא טס?", quizQ_dest: "לאיזו עיר הוא טס?", quizQ_alt: "באיזה גובה הוא טס עכשיו?", quizQ_speed: "באיזו מהירות הוא טס עכשיו?",
       quizRight: "✅ נכון! התשובה: {n}", quizWrong: "❌ כמעט. התשובה: {n}", quizNext: "שאלה הבאה", quizClose: "סגירה", quizWait: "רגע…",
-      quizScore: "צדקת ב-{r} מתוך {n}", quizNone: "צריך מטוס קרוב עם תמונה. ננסה שוב עוד רגע.", quizDemo: "מצב הדגמה: צללית במקום תמונה", quizAlt: "צילום של המטוס בשאלה. הרמז כתוב מתחת לתמונה", photoBy: "צילום: {n}",
+      quizScore: "צדקת ב-{r} מתוך {n}", quizStreak: "🔥 רצף: {s} · שיא: {b}", quizLvl: "רמת קושי", quizLvl_easy: "קל", quizLvl_normal: "רגיל", quizLvl_hard: "קשה", quizNone: "צריך מטוס קרוב עם תמונה. ננסה שוב עוד רגע.", quizDemo: "מצב הדגמה: צללית במקום תמונה", quizAlt: "צילום של המטוס בשאלה. הרמז כתוב מתחת לתמונה", photoBy: "צילום: {n}",
       passport: "🛂 הדרכון שלי", passportHint: "כל מדינה שמטוס שפתחת טס ממנה או אליה נכנסת לדרכון.", passportEmpty: "עוד אין מדינות. פתחו מטוס עם מסלול כדי לקבל דגל.",
       passportNew: "דגל חדש בדרכון: {f}", passportN: "{n} מדינות",
       see_easy: "👀 קל לראות: {d}° מעל האופק", see_low: "👀 קשה לראות: נמוך מדי באופק", see_night: "👀 בלילה רואים רק את האורות המהבהבים",
@@ -47,11 +47,11 @@
       placeUse: "Use {n}", placeDel: "Delete {n}", placeNone: "No saved places yet.", placeFull: "You can save up to 6 places.", placeNeed: "First set a location, from GPS or the map.",
       placeSet: "Your live location is now {n}. Enabled places keep alerting in parallel.", placeOn: "Alerts for {n}", placeHint: "An enabled place gets alerts in parallel with your live location, even when the app is closed. An enabled place's name, location and active hours are sent to the alert server and deleted when you turn it off or delete it. Up to 3 enabled places.", placeMaxOn: "Up to 3 places can be on. Turn one off to enable another.", placeSavedOn: "{n} saved — alerts for it are on, in parallel with your live location.", placeSavedOff: "{n} saved. Turn on its switch for alerts.", pickNote: "Tap the map where you want to get alerts.", picked: "Location picked. Alerts are now for this spot.",
       kidTitle: "✈️ Planes above me", kidBack: "Back to the map", kidAlbum: "📒 My album", kidQuiz: "🎯 Quiz", kidNone: "No planes nearby right now. Let's wait together!",
-      kidLook: "Look {d}", kidOver: "Right above you!", kidFar: "{d} km away", kidHigh: "Very high in the sky", kidMid: "Halfway up the sky", kidLow: "Low and easy to see",
+      kidLook: "Look {d}", kidSayLbl: "Read about {t} aloud", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. It flies from {a} to {b}. {w}", kidOver: "Right above you!", kidFar: "{d} km away", kidHigh: "Very high in the sky", kidMid: "Halfway up the sky", kidLow: "Low and easy to see",
       quiz: "🎯 Guess the plane", quizQ_model: "Which aircraft model is this?", quizQ_airline: "Which airline is this?",
       quizQ_country: "Which country is it flying to?", quizQ_dest: "Which city is it flying to?", quizQ_alt: "How high is it flying right now?", quizQ_speed: "How fast is it flying right now?",
       quizRight: "✅ Right! Answer: {n}", quizWrong: "❌ Almost. Answer: {n}", quizNext: "Next question", quizClose: "Close", quizWait: "One moment…",
-      quizScore: "{r} right out of {n}", quizNone: "We need a nearby plane with a photo. Let's try again in a moment.", quizDemo: "Demo mode: a silhouette instead of a photo", quizAlt: "Photo of the plane in question. The clue is written below it", photoBy: "Photo: {n}",
+      quizScore: "{r} right out of {n}", quizStreak: "🔥 Streak: {s} · Best: {b}", quizLvl: "Difficulty", quizLvl_easy: "Easy", quizLvl_normal: "Normal", quizLvl_hard: "Hard", quizNone: "We need a nearby plane with a photo. Let's try again in a moment.", quizDemo: "Demo mode: a silhouette instead of a photo", quizAlt: "Photo of the plane in question. The clue is written below it", photoBy: "Photo: {n}",
       passport: "🛂 My passport", passportHint: "Every country a plane you opened flies from or to goes into the passport.", passportEmpty: "No countries yet. Open a plane with a route to get a flag.",
       passportNew: "New flag in your passport: {f}", passportN: "{n} countries",
       see_easy: "👀 Easy to see: {d}° above the horizon", see_low: "👀 Hard to see: too low on the horizon", see_night: "👀 At night you only see the blinking lights",
@@ -270,13 +270,18 @@
     }
     if (!ready.length) { note(tx("quizNone"), false, "explain"); return; }
     const routeOf = p => EXTRA.get(p.hex)?.route || null;
-    const feasible = QUIZ_KINDS.filter(k => !(DEMO && (k === "country" || k === "dest")) && ready.some(p => buildQuiz(p, routeOf(p), k))); // מסלול הדמו מומצא: לא שואלים עליו
-    const sc = store.get("sky-quiz", { r: 0, n: 0 });
+    const sc = store.get("sky-quiz", { r: 0, n: 0 }), level = ["easy", "normal", "hard"].includes(sc.level) ? sc.level : "normal";
+    // רמות קושי (165): קל = שתי תשובות ורק דגם/חברה, קשה = בלי רמז
+    const allowed = level === "easy" ? QUIZ_KINDS.filter(k => k === "model" || k === "airline") : QUIZ_KINDS;
+    let feasible = allowed.filter(k => !(DEMO && (k === "country" || k === "dest")) && ready.some(p => buildQuiz(p, routeOf(p), k))); // מסלול הדמו מומצא: לא שואלים עליו
+    if (!feasible.length && level === "easy") feasible = QUIZ_KINDS.filter(k => !(DEMO && (k === "country" || k === "dest")) && ready.some(p => buildQuiz(p, routeOf(p), k)));
     if (!feasible.length) { note(tx("quizNone"), false, "explain"); return; }
     const pickedKind = quizPick(sc.deck, sc.last, feasible);
     const forKind = shuffle(ready.filter(p => buildQuiz(p, routeOf(p), pickedKind.kind)));
     const p = forKind.find(x => x.hex !== sc.lastHex) || forKind[0]; // לא אותו מטוס פעמיים ברצף, כשיש אחר
     const q = buildQuiz(p, routeOf(p), pickedKind.kind), ph = EXTRA.get(p.hex)?.photo || null;
+    if (level === "easy") { const other = shuffle(q.opts.filter(o => o !== q.right))[0]; q.opts = q.opts.filter(o => o === q.right || o === other); }
+    if (level === "hard") q.clue = "";
     const base = { ...sc, deck: pickedKind.deck, last: q.kind, lastHex: p.hex };
     store.set("sky-quiz", base); // גם סגירה בלי תשובה נחשבת, כדי שהשאלה הבאה תהיה שונה
     closeQuiz();
@@ -288,15 +293,18 @@
       + (q.clue ? `<p class="hint quiz-clue"><bdi lang="en" dir="ltr">${esc(q.clue)}</bdi></p>` : "")
       + `<p class="hint">${esc(ph ? tx("photoBy", { n: ph.by || "Planespotters" }) : tx("quizDemo"))}</p><div class="quiz-opts">`
       + q.opts.map(n => `<button class="quiz-opt" data-n="${esc(n)}"><bdi lang="en" dir="ltr">${esc(n)}</bdi></button>`).join("")
-      + `</div><p class="quiz-res" role="status"></p><p class="hint quiz-score">${esc(tx("quizScore", { r: base.r || 0, n: base.n || 0 }))}</p>`
+      + `</div><p class="quiz-res" role="status"></p><p class="hint quiz-score">${esc(tx("quizScore", { r: base.r || 0, n: base.n || 0 }) + " · " + tx("quizStreak", { s: base.streak || 0, b: base.best || 0 }))}</p>`
+      + `<div class="quiz-lvl" role="group" aria-label="${esc(tx("quizLvl"))}">${["easy", "normal", "hard"].map(l => `<button data-lvl="${l}" aria-pressed="${l === level}">${esc(tx("quizLvl_" + l))}</button>`).join("")}</div>`
       + `<div class="row"><button class="quiz-next">${esc(tx("quizNext"))}</button><button class="quiz-x">${esc(tx("quizClose"))}</button></div></div>`;
     document.body.appendChild(quizBox);
     quizBox.addEventListener("click", e => {
       if (e.target === quizBox || e.target.closest(".quiz-x")) return closeQuiz();
       if (e.target.closest(".quiz-next")) return quiz(quizBack);
+      const lv = e.target.closest("[data-lvl]");
+      if (lv) { if (lv.getAttribute("aria-pressed") !== "true") { store.set("sky-quiz", { ...store.get("sky-quiz", base), level: lv.dataset.lvl }); quiz(quizBack); } return; }
       const b = e.target.closest(".quiz-opt"); if (!b || quizBox.classList.contains("done")) return;
       quizBox.classList.add("done");
-      const ok = b.dataset.n === q.right, s2 = { ...base, r: (base.r || 0) + (ok ? 1 : 0), n: (base.n || 0) + 1 };
+      const ok = b.dataset.n === q.right, streak = ok ? (base.streak || 0) + 1 : 0, s2 = { ...base, r: (base.r || 0) + (ok ? 1 : 0), n: (base.n || 0) + 1, streak, best: Math.max(base.best || 0, streak) };
       store.set("sky-quiz", s2);
       quizBox.querySelectorAll(".quiz-opt").forEach(o => { o.disabled = true; o.classList.toggle("ok", o.dataset.n === q.right); });
       if (!ok) b.classList.add("bad");
@@ -305,7 +313,7 @@
       const ans = document.createElement("span"); ans.lang = "en"; ans.dir = "ltr";
       ans.textContent = q.right + (q.fact && q.fact !== q.right ? " (" + q.fact + ")" : "");
       res.appendChild(ans);
-      quizBox.querySelector(".quiz-score").textContent = tx("quizScore", { r: s2.r, n: s2.n });
+      quizBox.querySelector(".quiz-score").textContent = tx("quizScore", { r: s2.r, n: s2.n }) + " · " + tx("quizStreak", { s: s2.streak, b: s2.best });
       quizBox.querySelector(".quiz-next").focus();
     });
     quizBox.addEventListener("keydown", e => { // מלכודת פוקוס בתוך הדיאלוג
@@ -329,13 +337,20 @@
     return arrow + list.map(p => {
       const g = planeGroup(p), el = p.altM > 0 && p.km > 0 ? Math.atan2(p.altM, p.km * 1000) / R : 0;
       const kf = (S.lang === "en" ? KIDFACT_TYPE_EN : KIDFACT_TYPE)[p.t] || (S.lang === "en" ? KIDFACT_EN : KIDFACT)[p.info.c] || "";
-      return `<button class="kid-card" data-hex="${esc(p.hex)}"><svg viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${groupColor(g)}"><g transform="rotate(${Math.round(p.track || 0)})">${shapeFor(g)}</g></svg>`
-        + `<span><b><bdi>${esc(typeNm(p.t) || typeName(p))}</bdi></b><small>${esc(p.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p.km) }))} · ${esc(tx(el >= 45 ? "kidHigh" : el >= 15 ? "kidMid" : "kidLow"))}</small>${kf ? `<em>${kf}</em>` : ""}</span></button>`;
+      return `<div class="kid-row"><button class="kid-card" data-hex="${esc(p.hex)}"><svg viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${groupColor(g)}"><g transform="rotate(${Math.round(p.track || 0)})">${shapeFor(g)}</g></svg>`
+        + `<span><b><bdi>${esc(typeNm(p.t) || typeName(p))}</bdi></b><small>${esc(p.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p.km) }))} · ${esc(tx(el >= 45 ? "kidHigh" : el >= 15 ? "kidMid" : "kidLow"))}</small>${kf ? `<em>${kf}</em>` : ""}</span></button><button class="kid-say" data-say="${esc(p.hex)}" aria-label="${esc(tx("kidSayLbl", { t: typeNm(p.t) || typeName(p) }))}">🔊</button></div>`;
     }).join("");
   }
   const kidBeeped = new Set();
   function drawKid() { if (kidBox) { const near = nearestPlanes().find(p => !p.stale); if (near && near.km <= 6 && !kidBeeped.has(near.hex)) { kidBeeped.add(near.hex); try { beep(); } catch {} }
     const h = kidCards(), l = kidBox.querySelector(".kid-list"); if (l.dataset.k !== h) { l.dataset.k = h; l.innerHTML = h; } const c = kidBox.querySelector(".kid-ch"), ch = window.challengeHtml ? challengeHtml() : ""; if (c && c.dataset.k !== ch) { c.dataset.k = ch; c.innerHTML = ch; } } } // האתגר היומי מגיע מ-ideas2.js
+  // הקראה בקול של סוג המטוס ומאיפה הוא בא (164), גם כשקול ההתראות כבוי
+  function kidSay(hex) {
+    const p = planes.get(hex); if (!p || typeof sayText !== "function") return;
+    const r = EXTRA.get(hex)?.route, pl = a => a?.city || a?.name || "", a = pl(r?.from), b = pl(r?.to);
+    const tn = typeNm(p.t) || typeName(p), w = p.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p.km) });
+    sayText(a && b ? tx("kidSayRoute", { t: tn, a, b, w }) : tx("kidSayTxt", { t: tn, w }), true, false, S.lang === "en" ? "en" : "he");
+  }
   function openKid(trigger) {
     if (kidBox) return;
     kidBack = trigger || document.activeElement;
@@ -349,6 +364,7 @@
       if (e.target.closest(".kid-x")) return closeKid();
       if (e.target.closest(".kid-quiz")) return quiz(e.target.closest("button"));
       if (e.target.closest(".kid-album")) { closeKid(); openList("album-sheet"); return; }
+      const sy = e.target.closest(".kid-say"); if (sy) { kidSay(sy.dataset.say); return; }
       const c = e.target.closest(".kid-card"); if (c) { closeKid(); pick(c.dataset.hex); }
     });
     kidBox.querySelector(".kid-x").focus();
@@ -594,10 +610,10 @@ window.alertDiag = (st = {}) => {
   css.textContent = `.seeit{margin-top:4px}
 .kid{position:fixed;inset:0;z-index:1500;background:var(--bg);display:flex;flex-direction:column;gap:14px;padding:calc(16px + var(--st)) 16px calc(16px + var(--sb));overflow-y:auto}
 .kid-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.kid-head h2{margin:0;font-size:28px;font-weight:800}
-.kid-list{display:grid;gap:12px}.kid-card{display:flex;align-items:center;gap:16px;text-align:start;background:var(--solid);border:2px solid var(--line);border-radius:24px;padding:16px;min-height:110px}
+.kid-list{display:grid;gap:12px}.kid-row{display:flex;gap:8px;align-items:stretch}.kid-row .kid-card{flex:1}.kid-say{min-width:64px;font-size:28px;border-radius:24px}.kid-card{display:flex;align-items:center;gap:16px;text-align:start;background:var(--solid);border:2px solid var(--line);border-radius:24px;padding:16px;min-height:110px}
 .kid-card svg{width:72px;height:72px;flex:none;fill:var(--c)}.kid-card span{display:flex;flex-direction:column;gap:4px}.kid-card b{font-size:24px}.kid-card small{font-size:17px;color:var(--muted)}.kid-card em{font-style:normal;font-size:15px}
 .kid-none{font-size:20px;text-align:center;margin:40px 0}.kid-arrow{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--acc-soft);border:2px solid var(--acc);border-radius:24px;padding:10px}.kid-arrow svg{width:120px;height:120px}.kid-arrow path{fill:var(--acc)}.kid-arrow text{font-size:13px;font-weight:800;fill:var(--muted)}.kid-arrow b{font-size:26px}.kid-arrow small{font-size:18px;color:var(--muted);font-weight:700}.kid-card svg path,.kid-card svg ellipse{fill:var(--c);stroke:rgba(22,35,63,.85);stroke-width:.8}.quiz-sil svg path,.quiz-sil svg ellipse{fill:#eda100;stroke:rgba(22,35,63,.85);stroke-width:.7}.kid-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto}.kid-btns button{min-height:64px;font-size:20px;font-weight:800;border-radius:20px}
-.quiz-img{width:100%;max-height:42dvh;object-fit:cover;border-radius:16px;margin:8px 0 2px}.quiz-sil{display:grid;place-items:center;background:var(--acc-soft);min-height:180px}.quiz-sil svg{width:150px;height:150px;fill:#eda100}.quiz-clue{font-weight:700;text-align:center;font-size:16px}.quiz h2:focus{outline:none}.quiz-opts{display:grid;gap:8px;margin:10px 0}.quiz-opt{min-height:52px;font-weight:700;font-size:17px;border-radius:14px}
+.quiz-lvl{display:flex;gap:6px;justify-content:center;margin-top:8px}.quiz-lvl button{min-height:40px;padding:4px 14px;border-radius:999px}.quiz-lvl [aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}.quiz-img{width:100%;max-height:42dvh;object-fit:cover;border-radius:16px;margin:8px 0 2px}.quiz-sil{display:grid;place-items:center;background:var(--acc-soft);min-height:180px}.quiz-sil svg{width:150px;height:150px;fill:#eda100}.quiz-clue{font-weight:700;text-align:center;font-size:16px}.quiz h2:focus{outline:none}.quiz-opts{display:grid;gap:8px;margin:10px 0}.quiz-opt{min-height:52px;font-weight:700;font-size:17px;border-radius:14px}
 .quiz-opt.ok{background:#15803d;border-color:#15803d;color:#fff}.quiz-opt.bad{background:#dc2626;border-color:#dc2626;color:#fff}.quiz-res{font-size:19px;font-weight:800;margin:4px 0}.quiz .row{display:flex;gap:8px}.quiz .row button{flex:1}
 .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:8px 0}.pp-flag{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}.pp-flag b{font-size:34px;line-height:1}.pp-flag small{font-size:12px}
 .place-hours{display:flex;align-items:center;gap:8px;padding:0 6px 6px;font-size:14px;color:var(--muted)}.place-hours select{min-height:40px}
@@ -620,7 +636,7 @@ window.alertDiag = (st = {}) => {
   scanRare();
   setInterval(() => { if (document.hidden) return; scanRare(); recordPasses(); recordPassport(); drawKid(); kidsBtnLabel(); if (!$("settings").hidden && !$("diag-box")?.contains(document.activeElement)) drawDiag(); }, 2500);
   if (IS().kid && !DEMO && location.hash !== "#settings") openKid();
-  window.skyIdeas = { quiz, openKid, closeKid, openKids, closeKids, passportHtml, recordPassport, buildQuiz, quizPick, QUIZ_KINDS };
+  window.skyIdeas = { kidSay, kidCards, quiz, openKid, closeKid, openKids, closeKids, passportHtml, recordPassport, buildQuiz, quizPick, QUIZ_KINDS };
 })();
 
 (() => {
@@ -628,7 +644,7 @@ window.alertDiag = (st = {}) => {
   // ---------- כפתור "חזור" באנדרואיד ----------
   // כל חלון שנפתח מוסיף צעד בהיסטוריה, ו"חזור" סוגר את החלון העליון (כמו Escape) במקום לצאת מהאפליקציה.
   // ההגדרות כבר עובדות דרך #settings. צעד שנשאר אחרי סגירה בכפתור מדולג לבד.
-  const BACK_OVERLAYS = "#sheet,#nearlist,#alerts-sheet,#album-sheet,#feedback-modal,#welcome,#whatsnew,#legend,#layers,#infobox,.kid,#kids-panel,#search-panel,.tlvboard,.skyptr,.gb-class"; // כיתה: חזור סוגר אותה ועדכון לא טוען מחדש באמצע (43)
+  const BACK_OVERLAYS = "#sheet,#nearlist,#alerts-sheet,#album-sheet,#feedback-modal,#welcome,#whatsnew,#legend,#layers,#infobox,.kid,#kids-panel,#search-panel,.tlvboard,.skyptr,.gb-class,.i6-cd"; // כיתה: חזור סוגר אותה ועדכון לא טוען מחדש באמצע (43)
   const openOverlays = () => [...document.querySelectorAll(BACK_OVERLAYS)].filter(el => !el.hidden).length + document.querySelectorAll(".modal-backdrop:not([hidden]),.i2-cam").length;
   window.skyBusy = () => openOverlays() > 0; // עדכון גרסה לא טוען מחדש באמצע חלון מהקבצים הנוספים (ממצא 86)
   let backOpen = openOverlays(), backDepth = history.state?.skyBack || 0, backHref = location.href;

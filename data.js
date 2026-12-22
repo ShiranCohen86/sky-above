@@ -1,4 +1,3 @@
-// Model names stay in English
 window.TYPES = {
   B737:"Boeing 737", B738:"Boeing 737-800", B739:"Boeing 737-900", B38M:"Boeing 737 MAX 8", B39M:"Boeing 737 MAX 9",
   B752:"Boeing 757", B763:"Boeing 767", B772:"Boeing 777", B77W:"Boeing 777-300", B77L:"Boeing 777", B744:"Boeing 747 Jumbo",
@@ -24,7 +23,6 @@ window.AIRLINES_EN = {
   ENT:"Enter Air", BTI:"airBaltic", AEA:"Air Europa", NOZ:"Norwegian", NSZ:"Norwegian",
   ICL:"CAL Cargo", GTI:"Atlas Air", ADB:"Antonov Airlines", IAF:"Israeli Air Force", RCH:"US Air Force"
 };
-// IATA -> ICAO airline codes
 window.IATA_ICAO = {LY:"ELY","6H":"ISR",IZ:"AIZ",FR:"RYR",W6:"WZZ",W4:"WMT",W9:"WUK",U2:["EZY","EJU","EZS"],
   TK:"THY",PC:"PGT",EK:"UAE",FZ:"FDB",EY:"ETD",LH:"DLH",AF:"AFR",BA:"BAW",KL:"KLM",A3:"AEE",OS:"AUA",LX:"SWR",AZ:"ITY",LO:"LOT",
   UA:"UAL",DL:"DAL",AA:"AAL",RJ:"RJA",MS:"MSR",ET:"ETH",SN:"BEL",TP:"TAP",IB:"IBE",VY:"VLG",SK:"SAS",AY:"FIN",CY:"CYP",U8:"TUS",BZ:"BBG",J2:"AHY",HY:"UZB",

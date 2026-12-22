@@ -195,7 +195,7 @@ test("minimize stops voice immediately and queued voice never resumes", () => {
 
 test("every voice start point guards hidden; SW push is system notification only", () => {
   for (const re of [
-    /function beep\(\) \{\n  if \(!S\.sound \|\| !actx \|\| document\.hidden \|\| classOn\(\)\) return;/,
+    /function beep\(k\) \{\n  if \(!S\.sound \|\| !actx \|\| document\.hidden \|\| classOn\(\)\) return;/,
     /function launchVoice\(j, retry\) \{[^}]*if \(document\.hidden\) return endVoice\(j, false\);/,
     /if\(document\.hidden\)return endVoice\(j,false\);/, // nextPart: בלי קשש ברקע
     /function pumpVoice\(\) \{\n  if \(document\.hidden\) \{ voiceQ = \[\]; return; \}/,

@@ -3,12 +3,12 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-ae72812538";
-const VERSION = "2.39.7"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-63bf60c16a";
+const VERSION = "2.43.0"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
-const NOTIF_ICONS = ["jet", "wide", "fighter", "prop", "heli"].flatMap(s => [`icons/n-${s}.png`, `icons/b-${s}.png`]).concat("fonts/rubik.css", ...[400, 500, 700].flatMap(w => [`fonts/rubik-hebrew-${w}-normal.woff2`, `fonts/rubik-latin-${w}-normal.woff2`])); // גופן מקומי (81)
+const NOTIF_ICONS = ["jet", "wide", "fighter", "prop", "heli"].flatMap(s => [`icons/n-${s}.png`, `icons/b-${s}.png`]).concat("dark.css", "fonts/rubik.css", ...[400, 500, 700].flatMap(w => [`fonts/rubik-hebrew-${w}-normal.woff2`, `fonts/rubik-latin-${w}-normal.woff2`])); // גופן מקומי (81)
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
 // כדי שתגובות פרטיות או שגיאות לא יישמרו במכשיר.
 const SHELL_PATHS = new Set(SHELL.map(p => p === "./" ? "" : p));
@@ -29,7 +29,7 @@ const LEAFLET = /^https:\/\/unpkg\.com\/leaflet@1\.9\.4\/dist\/[\w./-]+$/;
 // קבצים שנטענים רק כשצריך (אלבום, משוב, מצפן, לוח נתב"ג): לא בהורדה הראשונה,
 // אבל אחרי פעם אחת נשמרים ב-STATIC, כדי שיעבדו גם בלי רשת וישרדו עדכון.
 // קודם רשת, כדי שגרסה חדשה תגיע מיד כשהיא זמינה
-const LAZY = new Set(["more.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "pointer.js", "board.js", "voice.js"]);
+const LAZY = new Set(["more.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "ideas5.js", "ideas6.js", "pointer.js", "board.js", "voice.js"]);
 // precache מצומצם (46): רק ה-lazy הראשונים שנטענים כמעט תמיד. השאר
 // (ideas4/usage/pointer/board/voice, ~108KB) נטענים על דרישה ונשמרים
 // ב-STATIC אחרי שימוש ראשון — התקנה/עדכון לא מורידים אותם מראש.
@@ -148,6 +148,8 @@ self.addEventListener("fetch", e => {
     }
   }));
 });
+// רטט שונה לכל סוג התראה (166), מורגש גם בשעון: מצוקה ארוך, טיסה במעקב שלושה קצרים, מעליך אחד ארוך
+const VIB = { sos: [600, 200, 600, 200, 600], flight: [150, 100, 150, 100, 150], over: [700], fighter: [100, 80, 100, 80, 400] };
 // פוש מהשרת: {title, body, hex, icon?, badge?, image?} — image היא תמונת המטוס עצמו כשיש
 self.addEventListener("push", e => {
   let d = {}; try { d = e.data.json(); } catch {}
@@ -170,9 +172,11 @@ self.addEventListener("push", e => {
   const tag = d.tag || d.hex || "test", st = typeof d.st === "string" ? d.st : "";
   // כיוון מפורש מהשרת; מטען ישן בלי dir נגזר מהשפה, ורק בלי שניהם auto
   const dir = d.dir === "rtl" || d.dir === "ltr" ? d.dir : d.lang === "he" ? "rtl" : d.lang === "en" ? "ltr" : "auto";
-  const o = { body: d.body || "", tag, renotify: true, vibrate: [300, 150, 300], timestamp: Date.now(), dir, ...(d.lang === "he" || d.lang === "en" ? { lang: d.lang } : {}), icon, ...(imgOk(d.image) ? { image: d.image } : {}), badge, data: { hex: d.hex, st, ctx: d.ctx, url: d.url === "admin.html" ? "admin.html" : "" } };
+  const o = { body: d.body || "", tag, renotify: true, vibrate: VIB[d.ctx?.sos ? "sos" : d.ctx?.cat] || [300, 150, 300], timestamp: Date.now(), dir, ...(d.lang === "he" || d.lang === "en" ? { lang: d.lang } : {}), icon, ...(imgOk(d.image) ? { image: d.image } : {}), badge, data: { hex: d.hex, st, ctx: d.ctx, url: d.url === "admin.html" ? "admin.html" : "" } };
   // האפליקציה הפתוחה כבר הציגה את אותו שלב: מחליפים בשקט, בלי רטט שני.
   // גם כשסגרת אותו כבר (ממצא 60): סגירות מ-5 הדקות האחרונות נשמרות
+  // כפתורים בהתראה על מטוס (160): הצגה במפה, והשתקת המטוס ל-24 שעות
+  if (d.hex) o.actions = d.lang === "en" ? [{ action: "map", title: "Show on map" }, { action: "mute", title: "Don't alert this plane" }] : [{ action: "map", title: "הצגה במפה" }, { action: "mute", title: "לא להתריע על המטוס הזה" }];
   const quiet = () => { o.renotify = false; o.silent = true; delete o.vibrate; };
   e.waitUntil(Promise.all([self.registration.getNotifications({ tag }).catch(() => []), closedRecently()]).then(([ns, closed]) => {
     if (st && (ns.some(n => n.data?.st === st && Date.now() - n.timestamp < 3e5) || Date.now() - (closed[tag + "|" + st] || 0) < 3e5)) quiet();
@@ -199,6 +203,19 @@ self.addEventListener("pushsubscriptionchange", e => {
     await fetch(saved.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...saved.body, sub: sub.toJSON() }) });
   })().catch(() => {}));
 });
+// השתקת מטוס מההתראה: נשמר במכשיר (האפליקציה קוראת בפתיחה) ונשלח לשרת עם הטוקן של הסנכרון האחרון
+async function muteHex(hex) {
+  const c = await caches.open(RECENT), now = Date.now();
+  const m = await c.match("mute").then(r => r ? r.json() : {}).catch(() => ({}));
+  for (const k in m) if (!(m[k] > now)) delete m[k];
+  m[hex] = now + 864e5;
+  await c.put("mute", new Response(JSON.stringify(m), { headers: { "Content-Type": "application/json" } }));
+  for (const cl of await self.clients.matchAll({ type: "window", includeUncontrolled: true })) cl.postMessage({ mute: hex });
+  const saved = await c.match("push-sync").then(r => r ? r.json() : null).catch(() => null);
+  const sub = await self.registration.pushManager.getSubscription().catch(() => null);
+  if (!saved || typeof saved.url !== "string" || !/^https:\/\/.+\/push\/sub$/.test(saved.url) || !sub) return;
+  await fetch(saved.url.replace(/\/push\/sub$/, "/push/mute"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint, token: saved.body?.token, hex }) }).catch(() => {});
+}
 self.addEventListener("notificationclick", e => {
   e.notification.close();
   // התראה על תגובה חדשה פותחת את דף המנהל (רק הדף הזה, לא כתובת שמגיעה מבחוץ)
@@ -210,6 +227,7 @@ self.addEventListener("notificationclick", e => {
     return;
   }
   const hex = e.notification.data?.hex;
+  if (e.action === "mute" && hex) { e.waitUntil(muteHex(hex)); return; }
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
     // רק חלון של האפליקציה עצמה, לא דף המנהל שבמקרה פתוח (ממצא 92)
     for (const c of cs) { if (/\/admin\.html([?#]|$)/.test(c.url || "")) continue; c.postMessage({ hex, ctx: e.notification.data?.ctx }); return c.focus(); }

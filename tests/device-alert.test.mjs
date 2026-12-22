@@ -52,7 +52,7 @@ test("local device notification renotifies and vibrates like server push", () =>
   const start = app.indexOf("function pushNote(");
   const body = app.slice(start, app.indexOf("\n}\n", start));
   assert.match(body, /renotify: true/);
-  assert.match(body, /vibrate: \[300, 150, 300\]/);
+  assert.match(body, /vibrate: globalThis\.skyVib\?\.\[p\.sos \? "sos" : cat\.id\] \|\| \[300, 150, 300\]/); // רטט לפי סוג (166)
 });
 
 test("manual phone-notification opt-out is respected while visible", () => {

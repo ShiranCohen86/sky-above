@@ -167,9 +167,11 @@ test("review3: a scheduled stage that is actually sent still names the place in 
   const places = cleanPlaces([{ n: "ירושלים", lat: JLM[0], lon: JLM[1] }]);
   const st = memStorage({ "sub:a": liveSub(places) });
   const first = [], staged = [];
-  await run(st, async la => [inboundTo([+la, +la > 32 ? TLV[1] : JLM[1]])], async (x, p) => { first.push(p); return 201; }, NOW, null, null, undefined, { groupCap: 99 });
+  // מטוס אחר לכל מיקום: אותו hex בשני מקומות רחוקים באותה ריצה הוא קפיצה ונזרק (סריקה 6, ממצא 1)
+  await run(st, async la => [{ ...inboundTo([+la, +la > 32 ? TLV[1] : JLM[1]]), hex: +la > 32 ? "abc123" : "abc124" }], async (x, p) => { first.push(p); return 201; }, NOW, null, null, undefined, { groupCap: 99 });
   assert.ok([...st.map.keys()].some(k => k.startsWith("q:")), "stages queued");
-  for (const k of [...st.map.keys()].filter(k => k.startsWith("pos:"))) st.map.set(k, { ...st.map.get(k), at: NOW + 100000 }); // המטוס עדיין בסריקות
+  // המטוס עדיין בסריקות: סריקה נוספת מרעננת את המיקומים בזיכרון (posSeenAt)
+  await run(st, async la => [{ ...inboundTo([+la - 0.1, +la > 32 ? TLV[1] : JLM[1]]), hex: +la > 32 ? "abc123" : "abc124" }], async () => 201, NOW + 60000, null, null, undefined, { groupCap: 99 });
   await flushTests(st, async (x, p) => { staged.push(p); return 201; }, NOW + 120000);
   assert.ok(staged.length >= 1, "a staged push was sent");
   for (const p of staged) assert.match(p.body, /ירושלים|המיקום שלי/, "staged body names its place: " + p.body);

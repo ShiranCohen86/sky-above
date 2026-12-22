@@ -203,7 +203,7 @@ test("voice only while app open with in-app alert; minimized/closed = system pus
   s.doc.hidden = false; s.speak(p, "בעוד 2 דקות", true, p, null);
   assert.equal(s.spoken.length, 1, "open in-app alert: voice speaks");
   // קוד: beep+speak רק כשגלוי, מזעור עוצר קול מיד (גם Azure/תור באמצע)
-  assert.match(app, /if \(!DEMO && !document\.hidden\) \{ beep\(\); speak\(p, when, soon, g, loc\); \}/);
+  assert.match(app, /if \(!DEMO && !document\.hidden\) \{ beep\(p\.sos \? "sos" : cat\.id\); speak\(p, when, soon, g, loc\); \}/);
   assert.match(app, /if \(!S\.voice \|\| document\.hidden \|\| classOn\(\)\) return;/); // + כיתה (חוסם B)
   assert.match(app, /visibilitychange", \(\) => \{ if \(!document\.hidden\) checkForUpdate\(\); else stopAlertSound\(\); \}/);
   // סגור: ה-SW מציג רק התראת מערכת, בלי שום מנגנון קול

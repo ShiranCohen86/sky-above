@@ -68,7 +68,7 @@ test("airport pickup on the server: a push half an hour before landing and one w
   assert.deepEqual(r2, { sent: 0, fetched: false });
   const hub = await read("lib/pushhub.mjs"), worker = await read("worker/src/index.js");
   assert.match(hub, /await pickups\(storage, subs, send/);
-  assert.match(worker, /fetchBoard: async \(\) =>/);
+  assert.match(worker, /fetchBoard: async \(dir = "A"\) =>/);
 });
 
 // ideas2.js רץ בסביבה מדומה
@@ -155,7 +155,7 @@ test("who takes off over me: near the path from Ben Gurion to the destination, f
 
 test("wiring: lazy file, shortcuts, camera permission, share preview and privacy", async () => {
   const app = await read("app.js"), sw = await read("sw.js"), check = await read("scripts/check.mjs"), headers = await read("_headers");
-  assert.match(app, /loadJs\("ideas\.js"\)\.then\(\(\) => loadJs\("ideas2\.js"\)\)/);
+  assert.match(app, /\["ideas\.js", "ideas2\.js", "ideas3\.js", "ideas4\.js", "usage\.js", "ideas6\.js"\]\.reduce/); // סדר טעינה בלי עצירה בכשל (סריקה 6, ממצא 9)
   assert.match(sw, /"ideas2\.js"/); assert.match(check, /"ideas2\.js"/);
   assert.match(headers, /\/ideas2\.js\n  Cache-Control: no-cache/);
   assert.match(headers, /camera=\(self\)/);
@@ -192,7 +192,7 @@ test("2.17.0 improvements: evening summary extras, Closest row, pickup bar, shar
   const c = clean({ sub: { endpoint: sub().endpoint, keys: { p256dh, auth } }, lat: 32, lon: 34.8, dx: { day: "2026-12-19", r: "a", c: "b" } });
   assert.equal(c.sub.dx.r, "a");
   const app = await read("app.js"), css = await read("style.css"), ideas2 = await read("ideas2.js");
-  assert.match(app, /\(\{ digest, pickup, dx \}\) => \(\{ digest: !!digest, pickup, dx \}\)/);
+  assert.match(app, /\(\{ digest, pickup, takeoff, dx, watch \}\) => \(\{ digest: !!digest, pickup, takeoff, dx, watch \}\)/);
   assert.match(css, /\.areanote button\{min-height:44px/);
   for (const k of ["i2-row", "i2-pkbar", "i2-share", "sky-new2160", "camOff", "syncDx"]) assert.ok(ideas2.includes(k), k);
   for (const k of ["newHint", "pkBar", "share", "dxRec", "camCal"]) assert.equal((ideas2.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);
