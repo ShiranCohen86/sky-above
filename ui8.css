@@ -99,6 +99,9 @@ body.u8-solo .u8-chips{opacity:.5}
 /* --- התראות והודעות: תור אחד, התראות למעלה ומידע למטה (שיפורים 6, 7; תיקונים 10, 28, 29) --- */
 .alerts{top:calc(var(--u8top,calc(118px + var(--st))) + 8px)}
 body.u8-disc-open .alert:not(.sos){display:none}
+/* UX-01 (Master Audit): התראה לא-מצוקה לא מכסה שום דיאלוג פתוח (חיפוש/לוח/ילדים/מודלים/גלו);
+   נשארת בתור, שעון התפוגה עוצר כשהיא מוסתרת, ומופיעה כשהחלון נסגר. SOS תמיד נראית. */
+body:has(:is(#discover,#search-panel,#kids-panel,.kid,.modal-backdrop,.tlvboard,.i2-cam,.i7-wall,.gb-class,.i6-cd,.skyptr,#legend,.menu):not([hidden])) .alert:not(.sos){display:none}
 #note{top:auto;bottom:calc(var(--navh) + 12px + var(--updh,0px))}
 #update-bar{top:auto;bottom:calc(var(--navh) + 12px)}
 body:has(.sheet:not([hidden]):not(.min)) #note,body.u8-disc-open #note{top:calc(12px + var(--st));bottom:auto}
