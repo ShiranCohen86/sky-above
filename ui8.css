@@ -1,9 +1,9 @@
 /* השמיים מעלינו 2.47: סידור הממשק (סריקת UI/UX). נטען בראש הדף אחרי style.css ו-dark.css, ולא נספר בתקציב ה-shell. */
 
 /* --- מפה נקייה: מונה, חיפוש, שכבות ומיקום (שיפור 2, תיקונים 2, 16) --- */
-#legend-btn,#info-btn,#noise-btn,#feedback-fab,#kids-btn{display:none!important}
-html.u8-kid #kids-btn{display:grid!important}
-@media (pointer:coarse){.zoomctl{display:none}}
+/* ההסתרה רק אחרי ש-ui8.js רץ (html.u8): בלעדיו המקרא, המידע והכלים נשארים במקומם הישן */
+html.u8 #legend-btn,html.u8 #info-btn,html.u8 #noise-btn,html.u8 #kids-btn{display:none!important}
+html.u8.u8-kid #kids-btn{display:grid!important}
 /* תפריט השכבות והמקרא נפתחים ליד הכפתורים ולא מעליהם (תיקון 20) */
 #layers,.legend{top:calc(12px + var(--st));inset-inline-end:68px;max-width:calc(100vw - 84px);max-height:calc(100dvh - var(--navh) - var(--st) - 24px);overflow-y:auto}
 #layers hr.u8-lx{border:0;border-top:1px solid var(--line);margin:4px 2px;width:auto}
@@ -42,7 +42,7 @@ html.u8-quiet.dark .leaflet-tile-pane{filter:saturate(.4) brightness(.72) contra
 .u8-skip:focus{transform:none}
 
 /* --- סרגל תחתון: 5 לשוניות (שיפור 1) --- */
-.bottomnav:has(#nav-disc){grid-template-columns:repeat(5,1fr)}
+.bottomnav.u8-5{grid-template-columns:repeat(5,1fr)}
 .bottomnav #nav-disc[aria-current]{color:var(--acc)}
 
 /* --- מסך "גלו" (שיפור 1, תיקון 1, שיפור 18) --- */
@@ -70,11 +70,11 @@ html.u8-quiet.dark .leaflet-tile-pane{filter:saturate(.4) brightness(.72) contra
 .u8-fb{display:flex;align-items:center;justify-content:center;gap:8px}
 
 /* --- "הכי קרוב": רק רשימה, אטומה, בשלושה גבהים (תיקונים 1, 5, 6, 8; שיפור 3) --- */
-#nearlist .i2-h,#nearlist .i2-row,#near-chips{display:none!important}
+html.u8 #nearlist .i2-h,html.u8 #nearlist .i2-row,html.u8 #near-chips{display:none!important}
 #nearlist,#alerts-sheet,#album-sheet,#sheet{background:var(--solid);opacity:1;backdrop-filter:none}
 #nearlist{max-height:calc(52dvh + var(--sb))}
 #nearlist[data-snap=peek]{max-height:calc(176px + var(--sb))}
-#nearlist[data-snap=full]{max-height:calc(100dvh - var(--st) - 24px)}
+#nearlist[data-snap=full]{max-height:calc(100dvh - var(--navh) - var(--st) - 12px)}
 #nearlist.min{max-height:calc(76px + var(--sb))}
 #nearlist .near-ul{max-height:none;overflow:visible}
 .u8-grab{position:absolute;top:0;left:50%;transform:translateX(-50%);width:120px;height:30px;min-height:30px;padding:0;border:0;background:transparent;border-radius:0 0 12px 12px;z-index:1}
@@ -108,6 +108,7 @@ body.u8-solo .u8-chips{opacity:.5}
 
 /* --- התראות והודעות: תור אחד, התראות למעלה ומידע למטה (שיפורים 6, 7; תיקונים 10, 28, 29) --- */
 .alerts{top:calc(118px + var(--st))}
+body.u8-disc-open .alert:not(.sos){display:none}
 #note{top:auto;bottom:calc(var(--navh) + 12px + var(--updh,0px))}
 #update-bar{top:auto;bottom:calc(var(--navh) + 12px)}
 body:has(.sheet:not([hidden]):not(.min)) #note,body.u8-disc-open #note{top:calc(12px + var(--st));bottom:auto}
@@ -117,7 +118,6 @@ body:has(.sheet:not([hidden]):not(.min)) #update-bar,body.u8-disc-open #update-b
 .alert-txt .u8-g2{display:block;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 .alert-txt .u8-place{display:block;font-size:12.5px;color:var(--muted);font-weight:600}
 .alert.sos .alert-txt .u8-place{color:#fecaca}
-.u8-arr{font-size:18px;line-height:1;vertical-align:-1px}
 .u8-mute{flex:none;width:44px;min-height:44px;margin:-4px 0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);display:grid;place-items:center}
 .u8-mute svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .alert.sos .u8-mute{display:none}

@@ -641,7 +641,9 @@ window.alertDiag = (st = {}) => {
     set($("place-form")?.querySelector("button"), tx("placeSave"));
     set($("place-pick"), tx("placePick"));
     const g = $("ideas-set");
-    if (g) { set(g.querySelector("summary h2"), tx("group")); set(g.querySelector(".line span"), tx("digest")); set(g.querySelector(".hint"), tx("digestHint")); }
+    if (g) set(g.querySelector("summary h2"), tx("group"));
+    const dl = $("digest-sw")?.closest(".line"); // לפי המזהה: מ-2.47 השורה עוברת למקטע ההתראות
+    if (dl) { set(dl.querySelector("span"), tx("digest")); if (dl.nextElementSibling?.matches?.("p.hint")) set(dl.nextElementSibling, tx("digestHint")); }
     if ($("places")) drawPlaces();
     if ($("diag-box")) drawDiag();
     kidsBtnLabel();

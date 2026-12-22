@@ -40,16 +40,17 @@ test("2.47, Discover: every one of the 29 tools from the old Closest row has a p
 });
 
 test("2.47, map: only count, search, layers and locate on the map; legend and info moved into the layers menu", async () => {
-  assert.match(css, /#legend-btn,#info-btn,#noise-btn,#feedback-fab,#kids-btn\{display:none!important\}/);
-  assert.match(css, /html\.u8-kid #kids-btn\{display:grid!important\}/, "the kids button comes back in kid mode only");
-  assert.match(css, /@media \(pointer:coarse\)\{\.zoomctl\{display:none\}\}/, "pinch on phones, buttons for a mouse");
+  assert.match(css, /html\.u8 #legend-btn,html\.u8 #info-btn,html\.u8 #noise-btn,html\.u8 #kids-btn\{display:none!important\}/, "hidden only once ui8.js runs (review 1, 3)");
+  assert.match(css, /html\.u8\.u8-kid #kids-btn\{display:grid!important\}/, "the kids button comes back in kid mode only");
+  assert.doesNotMatch(css, /\.zoomctl\{display:none\}/, "zoom buttons stay: a single-pointer way to zoom (review 1, 12)");
+  assert.match(sw, /PRELOAD_LAZY = \[[^\]]*"ui8\.js"/, "precached, so the new layout works offline right after an update");
   assert.match(ui8, /data-lx="legend"/); assert.match(ui8, /data-lx="info"/);
   assert.doesNotMatch(html, /id="feedback-fab"/);
   assert.match(css, /#layers,\.legend\{top:calc\(12px \+ var\(--st\)\);inset-inline-end:68px/, "menus open beside the buttons, not over them (fix 20)");
 });
 
 test("2.47, Closest: only the list, solid, sorted by distance, in three heights; no warehouse of buttons under it", () => {
-  assert.match(css, /#nearlist \.i2-h,#nearlist \.i2-row,#near-chips\{display:none!important\}/);
+  assert.match(css, /html\.u8 #nearlist \.i2-h,html\.u8 #nearlist \.i2-row,html\.u8 #near-chips\{display:none!important\}/);
   assert.match(css, /#nearlist,#alerts-sheet,#album-sheet,#sheet\{background:var\(--solid\);opacity:1/);
   assert.match(css, /#nearlist\[data-snap=peek\]/); assert.match(css, /#nearlist\[data-snap=full\]/);
   assert.match(css, /#nearlist \.near-ul\{max-height:none;overflow:visible\}/, "one scroll, not a scroll inside a scroll");
@@ -67,7 +68,7 @@ test("2.47, plane card: 'above you in X, look this way' comes first; long names 
 
 test("2.47, alerts: one glance line, mute from the banner, info at the bottom, 'my location' only with several places", () => {
   assert.match(ui8, /class="u8-g1"/); assert.match(ui8, /class="u8-mute"/);
-  assert.match(ui8, /navigator\.serviceWorker\?\.controller\?\.postMessage\(\{ muteHex: hex \}\)/);
+  assert.match(ui8, /navigator\.serviceWorker\?\.ready\.then\(r => r\.active\?\.postMessage\(\{ muteHex: hex \}\)\)/, "also when the page is not controlled yet (review 1, 8)");
   assert.match(css, /#note\{top:auto;bottom:calc\(var\(--navh\) \+ 12px \+ var\(--updh,0px\)\)\}/);
   assert.match(ui8, /if \(single\(\) && r\?\.\[1\]\?\.body\) r\[1\]\.body = r\[1\]\.body\.split\("\\n"\)\.slice\(1\)\.join\("\\n"\)/);
   assert.match(ui8, /if \(kind === "promo"\) \{ if \(U\(\)\.hintDay === day\(\) \|\| ageDays\(\) < 1\) return;/, "at most one hint a day, none on the first day");
@@ -112,4 +113,11 @@ test("2.47: line icons replace leading emoji (fix 15), kept for plane types and 
   assert.equal(deEmoji("⏱️ המטוס הבא מעליי"), "המטוס הבא מעליי");
   assert.equal(deEmoji("F-16 מעליך"), "F-16 מעליך");
   assert.match(ui8, /if \(el\.closest\("#cats,\.kid,#kids-panel"\)\) continue;/);
+});
+
+test("review 2.47: switching language relabels the window/voice/class controls in place, never rebuilds a duplicate group", async () => {
+  const i3 = await read("ideas3.js"), i1 = await read("ideas.js");
+  assert.match(i3, /addEventListener\("skylang", \(\) => \{ relabelB\(\);/);
+  assert.doesNotMatch(i3, /\$\("gb-set"\)\?\.remove\(\); buildGroupB\(\)/, "a rebuild made copies with the same ids and no listeners");
+  assert.match(i1, /const dl = \$\("digest-sw"\)\?\.closest\("\.line"\);/, "the evening summary line is relabelled by id, wherever it sits");
 });

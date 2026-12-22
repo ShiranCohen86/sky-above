@@ -16,7 +16,8 @@
   function km(a, b) { var ky = 111.13, kx = 111.32 * Math.cos(a[0] * Math.PI / 180); return Math.hypot((a[0] - b[0]) * ky, (a[1] - b[1]) * kx); }
   function draw(box, me) {
     var api = (typeof API_URL === "string" ? API_URL : "/api").replace(/\/$/, "");
-    fetch(api + "/planes?lat=" + me[0].toFixed(2) + "&lon=" + me[1].toFixed(2), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    var g = function (x) { return (Math.round(x * 20) / 20).toFixed(2); }; // אותה רשת כמו האפליקציה, כדי לחלוק מטמון בשרת
+    fetch(api + "/planes?lat=" + g(me[0]) + "&lon=" + g(me[1]), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       var list = ((j && j.ac) || []).filter(function (a) { return typeof a.lat === "number" && typeof a.lon === "number"; })
         .map(function (a) { return { n: (a.flight || a.r || a.hex || "").trim(), t: a.t || "", d: km(me, [a.lat, a.lon]), alt: a.alt_baro }; })
         .sort(function (a, b) { return a.d - b.d; }).slice(0, 30);
@@ -32,6 +33,7 @@
     sec.innerHTML = '<h1 id="nomap-h">' + T.t + "</h1><p>" + T.s + '</p><button class="wide" id="nomap-r">' + T.r + '</button><div class="nomap-list" aria-live="polite"></div>';
     (m && m.parentNode ? m.parentNode : document.body).insertBefore(sec, m || null);
     if (m) m.hidden = true;
+    var nav = document.querySelector(".bottomnav"); if (nav) nav.hidden = true; // app.js לא רץ בלי מפה, אז הסרגל לא היה עושה כלום
     document.getElementById("nomap-r").addEventListener("click", function () { location.reload(); });
     draw(sec.querySelector(".nomap-list"), me);
   });
