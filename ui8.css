@@ -97,7 +97,7 @@ html.u8 #nearlist .i2-h,html.u8 #nearlist .i2-row,html.u8 #near-chips{display:no
 body.u8-solo .u8-chips{opacity:.5}
 
 /* --- התראות והודעות: תור אחד, התראות למעלה ומידע למטה (שיפורים 6, 7; תיקונים 10, 28, 29) --- */
-.alerts{top:calc(var(--u8top,118px) + 8px)}
+.alerts{top:calc(var(--u8top,calc(118px + var(--st))) + 8px)}
 body.u8-disc-open .alert:not(.sos){display:none}
 #note{top:auto;bottom:calc(var(--navh) + 12px + var(--updh,0px))}
 #update-bar{top:auto;bottom:calc(var(--navh) + 12px)}

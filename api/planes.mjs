@@ -52,6 +52,6 @@ export async function GET(request) {
   if (!data.sources.length) return json(request, { error: "no source", failed: data.failed,
     calls: data.calls, fiCalls: data.fiCalls, lolCalls: data.lolCalls }, 502);
   // מטמון CDN של 30 שניות לתא מיקום+src, כדי לא להציף את המקורות
-  // 2.47.1: המטמון בזיכרון (עד 25 שניות) ועוד 30 שניות CDN הגיעו לנתון בן כמעט דקה. ה-CDN שומר רק את מה שנשאר עד 20 שניות
-  return json(request, data, 200, { "Cache-Control": "public, max-age=10", "CDN-Cache-Control": `max-age=${Math.max(1, 20 - (Number(data.age) || 0))}` });
+  // 2.47.1: המטמון בזיכרון (עד 25 שניות) ועוד 30 שניות CDN הגיעו לנתון בן כמעט דקה. ה-CDN שומר רק עד שהגיל הכולל מגיע ל-30 שניות
+  return json(request, data, 200, { "Cache-Control": "public, max-age=10", "CDN-Cache-Control": `max-age=${Math.max(1, 30 - (Number(data.age) || 0))}` });
 }
