@@ -216,7 +216,7 @@ test("boot: fresh user, shell+lazy execute in index.html order, honest no-data s
   assert.match(b.getEl("note").innerHTML, /No connection to flight data right now/);
   assert.ok(b.fetches.some(u => u.includes("changelog.js")), "בדיקת גרסה בכניסה");
   assert.ok(b.fetches.some(u => u.includes("/planes?")), "טעינת מטוסים בכניסה");
-  for (const ms of [300000, 8000, 1000])
+  for (const ms of [300000, 2000, 1000])
     assert.ok(b.timers.some(([k, v]) => k === "interval" && v === ms), `interval ${ms}`);
   // קבצי lazy רצים אחרי app.js ומגדירים את הגלובל ש-loadJs מאמת (ממצא 25)
   for (const f of LAZY) await b.run(f);
