@@ -11,7 +11,6 @@
 // 2 על תקלה בכלי עצמו (אין הרצות או כולן קרסו), 0 אחרת. warn/בעיות תצוגה/לא-נבדק בדוח בלבד.
 import { createServer } from "node:http";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
-import { writeSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { simExitCode } from "./user-sim-exit.mjs";
 
@@ -450,7 +449,6 @@ md += `\n## מה זה לא בודק\nזו אמולציה: מנוע WebKit במק
 await mkdir(OUT, { recursive: true });
 await writeFile(join(OUT, "report.json"), JSON.stringify({ at: new Date().toISOString(), runs }, null, 2));
 await writeFile(join(OUT, "report.md"), md);
-console.log(md);
-// כתיבה סינכרונית: process.exit אחרי console.log על pipe זרק את רוב הצילומים מהלוג
-for (const [n, b64] of logShots) writeSync(1, `SIMSHOT ${n} ${b64}\n`);
-process.exit(simExitCode(runs)); // ממצא 13: fail/שגיאה/קריסה לא יוצאים 0 בשקט
+// הכל בכתיבה אחת, ויציאה רק כשהיא נגמרה: process.exit מיד אחרי console.log על pipe זרק את רוב הצילומים מהלוג
+const out = md + "\n" + logShots.map(([n, b64]) => `SIMSHOT ${n} ${b64}\n`).join("");
+process.stdout.write(out, () => process.exit(simExitCode(runs))); // ממצא 13: fail/שגיאה/קריסה לא יוצאים 0 בשקט
