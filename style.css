@@ -260,3 +260,4 @@ body:has(.sheet:not([hidden])) .feedback-fab{display:none}
 .welcome-cats{background:linear-gradient(transparent,var(--solid) 70%) center bottom/100% 28px no-repeat local,radial-gradient(farthest-side at 50% 100%,#16233f47,transparent) center bottom/100% 12px no-repeat scroll} 
 .updatebar span{flex:1 1 100%}
 @media(min-width:640px){.updatebar span{flex:0 1 auto}}
+@media(max-width:420px){.sheet-btns,.stats{grid-template-columns:1fr 1fr}}

@@ -49,7 +49,7 @@ test("2: location banner has accessible X, never in demo, hidden over sheets", (
   assert.match(ideas3, /\.note \.note-x\{position:absolute/);
   // טוסט נסגר לבד גם עם X וגם עם כפתור פעולה (זמן פעולה, לא לנצח)
   assert.match(app, /el\.querySelector\?\.\("#loc-btn,#retry-btn"\)/);
-  assert.match(app, /armTop\(\$\("note"\), Math\.min\(15000, Math\.max\(5000, x\.length \* 70\)\), 45000/);
+  assert.match(app, /armTop\(\$\("note"\), 864e5, 864e5/);
 });
 
 test("3: alert banner below HUD/search, 4 lines, look line separate, silhouette not emoji", () => {
@@ -62,7 +62,7 @@ test("3: alert banner below HUD/search, 4 lines, look line separate, silhouette 
 
 test("4: Closest list first, tools one scrolling row after it", () => {
   assert.match(ideas2, /nearlist-body"\) \? "afterend"/);
-  assert.match(ideas2, /\.i2-row\{display:flex;flex-wrap:nowrap;overflow-x:auto/);
+  assert.match(ideas2, /\.i2-row\{display:flex;flex-wrap:wrap/);
   assert.match(css, /\.near-ul\{[^}]*max-height:52dvh/);
 });
 

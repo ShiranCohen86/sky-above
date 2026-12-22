@@ -63,7 +63,7 @@ test("181-195: the ideas file wires every idea into the Closest row, settings an
   assert.match(s, /new MutationObserver\(\(\) => injectCard\(\)\)/);
   assert.match(s, /p\.cpaKm <= OVER_KM && \(!best \|\| p\.cpaT < best\.cpaT\)/);
   assert.match(await read("dark.css"), /html\.night::after\{[^}]*mix-blend-mode:multiply/); // סריקה 6, 25: הצפייה הלילית עברה ל-dark.css כדי לפעול כבר בטעינה
-  assert.match(app, /h\.toggle\("night", n\)/);
+  assert.match(await read("lang.js"), /h\.toggle\("night",ni\)/);
   assert.match(s, /\/group\/score/); assert.match(s, /\?group=/);
   assert.match(app, /\["ideas\.js", "ideas2\.js", "ideas3\.js", "ideas4\.js", "usage\.js", "ideas6\.js"\]\.reduce/);
   assert.match(sw, /"ideas6\.js"/);

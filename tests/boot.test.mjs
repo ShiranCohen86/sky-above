@@ -245,7 +245,7 @@ test("boot: returning Hebrew user with live data sees count, sources and RTL", a
   assert.equal(b.sandbox.document.title, "השמיים מעלינו");
   assert.equal(b.sandbox.document.documentElement.lang, "he");
   assert.equal(b.sandbox.document.documentElement.dir, "rtl");
-  assert.match(b.getEl("count").textContent, /^1 מטוסים ברדיוס 90 ק״מ$/);
+  assert.match(b.getEl("count").textContent, /^מטוס אחד ברדיוס 90 ק״מ$/);
   assert.match(b.getEl("status").textContent, /עודכן לפני \d+ שניות/);
   assert.match(b.getEl("status").textContent, /adsb\.fi, adsb\.lol/);
   assert.ok(b.markers.length >= 2, "סמן מיקום + סמן מטוס נוצרו");

@@ -5,10 +5,10 @@
 (function () {
   const TX = {
     he: {
-      heat: "🗺️ מפת החום שלי", heatT: "🗺️ איפה עוברים הכי הרבה מטוסים", heatHint: "מטוסים עד 25 ק\"מ ממך בשבוע האחרון, כפי שנאספו כשהאפליקציה פתוחה. אדום = הכי הרבה.", heatFew: "עוד אוסף נתונים. כדאי לחזור לכאן אחרי כמה שעות עם האפליקציה פתוחה.",
-      guess: "🎯 נחש לאן", guessT: "🎯 לאן הוא טס?", guessQ: "{n} עובר לידך עכשיו. לאן הוא טס?", guessNone: "אין כרגע מטוס קרוב שידוע לאן הוא טס. ננסה שוב עוד רגע.", guessOk: "✅ נכון! +10 נקודות", guessOk0: "✅ נכון! על המטוס הזה כבר קיבלת נקודות היום", guessBad: "❌ הוא טס ל{c}", guessPts: "{p} נקודות · {r} מתוך {n}", guessNext: "מטוס אחר",
+      heat: "🗺️ מפת החום שלי", heatT: "🗺️ איפה עוברים הכי הרבה מטוסים", heatHint: "מטוסים עד 25 ק\"מ ממך בשבוע האחרון, כפי שנאספו כשהאפליקציה פתוחה. כהה יותר = יותר מטוסים.", heatLg: ["מעט", "בינוני", "הכי הרבה"], heatTop: "הכי עמוס: כ-{d} ק\"מ ל{dir} ממך.", heatFew: "עוד אוסף נתונים. כדאי לחזור לכאן אחרי כמה שעות עם האפליקציה פתוחה.",
+      guess: "🎯 נחש לאן", guessT: "🎯 לאן הוא טס?", guessQ: "{n} עובר לידך עכשיו. לאן הוא טס?", guessNone: "אין כרגע מטוס קרוב שידוע לאן הוא טס. ננסה שוב עוד רגע.", guessOk: "✅ נכון! +10 נקודות", guessOk0: "✅ נכון! על המטוס הזה כבר קיבלת נקודות היום", guessBad: "❌ הוא טס ל-{c}", guessPts: "{p} נקודות · {r} מתוך {n}", guessNext: "מטוס אחר",
       grp: "🏅 אתגר חברים", grpT: "🏅 אתגר בין חברים", grpHint: "טבלה משותפת לחידון, לדרכון, ל\"נחש לאן\" ולאלבום. נשמרים רק השם שבחרת והניקוד.", grpName: "השם שיופיע בטבלה", grpNew: "ליצור קבוצה", grpJoin: "להצטרף לקבוצה", grpShare: "📤 להזמין חברים", grpLeave: "לצאת מהקבוצה", grpSwitch: "הצטרפות לקבוצה הזו תוציא אותך מהקבוצה הנוכחית.",
-      grpQ: "חידון", grpP: "מדינות", grpG: "נחש לאן", grpS: "אלבום", grpMe: " (אני)", grpFail: "לא הצלחנו להתחבר לטבלה. ננסה שוב בפתיחה הבאה.", grpGone: "הקבוצה כבר לא קיימת.", grpFull: "הקבוצה מלאה (30 חברים).", grpInvite: "בוא לאתגר מטוסים בשמיים מעלינו! הצטרפות לקבוצה שלנו:", grpBadName: "צריך שם קצר לטבלה.",
+      grpQ: "חידון", grpP: "מדינות", grpG: "נחש לאן", grpS: "אלבום", grpMe: " (אני)", grpFail: "לא הצלחנו להתחבר לטבלה. ננסה שוב בפתיחה הבאה.", grpGone: "הקבוצה כבר לא קיימת.", grpFull: "הקבוצה מלאה (30 חברים).", grpInvite: "בואו לזהות מטוסים איתי בשמיים מעלינו! הצטרפות לקבוצה שלנו:", grpBadName: "צריך שם קצר לטבלה.",
       mom: "⭐ רגעים מעליי", momT: "⭐ רגעים מעליי", momHint: "כשמטוס עובר ממש מעליך והאפליקציה פתוחה, הרגע נשמר כאן עם מפה קטנה. נשמר רק בטלפון.", momNone: "עוד אין רגעים. בפעם הבאה שמטוס יעבור ממש מעליך, הוא יופיע כאן.", momNew: "⭐ נשמר רגע: {n} עבר ממש מעליך", momDel: "למחוק",
       res: "🚒 הצלה וכיבוי", resLg: "טבעת טורקיז: הצלה, כיבוי וטיסה מיוחדת", resT: "🚒 מטוסי הצלה, כיבוי וטיסות מיוחדות", resNone: "אין כרגע באזור מטוסי כיבוי, הצלה או טיסות מיוחדות.", resMark: "לסמן אותם במפה", resFire: "מטוס כיבוי אש: מפזר מים או חומר מעכב בעירה על שריפות.", resHeli: "מסוק צבאי נמוך: לעיתים חילוץ או פינוי רפואי.", resVip: "טיסת מדינה: מטוס של נשיא, ממשלה או משלחת רשמית.", resOld: "מטוס היסטורי: כלי טיס ותיק, לרוב במטס או בתערוכה.", resFly: "מטס: מטוסים צבאיים בטיסת חג.", resShow: "במפה",
       watch: "⌚ התראה קצרה לשעון חכם", watchHint: "בשעון תופיע שורה אחת: לאן להסתכל. הרטט שונה לכל סוג.",
@@ -16,11 +16,11 @@
       week: "📅 הסיכום השבועי", weekT: "📅 השבוע שלך בשמיים", weekLine: "השבוע עברו לידך {n} מטוסים מ-{c} מדינות.", weekBusy: "היום הכי עמוס: {d} ({n} מטוסים)", weekFew: "עוד אין מספיק נתונים לשבוע. הסיכום נבנה כשהאפליקציה פתוחה.", weekNote: "📅 השבוע עברו לידך {n} מטוסים. הסיכום המלא בכפתור \"📅 הסיכום השבועי\" ב\"הכי קרוב אליי\".", weekLineN: "השבוע עברו לידך {n} מטוסים.",
       card: "📇 כרטיס הדגם", cardPax: "נוסעים: בערך {n}", cardSpd: "מהירות שיוט: בערך {n} קמ\"ש", cardYear: "טס לראשונה ב-{y}", cardEng: "מנועים: {n}", cardCrew: "צוות: {n}", cardNote: "המספרים מעוגלים, ומשתנים לפי חברת התעופה.",
       cd: "⏱️ המטוס הבא מעליי", cdT: "המטוס הבא מעליך", cdNone: "אין כרגע מטוס בדרך ממש מעליך", cdIn: "בעוד", cdClose: "סגירה",
-      say: "🔊 מה מעליי עכשיו", sayNone: "אין כרגע מטוסים קרובים אליך.", sayHead: "עכשיו יש {n} מטוסים עד 30 קילומטר ממך.", sayOne: "הכי קרוב: {t}{a}, {d} קילומטר ל{dir}{h}.", sayAlt: ", בגובה {h} מטר", sayNext: "הבא שיעבור מעליך: {t}, בעוד {w}.",
+      say: "🔊 מה מעליי עכשיו", sayNone: "אין כרגע מטוסים קרובים אליך.", sayHead: "עכשיו יש {n} מטוסים עד 30 קילומטר ממך.", sayHead1: "עכשיו יש מטוס אחד עד 30 קילומטר ממך.", sayOne: "הכי קרוב: {t}{a}, {d} קילומטר ל{dir}{h}.", sayAlt: ", בגובה {h} מטר", sayNext: "הבא שיעבור מעליך: {t}, בעוד {w}.",
       days: ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"]
     },
     en: {
-      heat: "🗺️ My heat map", heatT: "🗺️ Where most planes pass", heatHint: "Planes within 25 km of you over the last week, collected while the app is open. Red = the most.", heatFew: "Still collecting. Check back after a few hours with the app open.",
+      heat: "🗺️ My heat map", heatT: "🗺️ Where most planes pass", heatHint: "Planes within 25 km of you over the last week, collected while the app is open. Darker = more planes.", heatLg: ["Few", "Some", "The most"], heatTop: "Busiest: about {d} km {dir} of you.", heatFew: "Still collecting. Check back after a few hours with the app open.",
       guess: "🎯 Guess where", guessT: "🎯 Where is it going?", guessQ: "{n} is passing near you now. Where is it flying to?", guessNone: "No nearby plane with a known destination right now. Let's try again in a moment.", guessOk: "✅ Right! +10 points", guessOk0: "✅ Right! You already got points for this plane today", guessBad: "❌ It's flying to {c}", guessPts: "{p} points · {r} of {n}", guessNext: "Another plane",
       grp: "🏅 Friends challenge", grpT: "🏅 Challenge your friends", grpHint: "A shared table for the quiz, passport, Guess where and the album. Only the name you pick and your scores are kept.", grpName: "Name shown in the table", grpNew: "Create a group", grpJoin: "Join the group", grpShare: "📤 Invite friends", grpLeave: "Leave the group", grpSwitch: "Joining this group takes you out of your current group.",
       grpQ: "Quiz", grpP: "Countries", grpG: "Guess", grpS: "Album", grpMe: " (me)", grpFail: "Couldn't reach the table. We'll try again next time.", grpGone: "This group no longer exists.", grpFull: "The group is full (30 members).", grpInvite: "Come spot planes with me on Sky Above! Join our group:", grpBadName: "Pick a short name for the table.",
@@ -31,12 +31,14 @@
       week: "📅 Weekly summary", weekT: "📅 Your week in the sky", weekLine: "This week {n} planes passed near you, from {c} countries.", weekBusy: "Busiest day: {d} ({n} planes)", weekFew: "Not enough data for the week yet. It's built while the app is open.", weekNote: "📅 This week {n} planes passed near you. Full summary: the \"📅 Weekly summary\" button in Closest to me.", weekLineN: "This week {n} planes passed near you.",
       card: "📇 Type card", cardPax: "Passengers: about {n}", cardSpd: "Cruise speed: about {n} km/h", cardYear: "First flew in {y}", cardEng: "Engines: {n}", cardCrew: "Crew: {n}", cardNote: "Numbers are rounded and vary by airline.",
       cd: "⏱️ Next plane above me", cdT: "Next plane above you", cdNone: "No plane is on its way right above you now", cdIn: "in", cdClose: "Close",
-      say: "🔊 What's above me now", sayNone: "There are no planes near you right now.", sayHead: "There are {n} planes within 30 kilometers of you.", sayOne: "Closest: {t}{a}, {d} kilometers to the {dir}{h}.", sayAlt: ", at {h} meters", sayNext: "Next one right above you: {t}, in {w}.",
+      say: "🔊 What's above me now", sayNone: "There are no planes near you right now.", sayHead: "There are {n} planes within 30 kilometers of you.", sayHead1: "There is one plane within 30 kilometers of you.", sayOne: "Closest: {t}{a}, {d} kilometers to the {dir}{h}.", sayAlt: ", at {h} meters", sayNext: "Next one right above you: {t}, in {w}.",
       days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
     }
   };
   const tx = (k, v = {}) => String((TX[S.lang] || TX.he)[k] ?? TX.he[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
   const M = () => window.skyIdeas2?.modal;
+  // אימוג'י בראש תווית מוסתר מקורא המסך (סריקה 6, 78)
+  const lab = s => esc(s).replace(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u, '<span aria-hidden="true">$1</span> ');
   const IS = () => { const o = store.get("sky-ideas", {}); return o && typeof o === "object" ? o : {}; };
   const setIS = (k, v) => { const o = { ...IS() }; if (v === undefined) delete o[k]; else o[k] = v; store.set("sky-ideas", o); };
   const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -85,7 +87,12 @@
     const heat = store.get(HK, {}), cells = {};
     for (const d of Object.values(heat)) for (const [k, n] of Object.entries(d)) cells[k] = (cells[k] || 0) + n;
     const list = Object.entries(cells);
-    const box = M()(tx("heatT"), `<p class="i3-muted">${esc(tx("heatHint"))}</p>` + (list.length < 5 ? `<p>${esc(tx("heatFew"))}</p>` : `<div id="i6-heat" class="i6-map"></div>`));
+    // סריקה 6, 77: סולם בגוון אחד (ענבר בהיר עד כהה) במקום אדום/ירוק, מקרא בשלוש מדרגות ושורת טקסט על האזור העמוס
+    const HC = ["#fcd34d", "#f59e0b", "#b45309"], top = list.slice().sort((a, b) => b[1] - a[1])[0];
+    let topLine = "";
+    if (top && S.me) { const [la, lo] = top[0].split(",").map(Number), dy = (la - S.me[0]) * 110.6, dx = (lo - S.me[1]) * 111.32 * Math.cos(S.me[0] * Math.PI / 180), b = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360; topLine = `<p>${esc(tx("heatTop", { d: Math.max(1, Math.round(Math.hypot(dx, dy))), dir: typeof dir === "function" ? dir(b) : "" }))}</p>`; }
+    const lg = `<p class="i6-hlg" aria-hidden="true">${(TX[S.lang] || TX.he).heatLg.map((n, i) => `<span><i style="background:${HC[i]}"></i>${esc(n)}</span>`).join("")}</p>`;
+    const box = M()(tx("heatT"), `<p class="i3-muted">${esc(tx("heatHint"))}</p>` + (list.length < 5 ? `<p>${esc(tx("heatFew"))}</p>` : topLine + `<div id="i6-heat" class="i6-map"></div>` + lg));
     box.onClose = () => { if (heatMap) { try { heatMap.remove(); } catch {} heatMap = null; } };
     if (list.length < 5 || typeof L === "undefined") return;
     setTimeout(() => {
@@ -96,7 +103,7 @@
       const max = Math.max(...list.map(([, n]) => n));
       for (const [k, n] of list) {
         const [la, lo] = k.split(",").map(Number), f = n / max;
-        L.rectangle([[la - .005, lo - .005], [la + .005, lo + .005]], { stroke: false, fillColor: f > .66 ? "#dc2626" : f > .33 ? "#f59e0b" : "#22c55e", fillOpacity: .25 + f * .45 }).addTo(heatMap);
+        L.rectangle([[la - .005, lo - .005], [la + .005, lo + .005]], { stroke: false, fillColor: f > .66 ? HC[2] : f > .33 ? HC[1] : HC[0], fillOpacity: .45 + f * .4 }).addTo(heatMap);
       }
       if (S.me) L.circleMarker(S.me, { radius: 6, color: "#1d4ed8", fillOpacity: 1 }).addTo(heatMap);
       heatMap.fitBounds(list.map(([k]) => k.split(",").map(Number)), { padding: [12, 12] });
@@ -123,7 +130,7 @@
   const momentSvg = m => `<svg class="i6-mom" viewBox="-16 -16 32 32" aria-hidden="true"><circle r="15" fill="none" stroke="currentColor" opacity=".25"/><circle r="5" fill="none" stroke="currentColor" opacity=".25"/>`
     + (m.near || []).map(([x, y, me]) => `<circle cx="${x}" cy="${-y}" r="${me ? 1.6 : .9}" fill="${me ? "#f04e23" : "#eda100"}"/>`).join("") + `<circle r="1.2" fill="#1d4ed8"/></svg>`;
   function momentsView() {
-    const draw = () => { const l = moments(); return `<p class="i3-muted">${esc(tx("momHint"))}</p>` + (l.length ? l.map((m, i) => `<div class="i2-rec i6-momrow">${momentSvg(m)}<span><b><bdi>${esc(m.n)}</bdi></b> · ${esc(m.t)}<br>${esc(new Date(m.at).toLocaleString(S.lang === "en" ? "en-GB" : "he-IL", { dateStyle: "short", timeStyle: "short" }))} · ${m.alt.toLocaleString("en-US")} m${m.from && m.to ? `<br><bdi dir="ltr">${esc(m.from)} → ${esc(m.to)}</bdi>` : ""}</span><button data-mdel="${i}" aria-label="${esc(tx("momDel"))}">🗑️</button></div>`).join("") : `<p>${esc(tx("momNone"))}</p>`); };
+    const draw = () => { const l = moments(); return `<p class="i3-muted">${esc(tx("momHint"))}</p>` + (l.length ? l.map((m, i) => `<div class="i2-rec i6-momrow">${momentSvg(m)}<span><b><bdi>${esc(m.n)}</bdi></b> · ${esc(m.t)}<br>${esc(new Date(m.at).toLocaleString(S.lang === "en" ? "en-GB" : "he-IL", { dateStyle: "short", timeStyle: "short" }))} · ${m.alt.toLocaleString("en-US")} ${S.lang === "en" ? "m" : "מ'"}${m.from && m.to ? `<br><bdi dir="ltr">${esc(m.from)} → ${esc(m.to)}</bdi>` : ""}</span><button data-mdel="${i}" aria-label="${esc(tx("momDel"))}">🗑️</button></div>`).join("") : `<p>${esc(tx("momNone"))}</p>`); };
     M()(tx("momT"), draw(), (e, b) => { const d = e.target.closest("[data-mdel]"); if (!d) return; const l = moments(); l.splice(+d.dataset.mdel, 1); store.set(MK, l); b.querySelector(".i2-body").innerHTML = draw(); });
   }
 
@@ -253,7 +260,7 @@
   function cardHtml(p) {
     const c = TC[p.t]; if (!c) return "";
     const lines = [c[0] ? tx("cardPax", { n: c[0] }) : c[3] ? tx("cardCrew", { n: c[3] }) : "", tx("cardSpd", { n: c[1].toLocaleString("en-US") }), tx("cardYear", { y: c[2] }), p.info?.e ? tx("cardEng", { n: p.info.e }) : ""].filter(Boolean);
-    return `<details class="i6-card"><summary>${esc(tx("card"))}</summary><ul>${lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul><p class="hint">${esc(tx("cardNote"))}</p></details>`;
+    return `<details class="i6-card"><summary>${lab(tx("card"))}</summary><ul>${lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul><p class="hint">${esc(tx("cardNote"))}</p></details>`;
   }
   let cardOpen = false;
   function injectCard() {
@@ -299,7 +306,7 @@
     const sl = S.lang === "en" ? "en" : "he"; // סריקה 6, 29: קול בשפת הטקסט, לא בשפת הקול של ההתראות
     if (!l.length) { sayText(tx("sayNone"), true, false, sl); return; }
     const p = l[0], air = (typeof airline === "function" ? airline(p) : "") || route(p)?.airline || "";
-    const parts = [tx("sayHead", { n: l.length }), tx("sayOne", { t: typeName(p), a: air ? (S.lang === "en" ? " of " : " של ") + air : "", d: Math.max(1, Math.round(p.km)), dir: dir(p.bearing), h: p.altM > 0 ? tx("sayAlt", { h: Math.round(p.altM).toLocaleString("en-US") }) : "" })]; // סריקה 6, 29: בלי "גובה 0" כשאין נתון
+    const parts = [tx(l.length === 1 ? "sayHead1" : "sayHead", { n: l.length }), tx("sayOne", { t: typeName(p), a: air && air !== t("mil") ? (S.lang === "en" ? " of " : " של ") + air : "", d: Math.max(1, Math.round(p.km)), dir: dir(p.bearing), h: p.altM > 0 ? tx("sayAlt", { h: Math.round(p.altM).toLocaleString("en-US") }) : "" })]; // סריקה 6, 29: בלי "גובה 0" כשאין נתון
     const nx = nextOver(); if (nx) parts.push(tx("sayNext", { t: typeName(nx), w: mins(nx.cpaT) }));
     sayText(parts.join(" "), true, false, sl);
   }
@@ -319,28 +326,27 @@
     for (const [k, h, after] of lines) {
       if ($("i6-" + k)) continue;
       const anchor = $(after)?.closest(".line"); if (!anchor) continue;
-      anchor.insertAdjacentHTML("beforebegin", `<label class="line"><span data-i6="${k}">${esc(tx(k))}</span><input type="checkbox" class="sw" id="i6-${k}"${IS()[k] ? " checked" : ""}></label><p class="hint" data-i6="${h}">${esc(tx(h))}</p>`);
+      anchor.insertAdjacentHTML("beforebegin", `<label class="line"><span data-i6="${k}">${lab(tx(k))}</span><input type="checkbox" class="sw" id="i6-${k}"${IS()[k] ? " checked" : ""}></label><p class="hint" data-i6="${h}">${esc(tx(h))}</p>`);
       $("i6-" + k).addEventListener("change", e => { setIS(k, e.target.checked ? (k === "night" ? Date.now() : true) : undefined); if (k === "watch") pushSync(true); else applyNight(); });
     }
   }
 
   // ---------- כפתורים ----------
   const ACT = { guess, grp: () => group(), mom: momentsView, res: rescue, heat: heatmap, week: weekly, cd: countdown, say: sayNow };
-  const lab = s => esc(s).replace(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u, '<span aria-hidden="true">$1</span> ');
   function buildButtons() {
     const row = $("i2-row");
     if (!row || row.querySelector("[data-i6]")) return;
     row.insertAdjacentHTML("beforeend", Object.keys(ACT).map(k => `<button data-i6="${k}"${k === "say" ? "" : ' aria-haspopup="dialog"'}>${lab(tx(k))}</button>`).join(""));
     row.addEventListener("click", e => { const b = e.target.closest("[data-i6]"); if (b && ACT[b.dataset.i6]) ACT[b.dataset.i6](); });
   }
-  addEventListener("skylang", () => { for (const b of document.querySelectorAll("[data-i6]")) b.innerHTML = b.tagName === "BUTTON" ? lab(tx(b.dataset.i6)) : esc(tx(b.dataset.i6)); });
+  addEventListener("skylang", () => { for (const b of document.querySelectorAll("[data-i6]")) b.innerHTML = b.tagName === "BUTTON" || b.tagName === "SPAN" ? lab(tx(b.dataset.i6)) : esc(tx(b.dataset.i6)); });
   function shortcut() { const run = { say: sayNow, countdown, guess, moments: momentsView }[location.hash.slice(1)]; if (run) { history.replaceState(null, "", "#home"); run(); } }
 
   const css = document.createElement("style");
-  css.textContent = `.i6-map{height:260px;border-radius:16px;overflow:hidden;margin:8px 0;border:1px solid var(--line)}
+  css.textContent = `.i6-map{height:260px;border-radius:16px;overflow:hidden;margin:8px 0;border:1px solid var(--line)}.i6-hlg{display:flex;gap:14px;font-size:13px;color:var(--muted)}.i6-hlg i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-inline-end:5px;vertical-align:-2px}
 .i6-momrow{display:flex;gap:10px;align-items:center}.i6-momrow span{flex:1}.i6-mom{width:72px;height:72px;flex:none;color:var(--muted)}.i6-momrow button{min-width:44px}
 .i6-tbl{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}.i6-tbl th,.i6-tbl td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center}.i6-tbl th[scope=row]{text-align:start}.i6-tbl tr.me{background:var(--acc-soft);font-weight:700}
-.i6-card{margin:10px 0 4px;border:1px solid var(--line);border-radius:14px;padding:8px 12px;background:var(--solid)}.i6-card summary{font-weight:700;min-height:32px;cursor:pointer}.i6-card ul{margin:6px 0;padding-inline-start:20px}
+.i6-card{margin:10px 0 4px;border:1px solid var(--line);border-radius:14px;padding:8px 12px;background:var(--solid)}.i6-card summary{font-weight:700;min-height:44px;padding:10px 0;box-sizing:border-box;cursor:pointer}.i6-card ul{margin:6px 0;padding-inline-start:20px}
 .i6-cd{position:fixed;inset:0;z-index:1700;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
 .i6-cd-h{font-size:22px;font-weight:700;margin:0}.i6-cd-n{font-size:min(30vw,160px);font-weight:800;line-height:1.1;margin:12px 0;font-variant-numeric:tabular-nums}.i6-cd-w{font-size:20px;color:var(--muted);min-height:30px}.i6-cd .wide{max-width:320px}
 .ac[data-res]::before{box-shadow:0 0 0 3px #0d9488,0 0 0 5px #fff}.i6-lgring{display:inline-block;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 3px #0d9488;margin-inline-end:8px;vertical-align:middle}
