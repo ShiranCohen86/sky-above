@@ -44,8 +44,7 @@ test("nearlist snap drag is pointer-based, menus swipe shut, alerts swipe away",
   assert.match(js, /stopAlertSound\(true, b\.dataset\.hex\)/, "only that alert's voice stops");
 });
 
-test("version 2.48.0 with HE/EN changelog and 2.47.1 archived", () => {
-  assert.match(read("changelog.js"), /APP_VERSION = "2\.48\.0"/);
-  assert.match(read("changelog.js"), /version: "2\.48\.0".*he: \[.+\], en: \[.+\]/);
-  assert.match(read("more.js"), /OLD_NEWS = \[\{"version": "2\.47\.1"/);
+test("version 2.48.0 archived in OLD_NEWS after later releases", () => {
+  assert.match(read("more.js"), /\{"version": "2\.48\.0", "date": "2026-12-22", "he": \[.+\], "en": \[.+\]\}/);
+  assert.match(read("changelog.js"), /APP_VERSION = "2\.\d+\.\d+"/);
 });

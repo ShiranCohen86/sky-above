@@ -1200,7 +1200,13 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
   while ($("alerts").children.length > 2) dismissAlert($("alerts").lastChild);
   armTop(b, 15000, 60000, () => dismissAlert(b));
   if (hush) return;
-  if (!DEMO && !document.hidden) { beep(p.sos ? "sos" : cat.id); speak(p, when, soon, g, loc); }
+  // UX-01: קול נדחה עד שהבאנר נראה (לא מדבר מאחורי דיאלוג); SOS מיד
+  const sound = () => { if (!DEMO && !document.hidden && b.isConnected !== false) { beep(p.sos ? "sos" : cat.id); speak(p, when, soon, g, loc); } };
+  if (p.sos || typeof getComputedStyle !== "function" || getComputedStyle(b).display !== "none") sound();
+  else { const t0 = Date.now(), wait = setInterval(() => {
+    if (b.isConnected === false || Date.now() - t0 > 60000) { clearInterval(wait); return; }
+    if (getComputedStyle(b).display !== "none") { clearInterval(wait); sound(); }
+  }, 400); }
   if (!DEMO && !S.pushOff && swReg && canNotify() && !classOn()) {
     const photo = EXTRA.get(p.hex)?.photo?.src, credit = EXTRA.get(p.hex)?.photo?.by;
     const [h, o] = pushNote(p, cat, when, photo, credit, soon, g, loc); o.data.st = stage === "over" || stage === "t60" ? stage : "a";
@@ -1399,6 +1405,7 @@ const closeLists = () => { for (const id of LISTS) $(id).hidden = true; setNav("
 const listOpen = id => !$(id).hidden && $("settings").hidden;
 const shutToMap = btn => { closeLists(); $(btn).focus(); };
 function route() {
+  globalThis.skyUi8?.closeDisc?.(false); // UX-12: hash סוגר גלו
   const set=location.hash==="#settings",wasSet=!$("settings").hidden;
   $("settings").hidden = !set; $("main").hidden = set;
   setNav(set ? "nav-settings" : !$("nearlist").hidden ? "nav-closest" : !$("alerts-sheet").hidden ? "nav-alerts" : "nav-map");

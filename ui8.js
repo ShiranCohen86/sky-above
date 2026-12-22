@@ -826,7 +826,7 @@
   });
   boot();
   addEventListener("skylang", safe(() => { document.querySelectorAll(".u8-grab2").forEach(b => b._sync?.()); navLabel(); drawDisc(); drawChips(); regroupSoon(); layersExtra(); $("u8-skip") && ($("u8-skip").textContent = tx("skipList")); }));
-  addEventListener("hashchange", () => { if (location.hash === "#settings") regroupSoon(); else if (location.hash === "#closest") { history.replaceState(null, "", "#home"); try { openList("nearlist"); } catch {} } });
+  addEventListener("hashchange", () => { if (location.hash === "#settings") { closeDisc(false); try { setNav("nav-settings"); } catch {} regroupSoon(); } else if (location.hash === "#closest") { history.replaceState(null, "", "#home"); try { openList("nearlist"); } catch {} } });
   const setBody = document.querySelector("#settings .setbody");
   if (setBody) new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && !n.closest?.("[data-u8g]") && !(n.id || "").startsWith("u8-")))) regroupSoon(); }).observe(setBody, { childList: true, subtree: true });
   regroupSoon();
