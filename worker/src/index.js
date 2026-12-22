@@ -2,7 +2,7 @@
 // הרשמה להתראות פוש, ובדיקה של השמיים כל דקה. הכול באותו Worker ובאותו origin.
 
 import { DurableObject } from "cloudflare:workers";
-import { vapid, upsert, remove, run, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, muteHex, setMaxSubs, callBudgetFor, sourceDailyFor } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, muteHex, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
 import { handleApi } from "../../lib/api.mjs";
 import { spendGlobal } from "../../lib/budget.mjs";
@@ -145,6 +145,12 @@ export class Hub extends DurableObject {
     } else if (res && res.live > 0 && res.scanState === "slowed" && (await this.ctx.storage.get("capAlertDay")) !== day) {
       await this.ctx.storage.put("capAlertDay", day);
       await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "source-cap", title: "⚠️ חלק מהאזורים פספסו סריקה", body: `adsb.fi נכשל לחלק מהאזורים והחילוץ מ-adsb.lol מתוקצב (סלוט כל כ-${res.slotIntervalMin ?? "?"} דקות), אז התראות עלולות להתאחר. fi עצמו ממשיך כל דקה לכל אזור. תקציב lol היום: ${res.sourceUsed ?? "?"}/${res.sourceDaily ?? "?"} קריאות.` }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
+    }
+    // סריקה 6, 63: מתקרבים לתקרת המנויים (80%) או בתקרה: הודעה אחת ביום למנהל, אחרת משתמשים חדשים נחסמים בשקט
+    if (res && res.quotaWarn && (await this.ctx.storage.get("quotaAlertDay")) !== day) {
+      await this.ctx.storage.put("quotaAlertDay", day);
+      const full = res.subs >= maxSubsNow();
+      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "push-quota", title: full ? "⛔ תקרת המנויים מלאה" : "👥 מתקרבים לתקרת המנויים", body: `${res.subs} מתוך ${maxSubsNow()} מנויים${full ? ". משתמשים חדשים לא יכולים להפעיל התראות" : ""}. אפשר להעלות את MAX_SUBS ב-Worker (עד 5000).` });
     }
     // דחיות 400 חוזרות: הודעה למנהל פעם ב-6 שעות, לא בשקט (ממצא 1)
     if (res && res.pushErr && res.pushErr.bad > 0 && Date.now() - ((await this.ctx.storage.get("badAlertAt")) || 0) > 6 * 3600000) {

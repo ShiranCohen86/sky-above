@@ -81,12 +81,15 @@ function fixture(lat, lon) {
       lat: lat + Math.cos(a) * km / ky, lon: lon + Math.sin(a) * km / kx, track: (brg + 180 + i * 7) % 360, seen: 1, seen_pos: 1 };
   });
 }
+const BLANK_TILE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
 const CORS = { "Access-Control-Allow-Origin": "*" }; // האפליקציה פונה לשרת מדומיין אחר, אז התשובה המדומה צריכה CORS
 async function mockNetwork(page) {
   // Playwright בודק קודם את הנתיב שנרשם אחרון, אז הכלליים קודם ו-planes בסוף
   await page.route(/\/api\/(route|track|tlv)/, r => r.fulfill({ status: 404, headers: CORS, body: "" })); // מסלול/תמונה: כאילו אין מידע
   await page.route(/sky-above\.shiranc86\.workers\.dev/, r => r.fulfill({ status: 200, contentType: "application/json", headers: CORS, body: "{}" })); // בלי פוש/משוב אמיתי
   await page.route(/adsb\.fi|adsb\.lol|opensky-network|planespotters|adsbdb|hexdb/, r => r.fulfill({ status: 503, headers: CORS, body: "" }));
+  // סריקה 6, 64: אריחי מפה מקומיים (PNG שקוף 1x1), לא תעבורה אוטומטית לשרתי Esri/OSM/OpenTopoMap
+  await page.route(/arcgisonline\.com|tile\.openstreetmap\.org|tile\.opentopomap\.org/, r => r.fulfill({ status: 200, contentType: "image/png", body: BLANK_TILE }));
   await page.route(/\/api\/planes/, async r => {
     const u = new URL(r.request().url());
     const lat = +u.searchParams.get("lat") || HOME.latitude, lon = +u.searchParams.get("lon") || HOME.longitude;
