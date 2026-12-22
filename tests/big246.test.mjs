@@ -340,9 +340,12 @@ test("2.46.1 (PR 98): two equally trusted sources far apart mark the plane as di
   // מחלוקת שנמצאה ב-Vercel שורדת את האיחוד מחדש ב-Worker, אלא אם מקור נוסף מסכים
   assert.equal(slim(bestReport([{ ...r(ME[0]), disputed: 1 }])).disputed, 1);
   assert.equal(slim(bestReport([{ ...r(ME[0]), disputed: 1 }, r(ME[0] + 0.005)])).disputed, undefined);
-  // מטוס מהיר (480 קשר) שנקרא משני מקורות בהפרש של כ-20 שניות: כ-5 ק"מ, לא מחלוקת
+  // מטוס מהיר (480 קשר) שנקרא משני מקורות ברגעים שונים: כ-9 ק"מ, בתוך 5 ק"מ ועוד 30 שניות טיסה. גם כשרק לאחד יש מהירות
   const fast = o2 => r(ME[0], { gs: 480, track: 0, ...o2 });
-  assert.equal(slim(bestReport([fast(), { ...fast(), lat: ME[0] + 0.045 }])).disputed, undefined);
+  assert.equal(slim(bestReport([fast(), { ...fast(), lat: ME[0] + 0.08 }])).disputed, undefined);
+  assert.equal(slim(bestReport([fast({ gs: undefined }), { ...fast(), lat: ME[0] + 0.08 }])).disputed, undefined);
+  assert.equal(slim(bestReport([r(ME[0], { gs: 80 }), r(ME[0] + 0.06, { gs: 80 })])).disputed, 1, "a slow plane 6.7 km apart is still a dispute");
+  assert.equal(slim(bestReport([{ ...r(ME[0]), disputed: 1, seen_pos: 150 }])).disputed, undefined, "an old carried mark doesn't count");
   // האפליקציה עצמה מעבירה את השדה הלאה (cleanRecord של הלקוח)
   assert.match(read("app.js"), /num\("disputed", 1, 1\);/);
   const { pick } = await import("../lib/alerts.mjs");
