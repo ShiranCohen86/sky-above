@@ -7,7 +7,7 @@
   const TX = {
     he: {
       year: "🎉 השמיים שלי השנה", yearT: "🎉 השמיים שלי {y}", yearN: "עברו לידך בערך {n} מטוסים ב-{d} ימים שבהם האפליקציה הייתה פתוחה.", yearBusy: "היום הכי עמוס: {d} ({n} מטוסים)", yearTypes: "הדגמים הכי נפוצים: {list}", yearNear: "הכי קרוב: {n}, {km} ק\"מ ממך", yearLow: "הכי נמוך: {n}, בגובה {m} מטר", yearMore: "{c} מדינות בדרכון · {a} דגמים באלבום · {m} רגעים מעליי", yearFew: "עוד אין מספיק נתונים לשנה. הסיכום נבנה כשהאפליקציה פתוחה.", yearShare: "📤 לשתף כרטיס", yearCard: "השמיים שלי {y}", yearCardN: "{n} מטוסים עברו לידי",
-      save: "🔋 חיסכון בנתונים", saveHint: "בודקים מטוסים לאט יותר ולא טוענים תמונות מראש. נדלק לבד גם בסוללה חלשה (20% ומטה) או כשהטלפון במצב חיסכון בנתונים.", saveAuto: "🔋 עברתי לחיסכון בנתונים: הסוללה חלשה או שהטלפון במצב חיסכון.",
+      capApp: "זו ההתראה ה-{n} היום בתוך האפליקציה, וזו המכסה היומית. מצוקה וטיסה במעקב ימשיכו להתריע.", save: "🔋 חיסכון בנתונים", saveHint: "בודקים מטוסים לאט יותר ולא טוענים תמונות מראש. נדלק לבד גם בסוללה חלשה (20% ומטה) או כשהטלפון במצב חיסכון בנתונים.", saveAuto: "🔋 עברתי לחיסכון בנתונים: הסוללה חלשה או שהטלפון במצב חיסכון.",
       vis: "👁️ להתריע רק על מטוסים שרואים בעין", visHint: "רק מטוס שיעבור עד כ-15 ק\"מ ממך באלכסון (המרחק עם הגובה). כשהאפליקציה פתוחה מסננים גם לפי עננים. מצוקה וטיסה במעקב תמיד מתריעים.",
       flip: "🛬 להודיע כשמסלול הנחיתה בנתב\"ג מתהפך", flipHint: "כשהאפליקציה פתוחה. זיהוי מהמטוסים הנמוכים ליד השדה.", flipNote: "🛬 מסלול הנחיתה בנתב\"ג התחלף: נוחתים עכשיו על {r} (קודם {o}).",
       go: "🚶 לצאת עכשיו?", goT: "🚶 לצאת עכשיו או לחכות?", goNow: "כדאי לצאת עכשיו: {n} יעבור {d} ק\"מ ממך בעוד {w}.", goSoon: "כדאי לצאת בעוד {m} דקות: {n} יעבור {d} ק\"מ ממך.", goWait: "אין משהו מיוחד ברבע השעה הקרובה.", goCloud: "עדיף לחכות: מעונן מאוד ({c}%).", goClear: "צפי להתבהרות בסביבות {t}.", goVis: "👁️ רואים עכשיו בעין", goVisNone: "אין כרגע מטוס שקרוב מספיק לראות בעין.", goBest: "השעה הטובה היום: {t}.", goNoLoc: "צריך מיקום כדי לדעת מה עובר מעליך.",
@@ -28,7 +28,7 @@
     },
     en: {
       year: "🎉 My sky this year", yearT: "🎉 My sky {y}", yearN: "About {n} planes passed near you on {d} days the app was open.", yearBusy: "Busiest day: {d} ({n} planes)", yearTypes: "Most common types: {list}", yearNear: "Closest: {n}, {km} km from you", yearLow: "Lowest: {n}, at {m} meters", yearMore: "{c} countries in your passport · {a} types in your album · {m} moments above you", yearFew: "Not enough data for the year yet. It's built while the app is open.", yearShare: "📤 Share a card", yearCard: "My sky {y}", yearCardN: "{n} planes passed near me",
-      save: "🔋 Data saver", saveHint: "Checks for planes less often and doesn't preload photos. Also turns on by itself on low battery (20% or less) or when the phone is in data saver mode.", saveAuto: "🔋 Switched to data saver: the battery is low or the phone is saving data.",
+      capApp: "That's alert {n} today inside the app, the daily limit. Emergencies and followed flights still alert.", save: "🔋 Data saver", saveHint: "Checks for planes less often and doesn't preload photos. Also turns on by itself on low battery (20% or less) or when the phone is in data saver mode.", saveAuto: "🔋 Switched to data saver: the battery is low or the phone is saving data.",
       vis: "👁️ Alert only about planes I can see", visHint: "Only a plane passing within about 15 km of you, counting height. With the app open, clouds count too. Emergencies and followed flights always alert.",
       flip: "🛬 Tell me when Ben Gurion flips its landing runway", flipHint: "While the app is open. Read from the low planes near the airport.", flipNote: "🛬 Ben Gurion switched its landing runway: now landing on {r} (was {o}).",
       go: "🚶 Go out now?", goT: "🚶 Go out now or wait?", goNow: "Go out now: {n} passes {d} km from you in {w}.", goSoon: "Go out in {m} minutes: {n} will pass {d} km from you.", goWait: "Nothing special in the next 15 minutes.", goCloud: "Better wait: very cloudy ({c}%).", goClear: "Clearing expected around {t}.", goVis: "👁️ Visible to the eye now", goVisNone: "No plane close enough to see with your eyes right now.", goBest: "Best hour today: {t}.", goNoLoc: "I need your location to know what passes above you.",
@@ -103,7 +103,23 @@
   // מטוס במעקב ומצוקה תמיד עוברים
   // להתראה: לפי הנקודה הקרובה ביותר במעבר (כמו בשרת), ו-15 ק"מ גם בלילה, כמו שכתוב בהגדרה
   const visPass = p => visible(p.motionKnown && p.cpaT > 0 && p.cpaKm < p.km ? { ...p, km: p.cpaKm } : p, 0);
-  globalThis.skyHide = p => IS().vis === true && !p.followed && !p.sos && !visPass(p);
+  // 2.46.1 (מ-PR 98): גם תקרה של 20 התראות ביום בתוך האפליקציה, כמו בפוש, ומטוס שהמקורות חלוקים על מיקומו (dis) לא מתריע
+  const CAP7 = 20, CK = "sky-cap7";
+  const capToday = () => { const o = objOf(CK, null); return o && o.d === dayKey() && Array.isArray(o.h) ? o : { d: dayKey(), h: [] }; };
+  const capFull = p => { const c = capToday(); return c.h.length >= CAP7 && !c.h.includes(p.hex); }; // מטוס שכבר נספר היום ממשיך לשלבים הבאים
+  globalThis.skyHide = p => !p.followed && !p.sos && (!!p.dis || capFull(p) || (IS().vis === true && !visPass(p)));
+  if (typeof saveRecent === "function" && !saveRecent.__i7) {
+    const sr = saveRecent;
+    saveRecent = function (p, cat, ctx) {
+      const r = sr(p, cat, ctx);
+      if (p && !p.sos && !p.followed && cat && cat.id !== "sos" && cat.id !== "flight") {
+        const c = capToday();
+        if (!c.h.includes(p.hex)) { c.h.push(p.hex); store.set(CK, c); if (c.h.length === CAP7) note(tx("capApp", { n: CAP7 }), false, "explain"); }
+      }
+      return r;
+    };
+    saveRecent.__i7 = true;
+  }
   // app.js מדלג על התראה בתוך האפליקציה כש-skyMute[hex] בעתיד. מטוס שלא רואים בעין נראה לו "מושתק",
   // בלי להיכנס לרשימת ההשתקות עצמה (Object.entries ומחיקה עובדים על האובייקט האמיתי בלבד)
   if (!globalThis.skyMute?.__i7) globalThis.skyMute = new Proxy(globalThis.skyMute || {}, { get(o, k) {
@@ -671,5 +687,5 @@
   setInterval(() => { collect(); refreshWx(); saverNote(); }, 60000);
   setInterval(() => { if (!document.hidden) { noiseRec(); lowRec(); trackHist(); detect(); watchFlip(); snap(); linkTry(); } }, 5000);
   setTimeout(collect, 5000);
-  window.skyIdeas7 = { TX, visible, saver, autoSave, contrailClass, bestHour, issPasses, sunEci, sunlit, etaFor, linkOf, shareFlight, linkOpen, linkTry, yearStats, yearGet, collect, noiseRec, lowRec, trackHist, detect, turnSum, snap, snaps, replay, wall, wallClose, flyover, FLYOVER, goNow, skyToday, noiseReport, myDay, iss, spots, buildSettings, buildButtons, watchFlip };
+  window.skyIdeas7 = { TX, capToday, capFull, visible, saver, autoSave, contrailClass, bestHour, issPasses, sunEci, sunlit, etaFor, linkOf, shareFlight, linkOpen, linkTry, yearStats, yearGet, collect, noiseRec, lowRec, trackHist, detect, turnSum, snap, snaps, replay, wall, wallClose, flyover, FLYOVER, goNow, skyToday, noiseReport, myDay, iss, spots, buildSettings, buildButtons, watchFlip };
 })();

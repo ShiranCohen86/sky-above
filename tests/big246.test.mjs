@@ -325,3 +325,77 @@ test("review 2: the runway-flip note waits for a clear, steady lead, so two busy
   I.watchFlip();
   assert.equal(notes.length, 1, "told once");
 });
+
+// ---------- 2.46.1: מה שחסר מ-PR 98 ו-PR 114 ----------
+test("2.46.1 (PR 98): two equally trusted sources far apart mark the plane as disputed; it doesn't alert unless it's an emergency", async () => {
+  const { bestReport, slim } = await import("../lib/flights.mjs");
+  const r = (lat, over = {}) => ({ hex: "abc123", flight: "ELY1", t: "B738", lat, lon: ME[1], gs: 0, alt_baro: 9000, track: 0, seen_pos: 2, type: "adsb_icao", ...over });
+  const far = slim(bestReport([r(ME[0]), r(ME[0] + 0.2)]));
+  assert.equal(far.disputed, 1);
+  assert.equal(slim(bestReport([r(ME[0]), r(ME[0] + 0.01)])).disputed, undefined, "1 km apart agree");
+  assert.equal(slim(bestReport([r(ME[0]), r(ME[0] + 0.2, { type: "mlat" })])).disputed, undefined, "real ADS-B beats MLAT");
+  assert.equal(slim(bestReport([r(ME[0]), r(ME[0] + 0.005), r(ME[0] + 0.2)])).disputed, undefined, "two of three agree");
+  assert.equal(slim(bestReport([r(ME[0]), r(ME[0] + 0.2, { seen_pos: 50 })])).disputed, undefined, "a much older report doesn't make a dispute");
+  assert.equal(slim({ ...r(ME[0]), disputed: true }).disputed, undefined, "only the merge can set it");
+  // מחלוקת שנמצאה ב-Vercel שורדת את האיחוד מחדש ב-Worker, אלא אם מקור נוסף מסכים
+  assert.equal(slim(bestReport([{ ...r(ME[0]), disputed: 1 }])).disputed, 1);
+  assert.equal(slim(bestReport([{ ...r(ME[0]), disputed: 1 }, r(ME[0] + 0.005)])).disputed, undefined);
+  // מטוס מהיר (480 קשר) שנקרא משני מקורות ברגעים שונים: כ-9 ק"מ, בתוך 5 ק"מ ועוד 30 שניות טיסה. גם כשרק לאחד יש מהירות
+  const fast = o2 => r(ME[0], { gs: 480, track: 0, ...o2 });
+  assert.equal(slim(bestReport([fast(), { ...fast(), lat: ME[0] + 0.08 }])).disputed, undefined);
+  assert.equal(slim(bestReport([fast({ gs: undefined }), { ...fast(), lat: ME[0] + 0.08 }])).disputed, undefined);
+  assert.equal(slim(bestReport([r(ME[0], { gs: 80 }), r(ME[0] + 0.06, { gs: 80 })])).disputed, 1, "a slow plane 6.7 km apart is still a dispute");
+  assert.equal(slim(bestReport([{ ...r(ME[0]), disputed: 1, seen_pos: 150 }])).disputed, undefined, "an old carried mark doesn't count");
+  // האפליקציה עצמה מעבירה את השדה הלאה (cleanRecord של הלקוח)
+  assert.match(read("app.js"), /num\("disputed", 1, 1\);/);
+  const { pick } = await import("../lib/alerts.mjs");
+  const p = { ...r(ME[0]), disputed: 1 };
+  assert.equal(pick(sub({ alerts: ["narrow", "over"] }), [p], () => 0, N).length, 0);
+  const sos = pick(sub({ alerts: ["sos"] }), [{ ...p, squawk: "7700" }], () => 0, N);
+  assert.equal(sos.length, 1);
+  assert.match(sos[0].payload.body, /position uncertain: sources disagree/);
+});
+
+test("2.46.1 (PR 98): in the open app, 20 alerts a day is the limit too; a plane already counted keeps its later stages", () => {
+  const { I, sb, LS, notes } = load7();
+  const day = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
+  const seen = [];
+  sb.saveRecent = (p) => seen.push(p.hex);
+  vm.runInContext(src7.replace("if (window.skyIdeas7) return;", ""), sb); // טוען שוב כדי לעטוף את saveRecent של הבדיקה
+  for (let i = 0; i < 20; i++) sb.saveRecent({ hex: "h" + i }, { id: "narrow" });
+  assert.equal(LS["sky-cap7"].h.length, 20);
+  assert.equal(LS["sky-cap7"].d, day);
+  assert.equal(notes.filter(n => /המכסה היומית/.test(n[0])).length, 1, "says once that this was the last one");
+  sb.planes.set("new1", pl({ hex: "new1" }));
+  assert.equal(sb.skyMute["new1"], Infinity, "a 21st plane doesn't ring in the app");
+  sb.planes.set("h3", pl({ hex: "h3" }));
+  assert.equal(sb.skyMute["h3"], undefined, "a plane counted today still gets its 1-minute and overhead stages");
+  sb.planes.set("f1", pl({ hex: "f1", followed: true }));
+  assert.equal(sb.skyMute["f1"], undefined, "followed flights always ring");
+  sb.planes.set("d1", pl({ hex: "d1", dis: true }));
+  LS["sky-cap7"] = { d: day, h: [] };
+  assert.equal(sb.skyMute["d1"], Infinity, "sources disagree: no alert");
+  sb.saveRecent({ hex: "s1", sos: "general" }, { id: "sos" });
+  assert.equal(LS["sky-cap7"].h.length, 0, "an emergency doesn't use the limit");
+  assert.equal(seen.length, 21);
+  assert.ok(I);
+});
+
+test("2.46.1 (PR 114): the first plane load waits for the version check, the update bar shows over settings, and an open album blocks a reload", () => {
+  const app = read("app.js"), html = read("index.html");
+  assert.match(app, /Promise\.race\(\[updFirst, new Promise\(r => setTimeout\(r, 4500\)\)\]\)\.then\(\(\) => applyingUpdate \|\| load\(\)\)/);
+  assert.match(app, /AbortSignal\.timeout\(4000\)/);
+  assert.match(app, /"sheet", "album-sheet", "feedback-modal"/);
+  assert.ok(html.indexOf('id="update-bar"') > html.indexOf("</main>"), "outside main, which settings hides");
+  assert.match(read("style.css"), /\.updatebar\{position:fixed;/);
+});
+
+test("review 2.46.1: the app's own record cleaner keeps the disputed mark, so the in-app filter can act on it", () => {
+  const app = read("app.js"), i = app.indexOf("function cleanRecord(a) {"), j = app.indexOf("\n}\n", i);
+  const ctx = { Number, Math, String };
+  vm.createContext(ctx); vm.runInContext(app.slice(i, j + 2), ctx);
+  const base = { hex: "abc123", lat: 32, lon: 34.8 };
+  assert.equal(ctx.cleanRecord({ ...base, disputed: 1 }).disputed, 1);
+  assert.equal(ctx.cleanRecord({ ...base, disputed: true }).disputed, undefined);
+  assert.match(app, /dis: a\.disputed === 1/);
+});

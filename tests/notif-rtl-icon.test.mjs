@@ -79,7 +79,7 @@ test("server payload icon follows the aircraft kind (heli, fighter, wide, prop)"
   const iconOf = over => pick(sub("he"), [inbound(over)], () => 0)[0]?.payload.icon;
   assert.equal(iconOf({ t: "EC35", flight: "" }), "icons/n-heli.png");
   assert.equal(iconOf({ t: "B77W" }), "icons/n-wide.png");
-  assert.equal(iconOf({ t: "ZZZZ", category: "A6", flight: "" }), "icons/n-fighter.png");
+  assert.equal(iconOf({ t: "F16", flight: "" }), "icons/n-fighter.png"); // A6 בלי דגם כבר לא קרב (2.46.1)
   assert.equal(iconOf({ t: "C172", flight: "", gs: 100, alt_baro: 2000, lat: ME[0] + 0.04 }), "icons/n-prop.png");
 });
 

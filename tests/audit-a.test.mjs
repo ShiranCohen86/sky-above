@@ -11,7 +11,7 @@ const app = await read("app.js"), more = await read("more.js"), html = await rea
 
 test("finding 2: update check, controllerchange and refresh button are wired before any UI/map code", () => {
   const mapAt = app.indexOf("L.map(");
-  for (const marker of ['register("sw.js"', "checkForUpdate(true); // מיד בכניסה", '"controllerchange"',
+  for (const marker of ['register("sw.js"', "const updFirst = checkForUpdate(true);", '"controllerchange"',
     '$("update-refresh").addEventListener', "function checkForUpdate", "function uiBusy"])
     assert.ok(app.indexOf(marker) !== -1 && app.indexOf(marker) < mapAt, marker + " must precede map init");
   // הבלוק המוקדם לא נוגע בשמות שטרם הוגדרו (S/TXT/DEMO היו מפילים אותו)

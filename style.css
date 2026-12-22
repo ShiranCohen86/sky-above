@@ -232,7 +232,7 @@ body:has(.sheet:not([hidden])) .feedback-fab{display:none}
 .credit{bottom:10px}
 .info{bottom:72px;inset-inline-start:16px} .infobox{bottom:34px}
 .demobar{bottom:16px}
-.updatebar{top:calc(160px + var(--st) + var(--alerth,0px) + var(--noteh,0px));bottom:auto;inset-inline-start:10px;max-width:calc(100vw - 122px);flex-wrap:wrap;border-radius:var(--r);padding:8px 10px;z-index:1580;background:#fff;color:var(--ink);border:1px solid var(--line);border-inline-start:5px solid var(--acc);box-shadow:var(--shadow)}
+.updatebar{position:fixed;top:calc(160px + var(--st) + var(--alerth,0px) + var(--noteh,0px));bottom:auto;inset-inline-start:10px;max-width:calc(100vw - 122px);flex-wrap:wrap;border-radius:var(--r);padding:8px 10px;z-index:1580;background:#fff;color:var(--ink);border:1px solid var(--line);border-inline-start:5px solid var(--acc);box-shadow:var(--shadow)}
 .menu{top:calc(120px + var(--st))}
 .legend{top:calc(172px + var(--st))}
 #settings{padding-bottom:var(--navh)}
