@@ -23,11 +23,14 @@ test("pick for a saved place names the place in body, stages and ctx", () => {
   assert.equal(out[0].place, "בית");
 });
 
-test("pick for the live location names it too (every alert carries a place)", () => {
+test("2.47, fix 21: the live location is named only when there are other places too", () => {
   const out = pick(sub(), [inboundTo(TLV)], () => 0);
-  assert.match(out[0].payload.body, /המיקום שלי/);
-  assert.equal(out[0].payload.ctx.place, "המיקום שלי");
-  const en = pick(sub({ lang: "en" }), [inboundTo(TLV)], () => 0);
+  assert.doesNotMatch(out[0].payload.body, /המיקום שלי/, "one place: no 'my location' line");
+  assert.doesNotMatch(out[0].overBody, /המיקום שלי/);
+  assert.equal(out[0].payload.ctx.place, "המיקום שלי", "the app still knows which place it was");
+  const many = pick(sub({ places: [{ id: "p1", n: "בית", lat: 32.1, lon: 34.8 }] }), [inboundTo(TLV)], () => 0);
+  assert.match(many[0].payload.body, /^\u200F?המיקום שלי/, "with saved places, the live alert says it's the live location");
+  const en = pick(sub({ lang: "en", places: [{ id: "p1", n: "Home", lat: 32.1, lon: 34.8 }] }), [inboundTo(TLV)], () => 0);
   assert.match(en[0].payload.body, /My location/);
 });
 

@@ -64,6 +64,16 @@
   Cache-Control: no-cache
 /dark.css
   Cache-Control: no-cache
+/ui8.js
+  Cache-Control: no-cache
+/ui8.css
+  Cache-Control: no-cache
+/back.js
+  Cache-Control: no-cache
+/lf.js
+  Cache-Control: no-cache
+/vendor/*
+  Cache-Control: public, max-age=86400
 /fonts/rubik.css
   Cache-Control: no-cache
 /fonts/rubik-hebrew-400-normal.woff2

@@ -95,7 +95,8 @@ test("26-31: map motion fixes are wired", async () => {
   assert.match(css, /\.ac svg\{[^}]*transition:transform \.3s linear\}/);
 });
 test("32-40: screen fixes are wired", async () => {
-  const [app, i1, i2, i3] = await Promise.all(["app.js", "ideas.js", "ideas2.js", "ideas3.js"].map(read));
+  let [app, i1, i2, i3] = await Promise.all(["app.js", "ideas.js", "ideas2.js", "ideas3.js"].map(read));
+  i1 += "\n" + await read("back.js"); // 2.47: "חזור" עבר ל-back.js
   assert.match(i1, /addEventListener\("popstate"/); // 32: כפתור חזור, בקובץ שנטען אחרי הפתיחה
   assert.match(i1, /\.modal-backdrop:not\(\[hidden\]\)/); // חלון התגובות המוסתר לא נספר כפתוח
   assert.match(app, /dispatchEvent\(new Event\("skylang"\)\)/); // 35

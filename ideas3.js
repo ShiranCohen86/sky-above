@@ -599,7 +599,19 @@
     $("gb-class-btn").addEventListener("click", e => { openClass(e.currentTarget); e.currentTarget.setAttribute("aria-expanded", String(!!classBox)); });
     $("gb-kid-btn").addEventListener("click", () => window.skyIdeas?.openKid());
   }
-  addEventListener("skylang", () => { $("gb-set")?.remove(); buildGroupB(); if (classBox) { const h = $("gb-class-h"); if (h) h.textContent = tx("classTitle"); drawClass(); } });
+  // החלפת שפה מעדכנת את התוויות במקום, ולא בונה מחדש: מ-2.47 (ui8.js) הפקדים האלה יושבים במקטעים אחרים בהגדרות,
+  // ובנייה מחדש הייתה יוצרת עותקים עם אותם מזהים בלי מאזינים
+  function relabelB() {
+    if (!$("gb-set")) { buildGroupB(); return; }
+    const set = (el, s) => { if (el && el.textContent !== s) el.textContent = s; };
+    const hintOf = id => { const n = $(id)?.closest(".line")?.nextElementSibling; return n?.matches?.("p.hint") ? n : null; };
+    set($("gb-set").querySelector("summary h2"), tx("gbGroup"));
+    set($("gb-win")?.closest(".line")?.querySelector("span"), tx("win")); set(hintOf("gb-win"), tx("winHint"));
+    const w = $("gb-win"); if (w?.options?.length) { set(w.options[0], tx("winOff")); for (let i = 1; i < w.options.length; i++) set(w.options[i], typeof dir === "function" ? dir(+w.options[i].value) : w.options[i].value + "°"); }
+    set($("gb-voice")?.closest(".line")?.querySelector("span"), tx("voiceDir")); set(hintOf("gb-voice"), tx("voiceDirHint"));
+    set($("gb-voice-now"), tx("voiceNow")); set($("gb-class-btn"), tx("classBtn")); set($("gb-kid-btn"), tx("kidBtn2"));
+  }
+  addEventListener("skylang", () => { relabelB(); if (classBox) { const h = $("gb-class-h"); if (h) h.textContent = tx("classTitle"); drawClass(); } });
   const gbCss = document.createElement("style");
   gbCss.textContent = `body:has(.sheet:not([hidden])) .note{display:none}
 .alert-main>span:first-child svg{fill:var(--k);stroke:rgba(22,35,63,.8);stroke-width:.8;stroke-linejoin:round}

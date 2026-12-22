@@ -443,16 +443,10 @@
     try { if (navigator.share) { await navigator.share(data); return; } } catch (e) { if (e?.name === "AbortError") return; }
     try { await navigator.clipboard.writeText(APP_LINK); note(tx("shareCopied"), false, "win"); } catch { note(APP_LINK, false, "explain"); }
   }
-  // "חדש!": נקודה על "הכי קרוב" והסבר אחד, עד שפותחים את הלשונית
+  // "חדש!" על "הכי קרוב": בוטל ב-2.47 (תיקון 22, שיפור 19). בלי נקודה אדומה ובלי הודעת קידום,
+  // גם לא למשתמש חדש. רמז אחד לכל היותר ביום מגיע מ-ui8.js
   const NEWK = "sky-new2160";
-  function newHint() {
-    const nav = $("nav-closest");
-    if (DEMO || !nav || store.get(NEWK, 0)) return;
-    nav.classList.add("i2-new");
-    nav.addEventListener("click", () => { nav.classList.remove("i2-new"); store.set(NEWK, 1); }, { once: true });
-    if ($("welcome") && !$("welcome").hidden) return; // משתמש חדש: הכול חדש, מספיקה הנקודה
-    note(tx("newHint"), false, "promo"); // פרומו לא דורס הסבר מיקום גלוי (note ב-app.js)
-  }
+  function newHint() { if (!DEMO && !store.get(NEWK, 0)) store.set(NEWK, 1); }
   // סיכום הערב בשרת: שורת שיאים ושורת אתגר, נשלחות עם הסנכרון כשהן משתנות (לכל היותר פעם ב-15 דקות)
   const dayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   function dxNow() {

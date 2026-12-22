@@ -150,7 +150,7 @@ const ACTIONS = {
   tapPlane: { w: 6, click: true, async fn(p, r, s) {
     const box = await p.evaluate(rv => { const els = [...document.querySelectorAll(".leaflet-marker-icon .ac svg")].map(e => e.getBoundingClientRect()).filter(q => q.width && q.top > 60 && q.bottom < innerHeight - 90 && q.left > 0 && q.right < innerWidth); if (!els.length) return null; const q = els[Math.floor(rv * els.length)]; return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; }, r());
     if (!box) return null; if (s.touch) await p.touchscreen.tap(box.x, box.y); else await p.mouse.click(box.x, box.y); return "מטוס על המפה"; } },
-  navButton: { w: 5, click: true, fn: (p, r, s) => tapSome(p, r, "#nav-map,#nav-closest,#nav-alerts,#nav-settings,#count,#legend-btn,#layers-btn,#info-btn,#locate,#noise-btn,#feedback-fab", s.touch) },
+  navButton: { w: 5, click: true, fn: (p, r, s) => tapSome(p, r, "#nav-map,#nav-closest,#nav-alerts,#nav-settings,#count,#legend-btn,#layers-btn,#info-btn,#locate,#nav-disc", s.touch) },
   buttonInWindow: { w: 8, click: true, async fn(p, r, s) { const st = await state(p); if (!st || !st.open.length) return null; const id = st.open[st.open.length - 1]; return tapSome(p, r, (id === "modal" ? ".modal-backdrop " : "#" + id + " ") + "button", s.touch); } },
   anyButton: { w: 4, click: true, fn: (p, r, s) => tapSome(p, r, SAFE_BTN, s.touch) },
   ideaButton: { w: 4, click: true, async fn(p, r, s) { if (!(await p.evaluate(() => !!document.querySelector("[data-i2],[data-i3]")))) return null; const st = await state(p); if (!st.open.includes("settings")) { await p.evaluate(() => { location.hash = "#settings"; }); await p.waitForTimeout(300); } return tapSome(p, r, "[data-i2],[data-i3]", s.touch); } },

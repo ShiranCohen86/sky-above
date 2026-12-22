@@ -115,7 +115,8 @@ test("8: watch mode keeps the emergency line and doesn't repeat the first stage'
 });
 
 test("21-33: countdown closes with Back, takeoff promise only with live push, next hour is ahead, mute rule matches the server, settings search, version sort, last visit, buzz, CSV", async () => {
-  const [ideas, i6, board, app, i5, ptr, i2, i3] = await Promise.all(["ideas.js", "ideas6.js", "board.js", "app.js", "ideas5.js", "pointer.js", "ideas2.js", "ideas3.js"].map(read));
+  let [ideas, i6, board, app, i5, ptr, i2, i3] = await Promise.all(["ideas.js", "ideas6.js", "board.js", "app.js", "ideas5.js", "pointer.js", "ideas2.js", "ideas3.js"].map(read));
+  ideas += "\n" + await read("back.js"); // 2.47: "חזור" עבר ל-back.js
   assert.match(ideas, /BACK_OVERLAYS = "[^"]*\.i6-cd"/); // 21
   assert.match(i6, /document\.addEventListener\("keydown", onKey, true\)/);
   assert.match(i6, /aria-modal", "true"/);

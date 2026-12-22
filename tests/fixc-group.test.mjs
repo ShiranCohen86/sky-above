@@ -77,7 +77,8 @@ test("40: version single source, changelog split documented", async () => {
 });
 
 test("41-45: live regions, focus return, loc hint, class busy/back, center state", async () => {
-  const [app, html, ideas, ideas3] = await Promise.all(["app.js", "index.html", "ideas.js", "ideas3.js"].map(read));
+  let [app, html, ideas, ideas3] = await Promise.all(["app.js", "index.html", "ideas.js", "ideas3.js"].map(read));
+  ideas += "\n" + await read("back.js"); // 2.47: "חזור" עבר ל-back.js
   assert.match(html, /id="alerts" aria-live="polite" aria-atomic="false"/);
   assert.match(html, /id="data-live" aria-live="polite" aria-atomic="true"/);
   assert.match(app, /state !== tick\._ds/);
@@ -105,7 +106,7 @@ test("46: immutable fonts/icons, trimmed lazy precache", async () => {
   assert.match(headers, /\/fonts\/rubik-hebrew-400-normal\.woff2\n {2}Cache-Control: public, max-age=31536000, immutable/);
   assert.match(headers, /\/fonts\/rubik\.css\n {2}Cache-Control: no-cache/);
   assert.match(headers, /\/icons\/\*\n {2}Cache-Control: public, max-age=31536000, immutable/);
-  assert.match(sw, /PRELOAD_LAZY = \["more\.js", "ideas\.js", "ideas2\.js", "ideas3\.js"\]/);
+  assert.match(sw, /PRELOAD_LAZY = \["more\.js", "ideas\.js", "ideas2\.js", "ideas3\.js", "ideas5\.js", "ui8\.js", "back\.js"\]/);
   assert.doesNotMatch(sw, /\[\.\.\.LAZY\]\.map/);
 });
 

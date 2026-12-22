@@ -9,7 +9,7 @@ test("map comes after the on-screen controls, so Tab reaches buttons before plan
   const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
   const mapAt = main.indexOf('id="map"');
   assert.ok(mapAt > 0);
-  for (const id of ["count", "layers-btn", "legend-btn", "locate", "zoom-in", "zoom-out", "info-btn", "feedback-fab"]) {
+  for (const id of ["count", "layers-btn", "legend-btn", "locate", "zoom-in", "zoom-out", "info-btn"]) {
     const at = main.indexOf(`id="${id}"`);
     assert.ok(at > 0 && at < mapAt, `${id} should come before the map`);
   }

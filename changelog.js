@@ -1,5 +1,5 @@
 // גרסה ומה חדש; רשומה חדשה בראש בכל שחרור
-window.APP_VERSION = "2.46.1";
+window.APP_VERSION = "2.47.0";
 window.CHANGELOG = [
-  { version: "2.46.1", date: "2026-12-22", he: ["🛠 פחות התראות שווא"], en: ["🛠 Fewer false alerts"] },
+  { version: "2.47.0", date: "2026-12-22", he: ["✨ מסך גלו ומפה נקייה"], en: ["✨ Discover and a cleaner map"] },
 ];

@@ -1,0 +1,133 @@
+/* השמיים מעלינו 2.47: סידור הממשק (סריקת UI/UX). נטען בראש הדף אחרי style.css ו-dark.css, ולא נספר בתקציב ה-shell. */
+
+/* --- מפה נקייה: מונה, חיפוש, שכבות ומיקום (שיפור 2, תיקונים 2, 16) --- */
+/* ההסתרה רק אחרי ש-ui8.js רץ (html.u8): בלעדיו המקרא, המידע והכלים נשארים במקומם הישן */
+html.u8 #legend-btn,html.u8 #info-btn,html.u8 #noise-btn,html.u8 #kids-btn{display:none!important}
+html.u8.u8-kid #kids-btn{display:grid!important}
+/* תפריט השכבות והמקרא נפתחים ליד הכפתורים ולא מעליהם (תיקון 20) */
+#layers,.legend{top:calc(12px + var(--st));inset-inline-end:68px;max-width:calc(100vw - 84px);max-height:calc(100dvh - var(--navh) - var(--st) - 24px);overflow-y:auto}
+#layers hr.u8-lx{border:0;border-top:1px solid var(--line);margin:4px 2px;width:auto}
+#layers button.u8-lx{display:flex;align-items:center;gap:10px;min-height:44px}
+#layers .u8-lx svg,.u8-clr svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:480px){.hud.top-end .legend-fab span{display:inline}}
+
+/* --- שבבי סינון (שיפור 4, תיקון 27) --- */
+.u8-chips{grid-column:1/-1;display:flex;gap:6px;max-width:calc(100vw - 84px);overflow-x:auto;scrollbar-width:none;padding:2px;margin:0 -2px}
+.u8-chips::-webkit-scrollbar{display:none}
+.u8-chips[hidden]{display:none}
+.u8-chips button{flex:none;min-height:44px;border-radius:999px;padding:0 12px;font-size:14px;font-weight:700;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.u8-chips button b{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700}
+.u8-chips [aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.u8-chips [aria-pressed=true] b{color:#fff}
+.u8-chips .u8-clr{background:var(--ink);border-color:var(--ink);color:var(--solid)}
+html.dark .u8-chips [aria-pressed=true],html.dark .u8-chips [aria-pressed=true] b{color:#0f172a}
+
+/* --- מטוסים: סינון, איחוד בזום רחוק, דהייה (שיפורים 16, 17) --- */
+.leaflet-marker-icon.u8-off,.leaflet-marker-icon.u8-clh{display:none!important}
+.leaflet-marker-icon[data-u8n]::after{content:attr(data-u8n);position:absolute;top:-24px;inset-inline-start:8px;font:800 11px/1 Rubik,system-ui,sans-serif;background:var(--ink);color:var(--solid);border-radius:999px;padding:3px 6px;pointer-events:none;white-space:nowrap}
+.ac.stale{opacity:.45}
+.cs i[data-u8seen]::after{content:" · " attr(data-u8seen)}
+.cs i[data-u8seen]:empty::after{content:attr(data-u8seen)}
+/* בלי ספריית המפה: רשימה פשוטה במקום מסך ריק (תיקון 30) */
+.nomap{position:absolute;inset:0 0 var(--navh) 0;z-index:1100;background:var(--bg);overflow:auto;padding:calc(80px + var(--st)) 18px 24px}
+.nomap h1{font-size:22px;margin:0 0 6px}.nomap ul{list-style:none;padding:0;display:grid;gap:6px}
+.nomap li{background:var(--solid);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-variant-numeric:tabular-nums}
+.u8-apt{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 8px;box-shadow:var(--shadow);font:800 12px/1 Rubik,system-ui,sans-serif;color:var(--ink);cursor:pointer;min-height:28px}
+.u8-apt svg{width:16px;height:16px;fill:none;stroke:var(--acc);stroke-width:2}
+body.zlow .u8-apt b{display:none}
+/* מפת בסיס שקטה (שיפור 15) */
+html.u8-quiet .leaflet-tile-pane{filter:saturate(.45) brightness(1.05) contrast(.92)}
+html.u8-quiet.dark .leaflet-tile-pane{filter:saturate(.4) brightness(.72) contrast(1.05)}
+.u8-skip{position:absolute;z-index:2000;inset-inline-start:8px;top:8px;background:var(--acc);color:#fff;padding:10px 14px;border-radius:10px;font-weight:700;transform:translateY(-200%)}
+.u8-skip:focus{transform:none}
+
+/* --- סרגל תחתון: 5 לשוניות (שיפור 1) --- */
+.bottomnav.u8-5{grid-template-columns:repeat(5,1fr)}
+.bottomnav #nav-disc[aria-current]{color:var(--acc)}
+
+/* --- מסך "גלו" (שיפור 1, תיקון 1, שיפור 18) --- */
+.u8-disc{position:fixed;inset:0 0 var(--navh) 0;z-index:1450;background:var(--bg);overflow-y:auto;padding:calc(12px + var(--st)) 14px 28px;overscroll-behavior:contain}
+.u8-disc[hidden]{display:none}
+.u8-dhead{display:flex;align-items:center;justify-content:space-between;max-width:760px;margin:0 auto 10px;min-height:44px}
+.u8-dhead h1{margin:0;font-size:24px;font-weight:800}
+.u8-dhead .x{position:static;width:44px;min-height:44px;padding:0;border-radius:50%;background:var(--acc-soft);border:0}
+.u8-sec{max-width:760px;margin:0 auto 12px;background:var(--solid);border:1px solid var(--line);border-radius:18px;padding:12px 14px 14px}
+.u8-sec[hidden]{display:none}
+.u8-sec h2{margin:0 0 10px;font-size:16px;font-weight:800}
+.u8-labs summary{cursor:pointer;min-height:44px;display:flex;align-items:center;list-style:none}
+.u8-labs summary::-webkit-details-marker{display:none}
+.u8-labs summary h2{margin:0}
+.u8-labs summary::after{content:"›";margin-inline-start:auto;font-size:20px;color:var(--muted);transform:rotate(90deg)}
+.u8-labs[open] summary::after{transform:rotate(-90deg)}
+.u8-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.u8-it{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);text-align:start;font-weight:700;font-size:15px;line-height:1.25;color:var(--ink)}
+.u8-it[hidden]{display:none}
+.u8-it svg,.u8-fb svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.u8-it.u8-ctx{opacity:.62}
+.u8-foot{max-width:760px;margin:4px auto 0;display:grid;gap:8px}
+.u8-all{background:none;border:0;color:var(--acc);font-weight:700;min-height:44px}
+.u8-all[hidden]{display:none}
+.u8-fb{display:flex;align-items:center;justify-content:center;gap:8px}
+
+/* --- "הכי קרוב": רק רשימה, אטומה, בשלושה גבהים (תיקונים 1, 5, 6, 8; שיפור 3) --- */
+html.u8 #nearlist .i2-h,html.u8 #nearlist .i2-row,html.u8 #near-chips{display:none!important}
+#nearlist,#alerts-sheet,#album-sheet,#sheet{background:var(--solid);opacity:1;backdrop-filter:none}
+#nearlist{max-height:calc(52dvh + var(--sb))}
+#nearlist[data-snap=peek]{max-height:calc(176px + var(--sb))}
+#nearlist[data-snap=full]{max-height:calc(100dvh - var(--navh) - var(--st) - 12px)}
+#nearlist.min{max-height:calc(76px + var(--sb))}
+#nearlist .near-ul{max-height:none;overflow:visible}
+.u8-grab{position:absolute;top:0;left:50%;transform:translateX(-50%);width:120px;height:44px;min-height:44px;padding:0;border:0;background:transparent;border-radius:0 0 12px 12px;z-index:1}
+.u8-grab:focus-visible{outline:2px solid var(--acc)}
+.near-row small{font-variant-numeric:tabular-nums}
+.u8-num{unicode-bidi:isolate;white-space:nowrap}
+.near-ul li.u8-old .near-row{opacity:.6}
+/* אמינות: רק החריגים בשורה. בנתונים ישנים יש כבר פס אחד למעלה, אז השורות לא חוזרות עליו (תיקון 6) */
+.near-row .rel-tag[data-k=adsb],.near-row .rel-tag[data-k=old],.near-row .rel-tag[data-k=stale]{display:none}
+
+/* --- כרטיס מטוס: "מעליך בעוד X ולאן להסתכל" קודם (שיפור 5, תיקונים 18, 29) --- */
+#sheet .live .skyline,#sheet.min .u8-sky{display:none}
+#sheet .u8-sky{display:flex;align-items:flex-start;gap:8px;margin:0 0 10px;padding-inline-end:52px;font-size:17px;font-weight:800;color:var(--acc);line-height:1.35}
+#sheet .u8-sky svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;margin-top:1px}
+#sheet h2{white-space:normal;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#sheet .model{white-space:normal;overflow-wrap:anywhere}
+#sheet .stats div{font-variant-numeric:tabular-nums}
+#sheet .stats span{font-size:12px}
+#sheet .smbox .u8-solo-b{width:100%}
+body.u8-solo .u8-chips{opacity:.5}
+
+/* --- התראות והודעות: תור אחד, התראות למעלה ומידע למטה (שיפורים 6, 7; תיקונים 10, 28, 29) --- */
+.alerts{top:calc(118px + var(--st))}
+body.u8-disc-open .alert:not(.sos){display:none}
+#note{top:auto;bottom:calc(var(--navh) + 12px + var(--updh,0px))}
+#update-bar{top:auto;bottom:calc(var(--navh) + 12px)}
+body:has(.sheet:not([hidden]):not(.min)) #note,body.u8-disc-open #note{top:calc(12px + var(--st));bottom:auto}
+body:has(.sheet:not([hidden]):not(.min)) #update-bar,body.u8-disc-open #update-bar{top:calc(12px + var(--st) + var(--noteh,0px));bottom:auto}
+.alert-txt .u8-g1{display:block;font-size:16px;font-weight:800;color:var(--k,var(--acc))}
+.alert.sos .alert-txt .u8-g1{color:#fff}
+.alert-txt .u8-g2{display:block;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.alert-txt .u8-place{display:block;font-size:12.5px;color:var(--muted);font-weight:600}
+.alert.sos .alert-txt .u8-place{color:#fecaca}
+.u8-mute{flex:none;width:44px;min-height:44px;margin:-4px 0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);display:grid;place-items:center}
+.u8-mute svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.alert.sos .u8-mute{display:none}
+
+/* --- פתיחה ראשונה: שכבה אחת בכל פעם (תיקונים 3, 4, 22) --- */
+body:has(#welcome:not([hidden])) #inactive,body:has(#welcome:not([hidden])) #note[data-kind=explain],body:has(#welcome:not([hidden])) #note[data-kind=promo],body:has(#welcome:not([hidden])) #whatsnew{display:none!important}
+.status.inactive{color:#9a3412;border-color:#fdba74;font-weight:700}
+html.dark .status.inactive{color:#fdba74;border-color:#9a3412}
+#nav-closest.i2-new::after{display:none}
+
+/* --- נגישות: יעדי לחיצה, ניגודיות, מחיקה (תיקונים 23, 24, 25) --- */
+.chip,.near-chips button,.note-x,.alert-x,.flight-chip button,.i2-x,.menu button{min-height:44px}
+.note-x,.alert-x,.flight-chip button{min-width:44px}
+select,.flight-form input,#fb-text,textarea,.set-search input,.i3-form input,input[type=search],input[type=text],input[type=number]{border-color:#6b7a94}
+html.dark select,html.dark .flight-form input,html.dark #fb-text,html.dark textarea,html.dark .set-search input,html.dark .i3-form input{border-color:#7b8bab}
+#delete-data{color:#b91c1c;border-color:#e3a3a3;background:#fff5f5;font-weight:700}
+html.dark #delete-data{color:#fca5a5;border-color:#7f1d1d;background:#2a1215}
+
+/* --- מצלמה: מסך מלא עם יציאה ברורה ומקלדת (שיפור 22) --- */
+.i2-cam{z-index:1800}
+.i2-cam .i2-tag.u8-cur{outline:3px solid #fde047;outline-offset:3px}
+.u8-camkeys{position:absolute;bottom:calc(84px + var(--sb));inset-inline:16px;margin:0;text-align:center;font-size:13px;opacity:.8}
+@media(pointer:coarse){.u8-camkeys{display:none}}

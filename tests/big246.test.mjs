@@ -383,7 +383,7 @@ test("2.46.1 (PR 98): in the open app, 20 alerts a day is the limit too; a plane
 
 test("2.46.1 (PR 114): the first plane load waits for the version check, the update bar shows over settings, and an open album blocks a reload", () => {
   const app = read("app.js"), html = read("index.html");
-  assert.match(app, /Promise\.race\(\[updFirst, new Promise\(r => setTimeout\(r, 4500\)\)\]\)\.then\(\(\) => applyingUpdate \|\| load\(\)\)/);
+  assert.match(app, /Promise\.race\(\[updFirst, new Promise\(r => setTimeout\(r, 1500\)\)\]\)\.then\(\(\) => applyingUpdate \|\| load\(\)\)/);
   assert.match(app, /AbortSignal\.timeout\(4000\)/);
   assert.match(app, /"sheet", "album-sheet", "feedback-modal"/);
   assert.ok(html.indexOf('id="update-bar"') > html.indexOf("</main>"), "outside main, which settings hides");
@@ -398,4 +398,38 @@ test("review 2.46.1: the app's own record cleaner keeps the disputed mark, so th
   assert.equal(ctx.cleanRecord({ ...base, disputed: 1 }).disputed, 1);
   assert.equal(ctx.cleanRecord({ ...base, disputed: true }).disputed, undefined);
   assert.match(app, /dis: a\.disputed === 1/);
+});
+
+test("2.47 review r3, finding 1: a disputed plane still alerts for a followed flight or plane, with the warning", async () => {
+  const { pick } = await import("../lib/alerts.mjs");
+  const p = { hex: "abc123", flight: "ELY001", lat: ME[0], lon: ME[1], alt_baro: 9000, gs: 300, track: 0, seen_pos: 0, disputed: 1 };
+  const byFlight = pick(sub({ alerts: [], flights: ["ELY001"] }), [p], () => 0, N);
+  assert.equal(byFlight.length, 1, "followed flight");
+  assert.match(byFlight[0].payload.body, /position uncertain: sources disagree/);
+  const byPlane = pick(sub({ alerts: [], hexes: ["abc123"] }), [p], () => 0, N);
+  assert.equal(byPlane.length, 1, "followed plane");
+  assert.match(byPlane[0].payload.body, /position uncertain: sources disagree/);
+  assert.equal(pick(sub({ alerts: ["narrow", "over"] }), [p], () => 0, N).length, 0, "others still skip it");
+});
+
+test("2.47 review r3, finding 2: each joined plane is checked against its own cap", () => {
+  const src = read("lib/pushhub.mjs");
+  assert.match(src, /if \(n <= capFor\(c\[0\]\.a\) && n <= capFor\(e\[0\]\.a\)\) extras\.push\(e\)/);
+});
+
+test("2.47 review r3, finding 4: the weekly check counts 401/403 like other sends and doesn't delete", async () => {
+  const { weeklyCheck } = await import("../lib/pushhub.mjs");
+  const eve = Date.UTC(2026, 11, 22, 16, 30);
+  const old = sub({ created: eve - 30 * 864e5, lastOkPushAt: eve - 8 * 864e5 });
+  const st = mem({ "sub:a": old });
+  await weeklyCheck(st, [["sub:a", old]], async () => 403, {}, eve);
+  const s = await st.get("sub:a");
+  assert.ok(s, "not deleted");
+  assert.equal(s.authStreak, 1, "auth failure noted");
+  assert.match(read("lib/pushhub.mjs"), /await mutate\(storage, \(\) => storage\.delete\(k\)\)/);
+  // גם רצף ארוך לא נמחק מהבדיקה השבועית: רק משהים
+  const dead = sub({ created: eve - 30 * 864e5, lastOkPushAt: eve - 8 * 864e5, authStreak: 9, authSince: eve - 5 * 864e5, updated: eve - 9 * 864e5 });
+  const st2 = mem({ "sub:b": dead });
+  await weeklyCheck(st2, [["sub:b", dead]], async () => 403, {}, eve);
+  assert.ok(await st2.get("sub:b"), "weekly check never deletes on 401/403");
 });

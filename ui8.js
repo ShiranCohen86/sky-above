@@ -1,0 +1,728 @@
+// השמיים מעלינו 2.47: סידור מחדש של הממשק (סריקת UI/UX, 30 תיקונים ו-22 שיפורים).
+// נטען מ-ideas5.js מיד אחרי הטעינה הראשונה, ולא נספר בתקציב ה-shell. לא מוחק שום כלי:
+// הכפתורים המקוריים נשארים (מוסתרים), והמסכים החדשים לוחצים עליהם, כך שכל לוגיקה קיימת ממשיכה לעבוד.
+// הכל עטוף ב-try, כדי שתקלה כאן לא תפיל את המפה.
+(function () {
+  if (typeof window === "undefined" || window.skyUi8) return;
+  const TX = {
+    he: {
+      disc: "גלו", discH: "גלו", close: "סגירה",
+      sNow: "עכשיו", sTlv: "נתב\"ג", sMine: "השמיים שלי", sPlay: "משחק", sSpecial: "מיוחד", sLabs: "מעבדה",
+      labsHint: "כלים חדשים שעוד לומדים איך הם עובדים. אפשר לנסות, ואם משהו מוזר, לספר לנו.",
+      showAll: "להציג גם כלים שלא רלוונטיים עכשיו", hideCtx: "להסתיר כלים שלא רלוונטיים עכשיו", ctxOff: "לא רלוונטי עכשיו",
+      noiseHub: "רעש מטוסים", noiseNow: "מה רועש עכשיו?", noisePred: "רעש צפוי במעברים הקרובים", noiseMonth: "דוח רעש חודשי",
+      noiseHint: "שלוש דרכים לראות רעש מטוסים: מה שעובר עכשיו, מה צפוי בחצי השעה הקרובה, וסיכום של החודש.",
+      kids: "מרכז הילדים", fb: "לשלוח לנו משוב",
+      fAll: "כל המטוסים", fMil: "צבאי", fHeli: "מסוק", fWide: "רחב גוף", fSos: "מצוקה", fFol: "במעקב",
+      fOn: "מסנן פעיל: {n} מוצגים · ניקוי", fAllHidden: "המסנן מסתיר עכשיו את כל המטוסים הקרובים.", fClear: "לנקות את המסנן", fOnly: "רק הסוגים שלי · ניקוי", filterLbl: "סינון מטוסים במפה",
+      legend: "מקרא", mapInfo: "על המפה והמקורות",
+      grab: "גובה הרשימה", grabPeek: "הרשימה מוקטנת", grabHalf: "חצי מסך", grabFull: "מסך מלא",
+      seen: "נראה לפני {s}", mute: "להשתיק את המטוס הזה ל-24 שעות", muted: "השתקתי את {n} ל-24 שעות. מצוקה עדיין תגיע.",
+      solo: "רק המטוס הזה במפה", soloOff: "להציג את כל המטוסים",
+      gAlerts: "התראות", gMap: "מפה", gLoc: "מיקום", gKids: "ילדים וכיתה", gApp: "אפליקציה ופרטיות",
+      kidMode: "מצב ילד", kidModeHint: "מוסיף למפה כפתור למרכז הילדים. כבוי: כלי הילדים נמצאים רק ב\"גלו\" ובמקטע הזה.",
+      labsSw: "להציג את המעבדה", labsSwHint: "כלים ניסיוניים במסך \"גלו\". נפתח לבד אחרי כמה ימים של שימוש.",
+      quietMap: "מפה שקטה", quietMapHint: "מפת רקע בצבעים רכים, כדי שהמטוסים יבלטו.",
+      skipList: "לדלג לרשימת המטוסים", camList: "לרשימה", camKeys: "חיצים: מטוס הבא · Enter: לפרטים",
+      camAt: "{n}, {d} ק\"מ", tlvPin: "נמל התעופה בן גוריון: לוח המראות ונחיתות",
+      look: "הסתכלו", over: "מעליך",
+      tips: [
+        "במסך \"גלו\" יש לוח נתב\"ג, תחנת החלל, משחקים ועוד.",
+        "לחיצה ארוכה על התראה עוצרת את הסגירה האוטומטית שלה.",
+        "אפשר לסנן את המפה בלחיצה: צבאי, מסוק, רחב גוף, מצוקה או במעקב.",
+        "ברשימת \"הכי קרוב\" אפשר לגרור את הידית למעלה, לרשימה מלאה.",
+        "בכרטיס מטוס, \"עוד\" פותח התראה על המטוס הזה והוספה ליומן.",
+        "אפשר לשמור עד 3 מקומות להתראות, למשל בית ועבודה, בהגדרות המיקום."
+      ]
+    },
+    en: {
+      disc: "Discover", discH: "Discover", close: "Close",
+      sNow: "Now", sTlv: "Ben Gurion airport", sMine: "My sky", sPlay: "Play", sSpecial: "Special", sLabs: "Labs",
+      labsHint: "New tools we're still learning about. Try them, and tell us if something looks odd.",
+      showAll: "Also show tools that don't apply right now", hideCtx: "Hide tools that don't apply right now", ctxOff: "Not relevant right now",
+      noiseHub: "Plane noise", noiseNow: "What's that noise?", noisePred: "Expected noise at upcoming passes", noiseMonth: "Monthly noise report",
+      noiseHint: "Three ways to look at plane noise: what's passing now, what's expected in the next half hour, and a monthly summary.",
+      kids: "Kids center", fb: "Send us feedback",
+      fAll: "All planes", fMil: "Military", fHeli: "Helicopter", fWide: "Wide-body", fSos: "Emergency", fFol: "Followed",
+      fOn: "Filter on: {n} shown · clear", fAllHidden: "The filter is hiding every nearby plane right now.", fClear: "Clear the filter", fOnly: "Only my types · clear", filterLbl: "Filter planes on the map",
+      legend: "Legend", mapInfo: "About the map and sources",
+      grab: "List height", grabPeek: "List minimized", grabHalf: "Half screen", grabFull: "Full screen",
+      seen: "seen {s} ago", mute: "Mute this plane for 24 hours", muted: "Muted {n} for 24 hours. Emergencies still come through.",
+      solo: "Only this plane on the map", soloOff: "Show all planes",
+      gAlerts: "Alerts", gMap: "Map", gLoc: "Location", gKids: "Kids and classroom", gApp: "App and privacy",
+      kidMode: "Kid mode", kidModeHint: "Adds a kids center button to the map. Off: the kids tools are only in Discover and in this section.",
+      labsSw: "Show Labs", labsSwHint: "Experimental tools in Discover. Turns on by itself after a few days of use.",
+      quietMap: "Quiet map", quietMapHint: "A softer base map, so the planes stand out.",
+      skipList: "Skip to the plane list", camList: "List", camKeys: "Arrows: next plane · Enter: details",
+      camAt: "{n}, {d} km", tlvPin: "Ben Gurion airport: departures and arrivals board",
+      look: "look", over: "above you",
+      tips: [
+        "Discover has the Ben Gurion board, the space station, games and more.",
+        "Press and hold an alert to stop it from closing by itself.",
+        "Filter the map with one tap: military, helicopter, wide-body, emergency or followed.",
+        "In Closest, drag the handle up for the full list.",
+        "In a plane card, \"More\" has alerts for this plane and add to calendar.",
+        "You can save up to 3 places for alerts, like home and work, in the location settings."
+      ]
+    }
+  };
+  const L8 = () => TX[S.lang === "en" ? "en" : "he"];
+  const tx = (k, v = {}) => String(L8()[k] ?? TX.he[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
+  const U = () => { const o = store.get("sky-ui8", {}); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; };
+  const setU = (k, v) => { const o = { ...U() }; if (v === undefined) delete o[k]; else o[k] = v; store.set("sky-ui8", o); };
+  const safe = fn => function () { try { return fn.apply(this, arguments); } catch (e) { if (window.skyUi8Debug) console.error(e); } };
+  const EMOJI = /^(?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic})(?:\uFE0F|\u200D|\p{Extended_Pictographic}|\p{Emoji_Modifier})*\s*/u;
+  const deEmoji = s => String(s || "").replace(EMOJI, "");
+  const ageOf = p => p.stale ? Math.round((Date.now() - (p.seen || Date.now())) / 1000 + (Number.isFinite(p.ageS) ? p.ageS : 0)) : 0;
+  const ago = s => s < 90 ? t("secs", { n: s }) : mins(s);
+  const day = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+
+  // ---------- שמירת הגדרות לפני השינוי (שיפור 20) ----------
+  // צילום אחד של כל ההגדרות המקומיות לפני הגרסה הזו. הסידור החדש לא משנה אף ערך, רק את המקום שלו במסך.
+  safe(() => {
+    if (store.get("sky-bak-247", null)) return;
+    const o = {};
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^sky-(settings|ideas|theme|welcomed|perm-answers|album)$/.test(k)) o[k] = localStorage.getItem(k); }
+    store.set("sky-bak-247", { at: Date.now(), v: typeof APP_VERSION === "string" ? APP_VERSION : "", o });
+  })();
+  // משתמש ותיק (היו לו הגדרות לפני הביקור הזה): המעבדה פתוחה מיד, כמו שהכלים היו זמינים לו קודם
+  if (U().first == null) setU("first", typeof HAD_SETTINGS !== "undefined" && HAD_SETTINGS ? 0 : Date.now());
+  const ageDays = () => { const f = U().first || 0; return f ? (Date.now() - f) / 864e5 : 99; };
+
+  // ---------- אייקוני קו (שיפור 10, תיקון 15) ----------
+  const P = {
+    disc: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/>',
+    walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="m9 21 2.5-6 2.5 2v4M8 11l3-4 4 1 2 3M11.5 15 10 9"/>',
+    speak: '<path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a4 4 0 0 1 0 6"/>',
+    timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+    board: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h10M7 12h7M7 15h9"/>',
+    up: '<path d="M3 20h18M5 16l12-7 3 1-1 2-11 5-3-1Z"/>',
+    down: '<path d="M3 20h18M4 9l3-1 10 6 3 3-3 1-11-6Z"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+    pin: '<path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/>',
+    plane: '<path d="M10.5 3.5c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5V9l7 4v2l-7-2v4.5l2.5 2V21L12 20l-3.5 1v-1.5l2.5-2V13l-7 2v-2l7-4V3.5Z"/>',
+    bag: '<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M9 11v5M15 11v5"/>',
+    book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>',
+    trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',
+    cal: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    star: '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1-4.5-4.3 6.1-.8L12 3Z"/>',
+    spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
+    wave: '<path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 11v2"/>',
+    flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+    target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+    kid: '<circle cx="12" cy="6" r="3.2"/><path d="M12 10v5M12 11.5 7.5 9M12 11.5l4.5-2.5M12 15l-3.5 5.5M12 15l3.5 5.5"/>',
+    sat: '<path d="m13 11 6-6M4.5 13.5l6 6M7 11l6 6M16 4l4 4-3 3-4-4 3-3ZM4 16l4 4"/>',
+    jets: '<path d="M6 4v6l-3 2v2l3-1v4l-1.5 1.5V20L6 19.5 7.5 20v-1.5L6 17v-4l3 1v-2l-3-2M18 4v6l-3 2v2l3-1v4l-1.5 1.5V20l1.5-.5 1.5.5v-1.5L18 17v-4l3 1v-2l-3-2"/>',
+    fire: '<path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-9-1 2-2 3-3 3 0-2-1-4-1-6-3 3-4 7-4 12a6 6 0 0 0 6 6Z"/>',
+    cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4V8Z"/><circle cx="12" cy="13" r="3.5"/>',
+    rew: '<path d="M11 6 4 12l7 6V6ZM20 6l-7 6 7 6V6Z"/>',
+    tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    grid: '<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>',
+    users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.2 3.2 0 0 1 0 6.3M17.5 14c2 .7 3.5 3 3.5 6"/>',
+    chat: '<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/>',
+    legend: '<path d="M4 6h2M10 6h10M4 12h2M10 12h10M4 18h2M10 18h10"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+    mute: '<path d="M18 9a6 6 0 0 0-9.7-4.7M6 9c0 6-2.5 7-2.5 7H16M10 20a2.2 2.2 0 0 0 4 0M3 3l18 18"/>',
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+    filter: '<path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z"/>'
+  };
+  const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[k] || ""}</svg>`;
+
+  // ---------- מסך "גלו" (שיפור 1, תיקון 1, מעבדה 18, הקשר 8) ----------
+  // כל פריט הוא קיצור לכפתור המקורי (שנשאר מוסתר בשורה של "הכי קרוב"), כך שכל הלוגיקה הקיימת ממשיכה לעבוד.
+  const kidMode = () => U().kid === true;
+  const issSoon = () => { const n = U().issNext; return Number.isFinite(n) && n > Date.now() - 3600e3 && n - Date.now() < 48 * 3600e3; };
+  const flySeason = () => { const f = window.skyIdeas7?.FLYOVER; if (Array.isArray(f?.route) && f.route.length) return true; const d = new Date(), m = d.getMonth(); return m === 3 || (m === 4 && d.getDate() <= 10); };
+  const rescueUp = () => { const rk = window.skyIdeas6?.resKind; if (typeof rk !== "function") return true; for (const p of planes.values()) { try { if (!p.stale && p.km <= 90 && rk(p)) return true; } catch {} } return false; };
+  const ITEMS = [
+    ["go", "now", '[data-i7="go"]', "walk"], ["say", "now", '[data-i6="say"]', "speak"], ["cd", "now", '[data-i6="cd"]', "timer"],
+    ["sky7", "now", '[data-i7="sky"]', "sun"], ["sky4", "now", '[data-i4="sky"]', "board"],
+    ["tlv", "tlv", "#tlv-open", "board"], ["departs", "tlv", '[data-i2="departs"]', "up"], ["busy", "tlv", '[data-i3="busy"]', "chart"],
+    ["pickup", "tlv", '[data-i2="pickup"]', "down", () => S.flights.length > 0], ["spots", "tlv", '[data-i7="spots"]', "pin"],
+    ["my", "mine", '[data-i3="my"]', "plane"], ["day", "mine", '[data-i7="day"]', "bag"], ["album", "mine", "#album-open2", "book"],
+    ["records", "mine", '[data-i2="records"]', "trophy"], ["week", "mine", '[data-i6="week"]', "cal"], ["year", "mine", '[data-i7="year"]', "star"],
+    ["mom", "mine", '[data-i6="mom"]', "spark"], ["noise", "mine", null, "wave"],
+    ["challenge", "play", '[data-i2="challenge"]', "flag"], ["guess", "play", '[data-i6="guess"]', "target"], ["kids", "play", null, "kid"],
+    ["iss", "special", '[data-i7="iss"]', "sat", issSoon], ["fly", "special", '[data-i7="fly"]', "jets", flySeason],
+    ["res", "special", '[data-i6="res"]', "fire", rescueUp], ["camera", "special", '[data-i2="camera"]', "cam"],
+    ["replay", "labs", '[data-i7="replay"]', "rew"], ["wall", "labs", '[data-i7="wall"]', "tv"], ["link", "labs", '[data-i7="link"]', "link"],
+    ["heat", "labs", '[data-i6="heat"]', "grid"], ["grp", "labs", '[data-i6="grp"]', "users"]
+  ];
+  const SECS = [["now", "sNow"], ["tlv", "sTlv"], ["mine", "sMine"], ["play", "sPlay"], ["special", "sSpecial"]];
+  const orig = sel => sel ? document.querySelector("#i2-row " + sel) || document.querySelector(sel) : null;
+  const labelOf = ([k, , sel]) => k === "noise" ? tx("noiseHub") : k === "kids" ? tx("kids") : deEmoji(orig(sel)?.textContent || "").trim();
+  const labsOn = () => U().labs === true || (U().labs !== false && ageDays() >= 3);
+  let disc = null, showAllCtx = false, discInert = [], backWatch = 0;
+  // כלי שנפתח מ"גלו" ונסגר מחזיר פוקוס לכפתור שכבר מוסתר (מרכז הילדים, משוב בהגדרות). אז הפוקוס חוזר ל"גלו"
+  const lost = el => !el || el === document.body || !el.isConnected || !el.getClientRects().length;
+  function watchFocusBack() {
+    clearInterval(backWatch); const t0 = Date.now(); let opened = false;
+    backWatch = setInterval(() => {
+      const busy = window.skyBusy?.() || !!document.querySelector(".modal-backdrop:not([hidden]),.kid,#kids-panel,.i2-cam,.tlvboard,.i7-wall");
+      if (busy) { opened = true; return; }
+      if (!opened && Date.now() - t0 < 3000) return;
+      clearInterval(backWatch);
+      if (lost(document.activeElement) && (!disc || disc.hidden)) $("nav-disc")?.focus();
+    }, 300);
+    setTimeout(() => clearInterval(backWatch), 600000);
+  }
+
+  function buildDisc() {
+    if (disc) return disc;
+    disc = document.createElement("section");
+    disc.id = "discover"; disc.className = "u8-disc"; disc.hidden = true;
+    disc.setAttribute("role", "dialog"); disc.setAttribute("aria-modal", "false"); disc.setAttribute("aria-labelledby", "u8-dh");
+    disc.innerHTML = `<header class="u8-dhead"><h1 id="u8-dh" tabindex="-1"></h1><button class="x u8-dx"><span aria-hidden="true">✕</span></button></header>`
+      + SECS.map(([s]) => `<section class="u8-sec" data-sec="${s}" aria-labelledby="u8-s-${s}"><h2 id="u8-s-${s}"></h2><div class="u8-grid"></div></section>`).join("")
+      + `<details class="u8-sec u8-labs" data-sec="labs"><summary><h2 id="u8-s-labs"></h2></summary><p class="hint u8-labs-h"></p><div class="u8-grid"></div></details>`
+      + `<div class="u8-foot"><button class="u8-all" aria-pressed="false"></button><button class="wide u8-fb">${svg("chat")}<span></span></button></div>`;
+    document.body.appendChild(disc);
+    for (const it of ITEMS) {
+      const grid = disc.querySelector(`[data-sec="${it[1]}"] .u8-grid`);
+      grid.insertAdjacentHTML("beforeend", `<button class="u8-it" data-u8="${it[0]}" hidden>${svg(it[3])}<span></span></button>`);
+    }
+    disc.addEventListener("click", safe(e => {
+      if (e.target.closest(".u8-dx")) { closeDisc(true); return; }
+      if (e.target.closest(".u8-all")) { showAllCtx = !showAllCtx; drawDisc(); return; }
+      if (e.target.closest(".u8-fb")) { closeDisc(false); watchFocusBack(); $("fb-open-settings")?.click(); return; }
+      const b = e.target.closest("[data-u8]"); if (!b) return;
+      runItem(b.dataset.u8);
+    }));
+    return disc;
+  }
+  function runItem(k) {
+    const it = ITEMS.find(x => x[0] === k); if (!it) return;
+    closeDisc(false); watchFocusBack();
+    if (k === "noise") { noiseHub(); return; }
+    if (k === "kids") { window.skyIdeas?.openKids?.(); return; }
+    const o = orig(it[2]);
+    if (o) o.click();
+    // האלבום מ"גלו" נסגר חזרה למפה, לא לרשימת "הכי קרוב" (הכפתור המקורי ישב שם)
+    if (k === "album") try { albumReturn = null; } catch {}
+  }
+  const drawDisc = safe(() => {
+    if (!disc) return;
+    disc.querySelector("#u8-dh").textContent = tx("discH");
+    disc.querySelector(".u8-dx").setAttribute("aria-label", tx("close"));
+    for (const [s, k] of [...SECS, ["labs", "sLabs"]]) disc.querySelector(`#u8-s-${s}`).textContent = tx(k);
+    disc.querySelector(".u8-labs-h").textContent = tx("labsHint");
+    let ctxHidden = 0;
+    for (const it of ITEMS) {
+      const b = disc.querySelector(`[data-u8="${it[0]}"]`), lab = labelOf(it);
+      const have = it[0] === "noise" ? !!(orig('[data-i7="noise"]') || $("noise-btn")) : it[0] === "kids" ? !!window.skyIdeas?.openKids : !!orig(it[2]);
+      let rel = true; if (it[4]) { try { rel = !!it[4](); } catch { rel = true; } }
+      if (have && !rel) ctxHidden++;
+      b.hidden = !have || !lab || (!rel && !showAllCtx);
+      b.classList.toggle("u8-ctx", !rel);
+      const sp = b.querySelector("span"); if (sp.textContent !== lab) sp.textContent = lab;
+      if (!rel) b.setAttribute("aria-description", tx("ctxOff")); else b.removeAttribute("aria-description");
+    }
+    for (const sec of disc.querySelectorAll(".u8-sec")) sec.hidden = ![...sec.querySelectorAll(".u8-it")].some(b => !b.hidden);
+    const labs = disc.querySelector(".u8-labs");
+    if (!labsOn()) labs.hidden = true;
+    const all = disc.querySelector(".u8-all");
+    all.hidden = !ctxHidden && !showAllCtx; all.textContent = tx(showAllCtx ? "hideCtx" : "showAll"); all.setAttribute("aria-pressed", String(showAllCtx));
+    disc.querySelector(".u8-fb span").textContent = tx("fb");
+  });
+  function navBtn() {
+    let b = $("nav-disc");
+    if (b) return b;
+    const after = $("nav-closest"); if (!after) return null;
+    after.insertAdjacentHTML("afterend", `<button id="nav-disc" aria-expanded="false" aria-controls="discover">${svg("disc")}<span></span></button>`);
+    b = $("nav-disc"); b.parentElement.classList.add("u8-5");
+    b.addEventListener("click", safe(() => { if (disc && !disc.hidden) closeDisc(true); else openDisc(); }));
+    // כל כפתור אחר בסרגל סוגר את "גלו" קודם (המפה, הכי קרוב, התראות, הגדרות)
+    b.parentElement.addEventListener("click", e => { const n = e.target.closest("a,button"); if (n && n !== b && disc && !disc.hidden) closeDisc(false); }, true);
+    return b;
+  }
+  const navLabel = () => { const b = $("nav-disc"); if (b) b.querySelector("span").textContent = tx("disc"); };
+  function openDisc() {
+    buildDisc();
+    if (!disc.hidden) return;
+    if (location.hash === "#settings") { location.hash = "#home"; try { route(); } catch {} }
+    try { if (!$("sheet").hidden) unpick(); closeLists(); shutPanels(); } catch {}
+    drawDisc();
+    disc.hidden = false;
+    document.body.classList.add("u8-disc-open");
+    // אינרטי על הילדים של #main ולא על #main עצמו: חלונות ideas2 סופרים inert על ילדי body, ולא נוגעים באותו אלמנט
+    discInert = [...($("main")?.children || [])].filter(el => !el.inert); for (const el of discInert) el.inert = true;
+    for (const n of document.querySelectorAll(".bottomnav [aria-current]")) n.removeAttribute("aria-current");
+    for (const id of ["nav-closest", "nav-alerts", "nav-settings"]) $(id)?.setAttribute("aria-expanded", "false");
+    const b = $("nav-disc"); b?.setAttribute("aria-current", "page"); b?.setAttribute("aria-expanded", "true");
+    disc.scrollTop = 0;
+    disc.querySelector("#u8-dh").focus({ preventScroll: true });
+    if (!issChecked) issCheck();
+  }
+  function closeDisc(focusNav) {
+    if (!disc || disc.hidden) return;
+    disc.hidden = true;
+    document.body.classList.remove("u8-disc-open");
+    for (const el of discInert) el.inert = false; discInert = [];
+    const b = $("nav-disc"); b?.removeAttribute("aria-current"); b?.setAttribute("aria-expanded", "false");
+    try { setNav("nav-map"); } catch {}
+    if (focusNav) b?.focus();
+  }
+  addEventListener("keydown", e => {
+    if (e.key !== "Escape" || document.querySelector(".modal-backdrop:not([hidden])")) return;
+    if (disc && !disc.hidden) { e.stopImmediatePropagation(); closeDisc(true); return; }
+    // המקרא והמידע נפתחים עכשיו מתפריט השכבות: הפוקוס חוזר לכפתור השכבות (הכפתורים הישנים מוסתרים)
+    const lg = $("legend"), ib = $("infobox");
+    if ((lg && !lg.hidden) || (ib && !ib.hidden)) { e.stopImmediatePropagation(); try { shutPanels(); } catch {} $("layers-btn")?.focus(); }
+  }, true);
+  // תחנת החלל: בודקים פעם ביום אם יש מעבר נראה ב-48 השעות הקרובות (רק כשפותחים את "גלו")
+  let issChecked = false;
+  async function issCheck() {
+    issChecked = true;
+    if (U().issDay === day() || !S.me) return;
+    try {
+      await loadJs("sat.js");
+      const r = await fetch(`${(typeof API_URL === "string" ? API_URL : "/api").replace(/\/$/, "")}/iss`, { signal: AbortSignal.timeout(10000) });
+      const tle = r.ok ? await r.json() : null;
+      const ps = tle?.l1 && window.skyIdeas7?.issPasses ? window.skyIdeas7.issPasses(tle, S.me, Date.now(), 2) : [];
+      setU("issDay", day()); setU("issNext", ps[0]?.start ?? null);
+      drawDisc();
+    } catch {}
+  }
+
+  // ---------- מרכז רעש אחד (שיפור 12, תיקונים 14, 26) ----------
+  // שלושת כלי הרעש במקום אחד. "מה רועש עכשיו" מגיב מיד: פותח את המטוס הרועש בכרטיס ומסביר בהודעה
+  function noiseHub() {
+    const M = window.skyIdeas2?.modal; if (!M) return;
+    const rows = [["now", "noiseNow", () => $("noise-btn")], ["pred", "noisePred", () => orig('[data-i4="sky"]')], ["month", "noiseMonth", () => orig('[data-i7="noise"]')]];
+    return M(tx("noiseHub"), `<p class="hint">${esc(tx("noiseHint"))}</p>` + rows.filter(r => r[2]()).map(([k, l]) => `<button class="wide u8-nz" data-nz="${k}">${esc(tx(l))}</button>`).join(""), (e, b, close) => {
+      const x = e.target.closest("[data-nz]"); if (!x) return;
+      const o = rows.find(r => r[0] === x.dataset.nz)?.[2](); if (!o) return;
+      close(); o.click();
+    });
+  }
+
+  // ---------- שבבי סינון על המפה (שיפור 4, תיקון 27) ----------
+  const FILTERS = [["mil", "fMil", p => planeGroup(p) === "mil"], ["heli", "fHeli", p => planeGroup(p) === "heli"], ["wide", "fWide", p => { const g = planeGroup(p); return g === "wide" || g === "cargo"; }],
+    ["sos", "fSos", p => !!p.sos], ["fol", "fFol", p => !!p.followed || isWatched(p) || hexWatched(p.hex)]];
+  let flt = new Set((() => { try { return JSON.parse(sessionStorage.getItem("sky-u8f") || "[]"); } catch { return []; } })().filter(k => FILTERS.some(f => f[0] === k)));
+  const fltOn = () => flt.size > 0, seenF = {};
+  const passes = p => !fltOn() || FILTERS.some(([k, , f]) => flt.has(k) && f(p));
+  const saveFlt = () => { try { sessionStorage.setItem("sky-u8f", JSON.stringify([...flt])); } catch {} };
+  function chipsBox() {
+    let box = $("u8-chips");
+    if (box) return box;
+    const hud = document.querySelector(".hud.top-start"); if (!hud) return null;
+    hud.insertAdjacentHTML("beforeend", `<div class="u8-chips" id="u8-chips" role="group"></div>`);
+    box = $("u8-chips");
+    box.addEventListener("click", safe(e => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.clr === "only") { S.only = false; save(); const c = $("only"); if (c) c.checked = false; }
+      else if (b.dataset.clr) { flt.clear(); }
+      else if (b.dataset.f) { flt.has(b.dataset.f) ? flt.delete(b.dataset.f) : flt.add(b.dataset.f); }
+      saveFlt(); drawChips(); try { tick(); if (!$("nearlist").hidden) drawNearList(); } catch {}
+    }));
+    return box;
+  }
+  const drawChips = safe(() => {
+    const box = chipsBox(); if (!box) return;
+    box.setAttribute("aria-label", tx("filterLbl"));
+    const live = [...planes.values()].filter(p => p.km <= 90 && !p.stale), shown = live.filter(passes).length;
+    // כל שבב נשאר אותו כפתור (מתעדכן במקום), ושבב עם 0 מטוסים נשאר עד שעוברות 30 שניות בלי מטוסים מהסוג:
+    // כך לחיצה לא נופלת על שבב שזז או נעלם מתחת לאצבע
+    const want = [];
+    if (fltOn()) want.push({ key: "clr", clr: "1", txt: tx("fOn", { n: shown }) });
+    if (S.only) want.push({ key: "only", clr: "only", txt: tx("fOnly") });
+    const now = Date.now();
+    for (const [k, l, f] of FILTERS) { const n = live.filter(f).length; if (n) seenF[k] = now; if (n || flt.has(k) || now - (seenF[k] || 0) < 30000) want.push({ key: k, f: k, txt: tx(l), n, on: flt.has(k) }); }
+    const have = new Map([...box.children].map(b => [b.dataset.key, b]));
+    // קודם מוציאים שבבים שכבר לא צריך, ואז מסדרים: הזזה של שבב שבפוקוס מאבדת את הפוקוס
+    for (const [k, b] of have) if (!want.some(w => w.key === k)) { if (b.contains(document.activeElement)) box.querySelector(`button:not([data-key="${k}"])`)?.focus(); b.remove(); have.delete(k); }
+    want.forEach((w, i) => {
+      let b = have.get(w.key);
+      if (!b) { b = document.createElement("button"); b.dataset.key = w.key; if (w.clr) { b.className = "u8-clr"; b.dataset.clr = w.clr; b.innerHTML = svg("filter") + "<span></span>"; } else { b.dataset.f = w.f; b.innerHTML = "<span></span> <b></b>"; } }
+      const sp = b.querySelector("span"); if (sp.textContent !== w.txt) sp.textContent = w.txt;
+      if (w.f) { const nb = b.querySelector("b"), s = String(w.n); if (nb.textContent !== s) nb.textContent = s; b.setAttribute("aria-pressed", String(!!w.on)); }
+      if (box.children[i] !== b) box.insertBefore(b, box.children[i] || null);
+    });
+    box.hidden = !want.length;
+  });
+
+  // ---------- מפה: פחות עומס, דהייה, תוויות, "רק המטוס הזה", מעבר במקלדת ----------
+  // שיפור 16: בזום רחוק מטוסים שנופלים אחד על השני מתאחדים לנקודה אחת עם "+N"
+  // שיפור 17: מטוס שהפסיק לדווח דוהה ומראה "נראה לפני X" במקום להיעלם ולחזור
+  // תיקון 9: התווית נמדדת ברוחב האמיתי שלה, כדי שלא תיחתך בקצה המסך
+  let solo = null;
+  const prio = p => (picked === p.hex ? 1e6 : 0) + (p.sos ? 1e5 : 0) + (p.followed ? 1e4 : 0) + (p.hot ? 1e3 : 0) - (p.km || 0);
+  const baseLayout = layoutLabels;
+  layoutLabels = function () {
+    baseLayout();
+    try { decorate(); } catch (e) { if (window.skyUi8Debug) console.error(e); }
+  };
+  function decorate() {
+    const zoom = map.getZoom(), W = map.getSize().x, pts = [];
+    for (const p of planes.values()) {
+      const el = p.marker?.getElement(); if (!el) continue;
+      const off = (solo && p.hex !== solo) || (!passes(p) && picked !== p.hex);
+      el.classList.toggle("u8-off", !!off);
+      if (off) { if (document.activeElement === el) el.blur(); el.tabIndex = -1; continue; }
+      if (el.style.display === "none") continue;
+      const ac = el.firstChild, lab = ac?.querySelector?.(".cs");
+      // תווית: אם הרוחב האמיתי חורג מהמסך, מזיזים אותה פנימה
+      const pt = map.latLngToContainerPoint([p.lat, p.lon]);
+      if (lab && (pt.x < 240 || pt.x > W - 240) && !ac.classList.contains("nolab") && lab.offsetWidth) {
+        const r = lab.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect();
+        const over = r.right - (m.left + W - 4), under = (m.left + 4) - r.left;
+        if (over > 0 || under > 0) { const cur = +((lab.style.transform || "").match(/translateX\((-?[\d.]+)px\)/)?.[1] || 0); lab.style.transform = `translateX(${Math.round(cur - Math.max(over, 0) + Math.max(under, 0))}px)`; }
+      }
+      pts.push({ p, el, pt });
+    }
+    // איחוד בזום רחוק
+    const clus = zoom < 9;
+    pts.sort((a, b) => prio(b.p) - prio(a.p));
+    const kept = [];
+    for (const it of pts) {
+      let leader = null;
+      if (clus && picked !== it.p.hex && !it.p.sos) for (const k of kept) if (Math.abs(k.pt.x - it.pt.x) < 18 && Math.abs(k.pt.y - it.pt.y) < 18) { leader = k; break; }
+      if (leader) { leader.n = (leader.n || 0) + 1; it.el.classList.add("u8-clh"); if (document.activeElement === it.el) it.el.blur(); }
+      else { it.el.classList.remove("u8-clh"); kept.push(it); }
+    }
+    for (const k of kept) { const v = k.n ? "+" + k.n : ""; if ((k.el.dataset.u8n || "") !== v) { if (v) k.el.dataset.u8n = v; else delete k.el.dataset.u8n; } }
+    for (const it of pts) if (it.el.classList.contains("u8-clh")) it.el.tabIndex = -1;
+    if (kept.length && !kept.some(k => k.el.tabIndex === 0)) [...kept].sort((a, b) => (a.p.km || 0) - (b.p.km || 0))[0].el.tabIndex = 0;
+    // "נראה לפני": מטוס ישן מקבל את הגיל שלו בתווית
+    for (const { p, el } of pts) {
+      const i = el.firstChild?.querySelector?.(".cs i"); if (!i) continue;
+      const age = ageOf(p);
+      const txt = p.stale && age > 0 ? tx("seen", { s: ago(age) }) : "";
+      if ((i.dataset.u8seen || "") !== txt) { if (txt) i.dataset.u8seen = txt; else delete i.dataset.u8seen; }
+    }
+    document.body.classList.toggle("u8-solo", !!solo);
+  }
+  try { map.on("zoomend moveend", () => { try { decorate(); } catch {} }); } catch {}
+  // תיקון 17: חיצים במקלדת עוברים בין מטוסים (לפי מרחק), במקום Tab דרך כל המפה
+  document.addEventListener("keydown", safe(e => {
+    const el = e.target.closest?.(".leaflet-marker-icon"); if (!el || !/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return;
+    const list = [...planes.values()].filter(p => { const m = p.marker?.getElement(); return m && m.style.display !== "none" && !m.classList.contains("u8-off") && !m.classList.contains("u8-clh"); }).sort((a, b) => a.km - b.km);
+    const i = list.findIndex(p => p.marker.getElement() === el); if (i < 0) return;
+    const nx = list[(i + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : list.length - 1)) % list.length]?.marker.getElement();
+    if (!nx) return;
+    e.preventDefault(); el.tabIndex = -1; nx.tabIndex = 0; nx.focus();
+  }));
+  // קישור "לדלג לרשימה" בראש המפה, לקוראי מסך ולמקלדת
+  function skipLink() {
+    if ($("u8-skip") || !$("main")) return;
+    $("main").insertAdjacentHTML("afterbegin", `<a href="#closest" class="u8-skip" id="u8-skip"></a>`);
+    $("u8-skip").addEventListener("click", e => { e.preventDefault(); try { lastFocus = $("count"); openList("nearlist"); } catch {} });
+  }
+
+  // נמל התעופה במפה: לחיצה פותחת את לוח נתב"ג (שיפור 9)
+  let tlvPin = null;
+  function airportPin() {
+    if (tlvPin || typeof L === "undefined" || !$("tlv-open")) return;
+    tlvPin = L.marker([32.0094, 34.8867], { icon: L.divIcon({ className: "", html: `<div class="u8-apt">${svg("board")}<b>TLV</b></div>`, iconSize: [0, 0] }), keyboard: true, title: tx("tlvPin"), zIndexOffset: -500 }).addTo(map);
+    const el = tlvPin.getElement();
+    if (el) { el.setAttribute("role", "button"); el.setAttribute("aria-label", tx("tlvPin")); el.tabIndex = -1; el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("tlv-open")?.click(); } }); }
+    tlvPin.on("click", () => $("tlv-open")?.click());
+  }
+
+  // ---------- רשימת "הכי קרוב" (תיקונים 1, 5, 6, 7, 8, 29; שיפור 3) ----------
+  // ממוינת לפי מרחק, מסוננת כמו המפה, ומתעדכנת בלי לבנות את השורות מחדש (לחיצה לא הולכת לאיבוד)
+  const baseNearest = nearestPlanes;
+  nearestPlanes = function () { const l = baseNearest(); return inList ? l.filter(passes).sort((a, b) => a.km - b.km) : l; };
+  let inList = false, touchedAt = 0;
+  const baseDrawNear = drawNearList;
+  drawNearList = function () {
+    inList = true;
+    try {
+      const list = nearestPlanes(), body = $("nearlist-body");
+      if (!list.length && body && fltOn() && baseNearest().length) {
+        const h = `<p class="hint">${esc(tx("fAllHidden"))}</p><button class="wide" data-u8clr="1">${esc(tx("fClear"))}</button>`;
+        if (body.dataset.k !== h) { body.dataset.k = h; body.innerHTML = h; }
+        return;
+      }
+      if (!list.length || !body) { body?.querySelector(".u8-ul") && (body.dataset.k = ""); baseDrawNear(); return; }
+      try { $("nearlist-title").textContent = t(S.me || DEMO ? "nearest" : "areaPlanes"); } catch {}
+      renderRows(body, list);
+    } catch (e) { if (window.skyUi8Debug) console.error(e); baseDrawNear(); }
+    finally { inList = false; }
+  };
+  const num = s => `<bdi class="u8-num">${esc(s)}</bdi>`;
+  function rowText(p) {
+    const when = p.motionKnown && p.cpaT > 0 && p.cpaT < 1800 ? " · " + num(t("in", { t: mins(p.cpaT) })) : "";
+    const age = ageOf(p);
+    const seen = p.stale && age > 0 ? " · " + esc(tx("seen", { s: ago(age) })) : "";
+    return `<bdi>${esc(typeName(p))}</bdi> · ${num(p.km.toFixed(1) + " " + t("km"))} · ${esc(dir(p.bearing))}${when}${seen}`;
+  }
+  function renderRows(body, list) {
+    let ul = body.querySelector("ul.u8-ul");
+    if (!ul) { body.innerHTML = `<ul class="near-ul u8-ul"></ul>`; body.dataset.k = "u8"; ul = body.firstChild; }
+    const busy = Date.now() - touchedAt < 2500 || body.contains(document.activeElement) && document.activeElement.matches?.(".near-row");
+    const want = list.map(p => p.hex), have = [...ul.children].map(li => li.dataset.hex);
+    const sameSet = want.length === have.length && want.every(h => have.includes(h));
+    // באמצע נגיעה או פוקוס לא משנים את הסדר ולא מוחקים שורות: רק מעדכנים טקסט
+    if (busy && !sameSet && have.length) { for (const li of ul.children) { const p = planes.get(li.dataset.hex); if (p) patchRow(li, p); } return; }
+    const byHex = new Map([...ul.children].map(li => [li.dataset.hex, li]));
+    list.forEach((p, i) => {
+      let li = byHex.get(p.hex);
+      if (!li) {
+        li = document.createElement("li"); li.dataset.hex = p.hex;
+        li.innerHTML = `<button class="near-row" data-hex="${esc(p.hex)}"><span class="gdot"></span><span class="near-main"><b><bdi></bdi></b><small><span class="u8-t"></span></small></span></button>`;
+      }
+      patchRow(li, p);
+      if (!busy && ul.children[i] !== li) ul.insertBefore(li, ul.children[i] || null);
+      else if (!li.parentNode) ul.appendChild(li);
+      byHex.delete(p.hex);
+    });
+    for (const li of byHex.values()) if (!busy || !planes.has(li.dataset.hex)) li.remove();
+  }
+  $("nearlist-body")?.addEventListener("click", e => { if (e.target.closest("[data-u8clr]")) { flt.clear(); saveFlt(); drawChips(); try { tick(); drawNearList(); } catch {} ($("nearlist-body").querySelector(".near-row") || $("nearlist-x"))?.focus(); } });
+  function patchRow(li, p) {
+    const g = planeGroup(p), dot = li.querySelector(".gdot"), name = li.querySelector("b bdi"), sm = li.querySelector(".u8-t");
+    const col = groupColor(g); if (dot.dataset.c !== col) { dot.dataset.c = col; dot.style.setProperty("--c", col); }
+    const n = label(p); if (name.textContent !== n) name.textContent = n;
+    const h = rowText(p); if (sm.dataset.k !== h) { sm.dataset.k = h; sm.innerHTML = h; }
+    li.classList.toggle("u8-old", !!p.stale);
+  }
+  // גובה הרשימה: שלושה מצבים, ידית וגרירה (שיפור 3)
+  const SNAPS = ["peek", "half", "full"];
+  function grab() {
+    const nl = $("nearlist"); if (!nl || $("u8-grab")) return;
+    nl.dataset.snap = SNAPS.includes(U().snap) ? U().snap : "half";
+    nl.insertAdjacentHTML("afterbegin", `<button class="u8-grab" id="u8-grab" aria-controls="nearlist-body"></button>`);
+    const g = $("u8-grab");
+    const set = s => { nl.dataset.snap = s; setU("snap", s); g.setAttribute("aria-label", tx("grab") + ": " + tx(s === "peek" ? "grabPeek" : s === "half" ? "grabHalf" : "grabFull")); };
+    set(nl.dataset.snap);
+    g.addEventListener("click", () => set(SNAPS[(SNAPS.indexOf(nl.dataset.snap) + 1) % 3]));
+    for (const ev of ["pointerdown", "wheel", "touchstart", "scroll"]) nl.addEventListener(ev, () => { touchedAt = Date.now(); }, { passive: true, capture: true });
+    let d = null;
+    nl.addEventListener("touchstart", e => {
+      if (e.touches.length !== 1 || e.target.closest(".x")) return;
+      const y = e.touches[0].clientY; if (y - nl.getBoundingClientRect().top > 84 || nl.classList.contains("min")) return;
+      d = { y0: y, dy: 0 }; e.stopPropagation(); // הגרירה של app.js לא מטפלת ברשימה הזו
+    }, { passive: true });
+    nl.addEventListener("touchmove", e => { if (!d) return; d.dy = e.touches[0].clientY - d.y0; e.stopPropagation(); if (d.dy > 0) { e.preventDefault(); nl.style.transition = "none"; nl.style.transform = `translateY(${d.dy}px)`; } }, { passive: false });
+    nl.addEventListener("touchend", e => {
+      if (!d) return; const dy = d.dy; d = null; e.stopPropagation();
+      nl.style.transition = ""; nl.style.transform = "";
+      const i = SNAPS.indexOf(nl.dataset.snap);
+      if (dy < -40) set(SNAPS[Math.min(2, i + (dy < -220 ? 2 : 1))]);
+      else if (dy > 60) { if (i === 0) { set("half"); try { dismissPanel(nl); } catch { closeLists(); } } else set(SNAPS[Math.max(0, i - (dy > 260 ? 2 : 1))]); }
+    }, { passive: true });
+    nl.addEventListener("touchcancel", () => { if (d) { d = null; nl.style.transform = ""; } }, { passive: true });
+  }
+
+  // ---------- כרטיס מטוס (שיפור 5, תיקונים 14, 18, 29) ----------
+  // "מעליך בעוד X ולאן להסתכל" בראש הכרטיס, לפני התמונה; התראה כפולה על אותו מטוס מוסתרת
+  const baseSheet = drawSheet;
+  drawSheet = function () {
+    baseSheet();
+    try {
+      const sh = $("sheet"), p = planes.get(picked); if (!sh) return;
+      if (!p) { sh.querySelector(":scope > .u8-sky")?.remove(); return; } // המטוס יצא מהטווח: השורה הישנה לא נשארת מעל "המטוס כבר לא כאן"
+      // השורה עוברת לראש הכרטיס כאלמנט משלה, לפני התמונה והשם (בלי flex/order, שלא התנהג אחיד בכל הדפדפנים)
+      const sky = sh.querySelector(".live .skyline"), top = sh.querySelector(":scope > .top");
+      let u = sh.querySelector(":scope > .u8-sky");
+      if (sky && top) {
+        const eta = p.cpaT > 0 && p.cpaT < 1800 ? t("eta", { t: mins(p.cpaT), d: p.cpaKm.toFixed(1) }) : p.km < 3 ? t("overNow") : "";
+        const txt = [eta, lookLine(p)].filter(Boolean).join(" · ");
+        if (!u) { u = document.createElement("p"); u.className = "skyline u8-sky"; }
+        if (u.nextElementSibling !== top) sh.insertBefore(u, top);
+        if (u.dataset.u8 !== txt) { u.dataset.u8 = txt; u.innerHTML = svg("eye") + `<span>${esc(txt)}</span>`; }
+      } else u?.remove();
+      for (const b of sh.querySelectorAll(".sheet-btns button, .smbox button")) { const s = deEmoji(b.textContent); if (s !== b.textContent) b.textContent = s; }
+      // שתי התראות כמעט זהות: "התראה על הטיסה" בכפתור הראשי, ו"על המטוס הזה" רק כשאין מספר טיסה או כשכבר דלוקה
+      const w = sh.querySelector(".watch"), pw = sh.querySelector(".pwatch"), hint = sh.querySelector(".smhint");
+      if (pw) { const dup = w && !w.hidden && pw.getAttribute("aria-pressed") !== "true"; pw.hidden = pw.hidden || dup; if (hint) hint.hidden = pw.hidden; }
+      let so = sh.querySelector(".u8-solo-b");
+      const box = sh.querySelector(".smbox");
+      if (box && !so) { box.insertAdjacentHTML("afterbegin", `<button class="u8-solo-b" aria-pressed="false"></button>`); so = box.querySelector(".u8-solo-b"); so.addEventListener("click", () => { solo = solo ? null : picked; drawSheet(); try { tick(); } catch {} }); }
+      if (so) { const on = solo === picked; so.textContent = tx(on ? "soloOff" : "solo"); so.setAttribute("aria-pressed", String(on)); }
+    } catch (e) { if (window.skyUi8Debug) console.error(e); }
+  };
+  const basePick = pick;
+  pick = function (hex) { if (solo && solo !== hex) solo = null; closeDisc(false); return basePick.apply(this, arguments); };
+  const baseUnpick = unpick;
+  unpick = function () { solo = null; return baseUnpick.apply(this, arguments); };
+
+  // ---------- התראות (שיפור 6, 7; תיקונים 10, 21, 28, 29) ----------
+  const single = () => { try { return alertLocs().length <= 1; } catch { return true; } };
+  const baseShow = showAlert;
+  showAlert = function (p, cat, when, soon, stage, g = p, loc = null) {
+    const r = baseShow.apply(this, arguments);
+    try { glance($("alerts").firstElementChild, p, when, soon, g, loc); } catch (e) { if (window.skyUi8Debug) console.error(e); }
+    return r;
+  };
+  function glance(b, p, when, soon, g, loc) {
+    if (!b || b.dataset.hex !== p.hex) return;
+    const txt = b.querySelector(".alert-txt"); if (!txt) return;
+    const d = soon ? g.cpaKm : g.km, far = g.km >= 2;
+    const alt = p.altM > 0 ? fmt(p.altM) + " " + t("m") : "";
+    const where = [far ? `${num((d < 10 ? d.toFixed(1) : Math.round(d)) + " " + t("km"))} ${esc(dir(g.bearing))}` : esc(tx("over")), alt ? num(alt) : "", ""].filter(Boolean).join(" · ");
+    const sos = p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b>` : "";
+    const place = !single() && loc ? `<span class="u8-place"><bdi>${esc(loc.name || t("myLoc"))}</bdi></span>` : "";
+    txt.innerHTML = `${sos}${place}<b class="u8-g1"><bdi>${esc(typeName(p))}</bdi> · ${num(when)}</b><span class="u8-g2">${where}</span>`;
+    if (!b.querySelector(".u8-mute")) {
+      b.querySelector(".alert-x")?.insertAdjacentHTML("beforebegin", `<button class="u8-mute" aria-label="${esc(tx("mute"))}" title="${esc(tx("mute"))}">${svg("mute")}</button>`);
+    }
+  }
+  $("alerts")?.addEventListener("click", safe(e => {
+    const m = e.target.closest(".u8-mute"); if (!m) return;
+    e.stopPropagation(); e.preventDefault();
+    const b = m.closest(".alert"), hex = b?.dataset.hex; if (!hex) return;
+    if (typeof topTap === "function" && !topTap(b, e)) return;
+    globalThis.skyMute = globalThis.skyMute || {};
+    globalThis.skyMute[hex] = Date.now() + 864e5;
+    try { navigator.serviceWorker?.ready.then(r => r.active?.postMessage({ muteHex: hex })).catch(() => {}); } catch {}
+    try { stopAlertSound(true, hex); } catch {}
+    const p = planes.get(hex); try { dismissAlert(b); } catch { b.remove(); }
+    note(tx("muted", { n: p ? label(p) : hex.toUpperCase() }), false, "win");
+  }), true);
+  // תיקון 21: בהתראה לטלפון, השורה "המיקום שלי" רק כשיש יותר ממקום אחד
+  const basePush = pushNote;
+  pushNote = function (p, cat, when, photo, credit, soon, g = p, loc = null) {
+    const r = basePush.apply(this, arguments);
+    try { if (single() && r?.[1]?.body) r[1].body = r[1].body.split("\n").slice(1).join("\n"); } catch {}
+    return r;
+  };
+  // שיפור 19, 21: לכל היותר הודעת קידום אחת ביום, ואף אחת ביום הראשון
+  const baseNote = note;
+  note = function (text, retry, kind) {
+    if (kind === "promo") { if (U().hintDay === day() || ageDays() < 1) return; setU("hintDay", day()); }
+    return baseNote.apply(this, arguments);
+  };
+  function dailyHint() {
+    if (DEMO || ageDays() < 1 || U().hintDay === day() || document.hidden || !$("welcome")?.hidden || !$("note")?.hidden) return;
+    const tips = L8().tips, i = (U().tipN || 0) % tips.length;
+    setU("tipN", i + 1);
+    note(tips[i], false, "promo");
+  }
+
+  // ---------- הגדרות ב-5 מקטעים (שיפור 14, תיקונים 12, 13, 25) ----------
+  const lineOf = id => $(id)?.closest(".line");
+  function moveLine(id, target, before) {
+    const ln = lineOf(id); if (!ln || !target || ln.parentNode === target) return;
+    const hint = ln.nextElementSibling?.matches?.("p.hint") && !ln.nextElementSibling.querySelector("button,select,input") ? ln.nextElementSibling : null;
+    if (before && before.parentNode === target) { target.insertBefore(ln, before); if (hint) target.insertBefore(hint, before); }
+    else { target.appendChild(ln); if (hint) target.appendChild(hint); }
+  }
+  function group(key, h2, after) {
+    let g = document.querySelector(`#settings details.group[data-u8g="${key}"]`);
+    if (!g) { after.insertAdjacentHTML("afterend", `<details class="group" data-u8g="${key}"><summary><h2></h2></summary></details>`); g = after.nextElementSibling; }
+    g.querySelector("summary h2").textContent = h2;
+    return g;
+  }
+  const regroup = safe(() => {
+    const body = document.querySelector("#settings .setbody"); if (!body) return;
+    const alertsG = $("push-btn")?.closest("details.group"), mapG = $("layer")?.closest("details.group"), locG = $("where")?.closest("details.group"), appG = $("delete-data")?.closest("details.group");
+    if (!alertsG || !mapG || !locG || !appG) return;
+    for (const [g, k] of [[alertsG, "gAlerts"], [mapG, "gMap"], [locG, "gLoc"], [appG, "gApp"]]) { const h = g.querySelector(":scope > summary h2"); if (h && h.textContent !== tx(k)) h.textContent = tx(k); }
+    // ילדים וכיתה: מקטע אחד, אחרי המיקום
+    const kidsG = group("kids", tx("gKids"), locG);
+    if (!$("u8-kid")) {
+      kidsG.insertAdjacentHTML("beforeend", `<label class="line"><span id="u8-kid-l"></span><input type="checkbox" class="sw" id="u8-kid"></label><p class="hint" id="u8-kid-h"></p>`);
+      $("u8-kid").addEventListener("change", e => { setU("kid", e.target.checked); applyModes(); });
+    }
+    $("u8-kid").checked = kidMode(); $("u8-kid-l").textContent = tx("kidMode"); $("u8-kid-h").textContent = tx("kidModeHint");
+    const gb = $("gb-set");
+    if (gb) {
+      // חלון והקראת כיוון שייכים להתראות; כיתה וילד מצביע לילדים
+      const snd = $("quiet")?.closest("details.sub") || alertsG;
+      moveLine("gb-win", alertsG, $("diag-box"));
+      moveLine("gb-voice", snd);
+      for (const id of ["gb-voice-now", "gb-live"]) { const el = $(id); if (el && el.parentNode !== snd) snd.appendChild(el); }
+      for (const id of ["gb-class-btn", "gb-kid-btn"]) { const el = $(id); if (el && el.parentNode !== kidsG) kidsG.appendChild(el); }
+      if (!gb.querySelector(".line,.wide,.hint")) gb.hidden = true;
+    }
+    // "עוד בשמיים": סיכום הערב הוא התראה
+    const ideas = $("ideas-set");
+    if (ideas) { moveLine("digest-sw", alertsG, $("diag-box")); if (!ideas.querySelector(".line")) ideas.hidden = true; }
+    // תיקון 12: שלוש ההגדרות של 2.46 למקום הנכון
+    moveLine("i7-vis", alertsG, $("diag-box"));
+    moveLine("i6-watch", alertsG, $("diag-box"));
+    moveLine("i7-flip", mapG);
+    moveLine("i7-save", appG, appG.querySelector(".about-help") || $("version"));
+    moveLine("usage-sw", appG, appG.querySelector(".about-help") || $("version"));
+    // מפה שקטה ומעבדה
+    if (!$("u8-quiet")) {
+      mapG.insertAdjacentHTML("beforeend", `<label class="line"><span id="u8-quiet-l"></span><input type="checkbox" class="sw" id="u8-quiet"></label><p class="hint" id="u8-quiet-h"></p>`);
+      $("u8-quiet").addEventListener("change", e => { setU("quiet", e.target.checked); applyModes(); });
+      (appG.querySelector(".about-help") || $("version"))?.insertAdjacentHTML("beforebegin", `<label class="line"><span id="u8-labs-l"></span><input type="checkbox" class="sw" id="u8-labs"></label><p class="hint" id="u8-labs-h"></p>`);
+      $("u8-labs").addEventListener("change", e => { setU("labs", e.target.checked); drawDisc(); });
+    }
+    $("u8-quiet").checked = U().quiet !== false; $("u8-quiet-l").textContent = tx("quietMap"); $("u8-quiet-h").textContent = tx("quietMapHint");
+    if ($("u8-labs")) { $("u8-labs").checked = labsOn(); $("u8-labs-l").textContent = tx("labsSw"); $("u8-labs-h").textContent = tx("labsSwHint"); }
+    // אחרי הסידור: אימוג'י מתחילת תוויות (חוץ מסוגי המטוסים ומכלי הילדים)
+    for (const el of document.querySelectorAll("#settings summary h2, #settings .line > span, #settings button.wide, #settings details.sub > summary")) {
+      if (el.closest("#cats,.kid,#kids-panel")) continue;
+      for (const n of el.childNodes) if (n.nodeType === 3 && n.textContent.trim()) { const s = deEmoji(n.textContent); if (s !== n.textContent) n.textContent = s; break; }
+      const first = el.firstElementChild; if (first?.matches?.("span[aria-hidden=true]") && EMOJI.test(first.textContent)) first.remove();
+    }
+  });
+  let regroupT = 0;
+  const regroupSoon = () => { clearTimeout(regroupT); regroupT = setTimeout(regroup, 60); };
+  function applyModes() {
+    const h = document.documentElement.classList;
+    h.add("u8");
+    h.toggle("u8-kid", kidMode());
+    h.toggle("u8-quiet", U().quiet !== false);
+  }
+
+  // ---------- תפריט השכבות: מקרא ומידע עברו לכאן (שיפור 2, תיקונים 2, 19, 20) ----------
+  function layersExtra() {
+    const m = $("layers"); if (!m || m.querySelector(".u8-lx")) return;
+    m.insertAdjacentHTML("beforeend", `<hr class="u8-lx" aria-hidden="true"><button class="u8-lx" role="menuitem" data-lx="legend">${svg("legend")}<span>${esc(tx("legend"))}</span></button><button class="u8-lx" role="menuitem" data-lx="info">${svg("info")}<span>${esc(tx("mapInfo"))}</span></button>`);
+  }
+  $("layers")?.addEventListener("click", safe(e => {
+    const b = e.target.closest("[data-lx]"); if (!b) return;
+    e.stopPropagation();
+    try { shutPanels(); } catch {}
+    const src = b.dataset.lx === "legend" ? $("legend-btn") : $("info-btn");
+    src?.click();
+    setTimeout(() => (b.dataset.lx === "legend" ? $("legend") : $("infobox"))?.focus?.(), 50);
+  }));
+  $("layers-btn")?.addEventListener("click", () => setTimeout(layersExtra, 0));
+
+  // ---------- מצב מצלמה במסך מלא, עם מקלדת (שיפור 22) ----------
+  function camExtra(box) {
+    if (box.dataset.u8) return; box.dataset.u8 = "1";
+    try { box.requestFullscreen?.().catch(() => {}); } catch {}
+    const live = document.createElement("p"); live.className = "sr-only"; live.setAttribute("aria-live", "polite"); box.appendChild(live);
+    const bar = box.querySelector(".i2-cam-b");
+    bar?.insertAdjacentHTML("beforeend", `<button class="u8-camlist">${esc(tx("camList"))}</button>`);
+    box.querySelector(".u8-camlist")?.addEventListener("click", () => { box.querySelector(".i2-cam-x")?.click(); try { openList("nearlist"); } catch {} });
+    const keys = document.createElement("p"); keys.className = "u8-camkeys"; keys.textContent = tx("camKeys"); box.appendChild(keys);
+    let i = -1;
+    box.addEventListener("keydown", e => {
+      const tags = [...box.querySelectorAll(".i2-tag[data-hex]")];
+      if (/^Arrow/.test(e.key) && tags.length) {
+        e.preventDefault(); i = (i + (e.key === "ArrowLeft" || e.key === "ArrowUp" ? tags.length - 1 : 1)) % tags.length;
+        tags.forEach((x, j) => x.classList.toggle("u8-cur", j === i));
+        const p = planes.get(tags[i].dataset.hex); if (p) live.textContent = tx("camAt", { n: label(p), d: p.km.toFixed(1) });
+      } else if (e.key === "Enter" && i >= 0 && tags[i] && !e.target.closest("button")) { const h = tags[i].dataset.hex; box.querySelector(".i2-cam-x")?.click(); try { pick(h); } catch {} }
+    });
+  }
+  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList?.contains("i2-cam")) camExtra(n); }).observe(document.body, { childList: true });
+
+  // ---------- סגנון גלובלי: נתונים ישנים, תחילת שימוש ----------
+  function stateClasses() {
+    const b = document.body.classList;
+    b.toggle("u8-stale", !!$("status")?.classList.contains("stale"));
+    b.toggle("u8-new", ageDays() < 1);
+  }
+
+  // ---------- הפעלה ----------
+  const boot = safe(() => {
+    applyModes(); navBtn(); navLabel(); chipsBox(); drawChips(); skipLink(); grab(); airportPin(); layersExtra(); stateClasses();
+    $("u8-skip") && ($("u8-skip").textContent = tx("skipList"));
+    if (!$("settings").hidden) regroup();
+  });
+  boot();
+  addEventListener("skylang", safe(() => { navLabel(); drawDisc(); drawChips(); regroupSoon(); layersExtra(); $("u8-skip") && ($("u8-skip").textContent = tx("skipList")); }));
+  addEventListener("hashchange", () => { if (location.hash === "#settings") regroupSoon(); else if (location.hash === "#closest") { history.replaceState(null, "", "#home"); try { openList("nearlist"); } catch {} } });
+  const setBody = document.querySelector("#settings .setbody");
+  if (setBody) new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && !n.closest?.("[data-u8g]") && !(n.id || "").startsWith("u8-")))) regroupSoon(); }).observe(setBody, { childList: true, subtree: true });
+  regroupSoon();
+  setInterval(safe(() => { if (document.hidden) return; drawChips(); stateClasses(); if (disc && !disc.hidden) drawDisc(); airportPin(); }), 2000);
+  setTimeout(safe(dailyHint), 45000);
+  // הקבצים הבאים (ideas2-7) עוד נטענים: מחכים לכפתורים שלהם ומעדכנים את "גלו"
+  setTimeout(boot, 4000); setTimeout(boot, 12000);
+
+  window.skyUi8 = { TX, ITEMS, SECS, openDisc, closeDisc, drawDisc, noiseHub, regroup, deEmoji, passes, flt, drawChips, renderRows, single, glance, U, setU, labsOn, ageDays, kidMode, applyModes };
+})();
