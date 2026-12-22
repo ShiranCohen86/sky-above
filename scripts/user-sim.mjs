@@ -210,19 +210,20 @@ const SCENARIOS = {
       if (lang !== "he" && !hebrewOption) warn("משתמש שמדבר עברית מקבל מסך פתיחה באנגלית, ואין בו דרך לעבור לעברית");
     }],
     ["turn-on-alerts", "עובר שלושה צעדים: מטוס ראשון, מיקום, בחירת מטוסי קרב והתראות", async (page, a) => {
-      await a.press("#welcome-go"); // צעד 2: מיקום, עם הסבר לפני הבקשה
-      await page.waitForTimeout(500); // קורא את ההסבר לפני שלוחץ (גם מגן הלחיצה הכפולה)
-      await a.press("#welcome-go");
-      await waitVisible(page, "#welcome-cats", 8000).catch(async e => { // צעד 3: קטגוריות וזמן מראש
-        const st = await page.evaluate(() => { const w = document.getElementById("welcome"), g = document.getElementById("welcome-go");
-          return `step=${(document.getElementById("welcome-step") || {}).textContent} go=${g && g.textContent}${g && g.disabled ? " (disabled)" : ""} msg=${(w && w.innerText || "").replace(/\s+/g, " ").slice(-160)}`; }).catch(() => "");
-        throw new Error("שלב 3 של מסך הפתיחה לא הופיע: " + st);
-      });
-      const chip = page.locator('#welcome-cats [data-cat="fighter"]');
-      if ((await chip.getAttribute("aria-pressed")) !== "true") await a.press('#welcome-cats [data-cat="fighter"]');
-      await a.press("#welcome-go"); // בקשת התראות, אחרי ההסבר
-      if (await visible(page, "#welcome")) await a.press("#welcome-go"); // אישור/סירוב מוצג, ואז סיום
-      await waitHidden(page, "#welcome", 8000);
+      let at = "צעד 1";
+      const state = () => page.evaluate(() => { const w = document.getElementById("welcome"), g = document.getElementById("welcome-go");
+        return `${w && w.hidden ? "closed" : "open"} · ${(document.getElementById("welcome-step") || {}).textContent} · go="${g && g.textContent}"${g && g.disabled ? " disabled" : ""} · perm=${"Notification" in window ? Notification.permission : "none"} · ${(w && w.innerText || "").replace(/\s+/g, " ").slice(-140)}`; }).catch(() => "");
+      try {
+        await a.press("#welcome-go"); // צעד 2: מיקום, עם הסבר לפני הבקשה
+        await page.waitForTimeout(500); // קורא את ההסבר לפני שלוחץ (גם מגן הלחיצה הכפולה)
+        at = "צעד 2"; await a.press("#welcome-go");
+        at = "מעבר לצעד 3"; await waitVisible(page, "#welcome-cats", 8000); // צעד 3: קטגוריות וזמן מראש
+        const chip = page.locator('#welcome-cats [data-cat="fighter"]');
+        at = "בחירת מטוסי קרב"; if ((await chip.getAttribute("aria-pressed")) !== "true") await a.press('#welcome-cats [data-cat="fighter"]');
+        at = "הפעלת התראות"; await a.press("#welcome-go"); // בקשת התראות, אחרי ההסבר
+        at = "סיום"; if (await visible(page, "#welcome")) await a.press("#welcome-go"); // אישור/סירוב מוצג, ואז סיום
+        at = "סגירת המסך"; await waitHidden(page, "#welcome", 8000);
+      } catch (e) { throw new Error(`${at}: ${String(e.message || e).split("\n")[0]} | ${await state()}`); }
     }],
     ["see-planes", "רואה מטוסים על המפה", async (page) => {
       await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon .ac").length > 0, null, { timeout: 15000 })
