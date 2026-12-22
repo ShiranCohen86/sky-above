@@ -361,5 +361,7 @@
   setInterval(() => { collect(); watchMoments(); markRescue(); groupSync(); applyNight(); }, 60000);
   setInterval(() => { if (!document.hidden) { watchMoments(); markRescue(); } }, 5000);
   setTimeout(() => { collect(); weeklyNote(); groupSync(); }, 5000);
+  // 2.46: ideas7.js נטען מכאן ולא מ-app.js, כדי לא להגדיל את הטעינה הראשונה
+  if (typeof loadJs === "function") setTimeout(() => loadJs("ideas7.js").catch(() => {}), 300);
   window.skyIdeas6 = { leave, collect, weekStats, weekly, heatmap, watchMoments, moments, guess, group, groupSync, scores, resKind, cardHtml, TC, nextOver, countdown, sayNow, applyNight, buildSettings, TX };
 })();

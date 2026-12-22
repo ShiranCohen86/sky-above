@@ -222,6 +222,7 @@ test("2.10.8: the daily cap counts the subscriber's local day and never overshoo
   const many = Array.from({ length: 5 }, (_, i) => ({ ...plane[0], hex: "abc12" + i }));
   const s = memStorage({ "sub:test1": z, "cap:test1:2026-12-18": DAILY_CAP - 2 });
   const r = await run(s, async () => many, async () => 201, t);
+  // 2.46: המטוסים כאן בלי שלבים מתוזמנים, אז לא מתאחדים: כל אחד בפוש משלו
   assert.equal(r.pushed, 2);
   assert.equal(await s.get("cap:test1:2026-12-18"), DAILY_CAP);
   // סריקה 6, 52: "ממש מעליי" לבד נעצר ב-14, כדי להשאיר מקום לסוגים שנבחרו

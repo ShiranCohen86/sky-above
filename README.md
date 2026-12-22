@@ -148,6 +148,9 @@ paid features or large scale requires re-checking each source's terms first.
 | [OpenSky Network](https://opensky-network.org) | trail history only (anonymous) | non-commercial use; sparse experimental tracks; not a live-position source |
 | [adsbdb](https://www.adsbdb.com) | flight route (from/to) | free API |
 | [Planespotters](https://www.planespotters.net) | plane photos | hotlinked, photographer credit + link shown, never re-hosted |
+| [Open-Meteo](https://open-meteo.com) | clouds, wind, 250 hPa temperature/humidity (contrails, quiet night, best hour) | CC BY 4.0, free non-commercial |
+| [CelesTrak](https://celestrak.org) | space station orbit (TLE), via `/api/iss`, cached 6 h | public orbital data |
+| [satellite.js](https://github.com/shashwatak/satellite-js) 5.0.0 | space station pass math, vendored as `sat.js` | MIT, license header kept in the file |
 | [Esri](https://www.esri.com) / [OpenStreetMap](https://www.openstreetmap.org/copyright) / [OpenTopoMap](https://opentopomap.org) | map tiles | full attribution shown on the map at all times |
 
 Data is incomplete: planes without a transponder, or broadcasting without
