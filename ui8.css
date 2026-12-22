@@ -34,7 +34,7 @@ html.dark .u8-chips [aria-pressed=true],html.dark .u8-chips [aria-pressed=true] 
 .nomap li{background:var(--solid);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-variant-numeric:tabular-nums}
 .u8-apt{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 8px;box-shadow:var(--shadow);font:800 12px/1 Rubik,system-ui,sans-serif;color:var(--ink);cursor:pointer;min-height:28px}
 .u8-apt svg{width:16px;height:16px;fill:none;stroke:var(--acc);stroke-width:2}
-body.zlow .u8-apt b{display:none}
+body.zlow .u8-apt{display:none}
 /* מפת בסיס שקטה (שיפור 15) */
 html.u8-quiet .leaflet-tile-pane{filter:saturate(.45) brightness(1.05) contrast(.92)}
 html.u8-quiet.dark .leaflet-tile-pane{filter:saturate(.4) brightness(.72) contrast(1.05)}
@@ -97,7 +97,7 @@ html.u8 #nearlist .i2-h,html.u8 #nearlist .i2-row,html.u8 #near-chips{display:no
 body.u8-solo .u8-chips{opacity:.5}
 
 /* --- התראות והודעות: תור אחד, התראות למעלה ומידע למטה (שיפורים 6, 7; תיקונים 10, 28, 29) --- */
-.alerts{top:calc(118px + var(--st))}
+.alerts{top:calc(var(--u8top,118px) + 8px)}
 body.u8-disc-open .alert:not(.sos){display:none}
 #note{top:auto;bottom:calc(var(--navh) + 12px + var(--updh,0px))}
 #update-bar{top:auto;bottom:calc(var(--navh) + 12px)}
@@ -131,3 +131,16 @@ html.dark #delete-data{color:#fca5a5;border-color:#7f1d1d;background:#2a1215}
 .i2-cam .i2-tag.u8-cur{outline:3px solid #fde047;outline-offset:3px}
 .u8-camkeys{position:absolute;bottom:calc(84px + var(--sb));inset-inline:16px;margin:0;text-align:center;font-size:13px;opacity:.8}
 @media(pointer:coarse){.u8-camkeys{display:none}}
+
+/* --- 2.47.1: מסך צפוף עם גופן גדול (צילום מהטלפון 22.12) --- */
+html.u8 #status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:2px 10px}
+html.u8 .alert{min-height:44px;padding:4px 4px 4px 10px;font-size:14px}
+html.u8 .alert-main>span:first-child{width:28px;height:28px}
+html.u8 .alert-txt{-webkit-line-clamp:3;max-height:4.2em;line-height:1.3}
+html.u8 .alert-txt .u8-g1{font-size:15px}
+html.u8 .alert-txt .u8-g2{font-size:13px}
+html.u8 .alert-txt .u8-place{font-size:12px}
+html.u8 #note{padding:8px 12px;font-size:14px;max-width:min(520px,calc(100vw - 84px))}
+html.u8 #update-bar{flex-wrap:nowrap;align-items:center;gap:8px;padding:6px 8px;font-size:14px;max-width:calc(100vw - 84px)}
+html.u8 #update-bar span{flex:1 1 auto;min-width:0}
+html.u8 #update-bar button{flex:none;padding:4px 10px}

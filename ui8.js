@@ -707,9 +707,17 @@
     b.toggle("u8-new", ageDays() < 1);
   }
 
+  // 2.47.1: ההתראות יורדות מתחת לפסים העליונים לפי הגובה האמיתי שלהם (גופן גדול בטלפון הגביה אותם, וההתראות כיסו את הכפתורים)
+  function topOffset() {
+    const h = document.querySelector(".hud.top-start");
+    if (!h || typeof ResizeObserver === "undefined") return;
+    const set = () => { const b = Math.round(h.getBoundingClientRect().bottom); if (b > 0) document.documentElement.style.setProperty("--u8top", b + "px"); };
+    new ResizeObserver(set).observe(h); set();
+  }
+
   // ---------- הפעלה ----------
   const boot = safe(() => {
-    applyModes(); navBtn(); navLabel(); chipsBox(); drawChips(); skipLink(); grab(); airportPin(); layersExtra(); stateClasses();
+    applyModes(); navBtn(); navLabel(); chipsBox(); drawChips(); skipLink(); grab(); airportPin(); layersExtra(); stateClasses(); topOffset();
     $("u8-skip") && ($("u8-skip").textContent = tx("skipList"));
     if (!$("settings").hidden) regroup();
   });

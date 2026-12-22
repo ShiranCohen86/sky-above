@@ -592,11 +592,11 @@ function tick() {
   }
   const view = map.getBounds().pad(.25);
   const tabHex = picked || [...planes.values()].reduce((m, p) => !p.stale && p.km <= (m?.km ?? 90) && view.contains([p.lat, p.lon]) ? p : m, null)?.hex;
-  let n = 0;
+  let n = 0, m = 0;
   dropOld(Date.now(), 9e4);
   for (const p of planes.values()) {
     enrich(p);
-    if (p.km <= 90 && !p.stale) n++;
+    if (p.km <= 90) p.stale ? m++ : n++;
     const g = planeGroup(p);
     if (!p.marker) {
       p.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="ac"><svg viewBox="-10 -10 20 20" aria-hidden="true">${shapeFor(g)}</svg><span class="cs"><b></b><i></i></span></div>`, iconSize: [0, 0] }), keyboard: true, title: label(p) }).addTo(map);
@@ -638,6 +638,7 @@ function tick() {
       if (dim) el.setAttribute("aria-hidden", "true"); else el.removeAttribute("aria-hidden");
     }
   }
+  n ||= m; // 2.47.1
   const state = dataState();
   if (state !== tick._ds) { if (state === "error" && tick._ds) $("data-live").textContent = t("statusError"); tick._ds = state; }
   const countText = state === "loading" ? t("loading") : state === "error" ? t("statusError") : t(S.me || DEMO ? "count" : "countArea", { n }).replace(/^1 planes/, "1 plane").replace(/^1 מטוסים/, "מטוס אחד");
@@ -677,7 +678,7 @@ function layoutLabels() {
   items.sort((a, b) => (b.force - a.force) || (b.must - a.must) || (a.km - b.km));
   const placed = [];
   const mapRect = map.getContainer().getBoundingClientRect();
-  for (const el of document.querySelectorAll(".hud,.alerts,.zoomctl,.areanote")) {
+  for (const el of document.querySelectorAll(".hud,.alerts,.zoomctl,.areanote,.me,.u8-apt")) {
     if (el.hidden || !el.children.length && el.classList.contains("alerts")) continue;
     const r = el.getBoundingClientRect();
     if (r.width) placed.push([r.left - mapRect.left, r.top - mapRect.top, r.right - mapRect.left, r.bottom - mapRect.top]);
