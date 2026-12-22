@@ -3,12 +3,12 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-c095f8407a";
-const VERSION = "2.48.1"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-1b08473e65";
+const VERSION = "2.48.2"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
-const NOTIF_ICONS = ["jet", "wide", "fighter", "prop", "heli"].flatMap(s => [`icons/n-${s}.png`, `icons/b-${s}.png`]).concat("dark.css", "ui8.css", "lf.js", "fonts/rubik.css", ...[400, 500, 700].flatMap(w => [`fonts/rubik-hebrew-${w}-normal.woff2`, `fonts/rubik-latin-${w}-normal.woff2`])); // גופן מקומי (81)
+const NOTIF_ICONS = ["jet", "wide", "fighter", "prop", "heli"].flatMap(s => [`icons/n-${s}.png`, `icons/b-${s}.png`]).concat("dark.css", "ui8.css", "lf.js", "vendor/leaflet.js", "vendor/leaflet.css", "fonts/rubik.css", ...[400, 500, 700].flatMap(w => [`fonts/rubik-hebrew-${w}-normal.woff2`, `fonts/rubik-latin-${w}-normal.woff2`])); // גופן מקומי (81)
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
 // כדי שתגובות פרטיות או שגיאות לא יישמרו במכשיר.
 const SHELL_PATHS = new Set(SHELL.map(p => p === "./" ? "" : p));
@@ -23,8 +23,8 @@ async function clean(r) {
   headers.delete("content-encoding"); headers.delete("content-length");
   return new Response(await r.clone().arrayBuffer(), { status: r.status, headers });
 }
-// ספריית המפה (Leaflet) מגיעה מ-unpkg בכתובת עם גרסה קבועה, ולכן נשמרת אחרי הטעינה הראשונה:
-// בלי זה האפליקציה לא עולה בלי רשת גם כשכל שאר הקבצים במטמון
+// ספריית המפה Leaflet מהעותק המקומי vendor/ נשמר ב-STATIC (דרך ICONS) לפתיחה בלי רשת.
+// ה-regex נשאר רק לנדידת מטמונים ישנים מ-unpkg (גרסאות לפני 2.48.2)
 const LEAFLET = /^https:\/\/unpkg\.com\/leaflet@1\.9\.4\/dist\/[\w./-]+$/;
 // קבצים שנטענים רק כשצריך (אלבום, משוב, מצפן, לוח נתב"ג): לא בהורדה הראשונה,
 // אבל אחרי פעם אחת נשמרים ב-STATIC, כדי שיעבדו גם בלי רשת וישרדו עדכון.
@@ -33,7 +33,7 @@ const LAZY = new Set(["more.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.j
 // precache מצומצם (46): רק ה-lazy הראשונים שנטענים כמעט תמיד. השאר
 // (ideas4/usage/pointer/board/voice, ~108KB) נטענים על דרישה ונשמרים
 // ב-STATIC אחרי שימוש ראשון — התקנה/עדכון לא מורידים אותם מראש.
-const PRELOAD_LAZY = ["more.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas5.js", "ui8.js", "back.js"];
+const PRELOAD_LAZY = ["ui8.js", "back.js"]; // PERF-01: ideas/more נטענים על דרישה/ב-idle, לא בהתקנה
 const relOf = url => { const scope = new URL(self.registration.scope).pathname, p = new URL(url).pathname; return p.startsWith(scope) ? p.slice(scope.length) : p.replace(/^\//, ""); };
 // מעבר מגרסה ישנה: Leaflet/lazy/אייקונים שישבו במטמון הגרסה הישן עוברים ל-STATIC
 // לפני שה-activate מוחק אותו, כדי שהעדכון הראשון עם המבנה החדש לא יאבד אותם.
@@ -82,11 +82,6 @@ self.addEventListener("install", e => { e.waitUntil((async () => {
     // no-cache ולא reload (ממצא 20): קובץ lazy שלא השתנה חוזר 304 בלי גוף,
     // במקום להוריד את כל ה-lazy מחדש בכל עדכון; השתנה = גוף חדש של הגרסה
     ...PRELOAD_LAZY.map(async p => { const r = await fetchT(p, { cache: "no-cache" }); if (r.ok) await c.put(p, await clean(r)); }),
-    ...["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"].map(async u => {
-      if (await st.match(u)) return;
-      const r = await fetchT(u);
-      if (r.ok) await st.put(u, r);
-    }),
     ...ICONS.map(async p => {
       const r = await fetchT(p, { cache: "no-cache" });
       if (r.ok) await st.put(p, await clean(r));

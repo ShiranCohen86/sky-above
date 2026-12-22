@@ -239,6 +239,7 @@
   }
   const navLabel = () => { const b = $("nav-disc"); if (b) b.querySelector("span").textContent = tx("disc"); };
   function openDisc() {
+    globalThis.loadIdeas?.();
     buildDisc();
     if (!disc.hidden) return;
     if (location.hash === "#settings") { location.hash = "#home"; try { route(); } catch {} }

@@ -50,7 +50,7 @@ test("57: the app asks once, sends only with consent, and the privacy page says 
   assert.match(u, /if \(!on\(\) \|\| buf\.length >= 120\) return;/);
   assert.match(u, /if \(\(s\.visits \|\| 0\) \+ 1 < 2\) return;/);
   assert.doesNotMatch(u, /S\.me|latitude|coords/, "no location in usage data");
-  assert.match(app, /\["ideas\.js", "ideas2\.js", "ideas3\.js", "ideas4\.js", "usage\.js", "ideas6\.js"\]\.reduce/);
+  assert.match(app, /\["ideas\.js","ideas2\.js","ideas3\.js","ideas4\.js","usage\.js","ideas6\.js","ideas5\.js"\]\.reduce/);
   assert.match(await readFile(new URL("../usage.js", import.meta.url), "utf8"), /addEventListener\("error"/);
   assert.match(privacy, /נתוני שימוש \(רק בהסכמה\)/);
   assert.match(privacy, /Usage data \(only if you agree\)/);

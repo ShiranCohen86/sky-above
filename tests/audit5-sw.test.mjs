@@ -98,7 +98,8 @@ test("journey: entry on old version, server flips, new SW takes over, offline sh
   server.online = false;
   assert.equal((await newSw.request("").response).body, `index.html@${VERSION}`, "offline navigation loads the shell");
   assert.equal((await newSw.request("app.js").response).body, `app.js@${VERSION}`, "offline script loads from cache");
-  assert.equal((await newSw.request("more.js").response).body, `more.js@${VERSION}`, "offline lazy of the same version");
+  assert.equal((await newSw.request("ui8.js").response).body, `ui8.js@${VERSION}`, "offline preloaded lazy of the same version");
+  assert.equal((await newSw.request("vendor/leaflet.js").response).body, `vendor/leaflet.js@${VERSION}`, "offline local Leaflet");
 
   // פוש עדיין עובד על ה-SW החדש
   const ps = [];

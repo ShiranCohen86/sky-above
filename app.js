@@ -925,6 +925,8 @@ function loadJs(f) {
     bad(new Error(f + " timeout"));
   }, 10000))]);
 }
+let ideasQ=null;function loadIdeas(){return ideasQ??=["ideas.js","ideas2.js","ideas3.js","ideas4.js","usage.js","ideas6.js","ideas5.js"].reduce((q,f)=>q.then(()=>loadJs(f).catch(()=>{})),Promise.resolve())}
+globalThis.loadIdeas=loadIdeas;
 function openPointer(hex) {
   if (ptrOpen) { ptrOpen = false; window.closeSkyPointer?.(true); drawSheet(); return; }
   ptrOpen = true; drawSheet();
@@ -1409,7 +1411,7 @@ function route() {
   const set=location.hash==="#settings",wasSet=!$("settings").hidden;
   $("settings").hidden = !set; $("main").hidden = set;
   setNav(set ? "nav-settings" : !$("nearlist").hidden ? "nav-closest" : !$("alerts-sheet").hidden ? "nav-alerts" : "nav-map");
-  if (set) { shutPanels(); drawCats(); pushStatus(); more().then(() => applyLang()).catch(() => {}); if (!wasSet) scrollTo(0, 0); } else setTimeout(() => { map.invalidateSize(); if (wasSet) tick(); }, 0);
+  if (set) { shutPanels(); drawCats(); pushStatus(); globalThis.loadIdeas?.(); more().then(() => applyLang()).catch(() => {}); if (!wasSet) scrollTo(0, 0); } else setTimeout(() => { map.invalidateSize(); if (wasSet) tick(); }, 0);
 }
 $("nav-map").addEventListener("click", () => { closeLists(); shutPanels(); });
 document.querySelector(".back")?.addEventListener("click",()=>$("nav-map").focus());
@@ -1632,7 +1634,11 @@ else showLocExplain();
 pushSync();loadJs("back.js").catch(()=>{});
 const focus = new URLSearchParams(location.search).get("focus");
 if (focus) enterFromAlert(focus);
-Promise.race([updFirst, new Promise(r => setTimeout(r, 1500))]).then(() => applyingUpdate || load()).then(() => { tick(); retryFocus(); loadJs("ideas5.js").catch(() => {}); setTimeout(() => ["ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "ideas6.js"].reduce((q, f) => q.then(() => loadJs(f).catch(() => {})), Promise.resolve()), 1500); });
+// PERF-01/02: מטוסים ראשונים מיד, במקביל לבדיקת העדכון (לא מחכים לה);
+// שכבת הפיצ'רים (ideas) נטענת ב-idle או על דרישה (הגדרות/גלו), לא תמיד בפתיחה.
+load().then(()=>{tick();retryFocus()});
+loadJs("ui8.js").catch(()=>{});
+(globalThis.requestIdleCallback??(f=>setTimeout(f,3000)))(()=>loadIdeas(),{timeout:4000});
 setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); }, 8000);
 setInterval(tick, 1000);
 if (!REDUCED) setInterval(moveMarkers, 100);
