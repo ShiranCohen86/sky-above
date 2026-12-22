@@ -269,6 +269,9 @@ test("review 2: muting a followed flight drops its queued stages; an emergency s
   const { pick } = await import("../lib/alerts.mjs");
   const sos = pick(sub5({ alerts: ["sos", "over"] }), [{ hex: "ddd444", flight: "ELY2", t: "B738", lat: ME5[0], lon: ME5[1], gs: 0, alt_baro: 9000, track: 0, squawk: "7700" }], () => 0, N5);
   assert.equal(sos[0].sos, true);
+  // מצוקה שנבחרה בקטגוריה אחרת (sos כבוי) לא עוקפת השתקה, בדיוק כמו ב-pick
+  const heliSos = pick(sub5({ alerts: ["heli"] }), [{ hex: "fff666", t: "A139", category: "A7", lat: ME5[0], lon: ME5[1], gs: 20, alt_baro: 800, track: 90, squawk: "7700" }], () => 0, N5);
+  assert.ok(heliSos.length && !heliSos[0].sos);
   assert.match(read("lib/pushhub.mjs"), /place: a\.place, \.\.\.\(a\.sos \? \{ sos: true \} : \{\}\)/);
 });
 
@@ -277,6 +280,7 @@ test("review 3: the alert that fills the daily cap says it is the last one today
   const { capLastLine } = await import("../lib/alerts.mjs");
   assert.match(capLastLine("en", 20), /last alert today \(20 a day\)/);
   assert.match(capLastLine("he", 20), /האחרונה להיום/);
+  assert.match(capLastLine("en", 14, true), /last 'above you' alert today \(14 a day\)\. Other alerts continue/);
   const plane = { hex: "eee555", flight: "ELY9", t: "A139", category: "A7", lat: ME5[0] + 0.004, lon: ME5[1], gs: 60, alt_baro: 900, track: 180, seen_pos: 0 };
   const bodies = async capNow => {
     const st = mem5({ "sub:a": sub5({ alerts: ["heli"] }), "cap:a:2026-12-22": capNow }), out = [];
@@ -286,6 +290,15 @@ test("review 3: the alert that fills the daily cap says it is the last one today
     return out;
   };
   const last = await bodies(19), earlier = await bodies(3);
+  // "מעליך" נעצר ב-capFor (נמוך מ-20): גם הוא אומר שזו האחרונה מסוגה
+  const { capFor, DAILY_CAP } = await import("../lib/pushhub.mjs");
+  const overCap = capFor({ cat: "over" });
+  assert.ok(overCap < DAILY_CAP);
+  const overPlane = { hex: "abc999", flight: "ELY7", t: "B738", lat: ME5[0], lon: ME5[1] + 0.02, gs: 250, alt_baro: 6000, track: 270, seen_pos: 0 };
+  const st = mem5({ "sub:a": sub5({ alerts: ["over"] }), "cap:a:2026-12-22": overCap - 1 }), overOut = [];
+  { const l = console.log; console.log = () => {}; try { await run(st, async () => [overPlane], async (s, p) => { overOut.push(p.body); return 201; }, N5, null, null, undefined, { groupCap: 99 }); } finally { console.log = l; } }
+  assert.equal(overOut.length, 1);
+  assert.match(overOut[0], /last 'above you' alert today/);
   assert.equal(last.length, 1); assert.equal(earlier.length, 1);
   assert.match(last[0], /last alert today/);
   assert.doesNotMatch(earlier[0], /last alert today/);
@@ -304,6 +317,17 @@ test("review 4: five runs with no adsb.fi (direct or Vercel) turn health red eve
   t += 60000; await recordMetrics(st, { ...base, via: { direct: 0, fallback: 1, rescue: 0 } }, t);
   h = healthOf(await st.get("metrics"), t);
   assert.equal(h.ok, true); assert.equal(h.via.fiPath, "fallback-only", "fi through Vercel works again, the dependency stays visible");
+  // מקצה לקצה דרך run(): ה-Worker מסמן נתוני lol בלבד כ-direct; noteVia מזהה שאין בהם adsb.fi
+  const { run } = await import("../lib/pushhub.mjs");
+  const st2 = mem5({ "sub:a": sub5({ alerts: ["heli"] }) });
+  const lolOnly = async () => Object.assign([], { sources: ["adsb.lol"], via: "direct", calls: 1, lolCalls: 1 });
+  { const l = console.log; console.log = () => {}; try { for (let i = 0; i < 5; i++) await run(st2, lolOnly, async () => 201, N5 + i * 60000, null, null, undefined, { groupCap: 99 }); } finally { console.log = l; } }
+  const m2 = await st2.get("metrics");
+  assert.ok(m2.fiDownStreak >= 5, `fiDownStreak ${m2.fiDownStreak}`);
+  assert.equal(healthOf(m2, N5 + 4 * 60000 + 1000).via.fiPath, "down");
+  const st3 = mem5({ "sub:a": sub5({ alerts: ["heli"] }) });
+  { const l = console.log; console.log = () => {}; try { await run(st3, async () => Object.assign([], { sources: ["adsb.fi"], via: "fallback" }), async () => 201, N5, null, null, undefined, { groupCap: 99 }); } finally { console.log = l; } }
+  assert.equal((await st3.get("metrics")).fiDownStreak, 0);
   const { runChecks } = await import("../scripts/live-check.mjs");
   const f = body => async url => { const p = new URL(url).pathname, b = p === "/health" ? body : p === "/" ? '<script src="app.js"></script>' : { ac: [], sources: ["adsb.fi"] };
     return { status: 200, text: async () => typeof b === "string" ? b : JSON.stringify(b), json: async () => b }; };
@@ -328,5 +352,11 @@ test("review 5: a full daily group limit frees the slots of groups nobody joined
   // בלי קבוצות ריקות ישנות התקרה עדיין עוצרת
   const full = mem5({ grpday: { day: "2026-12-22", n: GROUPS_PER_DAY } });
   assert.deepEqual(await groupNew(full, N5), { error: "too many" });
+  // הסריקה רצה לכל היותר פעם ב-10 דקות: בקשה נדחית נוספת לא קוראת שוב את כל הקבוצות
+  let lists = 0; const l0 = full.list; full.list = async o => { lists++; return l0(o); };
+  full.map.set("grp:empty99999", { at: N5 - 2 * 3600000, m: {} });
+  assert.deepEqual(await groupNew(full, N5 + 60000), { error: "too many" });
+  assert.equal(lists, 0);
+  assert.equal((await groupNew(full, N5 + 11 * 60000)).ok, true, "after 10 minutes it scans again and frees the slot");
   assert.equal(typeof groupScore, "function");
 });
