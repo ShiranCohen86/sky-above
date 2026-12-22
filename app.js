@@ -1351,7 +1351,6 @@ $("delete-data").addEventListener("click", async e => {
   try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s).filter(k => k.startsWith("sky-"))) s.removeItem(k); } catch {}
   location.href = "./";
 });
-$("feedback-fab").addEventListener("click", e => more().then(() => openFeedback(e.currentTarget)).catch(lazyFail));
 $("fb-open-settings").addEventListener("click", e => more().then(() => openFeedback(e.currentTarget)).catch(lazyFail));
 navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.hex) enterFromAlert(e.data.hex, e.data.ctx); });
 let installEvt = null;
@@ -1622,7 +1621,7 @@ else if (S.me) { /* מיקום ידני: נשאר כמו שנבחר */ }
 else if (permAnswers().loc) { /* ענה: לא שואלים שוב, שינוי מהגדרות */ }
 else if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => p.state === "granted" ? locate(true) : showLocExplain()).catch(showLocExplain);
 else showLocExplain();
-pushSync();
+pushSync();loadJs("back.js").catch(()=>{});
 const focus = new URLSearchParams(location.search).get("focus");
 if (focus) enterFromAlert(focus);
 Promise.race([updFirst, new Promise(r => setTimeout(r, 4500))]).then(() => applyingUpdate || load()).then(() => { tick(); retryFocus(); loadJs("ideas5.js").catch(() => {}); setTimeout(() => ["ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "ideas6.js"].reduce((q, f) => q.then(() => loadJs(f).catch(() => {})), Promise.resolve()), 1500); });

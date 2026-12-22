@@ -253,6 +253,16 @@ const SCENARIOS = {
       if (await visible(page, "#nearlist")) throw new Error("הרשימה נשארה פתוחה מתחת לחלון המטוס");
       await closeSheet(page, a);
     }],
+    ["discover", "פותח 'גלו', רואה את המקטעים ופותח את האלבום", async (page, a) => {
+      await page.waitForSelector("#nav-disc", { timeout: 15000 }).catch(() => { throw new Error("אין לשונית 'גלו' בסרגל"); });
+      await a.press("#nav-disc"); await waitVisible(page, "#discover");
+      const secs = await page.evaluate(() => [...document.querySelectorAll("#discover .u8-sec")].filter(s => !s.hidden && s.offsetHeight).length);
+      if (secs < 3) throw new Error(`רק ${secs} מקטעים גלויים ב'גלו'`);
+      await waitVisible(page, '#discover [data-u8="album"]', 15000);
+      await a.press('#discover [data-u8="album"]'); await waitVisible(page, "#album-sheet");
+      if (await visible(page, "#discover")) throw new Error("'גלו' נשאר פתוח מתחת לאלבום");
+      await a.press("#album-x"); await waitHidden(page, "#album-sheet");
+    }],
     ["switch-hebrew", "נכנס להגדרות ומחליף לעברית", async (page, a) => {
       await a.press("#nav-settings");
       await waitVisible(page, "#settings");
@@ -275,9 +285,12 @@ const SCENARIOS = {
       await waitHidden(page, "#welcome");
       await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon .ac").length > 0, null, { timeout: 15000 });
     }],
-    ["legend", "פותח וסוגר את המקרא", async (page, a) => {
-      await a.press("#legend-btn"); await waitVisible(page, "#legend");
-      await a.press("#legend-btn"); await waitHidden(page, "#legend");
+    ["legend", "פותח וסוגר את המקרא (מתפריט השכבות, 2.47)", async (page, a) => {
+      await a.press("#layers-btn"); await waitVisible(page, "#layers");
+      await page.waitForSelector('#layers [data-lx="legend"]', { timeout: 8000 }).catch(() => { throw new Error("אין 'מקרא' בתפריט השכבות"); });
+      await a.press('#layers [data-lx="legend"]'); await waitVisible(page, "#legend");
+      await a.press("#layers-btn"); await waitHidden(page, "#legend");
+      await a.press("#layers-btn"); await waitHidden(page, "#layers");
     }],
     ["map-type", "מחליף סוג מפה", async (page, a) => {
       await a.press("#layers-btn"); await waitVisible(page, "#layers");
@@ -329,7 +342,9 @@ const SCENARIOS = {
       await a.press("#settings .back"); await waitHidden(page, "#settings");
     }],
     ["feedback", "פותח את חלון המשוב וסוגר בלי לשלוח", async (page, a) => {
-      await a.press("#feedback-fab"); await waitVisible(page, "#feedback-modal");
+      await page.waitForSelector("#nav-disc", { timeout: 10000 }).catch(() => { throw new Error("אין לשונית 'גלו' בסרגל"); });
+      await a.press("#nav-disc"); await waitVisible(page, "#discover");
+      await a.press("#discover .u8-fb"); await waitVisible(page, "#feedback-modal");
       if (a.touch) await a.press("#fb-close"); else await page.keyboard.press("Escape");
       await waitHidden(page, "#feedback-modal");
     }],

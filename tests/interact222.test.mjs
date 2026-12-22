@@ -85,7 +85,8 @@ test("8: alert banners do not cover open sheet/settings, SOS always shows", () =
 });
 
 test("9: promo note never overwrites a visible location explanation", () => {
-  assert.match(ideas2, /note\(tx\("newHint"\), false, "promo"\)/);
+  // 2.47 (תיקון 22, שיפור 19): "חדש!" על "הכי קרוב" בוטל, אז אין הודעת קידום מ-ideas2. app.js עדיין מגן על הסבר המיקום
+  assert.doesNotMatch(ideas2, /note\(tx\("newHint"\), false, "promo"\)/);
   const noteEl = { hidden: true, innerHTML: "", dataset: {} };
   const sandbox = {
     noteKind: "", noteTimer: 0, DEMO: false, esc: s => s, t: k => k, armTop: () => 1, hideNote: () => {},

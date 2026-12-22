@@ -29,10 +29,10 @@ test("server payload: Hebrew is dir=rtl lang=he, English dir=ltr lang=en", () =>
 test("server body order: distance/direction, model/altitude, then reason; route slots before reason", () => {
   const a = pick(sub("he"), [inbound()], () => 0)[0];
   const lines = a.payload.body.split("\n");
-  assert.match(lines[0], /המיקום שלי/); // שם המקום קודם, בכל התראה
-  assert.match(lines[1], /במרחק 22 ק"מ · הסתכל לכיוון צפון/);
-  assert.match(lines[2], /Boeing 737-800 · גובה 3,048 מ' · 741 קמ"ש/); // מספרים ויחידות בלי היפוך
-  assert.match(lines[3], /בחרת:/);
+  // 2.47, תיקון 21: עם מקום אחד אין שורת "המיקום שלי"; המרחק והכיוון ראשונים
+  assert.match(lines[0], /במרחק 22 ק"מ · הסתכל לכיוון צפון/);
+  assert.match(lines[1], /Boeing 737-800 · גובה 3,048 מ' · 741 קמ"ש/); // מספרים ויחידות בלי היפוך
+  assert.match(lines[2], /בחרת:/);
   // pushhub מרכיב [bodyTop, route, bodyTail]: המסלול אחרי גובה ולפני הסיבה
   const assembled = [a.bodyTop, ...routeLines("he", { from: { city: "Tel Aviv" }, to: { city: "London" } }), a.bodyTail].join("\n");
   assert.ok(assembled.indexOf("גובה") < assembled.indexOf("Tel Aviv"), assembled);

@@ -12,7 +12,7 @@ html.dark .ac .cs,html.dark .credit{background:rgba(22,32,51,.93)}
 html.dark .ac.sel .cs{background:#3b2216}
 html.dark .apt,html.dark .demobar button{background:#162033}
 html.dark .sos-banner{background:#3a1416;color:#fecaca}
-html.dark .follow,html.dark .welcome-go,html.dark .feedback-fab,html.dark .modal-actions .primary,html.dark #sheet [aria-pressed=true],html.dark .chip[aria-pressed=true]{color:#0f172a}
+html.dark .follow,html.dark .welcome-go,html.dark .modal-actions .primary,html.dark #sheet [aria-pressed=true],html.dark .chip[aria-pressed=true]{color:#0f172a}
 html.dark select,html.dark input,html.dark textarea{background:var(--solid);color:var(--ink);border-color:#5b6b8c}
 html.dark .leaflet-tile-pane{filter:brightness(.78) contrast(1.05)}
 html.dark .leaflet-bar a{background:var(--solid);color:var(--ink);border-color:var(--line)}

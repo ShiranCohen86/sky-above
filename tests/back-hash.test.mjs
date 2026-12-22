@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
-const src = await readFile(new URL("../ideas.js", import.meta.url), "utf8");
+const src = await readFile(new URL("../back.js", import.meta.url), "utf8");
 const start = src.indexOf('(() => {\n  if (typeof history === "undefined" || typeof MutationObserver');
 const code = src.slice(start, src.indexOf("})();", start) + 5);
 

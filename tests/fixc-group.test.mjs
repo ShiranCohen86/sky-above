@@ -77,7 +77,8 @@ test("40: version single source, changelog split documented", async () => {
 });
 
 test("41-45: live regions, focus return, loc hint, class busy/back, center state", async () => {
-  const [app, html, ideas, ideas3] = await Promise.all(["app.js", "index.html", "ideas.js", "ideas3.js"].map(read));
+  let [app, html, ideas, ideas3] = await Promise.all(["app.js", "index.html", "ideas.js", "ideas3.js"].map(read));
+  ideas += "\n" + await read("back.js"); // 2.47: "חזור" עבר ל-back.js
   assert.match(html, /id="alerts" aria-live="polite" aria-atomic="false"/);
   assert.match(html, /id="data-live" aria-live="polite" aria-atomic="true"/);
   assert.match(app, /state !== tick\._ds/);

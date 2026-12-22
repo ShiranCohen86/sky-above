@@ -379,18 +379,17 @@ test("language: English by default, airline and model names always English", asy
   assert.match(app, /reg: "Registration"/);
 });
 
-test("feedback opens in one modal from a sticky round button, not a settings form", async () => {
+test("feedback opens in one modal from settings and from Discover (2.47: no round button on the map)", async () => {
   const html = await read("index.html"), app = (await read("app.js")) + "\n" + (await read("more.js")), css = await read("style.css");
-  assert.match(html, /id="feedback-fab"[^>]*aria-haspopup="dialog"[^>]*aria-controls="feedback-modal"/);
+  assert.doesNotMatch(html, /id="feedback-fab"/, "2.47, fix 16: the map keeps only count, search, layers and locate");
+  assert.match(await read("ui8.js"), /\$\("fb-open-settings"\)\?\.click\(\)/, "Discover opens the same feedback modal");
   assert.match(html, /id="feedback-modal" hidden/);
   assert.match(html, /role="dialog" aria-modal="true" aria-labelledby="fb-modal-title"/);
   assert.equal((html.match(/id="fb-text"/g) || []).length, 1, "exactly one feedback form");
   assert.match(html, /id="fb-open-settings"/);
   assert.match(app, /openFeedback\(e\.currentTarget\)/);
   assert.match(app, /pushApi\(\) \+ "\/feedback"/);
-  assert.match(css, /\.feedback-fab\{[^}]*width:52px;height:52px/);
-  assert.match(css, /\.feedback-fab\{[^}]*inset-inline-start:12px/);
-  assert.match(css, /body\.sheet-open \.feedback-fab\{display:none\}/);
+  assert.doesNotMatch(css, /\.feedback-fab\{/);
 });
 
 test("old Vercel address redirects the app, API lives on the Worker", async () => {

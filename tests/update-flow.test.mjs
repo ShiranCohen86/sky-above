@@ -27,7 +27,8 @@ test("auto reload is once per version and never over an open sheet/modal", () =>
   const apply = app.slice(app.indexOf("async function applyUpdate"), app.indexOf("function reloadOnceFor"));
   assert.doesNotMatch(apply, /caches\.delete/);
   assert.match(apply, /postMessage\("SKIP_WAITING"\)/);
-  assert.match(sw, /addEventListener\("message", e => \{ if \(e\.data === "SKIP_WAITING"\) self\.skipWaiting\(\); \}\)/);
+  assert.match(sw, /addEventListener\("message", e => \{ if \(e\.data === "SKIP_WAITING"\) self\.skipWaiting\(\);/);
+  assert.match(sw, /else if \(typeof e\.data\?\.muteHex === "string" && \/\^~\?\[0-9a-f\]\{6\}\$\/i\.test\(e\.data\.muteHex\)\) e\.waitUntil\(muteHex\(/, "2.47: mute from the in-app banner, only a valid hex");
   assert.match(app, /\$\("update-refresh"\)\.addEventListener\("click", applyUpdate\)/);
 });
 
