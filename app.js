@@ -476,7 +476,7 @@ async function load(force) {
     if (seq !== loadSeq) return;
     ingest(res.ac, res.age || 0, !res.stale);
     const hadFails = fails > 0;
-    fails = 0; nextLoadAt = 0; lastDataAt = Date.now() - (res.age || 0) * 1e3; dataPartial = !!res.partial; dataStale = !!res.stale;
+    fails = 0; nextLoadAt = Date.now() + (picked || res.stale || [...planes.values()].some(p => p.approaching) ? 8000 : 15000); lastDataAt = Date.now() - (res.age || 0) * 1e3; dataPartial = !!res.partial; dataStale = !!res.stale;
     if (noteKind === "data") $("note").hidden = true;
     if (hadFails && $("data-live")) $("data-live").textContent = t("dataBack");
   } catch {
@@ -1639,7 +1639,7 @@ if (focus) enterFromAlert(focus);
 load().then(()=>{tick();retryFocus()});
 loadJs("ui8.js").catch(()=>{});
 (globalThis.requestIdleCallback??(f=>setTimeout(f,3000)))(()=>loadIdeas(),{timeout:4000});
-setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); }, 8000);
+setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); }, 2000); // SCALE-01
 setInterval(tick, 1000);
 if (!REDUCED) setInterval(moveMarkers, 100);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (fails || Date.now() >= nextLoadAt) load(true); tick(); } });
