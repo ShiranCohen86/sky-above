@@ -1624,7 +1624,7 @@ else showLocExplain();
 pushSync();loadJs("back.js").catch(()=>{});
 const focus = new URLSearchParams(location.search).get("focus");
 if (focus) enterFromAlert(focus);
-Promise.race([updFirst, new Promise(r => setTimeout(r, 4500))]).then(() => applyingUpdate || load()).then(() => { tick(); retryFocus(); loadJs("ideas5.js").catch(() => {}); setTimeout(() => ["ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "ideas6.js"].reduce((q, f) => q.then(() => loadJs(f).catch(() => {})), Promise.resolve()), 1500); });
+Promise.race([updFirst, new Promise(r => setTimeout(r, 1500))]).then(() => applyingUpdate || load()).then(() => { tick(); retryFocus(); loadJs("ideas5.js").catch(() => {}); setTimeout(() => ["ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "ideas6.js"].reduce((q, f) => q.then(() => loadJs(f).catch(() => {})), Promise.resolve()), 1500); });
 setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); }, 8000);
 setInterval(tick, 1000);
 if (!REDUCED) setInterval(moveMarkers, 100);
