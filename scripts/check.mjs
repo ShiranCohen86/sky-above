@@ -27,8 +27,14 @@ async function main() {
   // 2ב) VERSION ב-SW חייב להיות APP_VERSION: install מאמת מולו את תוכן הרשת,
   // וסטייה ביניהם מפילה כל התקנה ומשאירה משתמשים על גרסה ישנה (ממצא 11)
   const swVer = sw.match(/const VERSION = "([\d.]+)"/)?.[1];
-  const appVer = (await read("changelog.js")).match(/APP_VERSION = "([\d.]+)"/)?.[1];
+  const changelog = await read("changelog.js");
+  const appVer = changelog.match(/APP_VERSION = "([\d.]+)"/)?.[1];
   if (!swVer || swVer !== appVer) fail(`sw.js VERSION is ${swVer}, APP_VERSION is ${appVer} — run: node scripts/bump-cache.mjs`);
+  // מקור אמת יחיד לגרסה (ממצא 40): הרשומה הראשונה ב-changelog היא APP_VERSION,
+  // עם he+en; רשומות ישנות ב-OLD_NEWS (more.js), לא כאן ולא בתיעוד.
+  const first = changelog.match(/CHANGELOG = \[\s*\{ version: "([\d.]+)"/)?.[1];
+  if (!first || first !== appVer) fail(`changelog.js first entry is ${first}, APP_VERSION is ${appVer}`);
+  if (!/he: \[[^\]]+\], en: \[[^\]]+\]/.test(changelog)) fail("changelog.js current entry needs he+en");
   // 3) דפוסי סודות בקבצים שמתפרסמים
   const SECRET = [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bghp_[A-Za-z0-9]{30,}/, /\bgithub_pat_[A-Za-z0-9_]{30,}/, /\bAKIA[0-9A-Z]{16}\b/, /\bxox[baprs]-[A-Za-z0-9-]{10,}/];
   for (const f of [...SHELL_FILES, "admin.html", "admin.js"]) {

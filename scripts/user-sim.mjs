@@ -6,6 +6,7 @@
 // הרצה: npm i --no-save playwright && npx playwright install chromium webkit firefox
 //        node scripts/user-sim.mjs [--devices=android-s20fe,iphone-14] [--personas=novice,tech] [--out=user-sim-report]
 // התוצאה: report.md + report.json + צילומי מסך לכל מכשיר ומשתמש בתיקיית --out.
+// נתיבי ה-workflow חסרים קבצי lazy (ממצא 35) — תיקון הוא owner step ב-README.
 // זה כלי בדיקה בלבד, לא חלק מהאפליקציה. קוד יציאה (ממצא 13): 1 על קריסה/שגיאת JS/צעד נכשל,
 // 2 על תקלה בכלי עצמו (אין הרצות או כולן קרסו), 0 אחרת. warn/בעיות תצוגה/לא-נבדק בדוח בלבד.
 import { createServer } from "node:http";

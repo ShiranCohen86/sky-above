@@ -47,7 +47,7 @@ test("boot: every JS/MJS file in the repo parses", async () => {
 const indexIds = new Set([...html.matchAll(/id="([^"]+)"/g)].map(m => m[1]));
 
 function makeBoot({ seed = {}, fetchImpl, leaflet = true, hash = "" } = {}) {
-  const els = new Map(), timers = [], fetches = [], markers = [], winListeners = {};
+  const els = new Map(), timers = [], fetches = [], markers = [], winListeners = {}, docListeners = {};
   const registerIds = text => {
     for (const m of String(text).matchAll(/id="([^"]+)"/g))
       if (!els.has(m[1])) els.set(m[1], new El(m[1]));
@@ -172,7 +172,8 @@ function makeBoot({ seed = {}, fetchImpl, leaflet = true, hash = "" } = {}) {
         : sel.includes("data-i18n-ph") ? i18n("-ph")
         : sel.includes("data-i18n") ? i18n("") : [],
       createElement: () => new El(), createElementNS: () => new El(),
-      addEventListener() {}, removeEventListener() {},
+      addEventListener: (ev, fn) => { (docListeners[ev] ||= []).push(fn); },
+      removeEventListener: (ev, fn) => { docListeners[ev] = (docListeners[ev] || []).filter(f => f !== fn); },
     },
   };
   if (leaflet) sandbox.L = L;
@@ -181,7 +182,7 @@ function makeBoot({ seed = {}, fetchImpl, leaflet = true, hash = "" } = {}) {
   const run = async file => vm.runInContext(await read(file), sandbox, { filename: file });
   const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
   const hashTo = h => { sandbox.location.hash = h; for (const fn of winListeners.hashchange || []) fn({ type: "hashchange" }); };
-  return { sandbox, els, timers, fetches, markers, getEl, run, flush, winListeners, hashTo };
+  return { sandbox, els, timers, fetches, markers, getEl, run, flush, winListeners, docListeners, hashTo };
 }
 
 const shellOrder = () => [...html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map(m => m[1]);
@@ -258,6 +259,38 @@ test("boot: Leaflet missing fails honestly with retry, not a stuck loading scree
   assert.equal(b.getEl("note").hidden, false);
   assert.match(b.getEl("note").innerHTML, /map failed to load/i);
   assert.ok(b.getEl("map-retry"), "כפתור ניסיון חוזר נוצר");
+});
+
+test("boot: Leaflet failure is handled, not a js-error, and early handlers do not TDZ", async () => {
+  // רגרסיית explorer ב-CI: ה-throw שעוצר את ה-boot נרשם כ-js-error לא-מטופל,
+  // והמאזינים המוקדמים שנרשמו לפני כשל המפה (visibilitychange, update-dismiss)
+  // נפלו ב-TDZ על voicePend/dropTop כשמנוע הקול מעולם לא אותחל.
+  const b = makeBoot({ fetchImpl: noData, leaflet: false });
+  for (const f of ["lang.js", "data.js", "config.js", "cats.js", "changelog.js"]) await b.run(f);
+  await assert.rejects(() => b.run("app.js"), /Leaflet failed to load/);
+  // הדפדפן יורה error event על ה-throw; ה-handler חייב למנוע דיווח כשגיאה
+  // לא-מטופלת (preventDefault), אבל לא לבלוע שגיאות אחרות.
+  const errHandlers = b.winListeners.error || [];
+  assert.ok(errHandlers.length, "handler שמסמן את כשל Leaflet כמטופל נרשם");
+  let prevented = false;
+  for (const fn of errHandlers) fn({ error: new Error("Leaflet failed to load"),
+    message: "Uncaught Error: Leaflet failed to load", preventDefault: () => { prevented = true; } });
+  assert.equal(prevented, true, "כשל Leaflet המטופל לא מדווח כ-js-error");
+  prevented = false;
+  for (const fn of errHandlers) fn({ error: new Error("boom"), message: "Uncaught Error: boom",
+    preventDefault: () => { prevented = true; } });
+  assert.equal(prevented, false, "שגיאות אחרות לא נבלעות");
+  // סגירת פס העדכון לפני שמנוע הקול אותחל: stopAlertSound + dropTop בלי TDZ
+  b.getEl("update-bar").hidden = false;
+  b.getEl("update-dismiss").click();
+  assert.equal(b.getEl("update-bar").hidden, true, "update-dismiss סוגר את הפס גם בכשל Leaflet");
+  // מעבר לרקע (הסתרת הדף) באותו מצב: stopAlertSound מלא בלי TDZ על voicePend
+  assert.ok(b.docListeners.visibilitychange?.length, "מאזין visibilitychange מוקדם נרשם");
+  b.sandbox.document.hidden = true;
+  for (const fn of b.docListeners.visibilitychange) fn({ type: "visibilitychange" });
+  b.sandbox.document.hidden = false;
+  for (const fn of b.docListeners.visibilitychange) fn({ type: "visibilitychange" });
+  await b.flush();
 });
 
 test("boot: choosing Hebrew works even when Leaflet fails (UI not stuck in English)", async () => {
@@ -380,8 +413,8 @@ test("boot: every $(\"id\") in app+lazy exists in index.html or is created dynam
 });
 
 test("review gate: PR body must name reviewer, reviewed commit and what was not checked", async () => {
-  const goodHe = "## סקירת מומחה\n- סוקר: code-reviewer (לא המחבר)\n- Commit שנסקר: abc1234\n- מה נבדק: diff מלא, טסטים\n- ממצאים ותוצאתם: אין קריטי/גבוה\n- מה לא נבדק: מכשיר אמיתי\n";
-  const goodEn = "## Review\n- Reviewer: qa-tester (not the author)\n- Reviewed commit: 0123abc\n- What was checked: full diff, tests\n- Findings: none critical/high\n- Not checked: real device\n";
+  const goodHe = "## סקירת מומחה\n- מחבר: fixer\n- סוקר: code-reviewer (לא המחבר)\n- Commit שנסקר: abc1234\n- מה נבדק: diff מלא, טסטים\n- ממצאים ותוצאתם: אין קריטי/גבוה\n- מה לא נבדק: מכשיר אמיתי\n";
+  const goodEn = "## Review\n- Author: fixer\n- Reviewer: qa-tester (not the author)\n- Reviewed commit: 0123abc\n- What was checked: full diff, tests\n- Findings: none critical/high\n- Not checked: real device\n";
   assert.deepEqual(validatePrBody(goodHe), []);
   assert.deepEqual(validatePrBody(goodEn), []);
   assert.ok(validatePrBody("review running").length >= 5);
@@ -404,9 +437,9 @@ test("review gate: PR body must name reviewer, reviewed commit and what was not 
   assert.deepEqual(validatePrBody(goodHe.replace("אין קריטי/גבוה",
     "1 בינוני תוקן — התראה שהייתה pending נבלעה, נבדק מחדש ועובר")), []);
   const tpl = await read(".github/pull_request_template.md");
-  for (const k of ["סוקר", "Commit שנסקר", "מה נבדק", "ממצאים ותוצאתם", "מה לא נבדק"])
+  for (const k of ["מחבר", "סוקר", "Commit שנסקר", "מה נבדק", "ממצאים ותוצאתם", "מה לא נבדק"])
     assert.ok(tpl.includes(k), k);
-  assert.equal(validatePrBody(tpl).length, 5, "תבנית ריקה לא עוברת את השער");
+  assert.equal(validatePrBody(tpl).length, 6, "תבנית ריקה לא עוברת את השער");
 });
 
 test("user-sim exit codes: fail/error/crash is 1, tool failure is 2, warn-only is 0", () => {
@@ -435,16 +468,16 @@ test("39/41: single yellow is owner decision everywhere; help names only live so
   assert.match(more, /helpText: "Planes come from open ADS-B sources \(adsb\.fi and adsb\.lol\)/);
 });
 
-test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, shell 99 bytes free", async () => {
+test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, shell 169 bytes free", async () => {
   const cl = await read("changelog.js"), more = await read("more.js"), sw = await read("sw.js");
-  assert.match(cl, /APP_VERSION = "2\.39\.6"/);
-  assert.match(cl, /version: "2\.39\.6", date: "2026-12-22", he: \[[^\]]*התראות יציבות[^\]]*\], en: \[[^\]]*Steadier alerts[^\]]*\]/);
+  assert.match(cl, /APP_VERSION = "2\.39\.7"/);
+  assert.match(cl, /version: "2\.39\.7", date: "2026-12-22", he: \[[^\]]*נגישות וחיפוש בעברית[^\]]*\], en: \[[^\]]*Accessibility and Hebrew search[^\]]*\]/);
   assert.match(more, /OLD_NEWS = \[\{"version": "2\.39\.2"[^}]*קול עברית[^}]*Hebrew\/Arabic[^}]*\},\{"version": "2\.39\.1"[^}]*קול עברי[^}]*Hebrew voice[^}]*\},\{"version": "2\.39\.0"[^}]*כיול מצפן[^}]*Compass calibration[^}]*\},\{"version": "2\.38\.0"[^}]*לוח שמיים[^}]*Sky board[^}]*\},\{"version": "2\.37\.1"[^}]*עברית[^}]*Hebrew[^}]*\},\{"version": "2\.37\.0"[^}]*חלון[^}]*Window[^}]*\},\{"version": "2\.36\.0"[^}]*צרפתית[^}]*French[^}]*\},\{"version": "2\.35\.0"[^}]*מעליי[^}]*Overhead[^}]*\},\{"version": "2\.34\.1"[^}]*קול מגדל[^}]*tower radio[^}]*\},\{"version": "2\.34\.0"[^}]*שעות שקט[^}]*quiet hours[^}]*\},\{"version": "2\.33\.0"[^}]*\},\{"version": "2\.32\.0"[^}]*\},\{"version": "2\.31\.3"[^}]*מסך סגור[^}]*Closed-screen/);
-  assert.match(sw, /const VERSION = "2\.39\.6"/);
+  assert.match(sw, /const VERSION = "2\.39\.7"/);
   const { shellHash, SHELL_FILES } = await import("../scripts/check.mjs");
   assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE is the shell content hash");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
-  assert.equal(204800 - total, 117, // פין עודכן במכוון: קול עברי 2.39.1, הערות קוצרו לתקציב
+  assert.equal(204800 - total, 169, // קבוצה C+G: drawFlights עבר ל-lazy, התפנו בתים // פין עודכן במכוון: קול עברי 2.39.1, הערות קוצרו לתקציב
     `shell ${total}/204800`);
 });

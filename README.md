@@ -22,12 +22,44 @@ directly. Demo mode works fully offline except map tiles.
 ## Test and check
 
 ```sh
-npm test        # node --test (run `npm ci` first for the worker SDK)
-npm run check   # static checks: element ids, shell cache hash, secret patterns, asset allowlist
-node scripts/bump-cache.mjs   # after changing any shell file: sets sw.js CACHE from content hash
+npm test            # static check + node --test (run `npm ci` first for the worker SDK)
+npm run check       # element ids, shell cache hash, secret patterns, asset allowlist, version sync
+npm run check:worker # offline Worker bundle/config check; real `wrangler deploy --dry-run` if wrangler is installed
+npm run test:coverage # zero-dependency Node coverage over lib/ + scripts/ (client code is not counted there)
+npm run branches    # branch/PR hygiene report only — never deletes anything
+node scripts/bump-cache.mjs   # after changing any shell/lazy file: sets sw.js CACHE+VERSION from changelog.js
 ```
 
+Version source of truth is `changelog.js` (`APP_VERSION` + current entry);
+older entries live in `OLD_NEWS` in lazy `more.js` so the shell stays small.
+`sw.js` `VERSION`/`CACHE` are generated, never hand-edited, and the current
+version number is deliberately not pinned in docs — it drifts within a day.
+Coverage note: many client tests are behavior tests (VM-booted code, browser
+journeys), but some are source-text pins (version/CSP/allowlist contracts).
+A source-text pin proves a string exists, not that a journey works; prefer
+behavior tests for new coverage.
+
 CI (`.github/workflows/ci.yml`) syntax-checks every JS/MJS file and runs the tests on each PR.
+
+### Owner CI steps (workflow files cannot be edited by agents)
+
+These are ready to paste in the GitHub UI; until then the scripts run locally:
+
+1. `ci.yml`: add `timeout-minutes: 10` to the test job (today a hung job can
+   burn the 360-minute default), and after the test step add
+   `npm run check`, `npm run check:worker`, and a PR-body gate step:
+   `PR_BODY="${{ github.event.pull_request.body }}" EXPECTED_HEAD="${{ github.event.pull_request.head.sha }}" node scripts/check-pr-body.mjs`
+   (pull_request events only; the validator requires Author ≠ Reviewer, a
+   known specialist agent, and the reviewed commit equal to PR HEAD).
+2. `user-sim.yml` / `explorer.yml` path filters miss lazy screen files.
+   Add to both: `more.js`, `ideas.js`, `ideas2.js`, `ideas3.js`, `ideas4.js`,
+   `usage.js`, `pointer.js`, `board.js`, `voice.js`, `changelog.js`,
+   `config.js`, `sw.js`, `data.js` (explorer already has some), plus
+   `scripts/user-sim-exit.mjs` / `scripts/explorer-exit.mjs` respectively.
+   Explorer now exits 1 on a JS error/crash, so its PR job can go red for a
+   real error while UX findings stay report-only.
+3. Optional: install wrangler in CI (`npm i --no-save wrangler`) so
+   `npm run check:worker` also runs the real `wrangler deploy --dry-run`.
 
 Two browser agents (Playwright, mocked flight data, no live servers):
 - `scripts/user-sim.mjs` — fixed scenarios on 10 devices × 2 personas (`user-sim.yml`).
@@ -46,7 +78,10 @@ Daily counts (`ug:` keys, 14 days) become a numbered report for the admin page a
 - Front end at the repo root, plain scripts, no build: `lang.js` (language/dir
   before first paint), Leaflet (unpkg CDN, SRI), `data.js`, `config.js`,
   `cats.js`, `changelog.js`, `app.js`, `style.css`, `sw.js`, `privacy.html`,
-  `admin.html` + `admin.js`.
+  `admin.html` + `admin.js`. Lazy files load after first paint or on demand
+  (`more.js`, `ideas.js`–`ideas4.js`, `usage.js`, `pointer.js`, `board.js`,
+  `voice.js`); the SW precaches only the first lazy files and caches the rest
+  after first use, so install does not download the whole lazy set.
 - `lib/*.mjs` — shared server code: flight sources and merging
   (`flights.mjs`), route lookup (`route.mjs`, adsbdb), alert decision
   (`alerts.mjs`, must match `app.js`), push subscriptions/VAPID/queue
