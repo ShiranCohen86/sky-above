@@ -4,7 +4,7 @@
   if (typeof loadJs === "function") loadJs("cats2.js").catch(() => {}); // סוגי מטוסים נוספים (סריקה 6, 39)
   const TX = {
     he: {
-      all: "הכל", filterLbl: "סינון לפי סוג", srch: "חיפוש בהגדרות", srchPh: "למשל: קול, רדיוס, שקט", srchNone: "לא נמצאה הגדרה כזו.",
+      pushOffNote: "ההתראות לטלפון כבויות, אז ההתראה תגיע רק כשהאפליקציה פתוחה. אפשר להפעיל אותן בהגדרות.", all: "הכל", filterLbl: "סינון לפי סוג", srch: "חיפוש בהגדרות", srchPh: "למשל: קול, רדיוס, שקט", srchNone: "לא נמצאה הגדרה כזו.",
       theme: "מראה", themeAuto: "לפי הטלפון", themeLight: "בהיר", themeDark: "כהה",
       hLead: "כמה זמן לפני שהמטוס עובר תקבל התראה.", hNear: "התראה רק על מטוסים שיעברו עד המרחק הזה ממך.",
       hOnly: "מסתיר מהמפה מטוסים מסוגים שלא בחרת להתראות.", hLabels: "מספר הטיסה וחברת התעופה ליד כל מטוס במפה.",
@@ -12,7 +12,7 @@
       hTheme: "\"לפי הטלפון\" עובר לכהה כשהטלפון במצב כהה.", fixed: "🎉 תיקנו את מה שכתבת לנו, והתיקון עלה בגרסה {v}. תודה שעזרת!", fixedN: "🎉 תיקנו {n} דברים שכתבת לנו (גרסה {v}). תודה שעזרת!"
     },
     en: {
-      all: "All", filterLbl: "Filter by type", srch: "Search settings", srchPh: "e.g. voice, radius, quiet", srchNone: "No setting matches.",
+      pushOffNote: "Phone alerts are off, so the alert only comes while the app is open. You can turn them on in settings.", all: "All", filterLbl: "Filter by type", srch: "Search settings", srchPh: "e.g. voice, radius, quiet", srchNone: "No setting matches.",
       theme: "Appearance", themeAuto: "Match phone", themeLight: "Light", themeDark: "Dark",
       hLead: "How long before the plane passes you get the alert.", hNear: "Alerts only for planes that pass within this distance of you.",
       hOnly: "Hides plane types you didn't pick for alerts from the map.", hLabels: "Flight number and airline next to each plane on the map.",
@@ -138,10 +138,18 @@
     try { const r = await fetch(base + "/feedback/status", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: open.map(x => x.id) }), signal: AbortSignal.timeout?.(8000) }); fixed = r.ok ? (await r.json()).fixed : null; } catch {}
     const got = fixed && typeof fixed === "object" ? open.filter(x => typeof fixed[x.id] === "string") : [];
     if (!got.length) return;
-    store.set("sky-myfb", store.get("sky-myfb", []).map(x => x && fixed[x.id] ? { ...x, fixed: fixed[x.id] } : x));
     const v = got.map(x => fixed[x.id]).reduce((m, x) => !m || versionNewer(String(x), String(m)) ? x : m, ""); // סריקה 6, 30: 2.10 אחרי 2.9
-    if (typeof note === "function") note(got.length === 1 ? tx("fixed").replace("{v}", v) : tx("fixedN").replace("{n}", got.length).replace("{v}", v), false, "win");
+    // סריקה 6, 94: מסומן כ"נראה" רק כשההודעה באמת הוצגה, ולא נדרסת בהודעה אחרת שכבר על המסך
+    noteOnce(got.length === 1 ? tx("fixed").replace("{v}", v) : tx("fixedN").replace("{n}", got.length).replace("{v}", v),
+      () => store.set("sky-myfb", store.get("sky-myfb", []).map(x => x && fixed[x.id] ? { ...x, fixed: fixed[x.id] } : x)));
   }
+  // הודעה חד-פעמית: מחכה שהמקום יתפנה (עד 10 דקות), ורק אז מוצגת ומסומנת
+  function noteOnce(text, done, tries = 0) {
+    if (typeof note !== "function" || !$("note")) return;
+    if ((!$("note").hidden || document.hidden) && tries < 40) { setTimeout(() => noteOnce(text, done, tries + 1), 15000); return; }
+    note(text, false, "win"); done?.();
+  }
+  window.skyNoteOnce = noteOnce;
 
   // ---------- הועברו מה-shell (תקציב הטעינה הראשונה) ----------
   // צליל ורטט לפי סוג התראה (166); app.js קורא אותם, ועד שהקובץ נטען יש ברירת מחדל
@@ -177,6 +185,34 @@
   for (const id of ["quiet", "voice"]) $(id)?.addEventListener("change", () => { shorten(); addHints(); });
   addEventListener("skylang", () => { setup(); drawTheme(); addHints(); const s = $("set-search"); if (s) { s.placeholder = tx("srchPh"); s.setAttribute("aria-label", tx("srch")); $("set-none").textContent = tx("srchNone"); } $("near-chips")?.setAttribute("aria-label", tx("filterLbl")); if ($("near-chips")) $("near-chips").dataset.k = ""; });
   addEventListener("hashchange", () => { if (location.hash !== "#settings" && $("set-search")?.value) { $("set-search").value = ""; filterSettings(); } });
+  // סריקה 6, 85: "נתריע כשהטיסה תגיע" רק כשההתראות לטלפון באמת פעילות; אחרת אומרים שההתראה תגיע רק כשהאפליקציה פתוחה
+  const pushOn = () => DEMO || (typeof pushLive !== "undefined" && pushLive);
+  if (typeof toggleWatch === "function" && !toggleWatch.__i5) {
+    const tw = toggleWatch, tp = togglePlaneWatch;
+    toggleWatch = function (p) { const was = isWatched(p); tw(p); if (!was && isWatched(p) && !pushOn()) note(t("watchAdded", { f: flightNorm(p.call) }) + " " + tx("pushOffNote"), false, "win"); };
+    togglePlaneWatch = function (p) { const was = hexWatched(p.hex); tp(p); if (!was && hexWatched(p.hex) && !pushOn()) note(t("pwatchAdded", { f: S.watchHex[S.watchHex.length - 1]?.n || "" }) + " " + tx("pushOffNote"), false, "win"); };
+    toggleWatch.__i5 = true;
+  }
+  // סריקה 6, 89: בכרטיס ההתראה באפליקציה, טיסה במעקב מופיעה בשם שלה (חברה/מספר) עם הסיבה, כמו בהתראה לטלפון
+  if (typeof alertWording === "function" && !alertWording.__i5) {
+    const aw = alertWording;
+    alertWording = function (p, when, soon, g = p) {
+      let h = aw(p, when, soon, g);
+      if (p.followed) { const n = label(p); if (n && n !== p.hex.toUpperCase()) h = h.replace(esc(typeName(p)), "<bdi>" + esc(n) + "</bdi>"); h += "<br>" + esc(p.planeWatch && !matchFlight(p.call, S.flights) ? t("followedPlane") : t("followedFlight", { f: p.call || p.followed })); }
+      return h;
+    };
+    alertWording.__i5 = true;
+  }
+  // סריקה 6, 95: עדכון גרסה שקט לא זורק את המפה חזרה לבית: המרכז והזום נשמרים לפני הטעינה ומוחזרים אחריה
+  if (typeof applyUpdate === "function" && !applyUpdate.__i5) {
+    const au = applyUpdate;
+    applyUpdate = function () { try { const c = map.getCenter(); sessionStorage.setItem("sky-view", JSON.stringify({ at: Date.now(), c: [c.lat, c.lng], z: map.getZoom(), p: picked || null })); } catch {} return au(); };
+    applyUpdate.__i5 = true;
+  }
+  try { const v = JSON.parse(sessionStorage.getItem("sky-view") || "null"); sessionStorage.removeItem("sky-view");
+    if (v && Date.now() - v.at < 120000 && Array.isArray(v.c) && typeof map !== "undefined") { map.setView(v.c, v.z || 9, { animate: false }); if (v.p && planes.get(v.p) && typeof pick === "function") pick(v.p); } } catch {}
+  // סריקה 6, 96: כיבוי שנכשל אומר שההתראות עוד עלולות להגיע, ולא "מחיקה"
+  if (typeof TXT === "object") { Object.assign(TXT.he, { pushOffFail: "לא הצלחתי לכבות את ההתראות בשרת, אז הן עוד עלולות להגיע. נסה שוב כשיש חיבור." }); Object.assign(TXT.en, { pushOffFail: "Couldn't turn off notifications on the server, so they may still arrive. Try again when you're online." }); }
   applyTheme(); setup(); setTimeout(checkFixed, 4000);
   window.skyIdeas5 = { checkFixed, drawChips, filterSettings, shorten, applyTheme, theme, setFilter: g => { typeFilter = g; } };
 })();

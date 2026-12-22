@@ -3,8 +3,8 @@
 // openTlvBoard({ api, lang, onClose })
 (function () {
   const TX = {
-    he: { title: "לוח נתב\"ג", arr: "נחיתות", dep: "המראות", from: "מוצא", to: "יעד", close: "סגור", refresh: "רענון", loading: "טוען את הלוח…", none: "אין טיסות בשעות הקרובות", noMatch: "לא נמצאה טיסה כזו", fail: "הלוח לא זמין כרגע. נסה שוב בעוד כמה דקות.", term: "טרמינל {t}", src: "רשות שדות התעופה · עודכן ב-{t}", search: "חיפוש עיר, חברה או מספר טיסה", fAll: "הכל", fIl: "חברות ישראליות", fLate: "מתעכבות ובוטלו", fHour: "בשעה הקרובה", fLbl: "סינון", tkOn: "🔔 להתריע כשהיא ממריאה", tkOff: "🔕 לא להתריע", tkLbl: "התראה כש-{f} ממריאה", tkSet: "נודיע לך לפני ש-{f} ממריאה וכשהיא המריאה.", tkNoPush: "כדי לקבל את ההתראה גם כשהאפליקציה סגורה, צריך להפעיל התראות לטלפון בהגדרות.", now: "עכשיו", late: "באיחור של {m}", early: "מוקדם ב-{m}", onTime: "בזמן", was: "במקום {t}", min: "{n} דק'", hr: "{h} שע' {n} דק'", also: "גם {f}" },
-    en: { title: "Ben Gurion board", arr: "Arrivals", dep: "Departures", from: "From", to: "To", close: "Close", refresh: "Refresh", loading: "Loading the board…", none: "No flights in the next few hours", noMatch: "No matching flight", fail: "The board isn't available right now. Try again in a few minutes.", term: "Terminal {t}", src: "Israel Airports Authority · updated {t}", search: "Search city, airline or flight", fAll: "All", fIl: "Israeli airlines", fLate: "Delayed or cancelled", fHour: "Next hour", fLbl: "Filter", tkOn: "🔔 Alert me at takeoff", tkOff: "🔕 Stop alert", tkLbl: "Alert when {f} takes off", tkSet: "We'll tell you before {f} takes off and when it has.", tkNoPush: "To get it while the app is closed, turn on phone alerts in settings.", now: "Now", late: "{m} late", early: "{m} early", onTime: "On time", was: "was {t}", min: "{n} min", hr: "{h} h {n} min", also: "also {f}" }
+    he: { title: "לוח נתב\"ג", arr: "נחיתות", dep: "המראות", from: "מוצא", to: "יעד", close: "סגור", refresh: "רענון", loading: "טוען את הלוח…", none: "אין טיסות בשעות הקרובות", noMatch: "לא נמצאה טיסה כזו", fail: "הלוח לא זמין כרגע. נסה שוב בעוד כמה דקות.", term: "טרמינל {t}", src: "רשות שדות התעופה · עודכן ב-{t}", search: "חיפוש עיר, חברה או מספר טיסה", fAll: "הכל", fIl: "חברות ישראליות", fLate: "מתעכבות ובוטלו", fHour: "בשעה הקרובה", fLbl: "סינון", tkOn: "🔔 להתריע כשהיא ממריאה", tkOff: "🔕 לא להתריע", tkLbl: "התראה כש-{f} ממריאה", tkSet: "נודיע לך לפני ש-{f} ממריאה וכשהיא המריאה.", pkOn: "🔔 להתריע כשהיא נוחתת", pkLbl: "התראה כש-{f} נוחתת", pkSet: "נודיע לך לפני ש-{f} נוחתת וכשהיא נחתה.", tkNoPush: "כדי לקבל את ההתראה גם כשהאפליקציה סגורה, צריך להפעיל התראות לטלפון בהגדרות.", now: "עכשיו", late: "באיחור של {m}", early: "מוקדם ב-{m}", onTime: "בזמן", was: "במקום {t}", min: "{n} דק'", hr: "{h} שע' {n} דק'", also: "גם {f}" },
+    en: { title: "Ben Gurion board", arr: "Arrivals", dep: "Departures", from: "From", to: "To", close: "Close", refresh: "Refresh", loading: "Loading the board…", none: "No flights in the next few hours", noMatch: "No matching flight", fail: "The board isn't available right now. Try again in a few minutes.", term: "Terminal {t}", src: "Israel Airports Authority · updated {t}", search: "Search city, airline or flight", fAll: "All", fIl: "Israeli airlines", fLate: "Delayed or cancelled", fHour: "Next hour", fLbl: "Filter", tkOn: "🔔 Alert me at takeoff", tkOff: "🔕 Stop alert", tkLbl: "Alert when {f} takes off", tkSet: "We'll tell you before {f} takes off and when it has.", pkOn: "🔔 Alert me when it lands", pkLbl: "Alert when {f} lands", pkSet: "We'll tell you before {f} lands and when it has.", tkNoPush: "To get it while the app is closed, turn on phone alerts in settings.", now: "Now", late: "{m} late", early: "{m} early", onTime: "On time", was: "was {t}", min: "{n} min", hr: "{h} h {n} min", also: "also {f}" }
   };
   // סטטוסים של רשות שדות התעופה במילים פשוטות, עם צבע
   const STATUS = {
@@ -60,6 +60,8 @@
   const dur = (n, tx) => n >= 60 ? tx.hr.replace("{h}", Math.floor(n / 60)).replace("{n}", n % 60) : tx.min.replace("{n}", n);
   // התראת המראה (169): טיסה אחת מלוח ההמראות, נשמרת עם שאר ההגדרות ונשלחת לשרת בסנכרון הבא
   const takeoffNow = () => { try { const o = JSON.parse(localStorage.getItem("sky-ideas")) || {}, t = o.takeoff; return t && typeof t.f === "string" && Date.now() - t.at < 30 * 3600000 ? t.f : ""; } catch { return ""; } };
+  // סריקה 6, 93: גם בנחיתות יש "להתריע כשהיא נוחתת" (אותה התראת "אוספים מהשדה"), בלי לחפש את הכפתור בשורת הכלים
+  const pickupNow = () => { try { const o = JSON.parse(localStorage.getItem("sky-ideas")) || {}, t = o.pickup; return t && typeof t.f === "string" && Date.now() - t.at < 30 * 3600000 ? t.f : ""; } catch { return ""; } };
   const IL_AIR = /^(EL AL|ISRAIR|ARKIA|AIR HAIFA|SUNDOR)/i;
   // שורה בלוח: שעה מעודכנת גדולה, כמה דקות איחור או הקדמה, העיר, החברה והמספר, וסטטוס במילים
   function rowHtml(f, dir, lang, tx, nowMin, tk) {
@@ -74,8 +76,8 @@
       + `<div><div class="tb-city"><span class="tb-dirlbl">${esc(dir === "A" ? tx.from : tx.to)}</span>${esc(city)}</div>`
       + `<div class="tb-meta">${esc(titleCase(f.airline))} · <bdi>${esc(f.flight)}</bdi>${also}</div>${f.terminal ? `<div class="tb-meta">${esc(tx.term.replace("{t}", f.terminal))}</div>` : ""}</div>`
       + `<span class="tb-pill t-${st.tone}">${esc(st.text)}</span>`
-      + (dir === "D" && !/DEPARTED|CANCEL/.test(String(f.status && f.status.en || "").toUpperCase()) && mins(est) >= nowMin - 5
-        ? `<button class="tb-tk" data-tk="${esc(f.flight)}" aria-pressed="${tk === f.flight}" aria-label="${esc(TX[lang].tkLbl.replace("{f}", f.flight))}">${esc(tk === f.flight ? TX[lang].tkOff : TX[lang].tkOn)}</button>` : "")
+      + (!(dir === "D" ? /DEPARTED|CANCEL/ : /LANDED|CANCEL/).test(String(f.status && f.status.en || "").toUpperCase()) && mins(est) >= nowMin - 5
+        ? `<button class="tb-tk" data-tk="${esc(f.flight)}" aria-pressed="${tk === f.flight}" aria-label="${esc(TX[lang][dir === "D" ? "tkLbl" : "pkLbl"].replace("{f}", f.flight))}">${esc(tk === f.flight ? TX[lang].tkOff : TX[lang][dir === "D" ? "tkOn" : "pkOn"])}</button>` : "")
       + `</div>`;
   }
 
@@ -109,7 +111,7 @@
       if (!j) return;
       if (j.error) { list.innerHTML = `<p class="tb-msg">${esc(tx.fail)}</p>`; return; }
       const words = q.trim().toLowerCase();
-      const nowMin = mins(ilNow(j.now || Date.now())), tk = takeoffNow();
+      const nowMin = mins(ilNow(j.now || Date.now())), tk = dir === "A" ? pickupNow() : takeoffNow();
       const keep = f => !flt || (flt === "il" ? IL_AIR.test(String(f.airline || "")) : flt === "late" ? ["warn", "bad"].includes(statusOf(f, lang).tone) : (d => d >= -5 && d <= 60)(mins(f.est || f.sched) - nowMin));
       const rows = (Array.isArray(j.flights) ? j.flights : []).filter(f => keep(f) && (!words || [f.flight, f.airline, f.city && f.city.en, f.city && f.city.he, ...(f.also || [])].join(" ").toLowerCase().includes(words)));
       let html = "", nowShown = false;
@@ -146,10 +148,10 @@
     list.addEventListener("click", e => {
       const b = e.target.closest("[data-tk]"); if (!b) return;
       const f = b.getAttribute("aria-pressed") === "true" ? "" : b.dataset.tk;
-      dispatchEvent(new CustomEvent("skytakeoff", { detail: { f } })); // ideas2.js שומר ומסנכרן
+      dispatchEvent(new CustomEvent(dir === "A" ? "skypickup" : "skytakeoff", { detail: { f } })); // ideas2.js שומר ומסנכרן
       // סריקה 6, ממצא 22: ההבטחה רק כשההתראות לטלפון באמת פעילות בשרת (כפתור "כבה" מוצג רק אז), לא רק כשיש הרשאה
       const pOff = document.getElementById("push-off"), push = !!pOff && !pOff.hidden;
-      el.querySelector(".tb-note").textContent = f ? tx.tkSet.replace("{f}", f) + (push ? "" : " " + tx.tkNoPush) : "";
+      el.querySelector(".tb-note").textContent = f ? tx[dir === "A" ? "pkSet" : "tkSet"].replace("{f}", f) + (push ? "" : " " + tx.tkNoPush) : "";
       const tk = b.dataset.tk; draw(); list.querySelector(`[data-tk="${String(tk).replace(/[^A-Za-z0-9]/g, "")}"]`)?.focus(); // הכפתור נבנה מחדש: הפוקוס נשאר עליו
     });
     el.querySelectorAll(".tb-tab").forEach(b => b.addEventListener("click", () => { dir = b.dataset.d; tabs(); if (data[dir] && !data[dir].error) draw(true); load(true); }));

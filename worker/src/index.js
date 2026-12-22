@@ -29,7 +29,7 @@ export class Hub extends DurableObject {
   // מכשיר חדש מקבל מיד התראת "ההתראות פעילות". מינוי מזויף נדחה כבר בשליחה הזו
   async subscribe(body, who, meta) { return upsert(this.ctx.storage, body, Date.now(), who, welcome(this.ctx.storage, sendPush), meta); }
   async unsubscribe(endpoint, token) { return remove(this.ctx.storage, endpoint, token); }
-  async mute(endpoint, token, hex) { return muteHex(this.ctx.storage, endpoint, token, hex); }
+  async mute(endpoint, token, hex, off) { return muteHex(this.ctx.storage, endpoint, token, hex, Date.now(), off === true); }
   async busy(endpoint, token) { return busyOf(this.ctx.storage, endpoint, token); }
   async test(endpoint, token) {
     const r = await queueTest(this.ctx.storage, endpoint, Date.now(), undefined, token);
@@ -250,7 +250,7 @@ export default {
     }
     if (u.pathname === "/push/mute" && req.method === "POST") {
       const body = await readJson(req);
-      const r = await hub(env).mute(body && body.endpoint, body && body.token, body && body.hex);
+      const r = await hub(env).mute(body && body.endpoint, body && body.token, body && body.hex, body && body.off);
       return json(req, r, r.ok ? 200 : r.error === "not subscribed" ? 404 : r.error === "bad token" ? 403 : 400);
     }
     // "מתי הכי עמוס מעליך": נתוני השעות של המנוי, רק עם הטוקן שלו

@@ -16,7 +16,7 @@
       week: "📅 הסיכום השבועי", weekT: "📅 השבוע שלך בשמיים", weekLine: "השבוע עברו לידך {n} מטוסים מ-{c} מדינות.", weekBusy: "היום הכי עמוס: {d} ({n} מטוסים)", weekFew: "עוד אין מספיק נתונים לשבוע. הסיכום נבנה כשהאפליקציה פתוחה.", weekNote: "📅 השבוע עברו לידך {n} מטוסים. הסיכום המלא בכפתור \"📅 הסיכום השבועי\" ב\"הכי קרוב אליי\".", weekLineN: "השבוע עברו לידך {n} מטוסים.",
       card: "📇 כרטיס הדגם", cardPax: "נוסעים: בערך {n}", cardSpd: "מהירות שיוט: בערך {n} קמ\"ש", cardYear: "טס לראשונה ב-{y}", cardEng: "מנועים: {n}", cardCrew: "צוות: {n}", cardNote: "המספרים מעוגלים, ומשתנים לפי חברת התעופה.",
       cd: "⏱️ המטוס הבא מעליי", cdT: "המטוס הבא מעליך", cdNone: "אין כרגע מטוס בדרך ממש מעליך", cdIn: "בעוד", cdClose: "סגירה",
-      say: "🔊 מה מעליי עכשיו", sayNone: "אין כרגע מטוסים קרובים אליך.", sayHead: "עכשיו יש {n} מטוסים עד 30 קילומטר ממך.", sayHead1: "עכשיו יש מטוס אחד עד 30 קילומטר ממך.", sayOne: "הכי קרוב: {t}{a}, {d} קילומטר ל{dir}{h}.", sayAlt: ", בגובה {h} מטר", sayNext: "הבא שיעבור מעליך: {t}, בעוד {w}.",
+      say: "🔊 מה מעליי עכשיו", sayNone: "אין כרגע מטוסים קרובים אליך.", sayHead: "עכשיו יש {n} מטוסים עד 30 קילומטר ממך.", sayHead1: "עכשיו יש מטוס אחד עד 30 קילומטר ממך.", sayEx: "אין לי את המיקום שלך, אז זה ליד תל אביב, כדוגמה.", exTlv: "ליד תל אביב (דוגמה)", sayOne: "הכי קרוב: {t}{a}, {d} קילומטר ל{dir}{h}.", sayAlt: ", בגובה {h} מטר", sayNext: "הבא שיעבור מעליך: {t}, בעוד {w}.",
       days: ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"]
     },
     en: {
@@ -31,7 +31,7 @@
       week: "📅 Weekly summary", weekT: "📅 Your week in the sky", weekLine: "This week {n} planes passed near you, from {c} countries.", weekBusy: "Busiest day: {d} ({n} planes)", weekFew: "Not enough data for the week yet. It's built while the app is open.", weekNote: "📅 This week {n} planes passed near you. Full summary: the \"📅 Weekly summary\" button in Closest to me.", weekLineN: "This week {n} planes passed near you.",
       card: "📇 Type card", cardPax: "Passengers: about {n}", cardSpd: "Cruise speed: about {n} km/h", cardYear: "First flew in {y}", cardEng: "Engines: {n}", cardCrew: "Crew: {n}", cardNote: "Numbers are rounded and vary by airline.",
       cd: "⏱️ Next plane above me", cdT: "Next plane above you", cdNone: "No plane is on its way right above you now", cdIn: "in", cdClose: "Close",
-      say: "🔊 What's above me now", sayNone: "There are no planes near you right now.", sayHead: "There are {n} planes within 30 kilometers of you.", sayHead1: "There is one plane within 30 kilometers of you.", sayOne: "Closest: {t}{a}, {d} kilometers to the {dir}{h}.", sayAlt: ", at {h} meters", sayNext: "Next one right above you: {t}, in {w}.",
+      say: "🔊 What's above me now", sayNone: "There are no planes near you right now.", sayHead: "There are {n} planes within 30 kilometers of you.", sayHead1: "There is one plane within 30 kilometers of you.", sayEx: "I don\'t have your location, so this is near Tel Aviv, as an example.", exTlv: "near Tel Aviv (example)", sayOne: "Closest: {t}{a}, {d} kilometers to the {dir}{h}.", sayAlt: ", at {h} meters", sayNext: "Next one right above you: {t}, in {w}.",
       days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
     }
   };
@@ -79,8 +79,8 @@
     const now = new Date(), key = day(now);
     if (now.getDay() !== 0 || IS().weekNote === key || DEMO) return;
     const s = weekStats(); if (s.n < 5) return;
-    setIS("weekNote", key);
-    if (typeof note === "function") note(tx("weekNote", { n: s.n, c: s.c }), false, "win");
+    if (window.skyNoteOnce) window.skyNoteOnce(tx("weekNote", { n: s.n, c: s.c }), () => setIS("weekNote", key)); // סריקה 6, 94
+    else { setIS("weekNote", key); if (typeof note === "function") note(tx("weekNote", { n: s.n, c: s.c }), false, "win"); }
   }
   let heatMap = null;
   function heatmap() {
@@ -282,7 +282,7 @@
   function countdown() {
     if (cdBox) return;
     cdBox = document.createElement("div"); cdBox.className = "i6-cd"; cdBox.setAttribute("role", "dialog"); cdBox.setAttribute("aria-modal", "true"); cdBox.setAttribute("aria-label", tx("cdT"));
-    cdBox.innerHTML = `<p class="i6-cd-h">${esc(tx("cdT"))}</p><p class="i6-cd-n" role="timer" aria-live="off"></p><p class="i6-cd-w"></p><button class="wide i6-cd-x">${esc(tx("cdClose"))}</button>`;
+    cdBox.innerHTML = `<p class="i6-cd-h">${esc(tx("cdT"))}${S.me ? "" : `<br><small>${esc(tx("exTlv"))}</small>`}</p><p class="i6-cd-n" role="timer" aria-live="off"></p><p class="i6-cd-w"></p><button class="wide i6-cd-x">${esc(tx("cdClose"))}</button><p class="i6-cd-a" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></p>`;
     document.body.appendChild(cdBox);
     const back = document.activeElement;
     // סריקה 6, ממצא 21: Escape ו"חזור" של אנדרואיד (שמשגר Escape על document) סוגרים, ו-Tab נשאר בתוך החלון
@@ -295,6 +295,7 @@
       if (!p) { n.textContent = "—"; w.textContent = tx("cdNone"); return; }
       const s = Math.max(0, Math.round(p.cpaT)); n.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
       w.textContent = nameOf(p) + " · " + typeName(p);
+      if (s === 60 || s === 10) cdBox.querySelector(".i6-cd-a").textContent = n.textContent + " · " + w.textContent; // קורא מסך שומע בדקה ובעשר שניות
     };
     tickCd(); cdTimer = setInterval(tickCd, 1000);
     cdBox.querySelector(".i6-cd-x").focus();
@@ -304,10 +305,11 @@
   function sayNow() {
     const l = live().filter(p => p.km <= 30).sort((a, b) => a.km - b.km);
     const sl = S.lang === "en" ? "en" : "he"; // סריקה 6, 29: קול בשפת הטקסט, לא בשפת הקול של ההתראות
-    if (!l.length) { sayText(tx("sayNone"), true, false, sl); return; }
+    if (!l.length) { sayText((S.me ? "" : tx("sayEx") + " ") + tx("sayNone"), true, false, sl); return; }
     const p = l[0], air = (typeof airline === "function" ? airline(p) : "") || route(p)?.airline || "";
     const parts = [tx(l.length === 1 ? "sayHead1" : "sayHead", { n: l.length }), tx("sayOne", { t: typeName(p), a: air && air !== t("mil") ? (S.lang === "en" ? " of " : " של ") + air : "", d: Math.max(1, Math.round(p.km)), dir: dir(p.bearing), h: p.altM > 0 ? tx("sayAlt", { h: Math.round(p.altM).toLocaleString("en-US") }) : "" })]; // סריקה 6, 29: בלי "גובה 0" כשאין נתון
     const nx = nextOver(); if (nx) parts.push(tx("sayNext", { t: typeName(nx), w: mins(nx.cpaT) }));
+    if (!S.me) parts.unshift(tx("sayEx")); // סריקה 6, 91: בלי מיקום לא מדברים כאילו זה "מעליך"
     sayText(parts.join(" "), true, false, sl);
   }
 

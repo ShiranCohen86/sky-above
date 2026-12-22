@@ -205,6 +205,13 @@
     setIS("takeoff", /^[A-Z0-9]{3,8}$/.test(f) && /\d/.test(f) ? { f, at: Date.now() } : undefined);
     if (typeof pushSync === "function") pushSync(true);
   });
+  // "להתריע כשהיא נוחתת" מלוח הנחיתות (סריקה 6, 93): אותה התראת "אוספים מהשדה"
+  addEventListener("skypickup", e => {
+    const f = flightNorm(e.detail?.f || "");
+    setIS("pickup", /^[A-Z0-9]{3,8}$/.test(f) && /\d/.test(f) ? { f, at: Date.now() } : undefined);
+    if (typeof pushSync === "function") pushSync(true);
+    if (typeof drawPkBar === "function") drawPkBar();
+  });
   // כשהאפליקציה פתוחה: הודעה קצרה כשהטיסה נחתה (הפוש מהשרת מכסה את הזמן שהיא סגורה)
   let pkCheck = 0, pkRow = null, pkKey = "";
   async function watchPickup() {

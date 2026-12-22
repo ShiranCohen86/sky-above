@@ -74,7 +74,7 @@ test("169: departure takeoff alert from the board, pushed before takeoff and whe
   assert.equal(r.sent, 1); assert.match(sent[1].title, /LY1 המריאה/);
   assert.equal(TAKEOFF_SOON_MIN, 20);
   const board = await read("board.js"), i2 = await read("ideas2.js");
-  assert.match(board, /data-tk=/); assert.match(board, /new CustomEvent\("skytakeoff"/);
+  assert.match(board, /data-tk=/); assert.match(board, /new CustomEvent\(dir === "A" \? "skypickup" : "skytakeoff"/);
   assert.match(board, /\["il", tx\.fIl\], \["late", tx\.fLate\], \["hour", tx\.fHour\]/);
   assert.match(i2, /addEventListener\("skytakeoff"/);
   assert.match(await read("app.js"), /\(\{ digest, pickup, takeoff, dx, watch \}\)/);
