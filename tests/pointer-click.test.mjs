@@ -67,3 +67,11 @@ test("mouse or pen released outside: the old drag ends on the next hover", () =>
     assert.ok(!el.cls.has("min"), pointerType); assert.ok(!el.style.transform, pointerType);
   }
 });
+
+test("mouse: the pressed handle is gripped at once, a shaky click is not a drag, a real drag moves to the sheet", () => {
+  const el = sheet(), grips = [], target = { closest: () => null, setPointerCapture: id => grips.push(id) }, m = { pointerType: "mouse", target };
+  el.fire("pointerdown", m); assert.deepEqual(grips, [1], "a fast flick cannot leave the handle");
+  el.fire("pointermove", { ...m, clientY: 30 }); assert.deepEqual(el.captured, [], "20px: the click still belongs to the handle");
+  el.wait(300); el.fire("pointerup", m); assert.equal(el.fire("click").stopped, false);
+  el.fire("pointerdown", m); el.fire("pointermove", { ...m, clientY: 90 }); assert.deepEqual(el.captured, [1]);
+});

@@ -58,7 +58,7 @@ test("2: location banner has accessible X, never in demo, hidden over sheets", (
 test("3: alert banner below HUD/search, 4 lines, look line separate, silhouette not emoji", () => {
   assert.match(css, /\.alerts\{[^}]*top:calc\(160px \+ var\(--st\)\);inset-inline:10px 70px/);
   assert.match(css, /\.alert-txt\{[^}]*-webkit-line-clamp:4;[^}]*max-height:5\.4em/);
-  assert.match(app, /shapeFor\(\{ fighter: "mil", prop: "small" \}\[ak\] \|\| ak\)/);
+  assert.match(app, /const planeShape = p => SHAPES\[alertShape\(p\)\]/);
   assert.doesNotMatch(app, /<bdi>📍/);
   assert.match(app, /g\.km >= 2 \? "<br>" \+ esc\(t\("look", \{ d: dir\(g\.bearing\) \}\)\)/);
 });

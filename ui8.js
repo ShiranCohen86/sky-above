@@ -489,6 +489,10 @@
   // לוכדים רק כשהגרירה התחילה, ואת המכל: לכידה בלחיצה גונבת מהכפתור את ה-click של העכבר,
   // ולכידה של מה שנלחץ הולכת לאיבוד כשהתוכן מצויר מחדש באמצע גרירה
   const hold = (d, el, e) => { if (!d.cap) { d.cap = true; try { el.setPointerCapture(e.pointerId); } catch {} } };
+  // עכבר ועט: בלי לכידה, משיכה מהירה יוצאת מהידית לפני הסף והולכת לאיבוד. לוכדים את מה שנלחץ, כדי שה-click יישאר שלו
+  const grip = e => { if (e.pointerType !== "touch") try { e.target.setPointerCapture(e.pointerId); } catch {} };
+  // עד 24px בעכבר זו עדיין לחיצה עם יד לא יציבה, לא גרירה
+  const slop = e => e.pointerType === "touch" ? 8 : 24;
   const SNAPS = ["peek", "half", "full"];
   function grab() {
     const nl = $("nearlist"); if (!nl || $("u8-grab")) return;
@@ -503,10 +507,10 @@
     nl.addEventListener("pointerdown", e => {
       if (busy(d, e) || e.target.closest(".x")) return;
       const y = e.clientY; if (y - nl.getBoundingClientRect().top > 84 || nl.classList.contains("min")) return;
-      d = { y0: y, dy: 0, id: e.pointerId, at: Date.now() }; e.stopPropagation();
+      d = { y0: y, dy: 0, id: e.pointerId, at: Date.now() }; e.stopPropagation(); grip(e);
     });
     nl.addEventListener("touchstart", e => e.stopPropagation(), { passive: true });
-    nl.addEventListener("pointermove", e => { if (!d || e.pointerId !== d.id) return; if (released(e)) { d = null; nl.style.transition = ""; nl.style.transform = ""; return; } d.dy = e.clientY - d.y0; if (Math.abs(d.dy) > 8) { hold(d, nl, e); e.preventDefault(); nl.style.transition = "none"; nl.style.transform = `translateY(${Math.max(0, d.dy)}px)`; } });
+    nl.addEventListener("pointermove", e => { if (!d || e.pointerId !== d.id) return; if (released(e)) { d = null; nl.style.transition = ""; nl.style.transform = ""; return; } d.dy = e.clientY - d.y0; if (Math.abs(d.dy) > slop(e)) hold(d, nl, e); if (Math.abs(d.dy) > 8) { e.preventDefault(); nl.style.transition = "none"; nl.style.transform = `translateY(${Math.max(0, d.dy)}px)`; } });
     const endNl = e => {
       if (!d || e.pointerId !== d.id) return; const dy = d.dy, flick = dy / Math.max(1, Date.now() - d.at); d = null;
       nl.style.transition = ""; nl.style.transform = "";
@@ -757,7 +761,7 @@
         if (busy(d, e) || e.target.closest(".x,.photo a,button:not(.u8-grab2),input,select,a")) return;
         const y = e.clientY;
         if (y - el.getBoundingClientRect().top > 84 && !el.classList.contains("min")) return;
-        d = { y0: y, dy: 0, id: e.pointerId, at: Date.now() };
+        d = { y0: y, dy: 0, id: e.pointerId, at: Date.now() }; grip(e);
       });
       // click אחרי גרירה עולה לגיליון, ו-app.js היה מרחיב אותו מיד בחזרה
       el.addEventListener("click", e => { if (Date.now() < dragSup) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
@@ -766,7 +770,7 @@
         if (!d || e.pointerId !== d.id) return;
         if (released(e)) { d = null; el.style.transition = ""; el.style.transform = ""; return; }
         d.dy = e.clientY - d.y0;
-        if (Math.abs(d.dy) > 8) hold(d, el, e);
+        if (Math.abs(d.dy) > slop(e)) hold(d, el, e);
         if (d.dy > 8) { e.preventDefault(); el.style.transition = "none"; el.style.transform = `translateY(${d.dy}px)`; }
       });
       const end = e => {
@@ -794,7 +798,7 @@
       el.addEventListener("pointermove", e => {
         if (!d || e.pointerId !== d.id) return;
         if (released(e)) { d = null; return; }
-        if (Math.abs(e.clientX - d.x0) > 8) hold(d, el, e);
+        if (Math.abs(e.clientX - d.x0) > slop(e)) hold(d, el, e);
         if (Math.abs(e.clientX - d.x0) > 60) { // הצידה: אנכי הוא הגלילה של התפריט
           d = null; el.dataset.sup = Date.now() + 400;
           try { shutPanels(); } catch { el.hidden = true; }

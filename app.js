@@ -570,7 +570,7 @@ const SHAPES = {
   heli: '<path class="rotor" d="M-7.8-7 7.8.6M7.8-7-7.8.6"/><path d="M0-6.4c1.35 0 2.2 1.5 2.2 3.2 0 1.5-.8 2.6-1.75 3.2l.35 6.2 1.5 1.9v.9L.35 9.1 0 9.6-.35 9.1l-1.95.9v-.9l1.5-1.9.35-6.2c-.95-.6-1.75-1.7-1.75-3.2 0-1.7.85-3.2 2.2-3.2z"/>'
 };
 const shapeFor = g => g === "heli" ? SHAPES.heli : g === "mil" ? SHAPES.fighter : g === "wide" || g === "cargo" ? SHAPES.wide : g === "small" ? SHAPES.prop : SHAPES.jet;
-const planeShape = p => { const ak = alertShape(p); return shapeFor({ fighter: "mil", prop: "small" }[ak] || ak); };
+const planeShape = p => SHAPES[alertShape(p)];
 const SIZE = { wide: 1.14, cargo: 1.1, mil: .98, narrow: 1, biz: .86, small: .82, heli: .94, unknown: .9 };
 function labelDetail(p) {
   const alt = p.altM == null ? "" : p.altM < 1000 ? Math.round(p.altM) + "m" : "FL" + Math.round(p.altM / 30.48);
@@ -584,7 +584,6 @@ let tickN = 0;
 function tick() {
   tickN++;
   if (welcomeStep === 0 && !$("welcome").hidden) window.drawWelcomePlane?.();
- 
   if (document.hidden || !$("settings").hidden) {
     if (document.hidden && (!canNotify() || tickN % 5 || Date.now() - lastDataAt > 6e4)) return;
     for (const p of planes.values()) enrich(p);
@@ -623,7 +622,7 @@ function tick() {
       if (ac.className !== cls) ac.className = cls;
       const col = picked === p.hex ? SELECTED_COLOR : p.sos && !p.stale ? SOS_COLOR : groupColor(g);
       if (ac.dataset.c !== col) { ac.dataset.c = col; ac.style.setProperty("--c", col); }
-      const svg = ac.querySelector("svg"), tr = `rotate(${p.hdg ?? p.track}deg) scale(${SIZE[g] || 1})`;
+      const svg = ac.querySelector("svg"), tr = `rotate(${p.hdg ?? p.track}deg) scale(${g === "mil" && sh === SHAPES.wide ? 1.14 : SIZE[g] || 1})`;
       if (svg.style.transform !== tr) svg.style.transform = tr;
       const cs = ac.querySelector(".cs"), detail = labelDetail(p);
       if (cs.firstChild.textContent !== name) cs.firstChild.textContent = name;
@@ -805,7 +804,7 @@ function drawSheet() {
     live.innerHTML = alertStatusHtml(null) || `<p class="eta">${t("alertGone")}</p>`;
     return;
   }
-  const tags = (p.followed ? `<span class="tag hot">${FLIGHT_CAT.icon} ${esc(t("followTag"))}</span>` : "") + CATS.filter(c => p.cats.includes(c.id) && c.id !== "over").map(c => `<span class="tag${S.alerts.includes(c.id) ? " hot" : ""}">${c.icon} ${esc(catName(c))}</span>`).join("");
+  const tags = (p.followed ? `<span class="tag hot">${FLIGHT_CAT.icon} ${esc(t("followTag"))}</span>` : "") + CATS.filter(c => p.cats?.includes(c.id) && c.id !== "over").map(c => `<span class="tag${S.alerts.includes(c.id) ? " hot" : ""}">${c.icon} ${esc(catName(c))}</span>`).join("");
   const eta = p.cpaT > 0 && p.cpaT < 1800 ? t("eta", { t: mins(p.cpaT), d: p.cpaKm.toFixed(1) }) : p.km < 3 ? t("overNow") : "";
   const kf = (S.lang === "en" ? KIDFACT_TYPE_EN : KIDFACT_TYPE)[p.t] || (S.lang === "en" ? KIDFACT_EN : KIDFACT)[p.info.c], fact = kf ? `<p class="fact">💡 ${kf}</p>` : "";
   const name = label(p), cd = code(p);

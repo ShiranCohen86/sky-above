@@ -80,7 +80,7 @@ window.SOS_CONFIRM_MS = 20000;
 window.OVER_KM = 3;
 window.onGround = a => a.alt_baro === "ground" || a.gs < 40 && a.alt_baro < 2000 && a.category !== "A7" && ACINFO[a.t]?.c !== "heli";
 window.alertShape = p => { const c = p?.info?.c;
-  return c === "heli" ? "heli" : c === "wide" || c === "giant" || p?.info?.cargo || CARGO.has(p?.pre) ? "wide" : c === "small" || c === "prop" ? "prop" : c === "fighter" || p?.mil || p?.info?.mil ? "fighter" : "jet"; };
+  return c === "heli" ? "heli" : c === "wide" || c === "giant" || p?.info?.cargo || CARGO.has(p?.pre) ? "wide" : c === "small" || c === "prop" ? "prop" : c === "fighter" || !c && (p?.mil || p?.info?.mil) ? "fighter" : "jet"; };
 window.SOS_ONCE_MS = 24 * 3600000;
 window.FIRE = new Set(["AT8T","AT6T","CL2T","CL4T","DC3","C47","B17","P51","SPIT","AN2","JU52","B25","T6","L749","CONI"]);
 let flyC = [-1, false];
