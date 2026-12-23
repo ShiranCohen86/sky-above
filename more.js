@@ -56,6 +56,15 @@ if (moreOnce) $("flight-form").addEventListener("submit", e => {
   st.textContent = t("watchAdded", { f }); drawFlights(); drawInactive(); tick();
 });
 window.__drawFlights();
+// "למחוק את הנתונים שלי": גם את כרטיס השימוש, גם כש-insights.js עוד לא נטען. כישלון נזרק, כדי שהמזהה לא יימחק לפני הכרטיס
+async function dropCard() {
+  if (window.skyCard) return window.skyCard.forget();
+  const c = store.get("sky-card", {}) || {};
+  for (const id of new Set([...(Array.isArray(c.del) ? c.del : []), ...(c.id ? [c.id] : [])])) {
+    const r = await fetch((pushApi() || location.origin) + "/visit/forget", { method: "POST", body: JSON.stringify({ id }), headers: { "Content-Type": "text/plain" } });
+    if (!r.ok) throw new Error(r.status);
+  }
+}
 function openFeedback(trigger) {
   clearTimeout(fbCloseTimer);
   fbReturnFocus = trigger || document.activeElement;

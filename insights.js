@@ -5,12 +5,12 @@
   if (typeof window === "undefined" || window.skyCard) return;
   const TX = {
     he: { ask: "👋 לעזור לי להבין איך משתמשים באפליקציה?",
-      body: "באישור שלך יישמר כרטיס שימוש אישי: מתי נכנסת ולכמה זמן, אילו מטוסים ויעדים פתחת, באילו כלים השתמשת ואחרי איזו טיסה עקבת, וגם סוג המכשיר, השפה והעיר המשוערת. אם ההתראות פעילות, הכרטיס מחובר אליהן.",
+      body: "באישור שלך יישמר כרטיס שימוש אישי: מתי נכנסת ולכמה זמן, מאיפה (התראה, מסך הבית או דפדפן), אילו מטוסים פתחת ומאיפה ולאן הם טסים, באילו כלים השתמשת ואחרי איזו טיסה עקבת, וגם סוג המכשיר והדפדפן, גרסת האפליקציה, השפה, והעיר והמדינה המשוערות. אם ההתראות פעילות, הכרטיס מחובר אליהן.",
       body2: "רק מנהל האפליקציה רואה אותו, והוא נמחק אחרי 90 יום. בלי שם, בלי היסטוריית מיקומים ובלי מה שכתבת. אם הטלפון של ילד, הורה צריך לאשר. אפשר לכבות ולמחוק בכל רגע בהגדרות.",
       yes: "כן, אפשר", no: "לא, תודה", sw: "כרטיס שימוש אישי", hint: "מתי נכנסת, אילו מטוסים ויעדים פתחת ובאילו כלים השתמשת, עד 90 יום. כיבוי מוחק את הכרטיס מהשרת.",
       thanks: "תודה! אפשר לכבות ולמחוק בהגדרות.", gone: "הכרטיס נמחק.", fail: "אין חיבור כרגע. שום דבר חדש לא נשלח, והמחיקה תושלם בכניסה הבאה.", more: "דף הפרטיות" },
     en: { ask: "👋 Help me understand how people use the app?",
-      body: "If you agree, a personal usage card is kept: when you came and for how long, which planes and destinations you opened, which tools you used and which flight you followed, plus device type, language and approximate city. If alerts are on, the card is linked to them.",
+      body: "If you agree, a personal usage card is kept: when you came and for how long, how you got in (alert, home screen or browser), which planes you opened and where they fly from and to, which tools you used and which flight you followed, plus device and browser type, app version, language, and approximate city and country. If alerts are on, the card is linked to them.",
       body2: "Only the app's admin sees it, and it's deleted after 90 days. No name, no location history and nothing you typed. On a child's phone, a parent should agree. You can turn it off and delete it any time in Settings.",
       yes: "Yes, that's fine", no: "No thanks", sw: "Personal usage card", hint: "When you came, which planes and destinations you opened and which tools you used, up to 90 days. Turning it off deletes the card from the server.",
       thanks: "Thanks! You can turn it off and delete it in Settings.", gone: "Your card was deleted.", fail: "No connection right now. Nothing new is sent, and the deletion will finish next time.", more: "Privacy page" }
@@ -63,11 +63,12 @@
     const f = [...S.flights]; if (follow) for (const x of f) if (!follow.includes(x) && followBuf.length < 5) followBuf.push(x);
     follow = f;
   }, 1000);
+  const DISC = { kids: "kids", noise: "noise" }; // שני אלה נפתחים ישר מ"מה אפשר לעשות", בלי ללחוץ על הכפתור המקורי
   const IDS = { "kids-btn": "kids", "noise-btn": "noise", "tlv-open": "tlv", "album-open2": "album", "nav-alerts": "alerts", "nav-closest": "near", "nav-settings": "settings" };
   document.addEventListener("click", e => {
     if (!on() || toolsBuf.length >= 40) return;
-    const b = e.target.closest?.("[data-i2],[data-i3],[data-i4],[data-i6],[data-i7],button[id],a[id]"); if (!b) return;
-    const n = ["i2", "i3", "i4", "i6", "i7"].find(k => b.dataset[k]), u = n ? n + ":" + b.dataset[n] : IDS[b.id];
+    const b = e.target.closest?.("button[data-i2],button[data-i3],button[data-i4],button[data-i6],button[data-i7],button[data-u8],button[id],a[id]"); if (!b) return;
+    const n = ["i2", "i3", "i4", "i6", "i7"].find(k => b.dataset[k]), u = n ? n + ":" + b.dataset[n] : DISC[b.dataset.u8] || IDS[b.id];
     if (u) toolsBuf.push(u);
   }, true);
   // לחיצה על התראה כשהאפליקציה כבר פתוחה ברקע
@@ -106,16 +107,19 @@
     const r = await fetch(api() + "/visit/forget", { method: "POST", body: JSON.stringify({ id }), headers: { "Content-Type": "text/plain" } });
     if (!r.ok) throw new Error(r.status);
   }
+  // del = כרטיסים שעוד לא נמחקו מהשרת. כל אחד יוצא מהרשימה רק אחרי שהשרת אישר
+  const owed = s => Array.isArray(s.del) ? s.del : [];
+  async function wipeOwed() {
+    for (const id of owed(st())) { await wipe(id); const n = st(), left = owed(n).filter(x => x !== id); delete n.del; store.set(KEY, { ...n, ...(left.length ? { del: left } : {}) }); }
+  }
   async function forget() {
-    const s = st(), id = s.id || s.del;
+    const s = st(), del = [...new Set([...owed(s), ...(s.id ? [s.id] : [])])].slice(-10);
     v = null; shownAt = 0; planesBuf = []; toolsBuf = []; followBuf = []; linkSent = false;
     try { sessionStorage.removeItem(SS); } catch {}
-    store.set(KEY, { on: false, asked: s.asked || Date.now(), ...(id ? { del: id } : {}) });
-    if (!id) return;
-    await wipe(id);
-    const n = st(); delete n.del; store.set(KEY, n);
+    store.set(KEY, { on: false, asked: s.asked || Date.now(), ...(del.length ? { del } : {}) });
+    await wipeOwed();
   }
-  function agree() { if (st().del) wipe(st().del).catch(() => {}); store.set(KEY, { on: true, id: newId(), asked: Date.now() }); follow = null; start(); }
+  function agree() { const del = owed(st()); store.set(KEY, { on: true, id: newId(), asked: Date.now(), ...(del.length ? { del } : {}) }); wipeOwed().catch(() => {}); follow = null; start(); }
 
   // ---------- הסכמה והגדרה ----------
   const busy = () => [...document.querySelectorAll("#welcome,#whatsnew,#feedback-modal,#sheet,#nearlist,#alerts-sheet,#album-sheet,#settings,#discover,.kid,#kids-panel")].some(el => !el.hidden && el.getClientRects().length) || document.querySelector(".modal-backdrop:not([hidden])");
@@ -143,7 +147,7 @@
   }
   addEventListener("skylang", () => { if ($("card-lbl")) { $("card-lbl").textContent = tx("sw"); $("card-hint").textContent = tx("hint"); } });
   setting();
-  if (st().del && !DEMO) wipe(st().del).then(() => { const n = st(); delete n.del; store.set(KEY, n); }).catch(() => {});
+  if (!DEMO) wipeOwed().catch(() => {});
   if (on()) start(); else setTimeout(ask, 25000);
   window.skyCard = { forget, state: st, on };
 })();

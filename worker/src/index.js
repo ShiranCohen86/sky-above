@@ -2,7 +2,7 @@
 // הרשמה להתראות פוש, ובדיקה של השמיים כל דקה. הכול באותו Worker ובאותו origin.
 
 import { DurableObject } from "cloudflare:workers";
-import { vapid, upsert, remove, run, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, muteHex, adminTest, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, tidy, dropQueued, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, muteHex, adminTest, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
 import { handleApi } from "../../lib/api.mjs";
 import { spendGlobal } from "../../lib/budget.mjs";
@@ -10,10 +10,10 @@ import { planesCached } from "../../lib/flights.mjs";
 import { route } from "../../lib/route.mjs";
 import { tlvBoard } from "../../lib/tlv.mjs";
 import { groupNew, groupScore, groupView, groupLeave } from "../../lib/groups.mjs";
-import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, auditUsersLog, listUsersAudit, saveNote, listNotes, deleteNote, markFixed, unmarkFixed, groupNotes, fixedOf, hashIp, sameKey } from "../../lib/feedback.mjs";
+import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, auditUsersLog, listUsersAudit, saveNote, listNotes, deleteNote, markFixed, unmarkFixed, groupNotes, fixedOf, hashIp, sameKey, VIEWS } from "../../lib/feedback.mjs";
 import { requestMeta, adminUsers, exactLoc } from "../../lib/adminusers.mjs";
-import { saveVisit, forgetCard, pruneCards, people } from "../../lib/insights.mjs";
-import { opsSettings, saveOps, tellAdmin, eveningDigest, incident, pruneOps, overview } from "../../lib/adminops.mjs";
+import { dropCard, saveVisit, forgetCard, pruneCards, people } from "../../lib/insights.mjs";
+import { opsSettings, saveOps, tellAdmin, eveningDigest, incident, pruneOps, overview, liveMetrics } from "../../lib/adminops.mjs";
 import { challenge, addPasskey, dropPasskeys, loginPasskey, isSession, sessionOk, endSession } from "../../lib/passkey.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
 import { allow, clientIp, ipKey } from "../../lib/ratelimit.mjs";
@@ -52,7 +52,7 @@ export class Hub extends DurableObject {
   async markFixed(id, ver, who) { const ok = await markFixed(this.ctx.storage, id, ver); if (ok) await auditLog(this.ctx.storage, who, true, "fixed"); return ok; }
   async unmarkFixed(id, who) { const ok = await unmarkFixed(this.ctx.storage, id); if (ok) await auditUsersLog(this.ctx.storage, who, Date.now(), "unfixed"); return ok; }
   // כרטיס שימוש אישי, רק למי שאישר (2.49). כשהמנהל כיבה את האיסוף לא נשמר כלום, אבל מחיקה עובדת תמיד
-  async visit(body, meta) { return (await opsSettings(this.ctx.storage)).cardsOn ? saveVisit(this.ctx.storage, body, meta) : { ok: true, off: true }; }
+  async visit(body, meta, who) { return (await opsSettings(this.ctx.storage)).cardsOn ? saveVisit(this.ctx.storage, body, meta, Date.now(), who) : { ok: true, off: true }; }
   async forget(id) { return forgetCard(this.ctx.storage, id); }
   async groupNew() { return groupNew(this.ctx.storage); }
   async groupScore(b) { return groupScore(this.ctx.storage, b.id, b.mid, b.name, b.scores); }
@@ -80,12 +80,12 @@ export class Hub extends DurableObject {
   // נתוני שימוש נצברים בזיכרון ונכתבים לכל היותר פעם ב-5 דקות (מכסת הכתיבות של החשבון החינמי)
   async usage(batch) { this.ugMem ||= {}; return addUsage(this.ctx.storage, batch, Date.now(), this.ugMem); }
   async usageView(who) { await this.auditRead(who, "usage"); if (this.ugMem) await flushUsage(this.ctx.storage, this.ugMem, Date.now(), true); return usageView(this.ctx.storage); }
-  // קריאת נתוני מנהל נרשמת ביומן (ממצא 14: notes נקרא בלי רישום), פעם ב-5
-  // דקות לאותה כתובת+פעולה כדי לא לדחוק ראיות כשל מהיומן
+  // קריאת נתוני מנהל נרשמת ביומן (ממצא 14: notes נקרא בלי רישום), פעם בשעה
+  // לאותה כתובת+פעולה (המסך מתרענן לבד), כדי לא לדחוק ראיות מהיומן
   async auditRead(who, action) {
     if (!who) return;
-    const last = (await listUsersAudit(this.ctx.storage)).find(e => e.action === action);
-    if (!(last && last.who === who && Date.now() - last.at < 300000))
+    const last = (await listUsersAudit(this.ctx.storage)).find(e => e.action === action && e.who === who);
+    if (!(last && Date.now() - last.at < 3600000))
       await auditUsersLog(this.ctx.storage, who, Date.now(), action);
   }
   // ---- מסך הניהול החדש (2.49) ----
@@ -97,7 +97,8 @@ export class Hub extends DurableObject {
     return overview(this.ctx.storage, { daily: sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY), ai: !!env.ANTHROPIC_API_KEY });
   }
   async actions(ok, who, action) { if (ok) await auditUsersLog(this.ctx.storage, who, Date.now(), action); return ok; }
-  async saveOps(patch, who) { const r = await saveOps(this.ctx.storage, patch); for (const c of r.changed || []) await auditUsersLog(this.ctx.storage, who, Date.now(), c); return r; }
+  async saveOps(patch, who) { const r = await saveOps(this.ctx.storage, patch); if (r.changed?.includes("switch:pushOn:off")) await dropQueued(this.ctx.storage); for (const c of r.changed || []) await auditUsersLog(this.ctx.storage, who, Date.now(), c); return r; }
+  async cardDrop(id, who) { return this.actions(await dropCard(this.ctx.storage, id), who, "card-drop"); }
   async exactLoc(id, who) { const r = await exactLoc(this.ctx.storage, id); if (r) await auditUsersLog(this.ctx.storage, who, Date.now(), "exact-loc:" + id); return r; }
   async adminTest(id, who) { const r = await adminTest(this.ctx.storage, id); if (r.ok) await auditUsersLog(this.ctx.storage, who, Date.now(), "test-push:" + id); return r; }
   async hideHint(b, who) { return this.actions(await hideHint(this.ctx.storage, b && b.key, b && b.how, b && b.ver), who, "hint:" + (b && b.how)); }
@@ -118,10 +119,10 @@ export class Hub extends DurableObject {
     await this.auditRead(who, "notes");
     // כניסות מוצלחות נשמרות ביומן נפרד; מוצגות כאן יחד עם הכשלונות, לפי זמן
     const logins = await listUsersAudit(this.ctx.storage);
-    const audit = [...await listAudit(this.ctx.storage), ...logins].sort((a, b) => b.at - a.at).slice(0, 80).map(({ who: w, ...e }) => ({ ...e, me: w === who }));
+    const audit = [...await listAudit(this.ctx.storage), ...logins].sort((a, b) => b.at - a.at).filter((e, i, all) => !VIEWS.has(e.action) || all.slice(0, i).filter(x => VIEWS.has(x.action)).length < 20).slice(0, 80).map(({ who: w, ...e }) => ({ ...e, me: w === who }));
     return { notes: groupNotes(await listNotes(this.ctx.storage)), audit, stats: await stats(this.ctx.storage) };
   }
-  // מסך משתמשים: גישה נרשמת ביומן הביקורת (פעם ב-5 דקות לאותה כתובת, כדי לא לדחוק ראיות כשל)
+  // מסך משתמשים: גישה נרשמת ביומן הביקורת (פעם בשעה לאותה כתובת, כדי לא לדחוק ראיות כשל)
   async users(who) {
     await this.auditRead(who, "users");
     const u = await adminUsers(this.ctx.storage);
@@ -143,6 +144,8 @@ export class Hub extends DurableObject {
       adminAttempt(this.ctx.storage, who, await sameKey(key, expected)));
   }
   async alarm() {
+    // המנהל עצר את ההתראות: סריקת המשך והתראות שבתור נמחקות ולא נשלחות
+    if (!(await opsSettings(this.ctx.storage)).pushOn) await dropQueued(this.ctx.storage);
     // המשך של סריקה שנעצרה בתקציב הקריאות: קריאה חדשה מקבלת תקציב חדש. עד 4 המשכים באותה דקה
     // הקריאה הזו מוקדשת לסריקה, ושאר העבודה (התראות מתוזמנות, בדיקת תגובות) רצה בקריאה הבאה עם תקציב משלה
     const more = await this.ctx.storage.get("scanMore");
@@ -162,12 +165,13 @@ export class Hub extends DurableObject {
     if (m2 && Number.isFinite(m2.due)) next = next == null ? m2.due : Math.min(next, m2.due);
     if (next != null) await this.ctx.storage.setAlarm(next);
   }
-  async health() { const m = await metrics(this.ctx.storage); return (await opsSettings(this.ctx.storage)).pushOn ? m : { ...m, paused: true }; }
+  async health() { const m = await liveMetrics(this.ctx.storage); return (await opsSettings(this.ctx.storage)).pushOn ? m : { ...m, paused: true }; }
   // תקציב גלובלי לקריאות upstream יקרות (ממצאים 7/13/17)
   async spend(entries) { return spendGlobal(this.ctx.storage, entries); }
   async check() {
     // המנהל עצר את ההתראות: לא סורקים ולא שולחים. שאר עבודת הדקה (דוחות, סיכום ערב) ממשיכה
     const res = (await opsSettings(this.ctx.storage)).pushOn ? await this.scan().catch(async e => { await incident(this.ctx.storage, "scan_failed", e?.name || "Error").catch(() => {}); throw e; }) : { paused: true };
+    if (res.paused) { await dropQueued(this.ctx.storage); await tidy(this.ctx.storage).catch(() => null); } // הניקוי שהבטחנו בדף הפרטיות ממשיך גם בזמן עצירה
     if (res.authFault) await incident(this.ctx.storage, "push_auth");
     if (res.pushErr?.bad) await incident(this.ctx.storage, "push_rejected");
     if (res.failStreak >= 3) await incident(this.ctx.storage, "source_down");
@@ -240,7 +244,8 @@ export class Hub extends DurableObject {
       out.sources = data.sources; out.cached = !!data.cached;
       out.via = data.via || "direct"; // ל-health: חלק ה-fallback, בלי הכתובת/המפתח (ממצא 5)
       return out;
-    }, undefined, Date.now(), async call => {
+    }, async (...a) => (await opsSettings(this.ctx.storage)).pushOn ? sendPush(...a) : 0, Date.now(), // מתג העצירה נבדק לפני כל שליחה, גם באמצע סריקה
+     async call => {
       try { return await route(call); } catch { return null; } // מסלול הוא תוספת, כשל לא עוצר התראה
     }, hex => photoFor(hex), budget, { ...opts, daily, fetchBoard: async (dir = "A") => {
       // "אוספים מהשדה" (נחיתות) והתראת המראה (המראות): לוח נתב"ג ישירות מ-data.gov.il
@@ -325,7 +330,7 @@ export default {
     // כרטיס שימוש אישי: כניסה, משך, ומה נפתח. רק ממי שאישר, ונמחק מיד כשמכבים (lib/insights.mjs)
     if (u.pathname === "/visit" && req.method === "POST") {
       if (!allow("visit:" + ipKey(clientIp(req)), 12, 300000)) return json(req, { error: "too many" }, 429, { "Retry-After": "300" });
-      const r = await hub(env).visit(await readJson(req, 12000), requestMeta(req));
+      const r = await hub(env).visit(await readJson(req, 12000), requestMeta(req), await hashIp(req.headers.get("CF-Connecting-IP"), env.IP_HASH_SECRET));
       return json(req, r, r.ok ? 200 : r.error === "full" ? 503 : 400);
     }
     if (u.pathname === "/visit/forget" && req.method === "POST") {
@@ -373,10 +378,10 @@ export default {
       // גיבוי, שחזור והוספת מכשיר לטביעת אצבע דורשים את הסיסמה עצמה, לא רק אסימון זמני
       if (isSession(key) && /^\/admin\/(backup|restore|passkey)\b/.test(u.pathname)) return json(req, { error: "password" }, 403, nc);
       if (u.pathname === "/admin/overview" && req.method === "GET") return json(req, await hub(env).overview(who), 200, nc);
-      if (req.method === "POST" && /^\/admin\/(settings|loc|test-push|hint|unfixed|logout|backup\/done|passkey\/(add-start|add|drop))$/.test(u.pathname)) {
+      if (req.method === "POST" && /^\/admin\/(settings|loc|test-push|hint|unfixed|card-drop|logout|backup\/done|passkey\/(add-start|add|drop))$/.test(u.pathname)) {
         const b = await readJson(req, 8000), h = hub(env), what = u.pathname.slice(7);
         const r = what === "settings" ? await h.saveOps(b, who) : what === "loc" ? await h.exactLoc(b && b.id, who) : what === "test-push" ? await h.adminTest(b && b.id, who)
-          : what === "hint" ? { ok: await h.hideHint(b, who) } : what === "unfixed" ? { ok: await h.unmarkFixed(b && b.id, who) } : what === "logout" ? (await h.logout(key), { ok: true })
+          : what === "hint" ? { ok: await h.hideHint(b, who) } : what === "unfixed" ? { ok: await h.unmarkFixed(b && b.id, who) } : what === "card-drop" ? { ok: await h.cardDrop(b && b.id, who) } : what === "logout" ? (await h.logout(key), { ok: true })
           : what === "backup/done" ? await h.backupDone(who) : what === "passkey/add-start" ? { ok: true, challenge: await h.challenge("add") } : what === "passkey/add" ? await h.passkeyAdd(b, origin, who) : await h.passkeyDrop(who);
         return json(req, r || { error: "not found" }, !r || r.error === "not found" ? 404 : r.error === "too soon" ? 429 : r.error || r.ok === false ? 400 : 200, nc);
       }
@@ -403,8 +408,8 @@ export default {
         return json(req, r, r.ok ? 200 : 400, { "Cache-Control": "no-store" });
       }
       if (u.pathname === "/admin/fixed" && req.method === "POST") {
-        // אפשר לסמן קבוצה של תגובות דומות בבת אחת (עד 20)
-        const body = await readJson(req), ids = Array.isArray(body && body.ids) ? body.ids.slice(0, 20) : [body && body.id];
+        // אפשר לסמן קבוצה של תגובות דומות בבת אחת (עד 100)
+        const body = await readJson(req, 8000), ids = Array.isArray(body && body.ids) ? body.ids.slice(0, 100) : [body && body.id];
         let ok = ids.length > 0; for (const id of ids) ok = await hub(env).markFixed(id, body && body.ver, who) && ok;
         return json(req, { ok }, 200, { "Cache-Control": "no-store" });
       }

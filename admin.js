@@ -67,7 +67,7 @@ const NOALERT = {
   invalid: () => "הרשומה פגומה. היא תתוקן כשהאפליקציה תיפתח אצלו.", auth: w => `שירות ההתראות דחה את המכשיר. ניסיון נוסף ${w.until ? "ב-" + when(w.until) : "בקרוב"}, או כשהאפליקציה תיפתח אצלו.`,
   rejected: w => `התראה נדחתה. ניסיון נוסף ${w.until ? "ב-" + when(w.until) : "בקרוב"}.`, "no-watch": () => "לא נבחרו סוגי מטוסים, טיסות או מטוסים למעקב.",
   cap: () => "הגיע היום ל-20 התראות, התקרה היומית. מצוקה וטיסה במעקב עדיין נשלחות.", quiet: w => `עכשיו שעות השקט שלו, ${w.from}:00 עד ${w.to}:00.`,
-  "old-loc": w => `המיקום שלו לא התעדכן ${count(w.days, "יום אחד", "ימים")}, אז אולי הוא כבר במקום אחר.`, away: w => `לא פתח את האפליקציה ${count(w.days, "יום אחד", "ימים")}.` };
+  "old-loc": w => `המיקום שלו לא התעדכן ${count(w.days, "יום אחד", "ימים")}. ההתראות נשלחות לפי המקום האחרון, אבל "ממש מעל" לא נשלח עד שיתעדכן.`, away: w => `לא פתח את האפליקציה ${count(w.days, "יום אחד", "ימים")}. ההתראות נשלחות לפי המקום האחרון, ונפסקות אחרי 45 ימים.` };
 const PROBLEM = {
   push_paused: () => ["ההתראות עצורות", "עצרת אותן במתגי החירום. אף משתמש לא מקבל התראה."], cron_unknown: () => ["עוד לא נרשמה סריקה", "היא רצה כל דקה, אז זה אמור להסתדר לבד."],
   cron_dead: n => [`הסריקה לא רצה כבר ${span(n * 60000)}`, "לא נשלחות התראות. צריך לבדוק ב-Cloudflare את ה-Cron."], push_auth: () => ["שירות ההתראות דוחה את המפתח", "השליחה מנסה שוב לבד. אם זה נמשך, צריך לבדוק את מפתחות ההתראות."],
@@ -131,24 +131,27 @@ function cardPart(c) {
 function userCard(u) {
   const [label, tone] = STATE[u.state] || [u.state, ""], st = u.settings, m = { ...(u.meta || {}), ...Object.fromEntries(Object.entries(u.card?.meta || {}).filter(([, v]) => v)) }, a = u.activity, v = verOf(u);
   const place = [m.city, m.country && m.country !== "IL" ? region(m.country) : ""].filter(Boolean).join(", ");
-  const locOut = h("span", {}, u.loc ? `בערך ${u.loc.lat.toFixed(2)}, ${u.loc.lon.toFixed(2)}${u.loc.at ? " · " + ago(u.loc.at) : ""}` : "אין");
+  const locOut = h("span", {}, u.loc ? `בערך ${u.loc.lat.toFixed(2)}, ${u.loc.lon.toFixed(2)}${u.loc.at ? " · " + ago(u.loc.at) : ""}${u.loc.acc ? ` · דיוק ${num(Math.round(u.loc.acc))} מ'` : ""}` : "אין");
   const body = [];
-  if (u.why) body.push(h("div", { class: "why" }, h("b", {}, "למה אין לו התראות עכשיו"), h("p", {}, (NOALERT[u.why.code] || (() => u.why.code))(u.why))));
+  if (st && data && !data.settings.pushOn) body.push(h("div", { class: "why" }, h("b", {}, "למה אין לו התראות עכשיו"), h("p", {}, "ההתראות עצורות לכל המשתמשים, במתגי החירום.")));
+  else if (u.why) body.push(h("div", { class: "why" }, h("b", {}, "למה אין לו התראות עכשיו"), h("p", {}, (NOALERT[u.why.code] || (() => u.why.code))(u.why))));
   else if (st) body.push(h("p", { class: "ak-empty" }, a.today ? `ההתראות עובדות. קיבל היום ${count(a.today, "התראה אחת", "התראות")}.` : `ההתראות עובדות. היום עוד לא עבר לידו מטוס שבחר${a.lastPushAt ? `, והאחרונה הייתה ${ago(a.lastPushAt)}` : ""}.`));
+  if (u.note) body.push(h("p", { class: "ak-note" }, "כדאי לדעת: " + NOALERT[u.note.code](u.note)));
   if (u.card) body.push(cardPart(u.card)); else body.push(h("p", { class: "ak-note" }, "לא אישר כרטיס שימוש, אז אין כאן כניסות, מטוסים או יעדים."));
   if (st) body.push(h("h3", { class: "sub-h" }, "התראות והגדרות"), AK.kv([
     ["מתריע על", st.alerts.length ? chips(st.alerts.map(cat)) : "כלום כרגע"], ["טיסות במעקב", st.flights.length ? chips(st.flights) : null], ["מטוסים במעקב", st.hexes ? num(st.hexes) : null], ["מקומות שמורים", st.places ? num(st.places) : null],
-    ["הגדרות", `${st.lead ?? "?"} דק׳ מראש, עד ${st.near ?? "?"} ק"מ${st.quiet ? ", עם שעות שקט" : ""}${st.digest ? ", סיכום ערב" : ""}${st.voice ? ", הקראה" : ""}`],
+    ["הגדרות", `${st.lead ?? "?"} דק׳ מראש, עד ${st.near ?? "?"} ק"מ${st.quiet ? ", עם שעות שקט" : ""}${st.digest ? ", סיכום ערב" : ""}${st.voice ? ", הקראה" : ""}${st.sound ? "" : ", בלי צליל"}`], ["אזור זמן", st.zone && st.zone !== "Asia/Jerusalem" ? st.zone : null],
     ["התראות", `${num(a.pushes)} בסך הכול, ${num(a.today)} היום`], ["אחרונה", a.lastPushAt ? `${when(a.lastPushAt)}${a.lastAlert ? ` · ${[cat(a.lastAlert.cat), a.lastAlert.call].filter(Boolean).join(" ")}` : ""}` : null],
     ["תקלה", a.pushError || a.authStreak ? `קוד ${a.pushError || "?"}${a.pushErrorAt ? " · " + when(a.pushErrorAt) : ""}` : null], ["מיקום", locOut]]));
   body.push(h("h3", { class: "sub-h" }, "מכשיר"), AK.kv([["מכשיר", [dev(m.device), m.browser].filter(Boolean).join(" · ") || "לא ידוע"], ["עיר", place || "לא ידוע"], ["ספק", m.isp], ["שפה", (u.card?.lang || st?.lang) === "en" ? "אנגלית" : "עברית"], ["גרסה", v ? v + (isOld(v) ? " (ישנה)" : "") : "לא ידוע"], ["הצטרף", u.created ? date(u.created) : "לא ידוע"], ["נראה לאחרונה", when(seenAt(u))], ["מזהה", h("span", { dir: "ltr" }, u.id)]]));
-  if (st) body.push(h("div", { class: "ak-actions" },
+  if (st || u.card) body.push(h("div", { class: "ak-actions" },
     u.loc ? h("button", { type: "button", on: { click: busy(async e => {
       const b = e.currentTarget;
       try { const p = await post("/admin/loc", { id: u.id });
         locOut.replaceChildren(h("a", { href: `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=16/${p.lat}/${p.lon}`, target: "_blank", rel: "noopener noreferrer", dir: "ltr" }, `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`)); b.hidden = true; toast("המיקום המדויק מוצג למעלה. הצפייה נרשמה ביומן."); }
       catch (x) { toast(human(x), "bad"); } }) } }, "מיקום מדויק") : null,
-    u.state !== "invalid" ? h("button", { type: "button", on: { click: act(async () => await sure({ title: `לשלוח בדיקה אל ${u.nick}?`, text: "תישלח לו התראה אמיתית לטלפון, שכתוב בה שבדקנו שההתראות מגיעות.", ok: "שליחה" }) && post("/admin/test-push", { id: u.id }), "הבדיקה נשלחה, ושירות ההתראות קיבל אותה") } }, "שליחת בדיקה") : null));
+    st && u.state !== "invalid" ? h("button", { type: "button", on: { click: act(async () => await sure({ title: `לשלוח בדיקה אל ${u.nick}?`, text: "תישלח לו התראה אמיתית לטלפון, שכתוב בה שבדקנו שההתראות מגיעות.", ok: "שליחה" }) && post("/admin/test-push", { id: u.id }), "הבדיקה נשלחה, ושירות ההתראות קיבל אותה") } }, "שליחת בדיקה") : null,
+    u.card ? h("button", { type: "button", class: "danger", on: { click: act(async () => await sure({ title: `למחוק את כרטיס השימוש של ${u.nick}?`, text: "הכניסות, המטוסים והיעדים שלו יימחקו מהשרת, ואי אפשר לשחזר. אם הוא לא כיבה את הכרטיס בהגדרות, הכניסה הבאה שלו תפתח כרטיס חדש. ההתראות שלו לא מושפעות.", ok: "מחיקה", danger: true }) && post("/admin/card-drop", { id: u.card.id }), "הכרטיס נמחק") } }, "מחיקת כרטיס השימוש") : null));
   return AK.card({ key: "u:" + u.id, title: u.nick, badges: [AK.badge(label, tone), isOld(v) ? AK.badge("גרסה ישנה", "warn") : null],
     sub: [place, dev(m.device), u.card ? WHY[u.card.why.code] : null, "נראה " + ago(seenAt(u))].filter(Boolean).join(" · "), body });
 }
@@ -225,10 +228,10 @@ function drawNotes() {
 
 // ---------- מערכת ----------
 const INC = { server_error: "שגיאה בשרת", scan_failed: "סריקה נכשלה", source_down: "מקור הטיסות לא ענה", scan_stopped: "הסריקה עצרה", push_auth: "שירות ההתראות דחה את המפתח", push_rejected: "התראה נדחתה" };
-const SW = { pushOn: ["שליחת התראות", "כל ההתראות נעצרות. התראות שכבר בתור יצאו בדקות הקרובות.", "אף משתמש לא יקבל התראות, גם לא על מצוקה או על טיסה שהוא עוקב אחריה, עד שתדליק שוב."], newSubs: ["הרשמה להתראות", "מי שכבר רשום לא מושפע", "משתמשים חדשים לא יוכלו להפעיל התראות."],
+const SW = { pushOn: ["שליחת התראות", "כל ההתראות נעצרות מיד, גם אלה שכבר בתור", "אף משתמש לא יקבל התראות, גם לא על מצוקה או על טיסה שהוא עוקב אחריה, עד שתדליק שוב."], newSubs: ["הרשמה להתראות", "מכשיר שכבר רשום ממשיך כרגיל", "משתמשים חדשים לא יוכלו להפעיל התראות."],
   feedbackOpen: ["תיבת התגובות", null, "משתמשים לא יוכלו לשלוח תגובות, ויראו שהשליחה לא הצליחה."], aiCheck: ["בדיקה אוטומטית של תגובות", "עולה כסף לפי שימוש כשמוגדר מפתח AI", "תגובות חדשות יגיעו בלי מיון ובלי הצעה לתיקון."], cardsOn: ["איסוף כרטיסי שימוש", "רק ממי שאישר", "כניסות ומטוסים חדשים לא יישמרו. מה שכבר נשמר נמחק לפי התאריך כרגיל."] };
 const NT = { feedback: "תגובה חדשה", fault: "תקלה", quota: "מכסה", usage: "הצעות מהשימוש" }, MODES = [["now", "מיד לטלפון"], ["daily", "בסיכום הערב"], ["off", "בלי"]], MODE = Object.fromEntries(MODES);
-const LOG = { login: "כניסה", overview: "צפייה בסקירה", users: "צפייה במשתמשים", notes: "צפייה בתגובות", usage: "צפייה בהצעות", fixed: "תגובה סומנה כתוקנה", unfixed: "תגובה נפתחה מחדש", "delete-note": "תגובה נמחקה", backup: "גיבוי", restore: "שחזור", "passkey-add": "נוסף מכשיר לטביעת אצבע", "passkey-drop": "הוסרו מכשירי טביעת אצבע", "hint:done": "הצעה סומנה כטופלה", "hint:ignore": "הצעה הוסתרה", "hint:show": "הצעה חזרה" };
+const LOG = { login: "כניסה", overview: "צפייה בסקירה", users: "צפייה במשתמשים", notes: "צפייה בתגובות", usage: "צפייה בהצעות", fixed: "תגובה סומנה כתוקנה", unfixed: "תגובה נפתחה מחדש", "delete-note": "תגובה נמחקה", backup: "גיבוי", restore: "שחזור", "passkey-add": "נוסף מכשיר לטביעת אצבע", "passkey-drop": "הוסרו מכשירי טביעת אצבע", "card-drop": "נמחק כרטיס שימוש", "hint:done": "הצעה סומנה כטופלה", "hint:ignore": "הצעה הוסתרה", "hint:show": "הצעה חזרה" };
 const logText = a => { const [k, b, c] = String(a.action).split(":"), who = id => people.find(u => u.id === id)?.nick || "משתמש שנמחק";
   return k === "switch" ? `${SW[b]?.[0] || b}: ${c === "on" ? "הופעל" : "כובה"}` : k === "notify" ? `${NT[b] || b}: ${MODE[c] || c}` : k === "exact-loc" ? "מיקום מדויק של " + who(b) : k === "test-push" ? "בדיקה אל " + who(b) : LOG[a.action] || a.action; };
 function drawSystem() {

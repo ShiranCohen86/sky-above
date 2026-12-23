@@ -6,12 +6,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { webcrypto as wc } from "node:crypto";
-import { upsert, adminTest, sendAndNote, recordMetrics, metrics, DAILY_CAP } from "../lib/pushhub.mjs";
-import { opsSettings, saveOps, tellAdmin, eveningDigest, incident, pruneOps, overview, assess } from "../lib/adminops.mjs";
+import { upsert, tidy, dropQueued, adminTest, sendAndNote, recordMetrics, metrics, DAILY_CAP } from "../lib/pushhub.mjs";
+import { liveMetrics, opsSettings, saveOps, tellAdmin, eveningDigest, incident, pruneOps, overview, assess } from "../lib/adminops.mjs";
 import { challenge, addPasskey, loginPasskey, sessionOk, endSession, dropPasskeys, derToRaw, b64u as pb, SESSION_MS } from "../lib/passkey.mjs";
-import { saveVisit, forgetCard, pruneCards, people, cardView, whyHere, nickOf, cardKey, CARD_DAYS } from "../lib/insights.mjs";
-import { whyNoAlert } from "../lib/adminusers.mjs";
-import { groupNotes, saveNote, markFixed, unmarkFixed, listNotes, fixedOf } from "../lib/feedback.mjs";
+import { dropCard, totals, MAX_CARDS, saveVisit, forgetCard, pruneCards, people, cardView, whyHere, nickOf, cardKey, CARD_DAYS } from "../lib/insights.mjs";
+import { whyNoAlert, worthNoting, adminUsers } from "../lib/adminusers.mjs";
+import { auditUsersLog, listUsersAudit, groupNotes, saveNote, markFixed, unmarkFixed, listNotes, fixedOf } from "../lib/feedback.mjs";
 import { addUsage, usageView, hideHint } from "../lib/usage.mjs";
 import { b64u } from "../lib/webpush.mjs";
 
@@ -141,7 +141,9 @@ test("why no alert: one reason, the most blocking first", () => {
   assert.equal(whyNoAlert(s, NOW, c), null);
   assert.equal(whyNoAlert(s, NOW, { ...c, valid: false, paused: true }).code, "invalid"); assert.equal(whyNoAlert({ ...s, pushError: 403, disabledUntil: 5 }, NOW, { ...c, paused: true }).code, "auth");
   assert.equal(whyNoAlert(s, NOW, { ...c, watch: false }).code, "no-watch"); assert.equal(whyNoAlert(s, NOW, { ...c, today: DAILY_CAP }).code, "cap");
-  assert.deepEqual(whyNoAlert({ ...s, locAt: NOW - 9 * DAY }, NOW, c), { code: "old-loc", days: 9 }); assert.equal(whyNoAlert({ ...s, locAt: NOW - 9 * DAY, manual: true }, NOW, c), null, "a place chosen by hand doesn't age");
+  // מיקום ישן ואפליקציה סגורה לא חוסמים התראות: זו הערה, לא "למה אין לו"
+  assert.equal(whyNoAlert({ ...s, locAt: NOW - 9 * DAY, updated: NOW - 20 * DAY }, NOW, c), null);
+  assert.deepEqual(worthNoting({ ...s, locAt: NOW - 9 * DAY }, NOW), { code: "old-loc", days: 9 }); assert.equal(worthNoting({ ...s, locAt: NOW - 9 * DAY, manual: true }, NOW), null, "a place chosen by hand doesn't age"); assert.deepEqual(worthNoting({ ...s, updated: NOW - 20 * DAY }, NOW), { code: "away", days: 20 }); assert.equal(worthNoting(s, NOW), null);
   assert.equal(whyNoAlert({ ...s, quiet: true, zone: "Asia/Jerusalem" }, Date.parse("2026-12-22T22:30:00Z"), c).code, "quiet");
 });
 test("test push: fixed text, one user, at most once in 10 minutes", async () => {
@@ -240,7 +242,8 @@ test("worker: switches work. Closed sign-up keeps existing users, closed box say
   assert.equal((await go("/push/sub", subBody(), null)).status, 200);
   await go("/visit", visit({ s: Date.now() }), null); assert.equal((await s.list({ prefix: "card:" })).size, 1);
   await go("/admin/settings", { newSubs: false, feedbackOpen: false, cardsOn: false, pushOn: false });
-  assert.equal((await go("/push/sub", subBody({ lead: 5 }), null)).status, 200); assert.equal((await go("/push/sub", subBody({ sub: { endpoint: EP + "2", keys: { p256dh, auth } } }), null)).status, 503);
+  assert.equal((await go("/push/sub", subBody({ lead: 5 }), null)).status, 200); assert.equal((await go("/push/sub", subBody({ token: "Z".repeat(24), sub: { endpoint: EP + "2", keys: { p256dh, auth } } }), null)).status, 503);
+  assert.equal((await go("/push/sub", subBody({ sub: { endpoint: EP + "3", keys: { p256dh, auth } } }), null)).status, 200, "a known device whose browser changed its address stays in");
   assert.equal((await go("/feedback", { text: "שלום לכם" }, null)).status, 503);
   await go("/visit", visit({ id: "cd".repeat(16), s: Date.now() }), null); assert.equal((await s.list({ prefix: "card:" })).size, 1);
   assert.equal((await go("/visit/forget", { id: ID }, null)).status, 200); assert.equal((await s.list({ prefix: "card:" })).size, 0);
@@ -259,10 +262,57 @@ test("app: the card has its own consent, says what is kept, sends no location, a
   const [ins, usage, app, sw, priv, ui8, admin, html, page] = await Promise.all(["insights.js", "usage.js", "app.js", "sw.js", "privacy-card.js", "ui8.js", "admin.js", "admin.html", "privacy.html"].map(read));
   assert.match(ins, /const on = \(\) => st\(\)\.on === true && !DEMO/); assert.match(ins, /u\.asked && Date\.now\(\) - u\.asked > 12 \* 3600000/, "not in the same visit as the first question");
   assert.doesNotMatch(ins, /S\.me\b|latitude|coords|meAt/); assert.match(ins, /g === "mil" \? ""/);
-  for (const t of ["90 יום", "בלי שם", "היסטוריית מיקומים", "העיר המשוערת", "90 days", "No name", "no location history", "approximate city"]) assert.ok(ins.includes(t), t);
-  assert.match(usage, /loadJs\("insights\.js"\)/); assert.match(sw, /"insights\.js"/); assert.match(ui8, /moveLine\("card-sw"/); assert.match(app, /await window\.skyCard\?\.forget\(\);\n  \} catch \{ note\(t\("deleteFail"\)/);
+  for (const t of ["90 יום", "בלי שם", "היסטוריית מיקומים", "העיר והמדינה המשוערות", "הדפדפן", "90 days", "No name", "no location history", "approximate city"]) assert.ok(ins.includes(t), t);
+  assert.match(usage, /loadJs\("insights\.js"\)/); assert.match(sw, /"insights\.js"/); assert.match(ui8, /moveLine\("card-sw"/); assert.match(app, /if \(store\.get\("sky-card"\)\) await more\(\), await dropCard\(\);\n  \} catch \{ note\(t\("deleteFail"\)/);
   assert.match(page, /<script src="privacy\.js"><\/script>\n<script src="privacy-card\.js">/); assert.match(priv, /כרטיס שימוש אישי \(רק בהסכמה נפרדת\)/); assert.match(priv, /Personal usage card \(only if you agree separately\)/);
   assert.doesNotMatch(admin, /innerHTML|insertAdjacentHTML|\bprompt\(|[^.\w]confirm\(/, "user text can't become HTML, and no browser pop-ups");
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/);
 });
 test("admin kit has no HTML sinks", async () => assert.doesNotMatch((await read("adminkit.js")).replace(/^\s*\/\/.*$/gm, ""), /innerHTML|insertAdjacentHTML|outerHTML|document\.write/));
+
+// ---------- ממצאי הסקירה לפני המיזוג ----------
+test("kill switch: queued stages and continued scans are dropped, tests stay, and cleanup keeps running", async () => {
+  const { go, s, hub } = await worker(), t = Date.now();
+  await s.put("q:a:b:t60", { at: t - 1, p: { title: "x" } }); await s.put("scanMore", { at: t, n: 0, due: t - 1 }); await s.put("testq:a", t + 60000);
+  await go("/admin/settings", { pushOn: false });
+  assert.equal(await s.get("scanMore"), undefined); assert.equal((await s.list({ prefix: "q:" })).size, 0); assert.ok(await s.get("testq:a"));
+  // שלב שנכנס לתור תוך כדי: נמחק בהתעוררות הבאה, לפני סריקה או שליחה
+  await s.put("q:a:b:t60", { at: t - 1, p: { title: "x" } }); await s.put("scanMore", { at: t, n: 0, due: t - 1 });
+  hub.scan = async () => { throw new Error("must not scan"); }; await hub.alarm();
+  assert.equal((await s.list({ prefix: "q:" })).size, 0); assert.equal(await s.get("scanMore"), undefined);
+  await s.put("fb:hash", { n: 1, at: t - 5 * 3600000 }); await s.put("sub:old", { updated: t - 46 * DAY }); await hub.check();
+  assert.equal(await s.get("fb:hash"), undefined, "ip hashes still go after an hour"); assert.equal(await s.get("sub:old"), undefined);
+  assert.match(await read("worker/src/index.js"), /pushOn \? sendPush\(\.\.\.a\) : 0/, "a scan already running stops sending");
+});
+test("turning alerts back on isn't a fault: age counts from the resume, and grows if the scan really died", async () => {
+  const s = mem(); await recordMetrics(s, { subs: 1, live: 1, groups: 1, scanned: 1, fetchOk: 1, scanState: "ok", pushOk: 1 }, NOW - 3 * 3600000);
+  await saveOps(s, { pushOn: false }, NOW - 3 * 3600000); await saveOps(s, { pushOn: true }, NOW);
+  const codes = async t => (await overview(s, { now: t })).problems.map(p => p.code);
+  assert.ok(!(await codes(NOW + 30000)).includes("cron_dead")); assert.ok((await codes(NOW + 600000)).includes("cron_dead"));
+  assert.equal((await liveMetrics(s)).lastRunAt, NOW);
+});
+test("log: views are the first to go when it is full, exact-location looks stay", async () => {
+  const s = mem(); await auditUsersLog(s, "a", NOW, "exact-loc:1"); for (let i = 0; i < 400; i++) await auditUsersLog(s, "a", NOW + i, "users");
+  const log = await listUsersAudit(s, NOW + 500); assert.equal(log.length, 200); assert.ok(log.some(e => e.action === "exact-loc:1"));
+});
+test("totals count everything, not only what one card shows", async () => {
+  const s = mem(), start = NOW - 13 * DAY;
+  for (let i = 0; i < 90; i++) { const t = start + i * 3.4 * 3600000; await saveVisit(s, visit({ s: t, p: Array.from({ length: 8 }, (_, j) => plane("Type " + j)) }), null, t); }
+  const { totals: t, people: p } = await people(s, [], NOW);
+  assert.equal(t.visitsByDay.reduce((a, b) => a + b, 0), 90); assert.equal(t.types.length, 8); assert.equal(p[0].card.types.length, 6); assert.equal(p[0].card.sessions.length, 60);
+});
+test("cards: a stranger can't fill the store, and the admin can delete a card by its hash only", async () => {
+  const s = mem(), id = i => i.toString(16).padStart(32, "0");
+  for (let i = 0; i < 3; i++) assert.ok((await saveVisit(s, visit({ id: id(i) }), null, NOW, "ip")).ok);
+  assert.equal((await saveVisit(s, visit({ id: id(9) }), null, NOW, "ip")).error, "full"); assert.ok((await saveVisit(s, visit({ id: id(1), d: 90 }), null, NOW, "ip")).ok, "an existing card isn't limited");
+  for (let i = 0; i < MAX_CARDS - 3; i++) await s.put("card:" + String(i).padStart(24, "a"), { created: NOW, at: NOW - 2 * DAY, s: i ? [[1, 1], [2, 2]] : [[1, 1]], w: {}, f: [] });
+  assert.ok((await saveVisit(s, visit({ id: id(20) }), null, NOW)).ok, "the oldest one-visit card makes room"); assert.equal((await saveVisit(s, visit({ id: id(21) }), null, NOW)).error, "full");
+  const k = (await cardKey(id(1))).slice(5); assert.equal(await dropCard(s, id(1)), false); assert.equal(await dropCard(s, k), true); assert.equal(await s.get("card:" + k), undefined);
+});
+test("app: 'delete my data' reaches the card without insights.js, and an unfinished deletion survives turning it on again", async () => {
+  const [more, ins] = await Promise.all([read("more.js"), read("insights.js")]);
+  const src = more.slice(more.indexOf("async function dropCard"), more.indexOf("function openFeedback(")), calls = [];
+  const run = (card, ok) => new Function("window", "store", "fetch", "pushApi", "location", src + "; return dropCard();")({}, { get: () => card }, async (_u, o) => { calls.push(JSON.parse(o.body).id); return { ok, status: 500 }; }, () => "", { origin: "https://x" });
+  await run({ id: "new", del: ["old"] }, true); assert.deepEqual(calls, ["old", "new"]); await assert.rejects(run({ id: "new" }, false));
+  assert.match(ins, /function agree\(\) \{ const del = owed\(st\(\)\);[^\n]*\{ del \}/); assert.match(ins, /button\[data-u8\]/);
+});
