@@ -31,7 +31,7 @@ export const sourcesForSrc = src => {
 export async function GET(request) {
   // סוד משותף אופציונלי: כש-PLANES_API_KEY מוגדר כאן וב-Worker, רק ה-Worker
   // יכול להשתמש ביציאת הגיבוי. לא מוגדר = כמו קודם (הבעלים מגדיר בשני הצדדים).
-  const want = globalThis.process?.env?.PLANES_API_KEY || "";
+  const want = String(globalThis.process?.env?.PLANES_API_KEY || "").trim();
   const keyed = !!want && sameKey(request.headers.get("x-sky-key") || "", want);
   if (want && !keyed) return json(request, { error: "forbidden" }, 403);
   // ולידציה לפני הדליים: בקשה פגומה לא שורפת תקציב IP/גלובלי של בקשות תקינות
@@ -55,7 +55,7 @@ export async function GET(request) {
     sources: sourcesForSrc(u.searchParams.get("src"))
   });
   // גם בכשל מחזירים ספירה כנה לפי מקור, כדי שה-Worker יספור lol שנשרף כאן
-  if (!data.sources.length) return json(request, { error: "no source", failed: data.failed,
+  if (!data.sources.length) return json(request, { error: "no source", failed: data.failed, failCode: data.failCode || {},
     calls: data.calls, fiCalls: data.fiCalls, lolCalls: data.lolCalls, flyCalls: data.flyCalls }, 502);
   // מטמון CDN של 30 שניות לתא מיקום+src, כדי לא להציף את המקורות
   // 2.47.1: המטמון בזיכרון (עד 25 שניות) ועוד 30 שניות CDN הגיעו לנתון בן כמעט דקה. ה-CDN שומר רק עד שהגיל הכולל מגיע ל-30 שניות
