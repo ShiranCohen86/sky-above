@@ -265,34 +265,34 @@
 ### PUSH-expiry-notice: תזכורת לפני שמנוי שלא נפתח נמחק
 
 - **מצב:** הושלם (הבעלים אישר ב-23.12.2026: "רוץ על הכל")
-- **PR וגרסה:** #@@, גרסה 2.50.0
+- **PR וגרסה:** #212, גרסה 2.50.0
 - **בדיקה:** `tests/quiet-loss.test.mjs`, `a user who gets alerts every day` ושלוש הבדיקות שאחריה
 - **איפה:** `lib/pushhub.mjs` (`expiryNotice`), `ui8.js`
 
 ### LOC-gps-disruption: GPS משובש לא מעביר את המשתמש למדינה אחרת
 
 - **מצב:** הושלם (הבעלים אישר ב-23.12.2026: "רוץ על הכל")
-- **PR וגרסה:** #@@, גרסה 2.50.0
+- **PR וגרסה:** #212, גרסה 2.50.0
 - **בדיקה:** `tests/quiet-loss.test.mjs`, `disrupted GPS` ו-`real places are accepted`
 - **איפה:** `app.js` (`gpsFake`), `ui8.js`
 
 ### PUSH-shown-count: כמה התראות באמת הוצגו בטלפון
 
 - **מצב:** הושלם (הבעלים אישר ב-23.12.2026: "רוץ על הכל")
-- **PR וגרסה:** #@@, גרסה 2.50.0
+- **PR וגרסה:** #212, גרסה 2.50.0
 - **בדיקה:** `tests/quiet-loss.test.mjs`, `the count the phone reports` ו-`the phone counts alerts`
 - **איפה:** `sw.js`, `lib/pushhub.mjs` (`noteShown`), מסך הניהול
 
 ### PRIVACY-text-accuracy: דף הפרטיות תואם לקוד
 
 - **מצב:** הושלם (הבעלים אישר ב-23.12.2026: "רוץ על הכל")
-- **PR וגרסה:** #@@, גרסה 2.50.0
+- **PR וגרסה:** #212, גרסה 2.50.0
 - **בדיקה:** `tests/quiet-loss.test.mjs`, `the privacy page names only`
 - **איפה:** `privacy.js`
 
 ### PROC-daily-release: גרסה אחת ביום
 
 - **מצב:** הושלם (הבעלים אישר ב-23.12.2026: "רוץ על הכל")
-- **PR וגרסה:** #@@, גרסה 2.50.0
+- **PR וגרסה:** #212, גרסה 2.50.0
 - **בדיקה:** אין בדיקה, זה נוהל
 - **איפה:** `.claude/QUALITY.md`
