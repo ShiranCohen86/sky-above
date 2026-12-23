@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>מסך הניהול: השמיים מעלינו (הדגמה)</title>
+<meta name="claude:search" content="admin demo sky above">
+<meta name="theme-color" content="#1f63b5">
+<style>/* Admin kit styles, shared by Pepe Kids and Sky Above. Each page sets
+   --ak-accent (light and dark) and the font; everything else is here. */
+:root{color-scheme:light dark;--bg:#f5f7fa;--card:#fff;--ink:#17212f;--muted:#55637a;--line:#d9e0ea;--soft:#eef2f7;
+  --accent:var(--ak-accent,#1f63b5);--on-accent:#fff;--bar:var(--ak-accent,#1f63b5);--bar-soft:color-mix(in srgb,var(--bar) 55%,var(--card));
+  --ok:#0b6b3f;--okbg:#e0f4e9;--warn:#7a4f00;--warnbg:#fff1cf;--bad:#b3203a;--badbg:#fde8ea}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#1a212b;--ink:#eaf0f7;--muted:#a5b2c4;--line:#313c4b;--soft:#232c38;
+  --accent:var(--ak-accent-dark,#7db4f5);--on-accent:#0c1420;--bar:var(--ak-accent-dark,#7db4f5);
+  --ok:#7fe0ad;--okbg:#12372a;--warn:#ffd27a;--warnbg:#3d2f0e;--bad:#ff9dac;--badbg:#44191f}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ak-font,system-ui,"Segoe UI",sans-serif)}
+.ak-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+.ak-top h1{flex:1;min-width:0;margin:0;font-size:18px;line-height:1.3}
+.ak-top a{display:inline-flex;align-items:center;min-height:44px;font-size:14px}
+.ak-top small{display:block;color:var(--muted);font-weight:400;font-size:13px}
+main{max-width:760px;margin:0 auto;padding:14px 16px calc(96px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;cursor:pointer}
+button:disabled{opacity:.55;cursor:progress}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.danger{color:var(--bad);border-color:currentColor}
+input,select{width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+a{color:var(--accent)}
+[role=tabpanel]:focus{outline:none}
+h2{margin:26px 0 10px;font-size:18px}
+.ak-sec:first-child h2{margin-top:6px}
+.ak-panel,.ak-chart,.ak-card{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.ak-panel{padding:14px;margin-bottom:12px}
+.ak-panel>p:first-child{margin-top:0}.ak-panel>p:last-child{margin-bottom:0}
+.ak-empty,.ak-note{margin:0;color:var(--muted)}.ak-note{font-size:14px;margin-top:8px}
+.ak-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ak-status{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:18px;margin-bottom:6px}
+.ak-status p{margin:2px 0 0}.ak-status strong{font-size:18px}
+.ak-dot{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font-weight:800;border:2px solid currentColor}
+
+.ak-status.green{background:var(--okbg);color:var(--ok)}.ak-status.yellow{background:var(--warnbg);color:var(--warn)}.ak-status.red{background:var(--badbg);color:var(--bad)}
+.ak-todo{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.ak-todo li+li{border-top:1px solid var(--line)}
+.ak-todo button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;border:0;border-radius:0;text-align:start;font-weight:400}
+.ak-todo button:focus-visible{outline-offset:-3px}
+.ak-todo-i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--warnbg);color:var(--warn)}
+.ak-todo-i.red{background:var(--badbg);color:var(--bad)}.ak-todo-i.green{background:var(--okbg);color:var(--ok)}
+.ak-todo-t{flex:1;min-width:0}.ak-todo-t small{display:block;color:var(--muted);font-size:14px}
+.ak-go{color:var(--muted);font-size:22px}
+.ak-tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}
+.ak-tiles div{padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.ak-tiles dt{color:var(--muted);font-size:14px}.ak-tiles dd{margin:0;font-size:26px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.ak-tiles small{display:block;font-size:13px;font-weight:400;color:var(--muted)}
+.ak-badge{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:600;white-space:nowrap}
+.ak-badge.ok{background:var(--okbg);color:var(--ok)}.ak-badge.warn{background:var(--warnbg);color:var(--warn)}.ak-badge.bad{background:var(--badbg);color:var(--bad)}
+.ak-kv{display:grid;grid-template-columns:minmax(96px,auto) 1fr;gap:6px 14px;margin:0}
+.ak-kv dt{color:var(--muted)}.ak-kv dd{margin:0;overflow-wrap:anywhere}
+.ak-card{margin-bottom:10px}
+.ak-card>summary{display:block;position:relative;min-height:60px;padding:12px 14px;padding-inline-end:38px;border-radius:16px;list-style:none;cursor:pointer}
+.ak-card>summary::-webkit-details-marker{display:none}
+.ak-card>summary::after{content:"⌄";position:absolute;inset-inline-end:14px;top:10px;color:var(--muted);font-size:20px}
+.ak-card[open]>summary::after{content:"⌃";top:16px}
+.ak-card-t{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.ak-card-t b{overflow-wrap:anywhere}
+.ak-card summary small{display:block;color:var(--muted);font-size:14px}
+.ak-card-b{padding:0 14px 14px}
+.ak-text{margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ak-chart{margin:0 0 12px;padding:14px}
+.ak-chart figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin-bottom:10px}
+.ak-read{color:var(--muted);font-variant-numeric:tabular-nums}
+.ak-plot{display:flex;gap:2px;height:84px;border-bottom:1px solid var(--line);touch-action:pan-y;cursor:crosshair}
+.ak-plot i{flex:1;position:relative}
+.ak-plot i::after{content:"";position:absolute;inset:auto 1px 0;height:max(2px,var(--v));border-radius:4px 4px 0 0;background:var(--bar-soft)}
+.ak-plot i.on::after{background:var(--bar)}
+.ak-axis{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:4px}
+.ak-table summary{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);font-size:14px;cursor:pointer}
+.ak-table table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ak-table th,.ak-table td{padding:6px 0;border-top:1px solid var(--line);text-align:start;font-weight:400}.ak-table td{text-align:end}
+.ak-rank{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ak-rank li{display:grid;grid-template-columns:1fr auto;gap:3px 12px}
+.ak-rank-l{overflow-wrap:anywhere;text-align:start}.ak-rank-n{font-weight:700;font-variant-numeric:tabular-nums}.ak-rank-n small{font-weight:400;color:var(--muted)}
+.ak-rank i{grid-column:1/-1;height:8px;border-radius:4px;background:linear-gradient(var(--bar),var(--bar)) right/var(--v) 100% no-repeat var(--soft)}
+.ak-meter{margin:0 0 14px}.ak-meter:last-child{margin-bottom:0}
+.ak-meter>div:first-child{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin-bottom:6px}
+.ak-track{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
+.ak-track i{display:block;height:100%;width:var(--v);border-radius:5px;background:var(--bar)}
+.ak-meter.yellow i{background:var(--warn)}.ak-meter.red i{background:var(--bad)}.ak-meter small{color:var(--muted)}
+.ak-switch{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:56px;padding:10px 0;border:0;border-radius:8px;background:none;text-align:start;font-weight:400}
+.ak-switch+.ak-switch,.ak-select+.ak-select{border-top:1px solid var(--line)}
+.ak-switch small{display:block;color:var(--muted);font-size:14px}
+.ak-switch i{flex:none;position:relative;width:50px;height:30px;border-radius:15px;background:var(--muted)}
+.ak-switch i::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:var(--card)}
+.ak-switch[aria-checked=true] i{background:var(--accent)}.ak-switch[aria-checked=true] i::after{inset-inline-start:23px}
+.ak-select{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0}.ak-select select{width:auto;max-width:60%}
+.ak-filters{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
+.ak-filters button{flex:none;border-radius:99px;font-weight:500}
+.ak-filters button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.ak-tabs{position:fixed;inset:auto 0 0;z-index:6;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.ak-tabs button{flex:1;position:relative;display:grid;justify-items:center;gap:1px;min-height:60px;padding:7px 2px;border:0;border-radius:0;font-size:13px;font-weight:500;color:var(--muted);background:none}
+.ak-tabs button:focus-visible{outline-offset:-3px}
+.ak-tabs button[aria-selected=true]{color:var(--accent);font-weight:700;box-shadow:inset 0 3px 0 var(--accent)}
+.ak-tab-i{font-size:20px;line-height:1.2}
+.ak-tabs em{position:absolute;top:5px;inset-inline-start:calc(50% + 6px);min-width:20px;padding:0 5px;border-radius:10px;background:var(--bad);color:var(--card);font:700 12px/20px sans-serif;text-align:center}
+.ak-dialog{width:min(420px,calc(100vw - 32px));padding:20px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink)}
+.ak-dialog::backdrop{background:rgba(0,0,0,.5)}.ak-dialog h2{margin:0 0 8px}.ak-dialog p{margin:0 0 12px}
+#ak-toast{position:fixed;z-index:20;inset:auto 16px calc(76px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--bg);text-align:center}
+#ak-toast.bad{background:var(--badbg);color:var(--bad);border:1px solid currentColor}
+@media(min-width:620px){.ak-tiles{grid-template-columns:repeat(4,1fr)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* Touch: swipe between admin tabs; tap alternatives remain. */
+[role=tabpanel]{touch-action:pan-y}
+.ak-grip{width:44px;height:44px;margin:-14px auto -6px;cursor:grab;touch-action:none;position:relative;color:var(--muted)}
+.ak-grip::before{content:"";position:absolute;inset:19px 6px;border-radius:99px;background:currentColor;opacity:.45}
+.ak-dialog{touch-action:pan-y}
+</style>
+<style>
+:root{--ak-accent:#1f63b5;--ak-accent-dark:#7db4f5;--ak-font:Rubik,"Segoe UI",Arial,sans-serif}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--soft);border-radius:999px;padding:2px 10px;font-size:14px}
+.triage{border-inline-start:4px solid var(--line);background:var(--soft);border-radius:8px;padding:6px 10px;margin:8px 0;font-size:15px}
+.triage.fix{border-color:var(--bad)}.triage.ok{border-color:var(--ok)}
+.triage p{margin:4px 0 0}
+.why{background:var(--soft);border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.why p{margin:2px 0 0}
+.visits{list-style:none;margin:6px 0 0;padding:0}
+.visits li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.sub-h{margin:14px 0 4px;font-size:15px}
+.ak-card-b details{margin-top:10px}
+.ak-card-b details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.file-btn input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+.file-btn span{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;font-weight:600;cursor:pointer}
+.file-btn input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+<style>:root[data-theme=dark]{color-scheme:dark;--bg:#10151c;--card:#1a212b;--ink:#eaf0f7;--muted:#a5b2c4;--line:#313c4b;--soft:#232c38;
+  --accent:var(--ak-accent-dark,#7db4f5);--on-accent:#0c1420;--bar:var(--ak-accent-dark,#7db4f5);
+  --ok:#7fe0ad;--okbg:#12372a;--warn:#ffd27a;--warnbg:#3d2f0e;--bad:#ff9dac;--badbg:#44191f}:root[data-theme=light]{color-scheme:light;--bg:#f5f7fa;--card:#fff;--ink:#17212f;--muted:#55637a;--line:#d9e0ea;--soft:#eef2f7;
+  --accent:var(--ak-accent,#1f63b5);--on-accent:#fff;--bar:var(--ak-accent,#1f63b5);--bar-soft:color-mix(in srgb,var(--bar) 55%,var(--card));
+  --ok:#0b6b3f;--okbg:#e0f4e9;--warn:#7a4f00;--warnbg:#fff1cf;--bad:#b3203a;--badbg:#fde8ea}</style>
+</head>
+<body>
+<header class="ak-top">
+  <h1>ניהול · השמיים מעלינו<small id="fresh"></small></h1>
+  <button id="reload" type="button" hidden>רענון</button>
+  
+</header>
+<main>
+<p class="ak-empty" style="margin-bottom:12px">הדגמה עם נתונים לדוגמה. הלחיצות עובדות, ולא משנות שום דבר באפליקציה.</p>
+  <section id="login" hidden>
+    <h2>כניסה למסך הניהול</h2>
+    <form id="loginForm" class="ak-panel">
+      <button id="finger" type="button" class="primary" hidden>כניסה בטביעת אצבע</button>
+      <label for="key">סיסמת מנהל</label>
+      <input id="key" type="password" autocomplete="current-password" required>
+      <div class="ak-actions"><button>כניסה</button></div>
+      <p id="loginMsg" role="alert"></p>
+    </form>
+  </section>
+  <p id="msg" class="ak-empty" role="status"></p>
+  <div id="app" hidden>
+    <div id="p-home" role="tabpanel" aria-labelledby="t-home"></div>
+    <div id="p-people" role="tabpanel" aria-labelledby="t-people" hidden>
+      <div id="peopleTop"></div>
+      <input id="u-search" type="search" placeholder="חיפוש: כינוי, עיר, מכשיר, מטוס, יעד" aria-label="חיפוש משתמשים">
+      <div id="users"></div>
+    </div>
+    <div id="p-notes" role="tabpanel" aria-labelledby="t-notes" hidden></div>
+    <div id="p-system" role="tabpanel" aria-labelledby="t-system" hidden>
+      <div id="sys"></div>
+      <section class="ak-sec">
+        <h2>גיבוי ושחזור</h2>
+        <div class="ak-panel">
+          <p id="backup-state"></p>
+          <p class="ak-note">בקובץ יש את המפתח הפרטי של ההתראות ואת המיקומים של כל המנויים. הוא יורד מוצפן בסיסמת המנהל, ובלי הסיסמה אי אפשר לפתוח אותו. כדאי לשמור אותו במקום בטוח ולמחוק עותקים ישנים לא מוצפנים.</p>
+          <div class="ak-actions">
+            <button id="backup" type="button" class="primary">הורדת גיבוי</button>
+            <label class="file-btn"><input id="restore" type="file" accept="application/json,.json"><span>שחזור מגיבוי</span></label>
+          </div>
+        </div>
+      </section>
+      <div class="ak-actions"><button id="out" type="button">יציאה</button></div>
+    </div>
+  </div>
+</main>
+<nav id="tabs" class="ak-tabs" role="tablist" aria-label="מסכי ניהול" hidden></nav>
+<script>
+{
+  const DATA = {"now":1798024513178,"overview":{"at":1798024513295,"level":"yellow","problems":[{"code":"backup_old","level":"yellow","n":40}],"health":{"ok":true,"degraded":false,"pushState":"ok","scanState":"ok","scanIntervalMin":1,"groups":4,"scanned":4,"lolIntervalMin":null,"slotIntervalMin":null,"nextLolInSec":null,"nextScanInSec":null,"lastRunAgeSec":20,"lastOkFetchAgeSec":20,"failStreak":0,"live":5,"skip":null,"diag":null,"lastReason":"sent","authFault":false,"lastPushAgeSec":20,"pushToday":{"ok":27,"auth":0,"bad":0,"transient":0,"gone":0},"lastPushError":null,"lastRejectAt":null,"lastRejectAgeSec":null,"disabledUntil":null,"via":{"last":"fallback","fiPath":"fallback-only","fiDownStreak":0,"lastAgeSec":20,"today":{"direct":0,"fallback":4,"rescue":0},"fallbackShare":1,"lastRun":{"fallback":4}},"sourceToday":{"used":212,"daily":450,"slowedRuns":0}},"settings":{"pushOn":true,"newSubs":true,"feedbackOpen":true,"aiCheck":true,"cardsOn":true,"notify":{"feedback":"now","fault":"now","quota":"now","usage":"now"}},"days":["2026-12-10","2026-12-11","2026-12-12","2026-12-13","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18","2026-12-19","2026-12-20","2026-12-21","2026-12-22","2026-12-23"],"series":{"sent":[14,24,34,14,18,29,12,20,19,28,29,35,14,27],"failed":[0,0,0,0,0,0,0,0,3,0,0,0,0,0],"joined":[1,1,1,1,0,1,1,1,0,0,0,0,0,0]},"byCat":{"over":{"ok":161,"bad":3,"today":14},"narrow":{"ok":66,"bad":0,"today":6},"fighter":{"ok":32,"bad":0,"today":4},"heli":{"ok":30,"bad":0,"today":2},"digest":{"ok":14,"bad":0,"today":1}},"subs":{"n":7,"live":5,"max":300},"source":{"used":212,"daily":450,"slowedRuns":0},"versions":{"2.49.0":5,"2.44.2":2},"incidents":[{"t":"source_down","d":"","at":1797765313178,"last":1797765313178,"n":1},{"t":"server_error","d":"RangeError","at":1797592513178,"last":1797592513178,"n":1}],"backupAt":1794568513178,"ai":true,"adminDevices":0,"passkeys":0,"notes":{"open":4,"urgent":0,"oldest":1797765313178}},"users":{"users":[{"id":"d35270b4","state":"active","why":null,"note":{"code":"old-loc","days":12},"created":1796987713178,"updated":1797930913178,"loc":{"lat":32.18,"lon":34.84,"acc":20,"at":1796987713178,"exact":true},"settings":{"alerts":["over"],"flights":["LY316"],"hexes":0,"places":0,"lead":3,"near":5,"quiet":false,"sound":true,"voice":false,"digest":false,"lang":"he","zone":"Asia/Jerusalem","ver":"2.49.0"},"meta":{"device":"iPhone","os":"iOS","browser":"Safari 18","acceptLang":null,"city":"Tel Aviv","country":"IL","isp":"Partner","at":1796987713178},"activity":{"pushes":27,"today":0,"lastPushAt":1797927313178,"lastAlert":{"at":1797927313178,"cat":"over","call":"LY316"},"pushError":null,"pushErrorAt":null,"authStreak":0,"pausedUntil":null}},{"id":"94673e03","state":"active","why":null,"note":{"code":"old-loc","days":10},"created":1797160513178,"updated":1797927313178,"loc":{"lat":32.28,"lon":34.89,"acc":20,"at":1797160513178,"exact":true},"settings":{"alerts":["over","low"],"flights":[],"hexes":0,"places":0,"lead":3,"near":5,"quiet":false,"sound":true,"voice":false,"digest":false,"lang":"he","zone":"Asia/Jerusalem","ver":"2.49.0"},"meta":{"device":"iPhone","os":"iOS","browser":"Safari 18","acceptLang":null,"city":"Netanya","country":"IL","isp":"Partner","at":1797160513178},"activity":{"pushes":63,"today":0,"lastPushAt":1797923713178,"lastAlert":{"at":1797923713178,"cat":"over","call":"LY316"},"pushError":null,"pushErrorAt":null,"authStreak":0,"pausedUntil":null}},{"id":"469abc42","state":"active","why":null,"note":{"code":"old-loc","days":7},"created":1797419713178,"updated":1797923713178,"loc":{"lat":32.43,"lon":34.96,"acc":20,"at":1797419713178,"exact":true},"settings":{"alerts":["over"],"flights":[],"hexes":0,"places":0,"lead":3,"near":5,"quiet":true,"sound":true,"voice":false,"digest":false,"lang":"he","zone":"Asia/Jerusalem","ver":"2.49.0"},"meta":{"device":"Android phone","os":"Android","browser":"Chrome 143","acceptLang":null,"city":"Kfar Saba","country":"IL","isp":"Partner","at":1797419713178},"activity":{"pushes":0,"today":0,"lastPushAt":null,"lastAlert":null,"pushError":null,"pushErrorAt":null,"authStreak":0,"pausedUntil":null}},{"id":"fe2ae0fb","state":"active","why":null,"note":{"code":"old-loc","days":13},"created":1796901313178,"updated":1797837313178,"loc":{"lat":32.13,"lon":34.81,"acc":20,"at":1796901313178,"exact":true},"settings":{"alerts":["over","fighter","heli","giant"],"flights":[],"hexes":0,"places":0,"lead":3,"near":5,"quiet":true,"sound":true,"voice":false,"digest":true,"lang":"he","zone":"Asia/Jerusalem","ver":"2.49.0"},"meta":{"device":"Android phone","os":"Android","browser":"Chrome 143","acceptLang":null,"city":"Afula","country":"IL","isp":"Partner","at":1796901313178},"activity":{"pushes":102,"today":0,"lastPushAt":1797833713178,"lastAlert":{"at":1797833713178,"cat":"over","call":"LY316"},"pushError":null,"pushErrorAt":null,"authStreak":0,"pausedUntil":null}},{"id":"8eeec92d","state":"active","why":null,"note":{"code":"old-loc","days":11},"created":1797074113178,"updated":1797761713178,"loc":{"lat":32.23,"lon":34.86,"acc":20,"at":1797074113178,"exact":true},"settings":{"alerts":["over","wide"],"flights":[],"hexes":0,"places":0,"lead":3,"near":5,"quiet":true,"sound":true,"voice":false,"digest":false,"lang":"he","zone":"Asia/Jerusalem","ver":"2.49.0"},"meta":{"device":"Android phone","os":"Android","browser":"Chrome 143","acceptLang":null,"city":"Haifa","country":"IL","isp":"Partner","at":1797074113178},"activity":{"pushes":48,"today":0,"lastPushAt":1797758113178,"lastAlert":{"at":1797758113178,"cat":"over","call":"LY316"},"pushError":null,"pushErrorAt":null,"authStreak":0,"pausedUntil":null}},{"id":"96786798","state":"no-watch","why":{"code":"no-watch"},"note":null,"created":1797506113178,"updated":1797239713178,"loc":{"lat":32.48,"lon":34.99,"acc":20,"at":1797239713178,"exact":true},"settings":{"alerts":[],"flights":[],"hexes":0,"places":0,"lead":3,"near":5,"quiet":false,"sound":true,"voice":false,"digest":false,"lang":"he","zone":"Asia/Jerusalem","ver":"2.44.2"},"meta":{"device":"iPhone","os":"iOS","browser":"Safari 18","acceptLang":null,"city":"Haifa","country":"IL","isp":"Partner","at":1797506113178},"activity":{"pushes":0,"today":0,"lastPushAt":null,"lastAlert":null,"pushError":null,"pushErrorAt":null,"authStreak":0,"pausedUntil":null}},{"id":"e583a16a","state":"active","why":null,"note":{"code":"away","days":20},"created":1797333313178,"updated":1796285713178,"loc":{"lat":32.38,"lon":34.94,"acc":20,"at":1796285713178,"exact":true},"settings":{"alerts":["narrow"],"flights":[],"hexes":0,"places":0,"lead":3,"near":5,"quiet":false,"sound":true,"voice":false,"digest":false,"lang":"he","zone":"Asia/Jerusalem","ver":"2.44.2"},"meta":{"device":"Android phone","os":"Android","browser":"Chrome 143","acceptLang":null,"city":"Tel Aviv","country":"IL","isp":"Partner","at":1797333313178},"activity":{"pushes":6,"today":0,"lastPushAt":1796282113178,"lastAlert":{"at":1796282113178,"cat":"narrow","call":"LY316"},"pushError":null,"pushErrorAt":null,"authStreak":0,"pausedUntil":null}}],"at":1798024513300,"lastPushError":null,"people":[{"id":"cbd397bf5","nick":"חסידה אמיצה 19","state":"no-push","created":1797125953178,"updated":1798013713178,"loc":null,"settings":null,"meta":{"device":"Windows PC","os":"Android","browser":"Chrome 143","city":"Beersheba","country":"IL"},"activity":null,"why":null,"card":{"nick":"חסידה אמיצה 19","created":1797125953178,"at":1798013713178,"ver":"2.49.0","lang":"he","inst":false,"meta":{"device":"Windows PC","os":"Android","browser":"Chrome 143","city":"Beersheba","country":"IL"},"visits":5,"days":3,"perWeek":3.4,"avgSec":261,"medSec":181,"totalSec":1305,"hours":{"8":1,"13":1,"17":1,"21":2},"topHours":[13,17,21],"via":{"web":5},"planes":8,"typesN":5,"types":[{"k":"Boeing 737-800","n":3},{"k":"Boeing 777-300ER","n":2},{"k":"Airbus A320","n":1},{"k":"Airbus A321neo","n":1},{"k":"Boeing 787-9","n":1}],"airlines":[{"k":"Israir","n":3},{"k":"Emirates","n":2},{"k":"Arkia","n":1},{"k":"El Al","n":1},{"k":"Wizz Air","n":1}],"to":[{"k":"ATH|Athens|Greece","n":3},{"k":"DXB|Dubai|United Arab Emirates","n":2},{"k":"JFK|New York|United States","n":1},{"k":"LCA|Larnaca|Cyprus","n":1},{"k":"OTP|Bucharest|Romania","n":1}],"from":[{"k":"TLV|Tel Aviv|Israel","n":8}],"groups":{"narrow":5,"wide":3},"tools":{"near":5},"flights":0,"tracked":[],"sessions":[{"at":1798013713000,"sec":364,"via":"web"},{"at":1797791953000,"sec":152,"via":"web"},{"at":1797765313000,"sec":86,"via":"web"},{"at":1797764593000,"sec":181,"via":"web"},{"at":1797125953000,"sec":522,"via":"web"}],"why":{"code":"curious","proof":{"planes":8,"visits":5}},"id":"bd397bf57cc71be8b8d8883b"}},{"id":"d35270b4","state":"active","why":null,"note":{"code":"old-loc","days":12},"created":1796987713178,"updated":1797930913178,"loc":{"lat":32.18,"lon":34.84,"acc":20,"at":1796987713178,"exact":true},"settings":{"alerts":["over"],"flights":["LY316"],"hexes":0,"places":0,"lead":3,"near":5,"quiet":false,"sound":true,"voice":false,"digest":false,"lang":"he","zone":"Asia/Jerusalem","ver":"2.49.0"},"meta":{"device":"iPhone","os":"iOS","browser":"Safari 18","acceptLang":null,"city":"Tel Aviv","country":"IL","isp":"Partner","at":1796987713178},"activity":{"pushes":27,"today":0,"lastPushAt":1797927313178,"lastAlert":{"at":1797927313178,"cat":"over","call":"LY316"},"pushError":null,"pushErrorAt":null,"authStreak":0,"pausedUntil":null},"nick":"סנונית חרוצה 10","card":{"nick":"סנונית חרוצה 10","created":1796537713178,"at":1797927313178,"ver":"2.49.0","lang":"he","inst":true,"meta":{"device":"iPhone","os":"iOS","browser":"Safari 18","city":"Tel Aviv","country":"IL"},"visits":9,"days":6,"perWeek":3.7,"avgSec":295,"medSec":298,"totalSec":2651,"hours":{"13":2,"17":3,"19":1,"21":3},"topHours":[13,17,21],"via":{"home":9},"planes":14,"typesN":6,"types":[{"k":"Airbus A320","n":4},{"k":"Airbus A321neo","n":3},{"k":"Boeing 787-9","n":3},{"k":"Airbus A350-900","n":2},{"k":"Boeing 737-800","n":1},{"k":"Boeing 777-300ER","n":1}],"airlines":[{"k":"Wizz Air","n":4},{"k":"Arkia","n":3},{"k":"El Al","n":3},{"k":"Lufthansa","n":2},{"k":"Emirates","n":1},{"k":"Israir","n":1}],"to":[{"k":"OTP|Bucharest|Romania","n":4},{"k":"JFK|New York|United States","n":3},{"k":"LCA|Larnaca|Cyprus","n":3},{"k":"FRA|Frankfurt|Germany","n":2},{"k":"ATH|Athens|Greece","n":1},{"k":"DXB|Dubai|United Arab Emirates","n":1}],"from":[{"k":"TLV|Tel Aviv|Israel","n":14}],"groups":{"wide":6,"narrow":8},"tools":{"i2:pickup":9,"tlv":9},"flights":1,"tracked":[{"f":"LY316","at":1797927313178}],"sessions":[{"at":1797927313000,"sec":398,"via":"home"},{"at":1797674593000,"sec":72,"via":"home"},{"at":1797640033000,"sec":265,"via":"home"},{"at":1797516193000,"sec":558,"via":"home"},{"at":1797508993000,"sec":154,"via":"home"},{"at":1797495313000,"sec":319,"via":"home"},{"at":1797069793000,"sec":227,"via":"home"},{"at":1796986993000,"sec":298,"via":"home"},{"at":1796537713000,"sec":360,"via":"home"}],"why":{"code":"waiting","proof":{"pickup":9,"flights":1,"board":9}},"id":"fb1c06e3a50ceac957ed25cc"}},{"id":"94673e03","state":"active","why":null,"note":{"code":"old-loc","days":10},"created":1797160513178,"updated":1797927313178,"loc":{"lat":32.28,"lon":34.89,"acc":20,"at":1797160513178,"exact":true},"settings":{"alerts":["over","low"],"flights":[],"hexes":0,"places":0,"lead":3,"near":5,"quiet":false,"sound":true,"voice":false,"digest":false,"lang":"he","zone":"Asia/Jerusalem","ver":"2.49.0"},"meta":{"device":"iPhone","os":"iOS","browser":"Safari 18","acceptLang":null,"city":"Netanya","country":"IL","isp":"Partner","at":1797160513178},"activity":{"pushes":63,"today":0,"lastPushAt":1797923713178,"lastAlert":{"at":1797923713178,"cat":"over","call":"LY316"},"pushError":null,"pushErrorAt":null,"authStreak":0,"pausedUntil":null},"nick":"דרור כחול 98","card":{"nick":"דרור כחול 98","created":1796199313178,"at":1797923713178,"ver":"2.49.0","lang":"he","inst":true,"meta":{"device":"iPhone","os":"iOS","browser":"Safari 18","city":"Netanya","country":"IL"},"visits":21,"days":18,"perWeek":3.2,"avgSec":291,"medSec":258,"totalSec":6120,"hours":{"8":7,"13":2,"19":2,"20":6,"21":4},"topHours":[8,20,21],"via":{"alert":21},"planes":32,"typesN":6,"types":[{"k":"Airbus A350-900","n":7},{"k":"Airbus A321neo","n":6},{"k":"Boeing 737-800","n":6},{"k":"Airbus A320","n":5},{"k":"Boeing 777-300ER","n":5},{"k":"Boeing 787-9","n":3}],"airlines":[{"k":"Lufthansa","n":7},{"k":"Arkia","n":6},{"k":"Israir","n":6},{"k":"Emirates","n":5},{"k":"Wizz Air","n":5},{"k":"El Al","n":3}],"to":[{"k":"FRA|Frankfurt|Germany","n":7},{"k":"ATH|Athens|Greece","n":6},{"k":"LCA|Larnaca|Cyprus","n":6},{"k":"DXB|Dubai|United Arab Emirates","n":5},{"k":"OTP|Bucharest|Romania","n":5},{"k":"JFK|New York|United States","n":3}],"from":[{"k":"TLV|Tel Aviv|Israel","n":32}],"groups":{"narrow":17,"wide":15},"tools":{"near":21},"flights":0,"tracked":[],"sessions":[{"at":1797923713000,"sec":288,"via":"alert"},{"at":1797802753000,"sec":209,"via":"alert"},{"at":1797567313000,"sec":363,"via":"alert"},{"at":1797294433000,"sec":586,"via":"alert"},{"at":1797028753000,"sec":95,"via":"alert"},{"at":1796800513000,"sec":629,"via":"alert"},{"at":1796699713000,"sec":221,"via":"alert"},{"at":1796565073000,"sec":395,"via":"alert"},{"at":1796354113000,"sec":175,"via":"alert"},{"at":1796257633000,"sec":465,"via":"alert"},{"at":1796199313000,"sec":266,"via":"alert"},{"at":1796104993000,"sec":427,"via":"alert"},{"at":1796035873000,"sec":496,"via":"alert"},{"at":1795746433000,"sec":258,"via":"alert"},{"at":1795735633000,"sec":94,"via":"alert"},{"at":1795666513000,"sec":50,"via":"alert"},{"at":1795293553000,"sec":550,"via":"alert"},{"at":1795251793000,"sec":132,"via":"alert"},{"at":1795220833000,"sec":63,"via":"alert"},{"at":1795155313000,"sec":184,"via":"alert"},{"at":1794090433000,"sec":174,"via":"alert"}],"why":{"code":"alerts","proof":{"alert":21,"visits":21}},"id":"73a45ad35a49c38cce73e4db"}},{"id":"469abc42","state":"active","why":null,"note":{"code":"old-loc","days":7},"created":1797419713178,"updated":1797923713178,"loc":{"lat":32.43,"lon":34.96,"acc":20,"at":1797419713178,"exact":true},"settings":{"alerts":["over"],"flights":[],"hexes":0,"places":0,"lead":3,"near":5,"quiet":true,"sound":true,"voice":false,"digest":false,"lang":"he","zone":"Asia/Jerusalem","ver":"2.49.0"},"meta":{"device":"Android phone","os":"Android","browser":"Chrome 143","acceptLang":null,"city":"Kfar Saba","country":"IL","isp":"Partner","at":1797419713178},"activity":{"pushes":0,"today":0,"lastPushAt":null,"lastAlert":null,"pushError":null,"pushErrorAt":null,"authStreak":0,"pausedUntil":null},"nick":"בז ירוק 62"},{"id":"fe2ae0fb","state":"active","why":null,"note":{"code":"old-loc","days":13},"created":1796901313178,"updated":1797837313178,"loc":{"lat":32.13,"lon":34.81,"acc":20,"at":1796901313178,"exact":true},"settings":{"alerts":["over","fighter","heli","giant"],"flights":[],"hexes":0,"places":0,"lead":3,"near":5,"quiet":true,"sound":true,"voice":false,"digest":true,"lang":"he","zone":"Asia/Jerusalem","ver":"2.49.0"},"meta":{"device":"Android phone","os":"Android","browser":"Chrome 143","acceptLang":null,"city":"Afula","country":"IL","isp":"Partner","at":1796901313178},"activity":{"pushes":102,"today":0,"lastPushAt":1797833713178,"lastAlert":{"at":1797833713178,"cat":"over","call":"LY316"},"pushError":null,"pushErrorAt":null,"authStreak":0,"pausedUntil":null},"nick":"סיס אמיץ 20","card":{"nick":"סיס אמיץ 20","created":1791198193178,"at":1797819313178,"ver":"2.49.0","lang":"he","inst":true,"meta":{"device":"Android phone","os":"Android","browser":"Chrome 143","city":"Afula","country":"IL"},"visits":33,"days":28,"perWeek":2.9,"avgSec":344,"medSec":369,"totalSec":11352,"hours":{"8":4,"13":5,"17":5,"19":8,"20":1,"21":10},"topHours":[13,19,21],"via":{"alert":33},"planes":132,"typesN":10,"types":[{"k":"Airbus A321neo","n":17},{"k":"Airbus A350-900","n":16},{"k":"Boeing 737-800","n":16},{"k":"Airbus A320","n":15},{"k":"Embraer E190","n":15},{"k":"F-16","n":12}],"airlines":[{"k":"Arkia","n":17},{"k":"Israir","n":16},{"k":"Lufthansa","n":16},{"k":"Sky Express","n":15},{"k":"Wizz Air","n":15},{"k":"El Al","n":11}],"to":[{"k":"LCA|Larnaca|Cyprus","n":17},{"k":"ATH|Athens|Greece","n":16},{"k":"FRA|Frankfurt|Germany","n":16},{"k":"LHR|London|United Kingdom","n":15},{"k":"OTP|Bucharest|Romania","n":15},{"k":"DXB|Dubai|United Arab Emirates","n":11}],"from":[{"k":"TLV|Tel Aviv|Israel","n":110}],"groups":{"narrow":63,"wide":38,"mil":12,"heli":10,"cargo":9},"tools":{"i2:records":33,"i7:spots":33},"flights":0,"tracked":[],"sessions":[{"at":1797819313000,"sec":506,"via":"alert"},{"at":1797626353000,"sec":86,"via":"alert"},{"at":1797577393000,"sec":324,"via":"alert"},{"at":1797397393000,"sec":185,"via":"alert"},{"at":1797280753000,"sec":613,"via":"alert"},{"at":1797104353000,"sec":284,"via":"alert"},{"at":1796883313000,"sec":525,"via":"alert"},{"at":1796868913000,"sec":569,"via":"alert"},{"at":1796567953000,"sec":369,"via":"alert"},{"at":1796256913000,"sec":572,"via":"alert"},{"at":1796032993000,"sec":410,"via":"alert"},{"at":1795883953000,"sec":128,"via":"alert"},{"at":1795756513000,"sec":91,"via":"alert"},{"at":1795652833000,"sec":426,"via":"alert"},{"at":1795618273000,"sec":84,"via":"alert"},{"at":1795545553000,"sec":292,"via":"alert"},{"at":1795517473000,"sec":76,"via":"alert"},{"at":1795462033000,"sec":441,"via":"alert"},{"at":1795334593000,"sec":517,"via":"alert"},{"at":1795279153000,"sec":80,"via":"alert"},{"at":1795227313000,"sec":330,"via":"alert"},{"at":1794968113000,"sec":553,"via":"alert"},{"at":1794816193000,"sec":470,"via":"alert"},{"at":1794688753000,"sec":288,"via":"alert"},{"at":1794083233000,"sec":158,"via":"alert"},{"at":1793664913000,"sec":577,"via":"alert"},{"at":1792649713000,"sec":164,"via":"alert"},{"at":1792507873000,"sec":449,"via":"alert"},{"at":1792255153000,"sec":583,"via":"alert"},{"at":1792213393000,"sec":98,"via":"alert"},{"at":1791543793000,"sec":244,"via":"alert"},{"at":1791383953000,"sec":398,"via":"alert"},{"at":1791198193000,"sec":462,"via":"alert"}],"why":{"code":"fan","proof":{"planes":132,"types":10,"special":22}},"id":"1caa69fbbe7aed0a9a44e786"}},{"id":"8eeec92d","state":"active","why":null,"note":{"code":"old-loc","days":11},"created":1797074113178,"updated":1797761713178,"loc":{"lat":32.23,"lon":34.86,"acc":20,"at":1797074113178,"exact":true},"settings":{"alerts":["over","wide"],"flights":[],"hexes":0,"places":0,"lead":3,"near":5,"quiet":true,"sound":true,"voice":false,"digest":false,"lang":"he","zone":"Asia/Jerusalem","ver":"2.49.0"},"meta":{"device":"Android phone","os":"Android","browser":"Chrome 143","acceptLang":null,"city":"Haifa","country":"IL","isp":"Partner","at":1797074113178},"activity":{"pushes":48,"today":0,"lastPushAt":1797758113178,"lastAlert":{"at":1797758113178,"cat":"over","call":"LY316"},"pushError":null,"pushErrorAt":null,"authStreak":0,"pausedUntil":null},"nick":"אנפה כסופה 51","card":{"nick":"אנפה כסופה 51","created":1794647713178,"at":1797761713178,"ver":"2.49.0","lang":"he","inst":true,"meta":{"device":"Android phone","os":"Android","browser":"Chrome 143","city":"Haifa","country":"IL"},"visits":16,"days":15,"perWeek":2.6,"avgSec":361,"medSec":315,"totalSec":5771,"hours":{"8":2,"13":1,"17":4,"19":3,"20":4,"21":2},"topHours":[17,19,20],"via":{"home":16},"planes":23,"typesN":5,"types":[{"k":"Boeing 787-9","n":8},{"k":"Boeing 737-800","n":6},{"k":"Airbus A350-900","n":4},{"k":"Boeing 777-300ER","n":4},{"k":"Airbus A320","n":1}],"airlines":[{"k":"El Al","n":8},{"k":"Israir","n":6},{"k":"Emirates","n":4},{"k":"Lufthansa","n":4},{"k":"Wizz Air","n":1}],"to":[{"k":"JFK|New York|United States","n":8},{"k":"ATH|Athens|Greece","n":6},{"k":"DXB|Dubai|United Arab Emirates","n":4},{"k":"FRA|Frankfurt|Germany","n":4},{"k":"OTP|Bucharest|Romania","n":1}],"from":[{"k":"TLV|Tel Aviv|Israel","n":23}],"groups":{"wide":16,"narrow":7},"tools":{"kids":16,"album":16},"flights":0,"tracked":[],"sessions":[{"at":1797761713000,"sec":563,"via":"home"},{"at":1797615553000,"sec":188,"via":"home"},{"at":1797312433000,"sec":529,"via":"home"},{"at":1797066193000,"sec":90,"via":"home"},{"at":1796980513000,"sec":264,"via":"home"},{"at":1796876113000,"sec":154,"via":"home"},{"at":1796790433000,"sec":159,"via":"home"},{"at":1796699713000,"sec":320,"via":"home"},{"at":1796499553000,"sec":561,"via":"home"},{"at":1796406673000,"sec":86,"via":"home"},{"at":1796299393000,"sec":513,"via":"home"},{"at":1795939393000,"sec":287,"via":"home"},{"at":1795093393000,"sec":309,"via":"home"},{"at":1795066033000,"sec":558,"via":"home"},{"at":1794647713000,"sec":632,"via":"home"},{"at":1794371233000,"sec":558,"via":"home"}],"why":{"code":"family","proof":{"kids":16},"also":"fan"},"id":"9141b85d7c345f8e4fa705eb"}},{"id":"96786798","state":"no-watch","why":{"code":"no-watch"},"note":null,"created":1797506113178,"updated":1797239713178,"loc":{"lat":32.48,"lon":34.99,"acc":20,"at":1797239713178,"exact":true},"settings":{"alerts":[],"flights":[],"hexes":0,"places":0,"lead":3,"near":5,"quiet":false,"sound":true,"voice":false,"digest":false,"lang":"he","zone":"Asia/Jerusalem","ver":"2.44.2"},"meta":{"device":"iPhone","os":"iOS","browser":"Safari 18","acceptLang":null,"city":"Haifa","country":"IL","isp":"Partner","at":1797506113178},"activity":{"pushes":0,"today":0,"lastPushAt":null,"lastAlert":null,"pushError":null,"pushErrorAt":null,"authStreak":0,"pausedUntil":null},"nick":"דוכיפת מהירה 23"},{"id":"e583a16a","state":"active","why":null,"note":{"code":"away","days":20},"created":1797333313178,"updated":1796285713178,"loc":{"lat":32.38,"lon":34.94,"acc":20,"at":1796285713178,"exact":true},"settings":{"alerts":["narrow"],"flights":[],"hexes":0,"places":0,"lead":3,"near":5,"quiet":false,"sound":true,"voice":false,"digest":false,"lang":"he","zone":"Asia/Jerusalem","ver":"2.44.2"},"meta":{"device":"Android phone","os":"Android","browser":"Chrome 143","acceptLang":null,"city":"Tel Aviv","country":"IL","isp":"Partner","at":1797333313178},"activity":{"pushes":6,"today":0,"lastPushAt":1796282113178,"lastAlert":{"at":1796282113178,"cat":"narrow","call":"LY316"},"pushError":null,"pushErrorAt":null,"authStreak":0,"pausedUntil":null},"nick":"ינשוף אדום 21","card":{"nick":"ינשוף אדום 21","created":1796000593178,"at":1796278513178,"ver":"2.44.2","lang":"he","inst":false,"meta":{"device":"Android phone","os":"Android","browser":"Chrome 143","city":"Tel Aviv","country":"IL"},"visits":2,"days":2,"perWeek":0.6,"avgSec":193,"medSec":193,"totalSec":386,"hours":{"17":1,"20":1},"topHours":[17,20],"via":{"web":2},"planes":4,"typesN":3,"types":[{"k":"Boeing 737-800","n":2},{"k":"Airbus A350-900","n":1},{"k":"Boeing 777-300ER","n":1}],"airlines":[{"k":"Israir","n":2},{"k":"Emirates","n":1},{"k":"Lufthansa","n":1}],"to":[{"k":"ATH|Athens|Greece","n":2},{"k":"DXB|Dubai|United Arab Emirates","n":1},{"k":"FRA|Frankfurt|Germany","n":1}],"from":[{"k":"TLV|Tel Aviv|Israel","n":4}],"groups":{"narrow":2,"wide":2},"tools":{"near":2},"flights":0,"tracked":[],"sessions":[{"at":1796278513000,"sec":340,"via":"web"},{"at":1796000593000,"sec":46,"via":"web"}],"why":{"code":"new","proof":{"visits":2}},"id":"64228e490aedf58ce15fdfe1"}}],"totals":{"users":8,"cards":6,"planes":213,"visits":86,"avgSec":321,"followers":1,"pushFollowers":1,"returning":6,"cities":[{"k":"Haifa|IL","n":2},{"k":"Tel Aviv|IL","n":2},{"k":"Afula|IL","n":1},{"k":"Beersheba|IL","n":1},{"k":"Kfar Saba|IL","n":1},{"k":"Netanya|IL","n":1}],"countries":[{"k":"IL","n":8}],"devices":[{"k":"Android phone","n":4},{"k":"iPhone","n":3},{"k":"Windows PC","n":1}],"langs":[{"k":"he","n":8}],"why":[{"k":"alerts","n":1},{"k":"curious","n":1},{"k":"family","n":1},{"k":"fan","n":1},{"k":"new","n":1},{"k":"waiting","n":1}],"types":[{"k":"Boeing 737-800","n":34},{"k":"Airbus A350-900","n":30},{"k":"Airbus A321neo","n":27},{"k":"Airbus A320","n":26},{"k":"Boeing 787-9","n":26},{"k":"Boeing 777-300ER","n":24},{"k":"Embraer E190","n":15},{"k":"F-16","n":12},{"k":"UH-60 Black Hawk","n":10},{"k":"Boeing 747-400F","n":9}],"airlines":[{"k":"Israir","n":34},{"k":"Lufthansa","n":30},{"k":"Arkia","n":27},{"k":"El Al","n":26},{"k":"Wizz Air","n":26},{"k":"Emirates","n":24},{"k":"Sky Express","n":15},{"k":"Challenge Airlines","n":9}],"to":[{"k":"ATH|Athens|Greece","n":34},{"k":"FRA|Frankfurt|Germany","n":30},{"k":"LCA|Larnaca|Cyprus","n":27},{"k":"JFK|New York|United States","n":26},{"k":"OTP|Bucharest|Romania","n":26},{"k":"DXB|Dubai|United Arab Emirates","n":24},{"k":"LHR|London|United Kingdom","n":15},{"k":"LGG|Liege|Belgium","n":9}],"from":[{"k":"TLV|Tel Aviv|Israel","n":191}],"groups":[{"k":"narrow","n":102},{"k":"wide","n":80},{"k":"mil","n":12},{"k":"heli","n":10},{"k":"cargo","n":9}],"tools":[{"k":"i2:records","n":33},{"k":"i7:spots","n":33},{"k":"near","n":28},{"k":"album","n":16},{"k":"kids","n":16},{"k":"i2:pickup","n":9},{"k":"tlv","n":9}],"hours":{"8":14,"13":11,"17":14,"19":14,"20":12,"21":21},"days":["2026-12-10","2026-12-11","2026-12-12","2026-12-13","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18","2026-12-19","2026-12-20","2026-12-21","2026-12-22","2026-12-23"],"visitsByDay":[3,2,4,1,1,2,1,3,4,2,5,1,2,1],"activeByDay":[2,2,4,1,1,2,1,1,3,1,3,1,2,1]}},"notes":{"notes":[{"id":"001798006513178-6j8adm","at":1798006513178,"text":"ההתראות לא מגיעות לטלפון בלילה","lang":"he","triage":{"needsFix":true,"kind":"bug","urgency":"medium","summary":"התראות לא מגיעות בשעות הלילה","fix":"לבדוק את שעות השקט","at":1798024513178},"g":"001798006513178-6j8adm"},{"id":"001797930913178-vv8wjn","at":1797930913178,"text":"התראות לא מגיעות לטלפון שלי","lang":"he","triage":{"needsFix":true,"kind":"bug","urgency":"medium","summary":"התראות לא מגיעות","fix":"","at":1798024513178},"g":"001798006513178-6j8adm"},{"id":"001797851713178-zg1m9p","at":1797851713178,"text":"אפשר להוסיף חיפוש לפי מספר רישום?","lang":"he","triage":{"needsFix":false,"kind":"feature","urgency":"low","summary":"בקשה לחיפוש לפי מספר רישום","fix":"","at":1798024513178},"g":"001797851713178-zg1m9p"},{"id":"001797765313178-xyhl4t","at":1797765313178,"text":"אפליקציה מדהימה, הילד שלי מכור","lang":"he","triage":{"needsFix":false,"kind":"praise","urgency":"low","summary":"מחמאה","fix":"","at":1798024513178},"g":"001797765313178-xyhl4t"},{"id":"001797506113178-mdxd5r","at":1797506113178,"text":"הכרטיס נחתך במסך קטן","lang":"he","triage":{"needsFix":true,"kind":"bug","urgency":"low","summary":"חיתוך במסך קטן","fix":"","at":1798024513178},"fixed":"2.48.5","g":"001797506113178-mdxd5r"}],"audit":[{"at":1798024513339,"ok":true,"action":"notes","me":true},{"at":1798024513339,"ok":true,"action":"login","me":true},{"at":1798024513300,"ok":true,"action":"users","me":false},{"at":1798024513300,"ok":true,"action":"login","me":false},{"at":1798024513294,"ok":true,"action":"overview","me":false},{"at":1798024513294,"ok":true,"action":"login","me":false},{"at":1798020913178,"ok":true,"action":"login","me":false},{"at":1797851713178,"ok":true,"action":"switch:aiCheck:on","me":false},{"at":1797765313178,"ok":true,"action":"notify:usage:daily","me":false},{"at":1797678913178,"ok":false,"action":"login","me":false}],"stats":{"subs":7,"byCat":{"over":5,"wide":1,"low":1,"narrow":1,"fighter":1,"heli":1,"giant":1},"flights":1,"hexes":0},"ai":true},"usage":{"today":{"day":"2026-12-23","sessions":6,"items":[{"sev":"med","he":"לחיצה בלי תגובה על \"#count\" (4 פעמים)","key":"dead|#count","v":["2.49.0"]},{"sev":"low","he":"טעינה איטית של planes (4 עד 8 שניות, 3 פעמים)","key":"slow|planes|4-8s","v":["2.49.0"]}],"leastOpened":[],"hidden":0},"reports":[],"days":["2026-12-10","2026-12-11","2026-12-12","2026-12-13","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18","2026-12-19","2026-12-20","2026-12-21","2026-12-22","2026-12-23"],"sessions":[0,0,0,0,0,0,0,0,0,0,0,0,0,6]}};
+  // move every timestamp so the sample looks fresh today
+  const shift = Date.now() - DATA.now, mv = v => typeof v === "number" && v > 1.6e12 && v < 2.2e12 ? v + shift : Array.isArray(v) ? v.map(mv) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, mv(x)])) : v;
+  const S = mv(DATA); 
+  const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
+  window.__sky = S;
+  window.fetch = async (u, o = {}) => { const p = String(u).replace(location.origin, "").split("?")[0], b = o.body ? JSON.parse(o.body) : {}; await new Promise(r => setTimeout(r, 120));
+    if (p === "/admin/overview") return J(S.overview);
+    if (p === "/admin/users") return J(S.users);
+    if (p === "/admin/notes") return J(S.notes);
+    if (p === "/admin/usage") return J(S.usage);
+    if (p === "/admin/push/state") return J({ ok: true, on: false });
+    if (p === "/push/key") return J({ key: "" });
+    if (p === "/admin/settings") { const { notify, ...r } = b; Object.assign(S.overview.settings, r); if (notify) Object.assign(S.overview.settings.notify, notify); S.overview.level = S.overview.settings.pushOn ? "yellow" : "red"; S.overview.problems = [...(S.overview.settings.pushOn ? [] : [{ code: "paused", level: "red" }]), ...S.overview.problems.filter(x => x.code !== "paused")]; return J({ ok: true, settings: S.overview.settings }); }
+    if (p === "/admin/loc") { const u = S.users.users.find(x => x.id === b.id); return J({ ok: true, loc: { ...u.loc, lat: u.loc.lat + 0.0012, lon: u.loc.lon - 0.0021 } }); }
+    if (p === "/admin/fixed") { for (const n of S.notes.notes) if ((b.ids || [b.id]).includes(n.id)) n.fixed = b.ver; return J({ ok: true }); }
+    if (p === "/admin/unfixed") { for (const n of S.notes.notes) if (n.id === b.id) delete n.fixed; return J({ ok: true }); }
+    if (p === "/admin/delete") { S.notes.notes = S.notes.notes.filter(n => n.id !== b.id && !(b.ids || []).includes(n.id)); return J({ ok: true }); }
+    if (p === "/admin/hint") { S.usage.today = S.usage.today.filter(x => x.key !== b.key); return J({ ok: true }); }
+    if (p.startsWith("/admin/passkey")) return J({ ok: false, error: "unsupported" }, 400);
+    if (p === "/admin/backup" || p === "/admin/restore") return J({ ok: false }, 400);
+    return J({ ok: true }); };
+  try { sessionStorage.setItem("sky-admin", "demo"); } catch {}
+}
+</script>
+<script>
+// Admin kit: the shared building blocks of the admin screens of Pepe Kids
+// and Sky Above. The same file lives in both repositories; change both.
+// Everything user-written goes through textContent, never innerHTML.
+(() => {
+  "use strict";
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "on") for (const [ev, fn] of Object.entries(v)) el.addEventListener(ev, fn);
+      else if (k === "style") for (const [p, val] of Object.entries(v)) el.style.setProperty(p, val);
+      else el.setAttribute(k, v === true ? "" : String(v));
+    }
+    for (const kid of kids.flat(Infinity))
+      if (kid !== null && kid !== undefined && kid !== false) el.append(kid);
+    return el;
+  };
+  const TZ = "Asia/Jerusalem";
+  const num = (n) => Number(n || 0).toLocaleString("he-IL");
+  const when = (t) => (t ? new Date(t).toLocaleString("he-IL", { timeZone: TZ, dateStyle: "short", timeStyle: "short" }) : "לא ידוע");
+  const date = (t) => (t ? new Date(t).toLocaleDateString("he-IL", { timeZone: TZ, day: "numeric", month: "numeric", year: "numeric" }) : "לא ידוע");
+  const count = (n, one, many) => (n === 1 ? one : `${num(n)} ${many}`);
+  const span = (ms) => {
+    const m = Math.floor(Math.max(0, ms) / 60000);
+    if (m < 1) return "פחות מדקה";
+    if (m < 60) return count(m, "דקה", "דקות");
+    const hr = Math.floor(m / 60);
+    if (hr < 24) return hr === 2 ? "שעתיים" : count(hr, "שעה", "שעות");
+    const d = Math.floor(hr / 24);
+    return d === 2 ? "יומיים" : count(d, "יום", "ימים");
+  };
+  const ago = (t, now = Date.now()) => (t ? "לפני " + span(now - t) : "עוד לא");
+
+  // ---- Dialogs: native <dialog>, so focus, Esc and Tab are handled. ----
+  function dialog({ title, text, ok, danger, input }) {
+    return new Promise((resolve) => {
+      const back = document.activeElement;
+      const field = input ? h("input", { type: input.type || "text", "aria-label": input.label,
+        placeholder: input.label, autocomplete: input.autocomplete || "off", required: true }) : null;
+      let value = null;
+      const okBtn = h("button", { type: "submit", class: danger ? "danger" : "primary" }, ok || "אישור");
+      const cancel = h("button", { type: "button", on: { click: () => d.close() } }, "ביטול");
+      const grip = h("div", { class: "ak-grip", "aria-hidden": "true" });
+      const d = h("dialog", { class: "ak-dialog", "aria-labelledby": "ak-dt" },
+        h("form", { method: "dialog", on: { submit: () => { value = field ? field.value : true; } } },
+          grip, h("h2", { id: "ak-dt" }, title), text ? h("p", {}, text) : null, field,
+          h("div", { class: "ak-actions" }, okBtn, cancel)));
+      // Drag the grip down to cancel; the Cancel button always remains.
+      let dragY = null;
+      grip.addEventListener("pointerdown", (e) => { dragY = e.clientY; try { grip.setPointerCapture(e.pointerId); } catch {} });
+      grip.addEventListener("pointermove", (e) => { if (dragY !== null) d.style.transform = `translateY(${Math.max(0, e.clientY - dragY)}px)`; });
+      const dragEnd = (e) => { const dy = dragY === null ? 0 : e.clientY - dragY; dragY = null; d.style.transform = ""; if (dy > 70) d.close(); };
+      grip.addEventListener("pointerup", dragEnd);
+      grip.addEventListener("pointercancel", () => { dragY = null; d.style.transform = ""; });
+      d.addEventListener("close", () => { d.remove(); try { back && back.focus(); } catch {} resolve(value); });
+      document.body.append(d); d.showModal();
+      (field || (danger ? cancel : okBtn)).focus();
+    });
+  }
+  const confirm = (o) => dialog(o).then((v) => v === true);
+  const ask = (o) => dialog({ ...o, input: o.input || { label: o.label, type: o.type, autocomplete: o.autocomplete } });
+
+  let toastTimer = null;
+  function toast(text, kind = "ok") {
+    let t = document.getElementById("ak-toast");
+    if (!t) { t = h("div", { id: "ak-toast", role: "status", "aria-live": "polite" }); document.body.append(t); }
+    t.className = kind; t.textContent = text; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
+  }
+  // One press at a time: a double tap never sends the same action twice.
+  const busy = (fn) => async (e) => {
+    const b = e.currentTarget;
+    if (b.disabled) return;
+    b.disabled = true;
+    try { await fn(e); } finally { b.disabled = false; }
+  };
+
+  // ---- Status line and lists ----
+  const LEVEL = { green: ["✓", "הכול תקין"], yellow: ["!", "כדאי לשים לב"], red: ["✕", "יש תקלה"] };
+  const status = (level, text) => h("section", { class: "ak-status " + level },
+    h("span", { class: "ak-dot", "aria-hidden": "true" }, LEVEL[level][0]),
+    h("div", {}, h("strong", {}, LEVEL[level][1]), h("p", {}, text)));
+  const todo = (items) => (items.length
+    ? h("ul", { class: "ak-todo" }, items.map((i) => h("li", {},
+      h("button", { type: "button", on: { click: i.go } },
+        h("span", { class: "ak-todo-i " + (i.level || "yellow"), "aria-hidden": "true" }, i.icon || "•"),
+        h("span", { class: "ak-todo-t" }, h("b", {}, i.title), i.sub ? h("small", {}, i.sub) : null),
+        h("span", { class: "ak-go", "aria-hidden": "true" }, "‹")))))
+    : h("p", { class: "ak-empty" }, "אין כרגע שום דבר שמחכה לך."));
+  const tiles = (items) => h("dl", { class: "ak-tiles" }, items.map((i) =>
+    h("div", {}, h("dt", {}, i.label), h("dd", {}, typeof i.value === "number" ? num(i.value) : i.value,
+      i.sub ? h("small", {}, i.sub) : null))));
+  const badge = (text, tone = "") => h("span", { class: "ak-badge " + tone }, text);
+  const kv = (rows) => h("dl", { class: "ak-kv" }, rows.filter((r) => r && r[1] !== null && r[1] !== undefined && r[1] !== "")
+    .map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
+  // Two lines closed, everything else on tap. key keeps it open on refresh.
+  const card = ({ key, title, badges = [], sub, body = [], ltr = false }) =>
+    h("details", { class: "ak-card", "data-key": key },
+      h("summary", {}, h("span", { class: "ak-card-t" }, h("b", { dir: ltr ? "ltr" : "auto" }, title), badges),
+        sub ? h("small", {}, sub) : null),
+      h("div", { class: "ak-card-b" }, body));
+  const section = (title, ...body) => h("section", { class: "ak-sec" }, title ? h("h2", {}, title) : null, body);
+  const panel = (...body) => h("div", { class: "ak-panel" }, body);
+
+  // ---- Charts: one series each, so no legend; a table sits under each. ----
+  const dayLabel = (d) => { const [, m, dd] = d.split("-"); return `${Number(dd)}.${Number(m)}`; };
+  function bars({ title, days, values, unit = "" }) {
+    const max = Math.max(1, ...values), total = values.reduce((a, b) => a + b, 0);
+    const last = values.length - 1;
+    const text = (i) => `${i === last ? "היום" : dayLabel(days[i])}: ${num(values[i])}${unit ? " " + unit : ""}`;
+    const out = h("output", { class: "ak-read" }, text(last));
+    const cols = values.map((v, i) => h("i", { class: i === last ? "on" : "", style: { "--v": (v / max) * 100 + "%" } }));
+    const pick = (e) => {
+      const r = plot.getBoundingClientRect();
+      const i = Math.min(last, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * values.length)));
+      cols.forEach((c, j) => c.classList.toggle("on", j === i)); out.textContent = text(i);
+    };
+    const plot = h("div", { class: "ak-plot", dir: "ltr", role: "img",
+      "aria-label": `${title}, ${values.length} ימים, סך הכול ${num(total)}`,
+      on: { pointerdown: pick, pointermove: pick } }, cols);
+    return h("figure", { class: "ak-chart" },
+      h("figcaption", {}, h("b", {}, title), out), plot,
+      h("div", { class: "ak-axis", dir: "ltr", "aria-hidden": "true" }, h("span", {}, dayLabel(days[0])), h("span", {}, "היום")),
+      h("details", { class: "ak-table", "data-key": "t:" + title }, h("summary", {}, "טבלה"),
+        h("table", {}, h("tbody", {}, days.map((d, i) => h("tr", {}, h("th", { scope: "row" }, dayLabel(d)), h("td", {}, num(values[i])))).reverse()))));
+  }
+  function rank({ title, rows, empty = "עוד אין מספיק נתונים.", note }) {
+    const max = Math.max(1, ...rows.map((r) => r.n)), sum = rows.reduce((a, r) => a + r.n, 0);
+    return h("figure", { class: "ak-chart" }, h("figcaption", {}, h("b", {}, title)),
+      rows.length ? h("ol", { class: "ak-rank" }, rows.map((r) => h("li", {},
+        h("span", { class: "ak-rank-l", dir: "auto" }, r.label),
+        h("span", { class: "ak-rank-n" }, num(r.n), sum ? h("small", {}, ` · ${Math.round((r.n / sum) * 100)}%`) : null),
+        h("i", { "aria-hidden": "true", style: { "--v": (r.n / max) * 100 + "%" } }))))
+        : h("p", { class: "ak-empty" }, empty),
+      note ? h("p", { class: "ak-note" }, note) : null);
+  }
+  const meter = ({ label, used, cap, warn = 0.8 }) => {
+    const p = cap ? used / cap : 0, tone = p >= 1 ? "red" : p >= warn ? "yellow" : "";
+    return h("div", { class: "ak-meter " + tone },
+      h("div", {}, h("span", {}, label), h("b", {}, `${num(used)} מתוך ${num(cap)}`)),
+      h("div", { class: "ak-track", role: "meter", "aria-label": label, "aria-valuemin": 0, "aria-valuemax": cap, "aria-valuenow": Math.min(used, cap) },
+        h("i", { style: { "--v": Math.min(100, p * 100) + "%" } })),
+      tone ? h("small", {}, p >= 1 ? "המכסה נגמרה להיום" : `נוצלו ${Math.round(p * 100)}%`) : null);
+  };
+  const toggle = ({ label, sub, on, change }) => {
+    const b = h("button", { type: "button", id: "sw:" + label, role: "switch", "aria-checked": String(!!on), class: "ak-switch",
+      on: { click: busy(() => change(b.getAttribute("aria-checked") !== "true")) } },
+    h("span", {}, h("b", {}, label), sub ? h("small", {}, sub) : null), h("i", { "aria-hidden": "true" }));
+    return b;
+  };
+  const select = ({ label, value, options, change }) => h("label", { class: "ak-select" }, h("span", {}, label),
+    h("select", { id: "sel:" + label, on: { change: (e) => change(e.target.value) } },
+      options.map(([v, t]) => h("option", { value: v, selected: v === value }, t))));
+  const filters = ({ value, options, change, label }) => h("div", { class: "ak-filters", role: "group", "aria-label": label },
+    options.map(([v, t]) => h("button", { type: "button", id: `flt:${label}:${v}`, "aria-pressed": String(v === value), on: { click: () => change(v) } }, t)));
+
+  // ---- Quiet refresh: same place on the page, same cards open. ----
+  // Focus goes back to the same control by id; if that control is gone (an
+  // approved request), to the panel, never silently to the page top.
+  function swap(root, ...nodes) {
+    const y = scrollY, act = document.activeElement, inside = act && act !== root && root.contains(act);
+    const key = inside && act.tagName === "SUMMARY" ? act.parentElement.dataset.key : null;
+    const open = new Set([...root.querySelectorAll("details[open][data-key]")].map((d) => d.dataset.key));
+    const focusId = inside ? act.id : "";
+    root.replaceChildren(...nodes.flat(Infinity).filter(Boolean));
+    root.querySelectorAll("details[data-key]").forEach((d) => { if (open.has(d.dataset.key)) d.open = true; });
+    if (inside) {
+      const f = (focusId && document.getElementById(focusId))
+        || (key && [...root.querySelectorAll("details[data-key]")].find((d) => d.dataset.key === key)?.firstElementChild) || root;
+      if (f === root) root.tabIndex = -1;
+      f.focus({ preventScroll: true });
+    }
+    scrollTo({ top: y, behavior: "instant" });
+  }
+  function tabs(nav, list, onShow) {
+    let current = null;
+    const show = (id, focus = false) => {
+      if (!list.some((t) => t.id === id)) id = list[0].id;
+      const changed = current !== id; current = id;
+      for (const t of list) {
+        const on = t.id === id, b = t.button;
+        b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1;
+        document.getElementById("p-" + t.id).hidden = !on;
+        if (on && focus) b.focus();
+      }
+      if (changed) { try { history.replaceState(null, "", "#" + id); } catch {} scrollTo({ top: 0, behavior: "instant" }); onShow(id); }
+    };
+    for (const t of list) {
+      t.count = h("em", { hidden: true });
+      t.button = h("button", { type: "button", role: "tab", id: "t-" + t.id, "aria-controls": "p-" + t.id, on: { click: () => show(t.id) } },
+        h("span", { class: "ak-tab-i", "aria-hidden": "true" }, t.icon), h("span", {}, t.label), t.count);
+      nav.append(t.button);
+    }
+    // Swipe between tabs (RTL: swipe right = next). Tap always remains;
+    // gestures starting on a control never switch tabs.
+    for (const t of list) {
+      const panel = document.getElementById("p-" + t.id);
+      if (!panel) continue;
+      let start = null;
+      panel.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse") return;
+        if (e.target.closest("button,input,select,textarea,a,summary,label")) return;
+        start = { x: e.clientX, y: e.clientY, at: Date.now() };
+      });
+      panel.addEventListener("pointerup", (e) => {
+        if (!start) return;
+        const dx = e.clientX - start.x, dy = e.clientY - start.y, dt = Date.now() - start.at;
+        start = null;
+        if (Math.abs(dx) < 70 || Math.abs(dy) > 50 || dt > 800) return;
+        const i = list.findIndex((x) => x.id === current);
+        const step = dx > 0 ? 1 : -1; // admin is RTL
+        show(list[(i + step + list.length) % list.length].id);
+      });
+      panel.addEventListener("pointercancel", () => { start = null; });
+    }
+    nav.addEventListener("keydown", (e) => {
+      const step = e.key === "ArrowLeft" ? 1 : e.key === "ArrowRight" ? -1 : 0; // RTL order
+      if (!step) return;
+      e.preventDefault();
+      const i = list.findIndex((t) => t.id === current);
+      show(list[(i + step + list.length) % list.length].id, true);
+    });
+    addEventListener("hashchange", () => show(location.hash.slice(1)));
+    return { show, get current() { return current; },
+      badge: (id, n) => { const c = list.find((t) => t.id === id).count; c.hidden = !n; c.textContent = n ? num(n) : ""; } };
+  }
+  window.AK = { h, num, when, date, span, ago, count, confirm, ask, toast, busy, status, todo, tiles, badge, kv,
+    card, section, panel, bars, rank, meter, toggle, select, filters, swap, tabs };
+})();
+
+</script>
+<script>
+// גרסה ומה חדש; רשומה חדשה בראש
+window.APP_VERSION = "2.49.0";
+window.CHANGELOG = [
+  { version: "2.49.0", date: "2026-12-23", he: ["🛠 שיפורים"], en: ["🛠 Improvements"] },
+];
+
+</script>
+<script>
+// השמיים מעלינו: מסך הניהול (2.49). ארבע לשוניות: סקירה, משתמשים, תגובות, מערכת.
+// הסיסמה (או אסימון זמני מכניסה בטביעת אצבע) ב-sessionStorage בלבד, ונמחקת ביציאה.
+// כל מה שמשתמש כתב מוצג כטקסט בלבד. הבנייה עם AK (adminkit.js), אותו קובץ כמו ב-Pepe Kids.
+const $ = id => document.getElementById(id);
+const { h, num, when, date, span, ago, count, confirm: sure, ask, toast, busy } = AK;
+const api = (typeof PUSH_URL === "string" && PUSH_URL) ? PUSH_URL.replace(/\/$/, "") : location.origin;
+const LIVE = typeof APP_VERSION === "string" ? APP_VERSION : window.APP_VERSION || "";
+try { localStorage.removeItem("sky-admin"); } catch {} // מפתח ישן לא נשמר יותר במכשיר
+let key = ""; try { key = sessionStorage.getItem("sky-admin") || ""; } catch {}
+const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, del: k => { try { localStorage.removeItem(k); } catch {} } };
+
+async function call(path, opts = {}, pass = key) {
+  return fetch(api + path, { ...opts, cache: "no-store", headers: { "Content-Type": "application/json", Authorization: "Bearer " + pass } });
+}
+const HUMAN = { "too soon": "כבר נשלחה בדיקה למשתמש הזה ב-10 הדקות האחרונות.", gone: "המכשיר כבר לא רשום, אז המנוי נמחק.", "push failed": "שירות ההתראות לא קיבל את ההודעה. אפשר לנסות שוב בעוד דקה.",
+  "not found": "המשתמש כבר לא רשום. כדאי לרענן.", full: "כבר יש 5 מכשירים. צריך להסיר אותם קודם.", unsupported: "המכשיר הזה לא תומך בסוג הכניסה הזה.", expired: "עבר יותר מדי זמן. נסו שוב.", password: "הפעולה הזו דורשת את הסיסמה." };
+const human = e => HUMAN[e?.message] || (e?.message === "offline" ? "אין חיבור לשרת. נסו שוב בעוד רגע." : "הפעולה לא הצליחה. נסו שוב בעוד רגע.");
+async function get(path) {
+  let r; try { r = await call(path); } catch { throw new Error("offline"); }
+  if (!r.ok) { const e = new Error("http"); e.status = r.status; throw e; }
+  return r.json();
+}
+async function post(path, body = {}, pass = key) {
+  let r; try { r = await call(path, { method: "POST", body: JSON.stringify(body) }, pass); } catch { throw new Error("offline"); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.ok === false) { const e = new Error(j.error || "http"); e.status = r.status; throw e; }
+  return j;
+}
+const act = (fn, done) => busy(async () => {
+  try { const r = await fn(); if (r) { if (done) toast(done); await load(true); } }
+  catch (e) { if (e.status === 401) return signOut("החיבור פג. צריך להיכנס שוב."); toast(human(e), "bad"); }
+});
+
+// ---------- מצב ----------
+let data = null, people = [], totals = null, notes = [], audit = [], usage = null, stats = null, lastPushError = null;
+let view = "list", uFilter = "all", uQuery = "", nFilter = "open", pushOn = false;
+const tabs = AK.tabs($("tabs"), [
+  { id: "home", label: "סקירה", icon: "◉" }, { id: "people", label: "משתמשים", icon: "👥" },
+  { id: "notes", label: "תגובות", icon: "💬" }, { id: "system", label: "מערכת", icon: "⚙" }], () => draw());
+
+// ---------- מילים ----------
+const CAT = { sos: "מצוקה", fighter: "מטוסי קרב", mil: "צבאי", four: "4 מנועים", giant: "ענקים", wide: "רחבי גוף", narrow: "מטוסי נוסעים", cargo: "מטען", prop: "מדחף", small: "קטנים", biz: "מנהלים", heli: "מסוקים", il: "חברות ישראליות",
+  low: "טסים נמוך", over: "ממש מעל", land: "נוחתים", up: "ממריאים", special: "טיסות מיוחדות", rare: "אורח נדיר", flight: "טיסה במעקב", digest: "סיכום ערב", pickup: "אוספים מהשדה", check: "בדיקות והפעלה", other: "אחר" };
+const cat = c => CAT[c] || c;
+const GROUP = { mil: "צבאי", heli: "מסוק", cargo: "מטען", wide: "רחב גוף", biz: "מנהלים", small: "קטן", narrow: "נוסעים רגיל", unknown: "לא ידוע" };
+const TOOL = { "i2:pickup": "אוספים מהשדה", "i2:departs": "מי ממריא מעליי", "i2:camera": "מצב מצלמה", "i2:records": "השיאים שלי", "i2:challenge": "אתגר יומי", "i3:busy": "מתי הכי עמוס", "i3:my": "הטיסות שלי", "i4:sky": "השמיים בקרוב", "i6:say": "הקראה",
+  "i6:cd": "ספירה לאחור", "i6:guess": "ניחוש לאן", "i6:week": "סיכום שבועי", "i6:mom": "רגעים", "i6:res": "כיבוי וחילוץ", "i6:heat": "מפת חום", "i6:grp": "אתגר חברים", "i7:go": "לצאת עכשיו", "i7:sky": "השמיים עכשיו", "i7:spots": "נקודות תצפית", "i7:day": "היום שלי",
+  "i7:year": "סיכום שנה", "i7:iss": "תחנת החלל", "i7:fly": "מטס", "i7:replay": "הילוך חוזר", "i7:wall": "מסך קיר", "i7:link": "שיתוף", "i7:noise": "דוח רעש", kids: "מרכז הילדים", noise: "מה רועש", tlv: "לוח נתב\"ג", album: "אלבום", alerts: "רשימת התראות", near: "הכי קרוב", settings: "הגדרות" };
+const tool = t => TOOL[t] || t;
+const DEVICE = { "Android phone": "טלפון אנדרואיד", "Android tablet": "טאבלט אנדרואיד", "Windows PC": "מחשב Windows", Mac: "מחשב Mac" };
+const dev = d => DEVICE[d] || d;
+const region = c => { try { return new Intl.DisplayNames(["he"], { type: "region" }).of(c); } catch { return c; } };
+const apt = k => { const [i, c] = k.split("|"); return c ? `${c} (${i})` : i; };
+const city = k => { const [c, n] = k.split("|"); return n && n !== "IL" ? `${c}, ${region(n)}` : c; };
+const secs = s => s < 60 ? count(Math.max(1, Math.round(s)), "שנייה", "שניות") : count(Math.round(s / 60), "דקה", "דקות");
+const PART = [["בוקר (5 עד 12)", 5, 12], ["צהריים (12 עד 17)", 12, 17], ["ערב (17 עד 22)", 17, 22], ["לילה (22 עד 5)", 22, 29]];
+const parts = hours => PART.map(([label, a, b]) => ({ label, n: Object.entries(hours || {}).reduce((s, [x, n]) => { const q = Number(x) < 5 ? Number(x) + 24 : Number(x); return q >= a && q < b ? s + n : s; }, 0) })).filter(x => x.n);
+const ranks = (rows, f = x => x) => rows.map(x => ({ label: f(x.k), n: x.n }));
+const WHY = { waiting: "מחכה למישהו שנוחת או טס", family: "הורה עם ילד", noise: "רעש המטוסים מעל הבית", fan: "חובב תעופה", alerts: "רוצה לדעת מה עבר עכשיו", play: "המשחקים והאתגרים", curious: "סקרנות כללית", new: "עוד מוקדם לדעת" };
+const proofText = w => { const p = w.proof || {}; return {
+  waiting: [p.pickup && `פתח ${count(p.pickup, "פעם אחת", "פעמים")} את "אוספים מהשדה"`, p.flights && `עקב אחרי ${count(p.flights, "טיסה אחת", "טיסות")}`, p.board && `פתח את לוח הטיסות ${count(p.board, "פעם אחת", "פעמים")}`].filter(Boolean).join(", "),
+  family: `פתח את מרכז הילדים ${count(p.kids, "פעם אחת", "פעמים")}`, noise: `פתח את כלי הרעש ${count(p.noise, "פעם אחת", "פעמים")}`,
+  fan: `פתח ${num(p.planes)} מטוסים מ-${num(p.types)} דגמים${p.special ? `, ${count(p.special, "אחד צבאי או מסוק", "צבאיים ומסוקים")}` : ""}`,
+  alerts: `${num(p.alert)} מתוך ${num(p.visits)} כניסות התחילו מהתראה`, play: `שיחק ${count(p.games, "פעם אחת", "פעמים")}`,
+  curious: `${count(p.visits, "כניסה אחת", "כניסות")}, ${count(p.planes, "מטוס אחד", "מטוסים")}, בלי דפוס ברור`, new: `רק ${count(p.visits, "כניסה אחת", "כניסות")} עד עכשיו` }[w.code] || ""; };
+const NOALERT = {
+  invalid: () => "הרשומה פגומה. היא תתוקן כשהאפליקציה תיפתח אצלו.", auth: w => `שירות ההתראות דחה את המכשיר. ניסיון נוסף ${w.until ? "ב-" + when(w.until) : "בקרוב"}, או כשהאפליקציה תיפתח אצלו.`,
+  rejected: w => `התראה נדחתה. ניסיון נוסף ${w.until ? "ב-" + when(w.until) : "בקרוב"}.`, "no-watch": () => "לא נבחרו סוגי מטוסים, טיסות או מטוסים למעקב.",
+  cap: () => "הגיע היום ל-20 התראות, התקרה היומית. מצוקה וטיסה במעקב עדיין נשלחות.", quiet: w => `עכשיו שעות השקט שלו, ${w.from}:00 עד ${w.to}:00.`,
+  "old-loc": w => `המיקום שלו לא התעדכן ${count(w.days, "יום אחד", "ימים")}. ההתראות נשלחות לפי המקום האחרון, אבל "ממש מעל" לא נשלח עד שיתעדכן.`, away: w => `לא פתח את האפליקציה ${count(w.days, "יום אחד", "ימים")}. ההתראות נשלחות לפי המקום האחרון, ונפסקות אחרי 45 ימים.` };
+const PROBLEM = {
+  push_paused: () => ["ההתראות עצורות", "עצרת אותן במתגי החירום. אף משתמש לא מקבל התראה."], cron_unknown: () => ["עוד לא נרשמה סריקה", "היא רצה כל דקה, אז זה אמור להסתדר לבד."],
+  cron_dead: n => [`הסריקה לא רצה כבר ${span(n * 60000)}`, "לא נשלחות התראות. צריך לבדוק ב-Cloudflare את ה-Cron."], push_auth: () => ["שירות ההתראות דוחה את המפתח", "השליחה מנסה שוב לבד. אם זה נמשך, צריך לבדוק את מפתחות ההתראות."],
+  push_rejected: n => [`${count(n, "התראה אחת נדחתה", "התראות נדחו")} היום`, "רוב השליחות האחרונות נכשלו."], scan_stopped: () => ["הסריקה עצרה: אין נתוני טיסות", "המקור הראשי נכשל והתקציב של מקור הגיבוי נגמר."],
+  source_down: n => [`מקור הטיסות לא עונה כבר ${count(n, "דקה", "דקות")}`, "המפה וההתראות תלויות בו."], nobody_live: () => ["אף מנוי לא פעיל כרגע", "כולם מושהים או בלי סוגי מטוסים."], scan_slow: n => [`הסריקה איטית: כל ${count(n || 2, "דקה", "דקות")}`, "התראות יכולות להתאחר."],
+  subs_full: n => [`תקרת המנויים מלאה (${num(n)})`, "משתמשים חדשים לא יכולים להפעיל התראות."], subs_near: n => [`נוצלו ${n}% ממקומות המנויים`, "אפשר להעלות את MAX_SUBS ב-Cloudflare."], source_used: n => [`נוצלו ${n}% מהתקציב היומי של מקור הגיבוי`, "המקור הראשי ממשיך לעבוד."],
+  server_errors: n => [`${count(n, "שגיאה אחת", "שגיאות")} בשרת בשעה האחרונה`, "הפירוט ביומן התקלות."], backup_old: n => [n ? `הגיבוי האחרון לפני ${count(n, "יום", "ימים")}` : "עוד לא הורד גיבוי", "בלי גיבוי, תקלה בשרת מוחקת את כל המנויים."],
+  subs_closed: () => ["ההרשמה להתראות סגורה", "סגרת אותה במתגי החירום."], feedback_closed: () => ["תיבת התגובות סגורה", "סגרת אותה במתגי החירום."], ai_off: () => ["הבדיקה האוטומטית של תגובות כבויה", "כיבית אותה במתגי החירום."], cards_off: () => ["איסוף כרטיסי השימוש כבוי", "כיבית אותו במתגי החירום."] };
+const problem = p => (PROBLEM[p.code] || (() => [p.code, ""]))(p.n);
+const isOld = v => !!v && !!LIVE && v !== LIVE;
+const verOf = u => u.card?.ver || u.settings?.ver || null, seenAt = u => Math.max(u.updated || 0, u.card?.at || 0);
+const stuck = u => u.state === "paused" || u.state === "invalid" || u.state === "no-watch";
+
+// ---------- סקירה ----------
+function drawHome() {
+  const d = data, items = [], open = notes.filter(n => !n.fixed), heads = open.filter(n => n.g === n.id || !open.some(x => x.id === n.g));
+  if (d.notes.urgent) items.push({ icon: "🔧", level: "red", title: count(d.notes.urgent, "תגובה דחופה אחת", "תגובות דחופות"), sub: "הבדיקה האוטומטית סימנה שצריך תיקון", go: () => { nFilter = "open"; tabs.show("notes"); } });
+  else if (open.length) items.push({ icon: "💬", title: count(open.length, "תגובה אחת פתוחה", "תגובות פתוחות"), sub: heads.length < open.length ? `${count(heads.length, "נושא אחד", "נושאים")}, אחרי קיבוץ של דומות` : "ממשתמשים", go: () => { nFilter = "open"; tabs.show("notes"); } });
+  for (const p of d.problems) { const [title, sub] = problem(p); items.push({ icon: "!", level: p.level, title, sub, go: () => tabs.show("system") }); }
+  const bad = people.filter(stuck);
+  if (bad.length) items.push({ icon: "🔕", title: count(bad.length, "משתמש אחד לא יכול לקבל התראות", "משתמשים לא יכולים לקבל התראות"), sub: "הסיבה כתובה בכרטיס של כל אחד", go: () => { view = "list"; uFilter = "stuck"; tabs.show("people"); } });
+  const hints = usage?.today?.items?.length || 0;
+  if (hints) items.push({ icon: "📈", title: count(hints, "הצעה אחת לשיפור מהיום", "הצעות לשיפור מהיום"), sub: "ממי שאישר נתוני שימוש", go: () => { tabs.show("notes"); nFilter = "hints"; draw(); } });
+  const main = d.problems.find(p => p.level === d.level), today = d.series.sent[13];
+  AK.swap($("p-home"),
+    AK.status(d.level, main ? problem(main)[0] + "." : "הסריקה, המקורות וההתראות עובדים כרגיל."),
+    AK.section("דורש טיפול", AK.todo(items)),
+    AK.section("היום", AK.tiles([
+      { label: "מנויים להתראות", value: d.subs.n, sub: d.subs.live == null ? null : `${num(d.subs.live)} פעילים עכשיו` },
+      { label: "התראות שנשלחו", value: today, sub: d.series.failed[13] ? `${num(d.series.failed[13])} נכשלו` : null },
+      { label: "נכנסו היום", value: totals?.activeByDay?.[13] || 0, sub: "ממי שאישר כרטיס" },
+      { label: "גרסה חיה", value: LIVE }])),
+    AK.section("14 הימים האחרונים",
+      AK.bars({ title: "התראות שנשלחו", days: d.days, values: d.series.sent }),
+      AK.bars({ title: "מנויים חדשים", days: d.days, values: d.series.joined }),
+      totals?.cards ? AK.bars({ title: "כניסות לאפליקציה", days: totals.days, values: totals.visitsByDay }) : null,
+      h("p", { class: "ak-note" }, "ההתראות נספרות לפי שעון UTC, אז היום מתחלף ב-2 או ב-3 בלילה.")));
+}
+
+// ---------- משתמשים ----------
+const STATE = { active: ["פעיל", "ok"], quiet: ["שעות שקט", ""], paused: ["מושהה", "bad"], "no-watch": ["בלי מעקב", "warn"], invalid: ["רשומה פגומה", "bad"], "no-push": ["בלי התראות", ""] };
+const FILTERS = { all: ["הכול", () => true], stuck: ["לא מקבלים התראות", stuck], old: ["גרסה ישנה", u => isOld(verOf(u))], away: ["לא נראו שבועיים", u => Date.now() - seenAt(u) > 14 * 86400000], card: ["עם כרטיס", u => !!u.card] };
+const hay = u => [u.nick, u.id, u.meta?.city, u.meta?.device, u.meta?.isp, u.card?.meta?.city, ...(u.settings?.alerts || []).map(cat), ...(u.settings?.flights || []), ...["types", "airlines", "to", "from"].flatMap(k => (u.card?.[k] || []).map(x => x.k)), u.card ? WHY[u.card.why.code] : ""].join(" ").toLowerCase();
+const chips = list => h("span", { class: "chips" }, list.map(t => h("span", { class: "chip", dir: "auto" }, t)));
+const many = (rows, f = x => x) => rows?.length ? chips(rows.map(x => `${f(x.k)} · ${num(x.n)}`)) : null;
+function visitsList(c) {
+  const line = s => h("li", {}, h("span", {}, when(s.at) + (s.via === "alert" ? " · מהתראה" : "")), h("b", {}, secs(s.sec)));
+  const hidden = c.visits - c.sessions.length;
+  return [h("ul", { class: "visits" }, c.sessions.slice(0, 5).map(line)),
+    c.sessions.length > 5 ? h("details", { "data-key": "v:" + c.nick }, h("summary", {}, `עוד ${count(c.sessions.length - 5, "כניסה אחת", "כניסות")}`), h("ul", { class: "visits" }, c.sessions.slice(5).map(line)), hidden > 0 ? h("p", { class: "ak-note" }, `ועוד ${num(hidden)} ישנות יותר ב-90 הימים האחרונים.`) : null) : null];
+}
+function cardPart(c) {
+  const w = c.why, first = c.topHours.length ? c.topHours.map(x => x + ":00").join(", ") : null;
+  return [
+    h("div", { class: "why" }, h("b", {}, "למה הוא כאן: " + (WHY[w.code] || w.code)), h("p", { class: "ak-empty" }, `הערכה. ${proofText(w)}${w.also ? `. אולי גם: ${WHY[w.also]}` : ""}`)),
+    AK.kv([["כניסות", `${num(c.visits)} ב-${count(c.days, "יום אחד", "ימים שונים")}, בערך ${num(c.perWeek)} בשבוע`], ["זמן ממוצע", secs(c.avgSec)], ["שעות רגילות", first], ["נכנס מ", Object.entries(c.via).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${{ alert: "התראה", home: "מסך הבית", web: "דפדפן" }[k] || k} ${num(n)}`).join(", ")],
+      ["מטוסים שפתח", c.planes ? `${num(c.planes)}, ${count(c.typesN, "דגם אחד", "דגמים")}` : "עוד לא"], ["דגמים", many(c.types)], ["חברות", many(c.airlines)], ["יעדים", many(c.to, apt)], ["הגיעו מ", many(c.from, apt)], ["סוגים", many(Object.entries(c.groups).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ k, n })), k => GROUP[k] || k)],
+      ["כלים", many(Object.entries(c.tools).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => ({ k, n })), tool)], ["טיסות שעקב", c.tracked.length ? chips(c.tracked.map(f => `${f.f} · ${date(f.at)}`)) : null], ["אישר את הכרטיס", date(c.created)]]),
+    h("h3", { class: "sub-h" }, "כניסות אחרונות"), visitsList(c)];
+}
+function userCard(u) {
+  const [label, tone] = STATE[u.state] || [u.state, ""], st = u.settings, m = { ...(u.meta || {}), ...Object.fromEntries(Object.entries(u.card?.meta || {}).filter(([, v]) => v)) }, a = u.activity, v = verOf(u);
+  const place = [m.city, m.country && m.country !== "IL" ? region(m.country) : ""].filter(Boolean).join(", ");
+  const locOut = h("span", {}, u.loc ? `בערך ${u.loc.lat.toFixed(2)}, ${u.loc.lon.toFixed(2)}${u.loc.at ? " · " + ago(u.loc.at) : ""}${u.loc.acc ? ` · דיוק ${num(Math.round(u.loc.acc))} מ'` : ""}` : "אין");
+  const body = [];
+  if (st && data && !data.settings.pushOn) body.push(h("div", { class: "why" }, h("b", {}, "למה אין לו התראות עכשיו"), h("p", {}, "ההתראות עצורות לכל המשתמשים, במתגי החירום.")));
+  else if (u.why) body.push(h("div", { class: "why" }, h("b", {}, "למה אין לו התראות עכשיו"), h("p", {}, (NOALERT[u.why.code] || (() => u.why.code))(u.why))));
+  else if (st) body.push(h("p", { class: "ak-empty" }, a.today ? `ההתראות עובדות. קיבל היום ${count(a.today, "התראה אחת", "התראות")}.` : `ההתראות עובדות. היום עוד לא עבר לידו מטוס שבחר${a.lastPushAt ? `, והאחרונה הייתה ${ago(a.lastPushAt)}` : ""}.`));
+  if (u.note) body.push(h("p", { class: "ak-note" }, "כדאי לדעת: " + NOALERT[u.note.code](u.note)));
+  if (u.card) body.push(cardPart(u.card)); else body.push(h("p", { class: "ak-note" }, "לא אישר כרטיס שימוש, אז אין כאן כניסות, מטוסים או יעדים."));
+  if (st) body.push(h("h3", { class: "sub-h" }, "התראות והגדרות"), AK.kv([
+    ["מתריע על", st.alerts.length ? chips(st.alerts.map(cat)) : "כלום כרגע"], ["טיסות במעקב", st.flights.length ? chips(st.flights) : null], ["מטוסים במעקב", st.hexes ? num(st.hexes) : null], ["מקומות שמורים", st.places ? num(st.places) : null],
+    ["הגדרות", `${st.lead ?? "?"} דק׳ מראש, עד ${st.near ?? "?"} ק"מ${st.quiet ? ", עם שעות שקט" : ""}${st.digest ? ", סיכום ערב" : ""}${st.voice ? ", הקראה" : ""}${st.sound ? "" : ", בלי צליל"}`], ["אזור זמן", st.zone && st.zone !== "Asia/Jerusalem" ? st.zone : null],
+    ["התראות", `${num(a.pushes)} בסך הכול, ${num(a.today)} היום`], ["אחרונה", a.lastPushAt ? `${when(a.lastPushAt)}${a.lastAlert ? ` · ${[cat(a.lastAlert.cat), a.lastAlert.call].filter(Boolean).join(" ")}` : ""}` : null],
+    ["תקלה", a.pushError || a.authStreak ? `קוד ${a.pushError || "?"}${a.pushErrorAt ? " · " + when(a.pushErrorAt) : ""}` : null], ["מיקום", locOut]]));
+  body.push(h("h3", { class: "sub-h" }, "מכשיר"), AK.kv([["מכשיר", [dev(m.device), m.browser].filter(Boolean).join(" · ") || "לא ידוע"], ["עיר", place || "לא ידוע"], ["ספק", m.isp], ["שפה", (u.card?.lang || st?.lang) === "en" ? "אנגלית" : "עברית"], ["גרסה", v ? v + (isOld(v) ? " (ישנה)" : "") : "לא ידוע"], ["הצטרף", u.created ? date(u.created) : "לא ידוע"], ["נראה לאחרונה", when(seenAt(u))], ["מזהה", h("span", { dir: "ltr" }, u.id)]]));
+  if (st || u.card) body.push(h("div", { class: "ak-actions" },
+    u.loc ? h("button", { type: "button", on: { click: busy(async e => {
+      const b = e.currentTarget;
+      try { const p = await post("/admin/loc", { id: u.id });
+        locOut.replaceChildren(h("a", { href: `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=16/${p.lat}/${p.lon}`, target: "_blank", rel: "noopener noreferrer", dir: "ltr" }, `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`)); b.hidden = true; toast("המיקום המדויק מוצג למעלה. הצפייה נרשמה ביומן."); }
+      catch (x) { toast(human(x), "bad"); } }) } }, "מיקום מדויק") : null,
+    st && u.state !== "invalid" ? h("button", { type: "button", on: { click: act(async () => await sure({ title: `לשלוח בדיקה אל ${u.nick}?`, text: "תישלח לו התראה אמיתית לטלפון, שכתוב בה שבדקנו שההתראות מגיעות.", ok: "שליחה" }) && post("/admin/test-push", { id: u.id }), "הבדיקה נשלחה, ושירות ההתראות קיבל אותה") } }, "שליחת בדיקה") : null,
+    u.card ? h("button", { type: "button", class: "danger", on: { click: act(async () => await sure({ title: `למחוק את כרטיס השימוש של ${u.nick}?`, text: "הכניסות, המטוסים והיעדים שלו יימחקו מהשרת, ואי אפשר לשחזר. אם הוא לא כיבה את הכרטיס בהגדרות, הכניסה הבאה שלו תפתח כרטיס חדש. ההתראות שלו לא מושפעות.", ok: "מחיקה", danger: true }) && post("/admin/card-drop", { id: u.card.id }), "הכרטיס נמחק") } }, "מחיקת כרטיס השימוש") : null));
+  return AK.card({ key: "u:" + u.id, title: u.nick, badges: [AK.badge(label, tone), isOld(v) ? AK.badge("גרסה ישנה", "warn") : null],
+    sub: [place, dev(m.device), u.card ? WHY[u.card.why.code] : null, "נראה " + ago(seenAt(u))].filter(Boolean).join(" · "), body });
+}
+function drawTotals() {
+  const t = totals, none = "עוד אין מספיק נתונים. הם מגיעים רק ממי שאישר כרטיס שימוש.";
+  return [
+    AK.tiles([{ label: "משתמשים מוכרים", value: t.users, sub: `${num(t.cards)} אישרו כרטיס` }, { label: "חזרו ביום אחר", value: t.returning, sub: t.cards ? `מתוך ${num(t.cards)}` : null }, { label: "זמן ממוצע בכניסה", value: t.visits ? secs(t.avgSec) : "אין עדיין", sub: `${num(t.visits)} כניסות` }, { label: "עוקבים אחרי טיסה", value: Math.max(t.followers, t.pushFollowers) }]),
+    h("p", { class: "ak-note" }, "מי שנכנס בלי התראות ובלי לאשר כרטיס לא נספר כאן."),
+    AK.rank({ title: "למה הם משתמשים", rows: ranks(t.why, k => WHY[k] || k), empty: none, note: "הערכה לפי מה שפתחו. הסיבה כתובה בכל כרטיס." }),
+    AK.rank({ title: "מאיפה הם: ערים", rows: ranks(t.cities, city), empty: "עוד לא ידוע.", note: "לפי חיבור האינטרנט, אז לפעמים זו עיר סמוכה." }), t.countries.length > 1 ? AK.rank({ title: "מדינות", rows: ranks(t.countries, region) }) : null,
+    AK.rank({ title: "על אילו מטוסים מסתכלים", rows: ranks(t.types), empty: none }), AK.rank({ title: "לאן המטוסים האלה טסים", rows: ranks(t.to, apt), empty: none }), AK.rank({ title: "מאיפה הם מגיעים", rows: ranks(t.from, apt), empty: none }), AK.rank({ title: "חברות תעופה", rows: ranks(t.airlines), empty: none }),
+    t.groups.length ? AK.rank({ title: "סוגי מטוסים", rows: ranks(t.groups, k => GROUP[k] || k) }) : null,
+    AK.rank({ title: "מתי נכנסים", rows: parts(t.hours), empty: none }), AK.rank({ title: "כלים בשימוש", rows: ranks(t.tools, tool), empty: none }),
+    stats && Object.keys(stats.byCat || {}).length ? AK.rank({ title: "על מה ביקשו התראות", rows: Object.entries(stats.byCat).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, n]) => ({ label: cat(k), n })) }) : null,
+    AK.rank({ title: "מכשירים", rows: ranks(t.devices, dev), empty: "עוד לא ידוע." })];
+}
+function drawPeople() {
+  $("u-search").hidden = view !== "list";
+  AK.swap($("peopleTop"), AK.filters({ label: "תצוגה", value: view, change: v => { view = v; drawPeople(); }, options: [["list", `כל המשתמשים (${people.length})`], ["all", "תמונה כללית"]] }));
+  if (view === "all") return AK.swap($("users"), totals ? drawTotals() : h("p", { class: "ak-empty" }, "הנתונים לא נטענו. נסו רענון."));
+  const q = uQuery.trim().toLowerCase(), shown = people.filter(u => FILTERS[uFilter][1](u) && (!q || hay(u).includes(q)));
+  AK.swap($("users"),
+    AK.filters({ label: "סינון משתמשים", value: uFilter, change: v => { uFilter = v; drawPeople(); }, options: Object.entries(FILTERS).map(([k, [t, f]]) => [k, `${t} (${people.filter(f).length})`]) }),
+    shown.length ? shown.map(userCard) : h("p", { class: "ak-empty" }, people.length ? "אין משתמש שמתאים." : "עוד אין משתמשים."),
+    h("p", { class: "ak-note" }, "הכינוי קבוע לכל משתמש ולא קשור לשם שלו. המיקום מעוגל לכקילומטר, ואין היסטוריית מיקומים."));
+}
+
+// ---------- תגובות והצעות ----------
+const URG = { high: "דחוף", medium: "בינוני", low: "לא דחוף" }, KIND = { bug: "באג", feature: "בקשה", question: "שאלה", praise: "מחמאה", noise: "לא רלוונטי" };
+function triageView(t) {
+  if (!t || typeof t !== "object") return null;
+  const box = document.createElement("div"); box.className = "triage";
+  const head = document.createElement("strong"); box.append(head);
+  if (t.error) { head.textContent = t.error === "cap" ? "לא נבדקה: נגמרו הבדיקות של היום" : "הבדיקה האוטומטית לא הצליחה"; return box; }
+  box.classList.add(t.needsFix ? "fix" : "ok");
+  head.textContent = t.needsFix ? `צריך תיקון · ${URG[t.urgency] || ""} · ${KIND[t.kind] || ""}` : `לא צריך תיקון · ${KIND[t.kind] || ""}`;
+  for (const [label, text] of [["", t.summary], ["הצעה לבדוק: ", t.fix]]) {
+    if (!text) continue;
+    const p = document.createElement("p"); p.textContent = label + text; box.append(p);
+  }
+  return box;
+}
+const NF = { open: ["פתוחות", n => !n.fixed], fixed: ["תוקנו", n => !!n.fixed], bug: ["באגים", n => n.triage?.kind === "bug"], feature: ["בקשות", n => n.triage?.kind === "feature"], all: ["הכול", () => true] };
+function noteCard(n, like) {
+  const ids = [n, ...like].map(x => x.id), more = like.length;
+  const fix = async ver => post("/admin/fixed", { ids, ver });
+  return AK.panel(
+    h("p", { class: "ak-text", dir: "auto" }, n.text),
+    h("p", {}, n.fixed ? AK.badge("תוקן ב-" + n.fixed, "ok") : null, more ? AK.badge(`+${num(more)} דומות`, "warn") : null, h("small", { class: "ak-empty" }, ` ${when(n.at)}${n.lang === "en" ? " · באנגלית" : ""}`)),
+    triageView(n.triage),
+    more ? h("details", { "data-key": "g:" + n.id }, h("summary", {}, "התגובות הדומות"), like.map(x => h("p", { dir: "auto" }, x.text, h("br"), h("small", { class: "ak-empty" }, when(x.at))))) : null,
+    h("div", { class: "ak-actions" },
+      n.fixed ? h("button", { type: "button", on: { click: act(async () => { for (const id of ids) await post("/admin/unfixed", { id }); return true; }, "נפתח מחדש") } }, "פתיחה מחדש")
+        : [h("button", { type: "button", class: "primary", on: { click: act(() => fix(LIVE), `סומן כתוקן ב-${LIVE}. מי שכתב יראה את זה`) } }, `תוקן ב-${LIVE}${more ? ` (${num(more + 1)})` : ""}`),
+          h("button", { type: "button", on: { click: act(async () => { const v = await ask({ title: "באיזו גרסה זה תוקן?", label: "גרסה, למשל " + LIVE, ok: "סימון" }); if (!v) return null; if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v.trim())) { toast("צריך מספר גרסה כמו " + LIVE, "bad"); return null; } return fix(v.trim()); }, "סומן כתוקן") } }, "גרסה אחרת")],
+      h("button", { type: "button", class: "danger", on: { click: act(async () => { if (!await sure({ title: more ? `למחוק ${num(more + 1)} תגובות?` : "למחוק את התגובה?", text: "אי אפשר לשחזר.", ok: "מחיקה", danger: true })) return null; for (const id of ids) await post("/admin/delete", { id }); return true; }, "נמחק") } }, "מחיקה")));
+}
+function hintPanel(title, rep) {
+  const items = rep.items || [];
+  return AK.section(title, h("p", { class: "ak-note" }, `${count(rep.sessions || 0, "כניסה אחת", "כניסות")} ממי שאישר נתוני שימוש${rep.hidden ? `, ${count(rep.hidden, "הצעה אחת מוסתרת", "הצעות מוסתרות")}` : ""}.`),
+    items.length ? items.map(it => AK.panel(h("p", { dir: "auto" }, it.he), h("div", { class: "ak-actions" },
+      h("button", { type: "button", on: { click: act(() => post("/admin/hint", { key: it.key, how: "done", ver: LIVE }), "סומן כטופל. יחזור רק אם יקרה בגרסה חדשה יותר") } }, "טופל"),
+      h("button", { type: "button", on: { click: act(() => post("/admin/hint", { key: it.key, how: "ignore" }), "לא יוצג שוב") } }, "להתעלם")))) : AK.panel(h("p", { class: "ak-empty" }, "אין הצעות פתוחות.")),
+    rep.leastOpened?.length ? h("p", { class: "ak-note" }, "הכי פחות נפתחו: " + rep.leastOpened.join(", ")) : null);
+}
+function drawNotes() {
+  const top = AK.filters({ label: "סינון תגובות", value: nFilter, change: v => { nFilter = v; drawNotes(); }, options: [...Object.entries(NF).map(([k, [t, f]]) => [k, `${t} (${notes.filter(f).length})`]), ["hints", "הצעות מהשימוש"]] });
+  if (nFilter === "hints") return AK.swap($("p-notes"), top, usage ? [hintPanel("היום עד עכשיו", usage.today || {}), ...(usage.reports || []).map(r => hintPanel(date(r.day + "T12:00:00Z"), r)), usage.days ? AK.bars({ title: "כניסות ביום", days: usage.days, values: usage.sessions }) : null] : h("p", { class: "ak-empty" }, "ההצעות לא נטענו. נסו רענון."));
+  const shown = notes.filter(NF[nFilter][1]), ids = new Set(shown.map(n => n.id)), like = {};
+  const heads = []; for (const n of shown) { if (n.g && n.g !== n.id && ids.has(n.g)) (like[n.g] ||= []).push(n); else heads.push(n); }
+  AK.swap($("p-notes"), top, data?.ai ? null : h("p", { class: "ak-note" }, "הבדיקה האוטומטית כבויה: לא הוגדר מפתח AI ב-Cloudflare, אז אין מיון לבאגים ולבקשות."),
+    heads.length ? heads.map(n => noteCard(n, like[n.id] || [])) : h("p", { class: "ak-empty" }, nFilter === "open" ? "אין תגובות פתוחות." : "אין כאן תגובות."));
+}
+
+// ---------- מערכת ----------
+const INC = { server_error: "שגיאה בשרת", scan_failed: "סריקה נכשלה", source_down: "מקור הטיסות לא ענה", scan_stopped: "הסריקה עצרה", push_auth: "שירות ההתראות דחה את המפתח", push_rejected: "התראה נדחתה" };
+const SW = { pushOn: ["שליחת התראות", "כל ההתראות נעצרות מיד, גם אלה שכבר בתור", "אף משתמש לא יקבל התראות, גם לא על מצוקה או על טיסה שהוא עוקב אחריה, עד שתדליק שוב."], newSubs: ["הרשמה להתראות", "מכשיר שכבר רשום ממשיך כרגיל. במקרה נדיר, אחרי שהדפדפן שלו התחדש, הוא יצטרך לחכות שתפתח שוב", "משתמשים חדשים לא יוכלו להפעיל התראות."],
+  feedbackOpen: ["תיבת התגובות", null, "משתמשים לא יוכלו לשלוח תגובות, ויראו שהשליחה לא הצליחה."], aiCheck: ["בדיקה אוטומטית של תגובות", "עולה כסף לפי שימוש כשמוגדר מפתח AI", "תגובות חדשות יגיעו בלי מיון ובלי הצעה לתיקון."], cardsOn: ["איסוף כרטיסי שימוש", "רק ממי שאישר", "כניסות ומטוסים חדשים לא יישמרו. מה שכבר נשמר נמחק לפי התאריך כרגיל."] };
+const NT = { feedback: "תגובה חדשה", fault: "תקלה", quota: "מכסה", usage: "הצעות מהשימוש" }, MODES = [["now", "מיד לטלפון"], ["daily", "בסיכום הערב"], ["off", "בלי"]], MODE = Object.fromEntries(MODES);
+const LOG = { login: "כניסה", overview: "צפייה בסקירה", users: "צפייה במשתמשים", notes: "צפייה בתגובות", usage: "צפייה בהצעות", fixed: "תגובה סומנה כתוקנה", unfixed: "תגובה נפתחה מחדש", "delete-note": "תגובה נמחקה", backup: "גיבוי", restore: "שחזור", "passkey-add": "נוסף מכשיר לטביעת אצבע", "passkey-drop": "הוסרו מכשירי טביעת אצבע", "card-drop": "נמחק כרטיס שימוש", "hint:done": "הצעה סומנה כטופלה", "hint:ignore": "הצעה הוסתרה", "hint:show": "הצעה חזרה" };
+const logText = a => { const [k, b, c] = String(a.action).split(":"), who = id => people.find(u => u.id === id)?.nick || "משתמש שנמחק";
+  return k === "switch" ? `${SW[b]?.[0] || b}: ${c === "on" ? "הופעל" : "כובה"}` : k === "notify" ? `${NT[b] || b}: ${MODE[c] || c}` : k === "exact-loc" ? "מיקום מדויק של " + who(b) : k === "test-push" ? "בדיקה אל " + who(b) : LOG[a.action] || a.action; };
+function drawSystem() {
+  const d = data, s = d.settings, H = d.health, set = async (patch, done) => { try { await post("/admin/settings", patch); toast(done); } catch (e) { toast(human(e), "bad"); } await load(true); };
+  const yes = (ok, text) => AK.badge(text, ok ? "ok" : "warn"), src = H.via.fiPath === "down" ? [false, "לא עונה"] : H.via.fiPath === "fallback-only" ? [true, "עובד דרך הגיבוי"] : [true, "עובד"];
+  const vers = {}; for (const u of people) { const v = verOf(u) || "לא ידוע"; vers[v] = (vers[v] || 0) + 1; }
+  const vr = Object.entries(vers).sort((a, b) => b[1] - a[1]), old = vr.filter(([v]) => /^\d/.test(v) && v !== LIVE).reduce((a, [, n]) => a + n, 0);
+  const cats = Object.entries(d.byCat).sort((a, b) => b[1].ok - a[1].ok), fails = audit.filter(a => !a.ok).length;
+  AK.swap($("sys"),
+    AK.section("מצב השרת", AK.panel(AK.kv([["סריקה", s.pushOn ? yes(H.scanState === "ok" || H.scanState === "idle", { ok: "כל דקה", idle: "אין מה לסרוק עכשיו", slowed: "איטית", stopped: "עצרה" }[H.scanState] || H.scanState) : yes(false, "עצורה")],
+      ["סריקה אחרונה", H.lastRunAgeSec == null ? "עוד לא" : "לפני " + secs(H.lastRunAgeSec)], ["מקור הטיסות", yes(...src)], ["אזורים", H.groups == null ? null : num(H.groups)],
+      ["התראה אחרונה", H.lastPushAgeSec == null ? "עוד לא" : "לפני " + span(H.lastPushAgeSec * 1000)], ["בדיקת תגובות ב-AI", yes(d.ai && s.aiCheck, d.ai ? s.aiCheck ? "פעילה" : "כבויה" : "לא מוגדרת")]]))),
+    AK.section("מכסות", AK.panel(AK.meter({ label: "מקומות למנויים", used: d.subs.n, cap: d.subs.max }), AK.meter({ label: "מקור הגיבוי היום", used: d.source.used, cap: d.source.daily }), h("p", { class: "ak-note" }, "המקור הראשי בלי מכסה יומית."))),
+    AK.section("התראות", AK.rank({ title: "נשלחו ב-14 ימים, לפי סוג", rows: cats.filter(([, v]) => v.ok).map(([k, v]) => ({ label: cat(k), n: v.ok })), empty: "הספירה לפי סוג מתחילה מגרסה 2.49." }),
+      cats.some(([, v]) => v.bad) ? AK.rank({ title: "נכשלו ב-14 ימים, לפי סוג", rows: cats.filter(([, v]) => v.bad).map(([k, v]) => ({ label: cat(k), n: v.bad })) }) : null, AK.bars({ title: "התראות שנכשלו", days: d.days, values: d.series.failed }),
+      lastPushError ? h("p", { class: "ak-note" }, `הדחייה האחרונה: קוד ${lastPushError.status || "אין תשובה"}, ${when(lastPushError.at)}.`) : null),
+    AK.section("גרסאות", AK.panel(AK.kv([["חיה", LIVE], ["על גרסה ישנה", count(old, "משתמש אחד", "משתמשים")]])), vr.length ? AK.rank({ title: "משתמשים לפי גרסה", rows: vr.slice(0, 8).map(([label, n]) => ({ label, n })) }) : null),
+    AK.section("מתגי חירום", AK.panel(Object.entries(SW).map(([k, [label, sub, warn]]) => AK.toggle({ label, sub, on: s[k], change: async on => { if (!on && !await sure({ title: `לכבות: ${label}?`, text: warn, ok: "כיבוי", danger: true })) return; await set({ [k]: on }, `${on ? "הופעל" : "כובה"}: ${label}`); } })))),
+    AK.section("ההתראות שלך", AK.panel(Object.entries(NT).map(([k, label]) => AK.select({ label, value: s.notify[k], options: MODES, change: v => set({ notify: { [k]: v } }, "עודכן") })),
+      h("p", { class: "ak-note" }, `סיכום הערב נשלח אחרי 19:00, רק אם יש מה לעדכן. ${d.adminDevices ? `ההתראות מגיעות ל-${count(d.adminDevices, "מכשיר אחד", "מכשירים")}.` : "עוד אין מכשיר שמקבל אותן."}`),
+      h("div", { class: "ak-actions" }, pushOk ? h("button", { type: "button", id: "fb-push", on: { click: busy(flipPush) } }, pushOn ? "להפסיק במכשיר הזה" : "להפעיל במכשיר הזה") : h("p", { class: "ak-note" }, "הדפדפן הזה לא תומך בהתראות.")))),
+    AK.section("כניסה בטביעת אצבע", AK.panel(h("p", {}, d.passkeys ? `${count(d.passkeys, "מכשיר אחד יכול", "מכשירים יכולים")} להיכנס בלי הסיסמה.` : "אפשר להיכנס מהטלפון בלי להקליד את הסיסמה."), h("p", { class: "ak-note" }, "טביעת האצבע לא יוצאת מהמכשיר. גיבוי, שחזור והוספת מכשיר עדיין דורשים סיסמה. החלפת הסיסמה מבטלת את כל המכשירים."),
+      h("div", { class: "ak-actions" }, canFinger ? h("button", { type: "button", on: { click: busy(addFinger) } }, "הוספת המכשיר הזה") : null,
+        d.passkeys ? h("button", { type: "button", class: "danger", on: { click: act(async () => { if (!await sure({ title: "להסיר את כל המכשירים?", text: "מעכשיו הכניסה תהיה רק עם הסיסמה.", ok: "הסרה", danger: true })) return null; const p = await password("הסרת מכשירים"); if (!p) return null; const r = await post("/admin/passkey/drop", {}, p); ls.del("sky-admin-pk"); if (key.startsWith("s.")) { key = p; keepKey(); } return r; }, "כל המכשירים הוסרו") } }, "הסרת כל המכשירים") : null))),
+    AK.section("יומן תקלות", AK.panel(d.incidents.length ? d.incidents.slice(0, 12).map(i => h("p", {}, h("b", {}, INC[i.t] || i.t), " ", AK.badge(Date.now() - i.last < 3600000 ? "בשעה האחרונה" : "הסתדרה", Date.now() - i.last < 3600000 ? "bad" : "ok"), h("br"), h("small", { class: "ak-empty" }, `${count(i.n, "פעם אחת", "פעמים")}, לאחרונה ${when(i.last)}${i.d ? ", " + i.d : ""}`))) : h("p", { class: "ak-empty" }, "לא נרשמו תקלות ב-14 הימים האחרונים."))),
+    AK.section("יומן ניהול", fails ? h("p", { class: "ak-note" }, `${count(fails, "ניסיון כניסה כושל אחד", "ניסיונות כניסה כושלים")} ב-30 הימים האחרונים.`) : null,
+      audit.length ? AK.card({ key: "log", title: `${num(audit.length)} פעולות אחרונות`, sub: `האחרונה ${ago(audit[0].at)}`, body: audit.map(a => h("p", {}, a.ok ? logText(a) : "ניסיון כניסה כושל", a.me ? "" : " · מחיבור אחר", h("br"), h("small", { class: "ak-empty" }, when(a.at)))) }) : AK.panel(h("p", { class: "ak-empty" }, "עוד אין פעולות."))));
+  $("backup-state").textContent = d.backupAt ? `הגיבוי האחרון: ${when(d.backupAt)}, ${ago(d.backupAt)}.` : "עוד לא הורד גיבוי מאז שהתאריך נרשם.";
+}
+const DRAW = { home: drawHome, people: drawPeople, notes: drawNotes, system: drawSystem };
+function draw() { if (data && DRAW[tabs.current]) DRAW[tabs.current](); }
+
+// ---------- טעינה ורענון שקט ----------
+const freshness = () => { $("fresh").textContent = data ? "עודכן " + ago(data.at) : ""; };
+const keepKey = () => { try { sessionStorage.setItem("sky-admin", key); } catch {} };
+let loading = null;
+function load(after = false) {
+  if (loading) return after === true ? loading.then(() => load()) : loading;
+  loading = (async () => {
+    try {
+      const at = key, o = await get("/admin/overview");
+      const [u, n, g] = await Promise.all([get("/admin/users"), get("/admin/notes"), get("/admin/usage").catch(() => null)]);
+      if (key !== at) return; // יצאו באמצע הטעינה
+      data = o; people = u.people; totals = u.totals; lastPushError = u.lastPushError; notes = n.notes; audit = n.audit; stats = n.stats; usage = g;
+      keepKey(); try { localStorage.setItem("sky-admin-dev", "1"); } catch {};
+      $("login").hidden = true; $("msg").textContent = ""; $("app").hidden = false; $("tabs").hidden = false; $("reload").hidden = false;
+      tabs.badge("notes", notes.filter(x => !x.fixed).length); tabs.badge("system", o.problems.filter(p => p.level === "red").length); tabs.badge("people", people.filter(stuck).length);
+      if (!tabs.current) tabs.show(location.hash.slice(1)); else draw();
+      freshness(); pushState();
+    } catch (e) {
+      if (e.status === 401) return signOut(data ? "החיבור פג. צריך להיכנס שוב." : "הסיסמה לא נכונה.");
+      if (e.status === 429 && !data) return signOut("יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה.");
+      if (e.status === 503) return signOut("עוד לא הוגדרה סיסמת מנהל ב-Cloudflare (ADMIN_KEY).");
+      if (data) toast(human(e), "bad"); else { $("msg").textContent = human(e); $("login").hidden = !!key; $("reload").hidden = !key; }
+    }
+  })().finally(() => { loading = null; });
+  return loading;
+}
+function signOut(msg) {
+  if (key.startsWith("s.")) post("/admin/logout").catch(() => {});
+  key = ""; try { sessionStorage.removeItem("sky-admin"); } catch {}
+  data = totals = usage = stats = lastPushError = null; people = []; notes = []; audit = [];
+  for (const id of ["p-home", "peopleTop", "users", "p-notes", "sys"]) $(id).replaceChildren();
+  for (const x of document.querySelectorAll("dialog[open]")) x.close();
+  $("app").hidden = true; $("tabs").hidden = true; $("reload").hidden = true; $("login").hidden = false; $("finger").hidden = !(canFinger && ls.get("sky-admin-pk") === "1");
+  $("msg").textContent = ""; $("loginMsg").textContent = msg || ""; freshness();
+}
+
+// ---------- טביעת אצבע (WebAuthn) ----------
+const canFinger = !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+const toB = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)), fromB = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const password = title => ask({ title, text: "הפעולה הזו דורשת את סיסמת המנהל עצמה.", label: "סיסמת מנהל", type: "password", input: { type: "password", label: "סיסמת מנהל", autocomplete: "current-password" }, ok: "המשך" });
+async function addFinger() {
+  const pass = key.startsWith("s.") ? await password("הוספת מכשיר") : key; if (!pass) return;
+  try {
+    const { challenge } = await post("/admin/passkey/add-start", {}, pass);
+    const c = await navigator.credentials.create({ publicKey: { challenge: toB(challenge), rp: { name: "ניהול השמיים מעלינו" }, user: { id: new TextEncoder().encode("sky-admin"), name: "מנהל", displayName: "מנהל" },
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { residentKey: "required", userVerification: "required", authenticatorAttachment: "platform" }, timeout: 120000 } });
+    await post("/admin/passkey/add", { id: c.id, alg: c.response.getPublicKeyAlgorithm(), publicKey: fromB(c.response.getPublicKey()), clientDataJSON: fromB(c.response.clientDataJSON) }, pass);
+    ls.set("sky-admin-pk", "1"); toast("המכשיר נוסף. בפעם הבאה אפשר להיכנס בטביעת אצבע."); await load(true);
+  } catch (e) { if (e.name === "NotAllowedError") return toast("הפעולה בוטלה.", "bad"); toast(e.status === 401 ? "הסיסמה לא נכונה." : human(e), "bad"); }
+}
+$("finger").addEventListener("click", busy(async () => {
+  $("loginMsg").textContent = "";
+  try {
+    const { challenge } = await post("/admin/passkey/start");
+    const c = await navigator.credentials.get({ publicKey: { challenge: toB(challenge), userVerification: "required", timeout: 120000 } });
+    const r = await post("/admin/passkey/login", { id: c.id, clientDataJSON: fromB(c.response.clientDataJSON), authenticatorData: fromB(c.response.authenticatorData), signature: fromB(c.response.signature) });
+    key = r.token; $("msg").textContent = "טוען…"; await load();
+  } catch (e) { $("loginMsg").textContent = e.name === "NotAllowedError" ? "הפעולה בוטלה. אפשר להיכנס עם הסיסמה." : e.status === 429 ? "יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה." : e.status === 401 ? "המכשיר הזה לא מוכר יותר. צריך להיכנס עם הסיסמה." : human(e); }
+}));
+
+// ---------- התראות למכשיר הזה. אותו רישום פוש של האפליקציה, ולא מבטל אותו בכיבוי ----------
+const pushOk = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const keyBytes = k => Uint8Array.from(atob(k.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((k.length + 3) % 4)), c => c.charCodeAt(0));
+async function currentSub() {
+  const reg = await navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(() => navigator.serviceWorker.ready);
+  return { reg, sub: await reg.pushManager.getSubscription() };
+}
+const showPush = () => { const b = $("fb-push"); if (b) b.textContent = pushOn ? "להפסיק במכשיר הזה" : "להפעיל במכשיר הזה"; };
+async function turnOn(sub) { await post("/admin/push/on", { sub: sub.toJSON() }); ls.set("sky-admin-push", "1"); return true; }
+async function pushState() {
+  if (!pushOk) return;
+  try {
+    const { sub } = await currentSub(); let on = false;
+    if (sub && Notification.permission === "granted") {
+      on = (await (await call("/admin/push/state", { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint }) })).json()).on === true;
+      // הרישום של המכשיר התחלף (למשל אחרי רישום מחדש באפליקציה): נרשמים שוב בשקט
+      if (!on && ls.get("sky-admin-push") === "1") on = await turnOn(sub);
+    }
+    pushOn = on;
+  } catch {}
+  showPush();
+}
+async function flipPush() {
+  try {
+    const { reg, sub } = await currentSub();
+    if (pushOn) { if (sub) await call("/admin/push/off", { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint }) }); ls.del("sky-admin-push"); pushOn = false; toast("המכשיר הזה לא יקבל יותר התראות ניהול"); }
+    else {
+      if (await Notification.requestPermission() !== "granted") return toast("צריך לאשר התראות בדפדפן.", "bad");
+      const { key: k } = await (await fetch(api + "/push/key", { cache: "no-store" })).json();
+      pushOn = await turnOn(sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(k) })); toast("המכשיר הזה יקבל התראות ניהול");
+    }
+  } catch { toast("לא הצלחתי לשנות את ההתראות. נסו שוב.", "bad"); }
+  showPush();
+}
+
+// גיבוי מוצפן בסיסמת המנהל (ממצא 6): PBKDF2 + AES-GCM בדפדפן, לפני ההורדה.
+// קובץ שדלף בלי הסיסמה לא חושף מפתח פרטי או מיקומים. שחזור קובץ ישן לא
+// מוצפן עדיין נתמך, עם אזהרה למחוק אותו.
+// בצאנקים של 32K: spread על כל הבייטים בבת אחת קורס ב-RangeError בגיבוי גדול
+const b64 = buf => { const u = new Uint8Array(buf); let s = "";
+  for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768));
+  return btoa(s); };
+const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function backupKey(salt, pass = key) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 210000, hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function encryptBackup(plain, pass) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await backupKey(salt, pass), new TextEncoder().encode(plain));
+  return JSON.stringify({ app: "sky-above", kind: "push-backup-enc", v: 1, kdf: "PBKDF2-SHA256-210k",
+    salt: b64(salt), iv: b64(iv), data: b64(ct) });
+}
+async function decryptBackup(text, pass) {
+  const j = JSON.parse(text);
+  if (!j || j.kind !== "push-backup-enc") return { plain: text, encrypted: false };
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(j.iv) },
+    await backupKey(unb64(j.salt), pass), unb64(j.data));
+  return { plain: new TextDecoder().decode(pt), encrypted: true };
+}
+$("backup").addEventListener("click", busy(async () => {
+  const pass = key.startsWith("s.") ? await password("הורדת גיבוי") : key; if (!pass) return;
+  if (!await sure({ title: "להוריד גיבוי?", text: "הקובץ מוצפן בסיסמת המנהל. בלי הסיסמה אי אפשר לשחזר ממנו, והעותק נשאר אצלך גם אחרי מחיקה מהשרת.", ok: "הורדה" })) return;
+  const r = await call("/admin/backup", {}, pass).catch(() => null);
+  if (!r || !r.ok) return toast(r?.status === 401 ? "הסיסמה לא נכונה." : "הגיבוי לא הצליח. נסו שוב.", "bad");
+  let sealed; try { sealed = await encryptBackup(await r.text(), pass); } catch { return toast("ההצפנה נכשלה, ולא ירד שום קובץ. נסו שוב.", "bad"); }
+  const url = URL.createObjectURL(new Blob([sealed], { type: "application/json" }));
+  const a = document.createElement("a"); a.href = url; a.download = `sky-above-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  await post("/admin/backup/done", {}, pass).catch(() => {});
+  toast("הקובץ המוצפן ירד. כדאי לשמור אותו במקום בטוח."); await load(true);
+}));
+$("restore").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  const pass = key.startsWith("s.") ? await password("שחזור מגיבוי") : key; if (!pass) return;
+  if (!await sure({ title: "לשחזר מהקובץ?", text: "אם המפתחות בקובץ שונים מהנוכחיים, מי שנרשם מאז הגיבוי יצטרך להפעיל התראות מחדש.", ok: "שחזור", danger: true })) return;
+  let body, wasEncrypted = true;
+  try { const opened = await decryptBackup(await f.text(), pass); body = opened.plain; wasEncrypted = opened.encrypted; }
+  catch { return toast("לא הצלחתי לפענח את הקובץ בסיסמה הזו. לא שונה כלום.", "bad"); }
+  if (!wasEncrypted && !await sure({ title: "הקובץ לא מוצפן", text: "זה גיבוי ישן. אחרי השחזור כדאי למחוק אותו ולהוריד גיבוי מוצפן.", ok: "לשחזר בכל זאת", danger: true })) return;
+  const r = await call("/admin/restore", { method: "POST", body }, pass).catch(() => null);
+  // כשל רשת אינו "קובץ פגום": ייתכן שהשחזור כבר בוצע ורק התשובה אבדה
+  const say = (t, tone) => { $("backup-state").textContent = t; toast(t, tone); };
+  if (!r) return say("החיבור נכשל באמצע השחזור, ולא ידוע אם בוצע. בדוק את המנויים לפני ניסיון חוזר.", "bad");
+  const j = await r.json().catch(() => null);
+  if (j && j.ok) { await load(true); say(`שוחזר. נוספו ${j.added} מנויים שחסרו${j.rejected ? `, ${j.rejected} נדחו` : ""}. ${j.preRestoreSaved === false ? "המפתחות זהים לנוכחיים, אז המצב השמור מלפני השחזור לא השתנה." : "המצב שלפני השחזור נשמר בשרת ל-7 ימים."}`); }
+  else if (j && j.error === "bad backup") say("הקובץ לא נראה כמו גיבוי תקין של האפליקציה. לא שונה כלום.", "bad");
+  else if (r.status === 401) say("הסיסמה לא נכונה. השחזור לא בוצע.", "bad");
+  else if (r.status === 429 || r.status === 503) say("השרת חסם את הבקשה לפני הביצוע. השחזור לא בוצע.", "bad");
+  else say("השרת החזיר שגיאה, ולא ידוע אם השחזור בוצע. בדוק את המנויים לפני ניסיון חוזר.", "bad");
+});
+
+// ---------- כניסה, יציאה ונעילת חוסר פעילות ----------
+$("loginForm").addEventListener("submit", e => { e.preventDefault(); const v = $("key").value.trim(); $("key").value = ""; if (!v) return; key = v; $("loginMsg").textContent = ""; $("msg").textContent = "טוען…"; load(); });
+$("reload").addEventListener("click", busy(() => load()));
+$("out").addEventListener("click", () => signOut("יצאת ממסך הניהול."));
+$("u-search").addEventListener("input", e => { uQuery = e.target.value; if (data) drawPeople(); });
+const IDLE_MS = 30 * 60000; let lastActive = Date.now();
+for (const ev of ["pointerdown", "keydown", "wheel"]) addEventListener(ev, () => { lastActive = Date.now(); }, { passive: true }); // wheel: קריאה בגלילה היא פעילות
+addEventListener("touchmove", () => { lastActive = Date.now(); }, { passive: true });
+const typing = () => !!document.querySelector("dialog[open]") || /^(INPUT|SELECT)$/.test(document.activeElement?.tagName || "");
+setInterval(() => {
+  freshness();
+  if (key && Date.now() - lastActive > IDLE_MS) return signOut("נותקת אחרי 30 דקות בלי פעילות.");
+  // רענון שקט פעם בדקה, רק כשמישהו באמת מסתכל ולא באמצע הקלדה
+  if (key && data && !document.hidden && Date.now() - data.at > 60000 && Date.now() - lastActive < 600000 && !typing()) load();
+}, 20000);
+// חוזרים לדף (למשל מהתראה): רואים את החדש בלי ללחוץ רענון
+document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible" || !key) return; if (Date.now() - lastActive > IDLE_MS) return signOut("נותקת אחרי 30 דקות בלי פעילות."); if (!typing()) load(); });
+if (key) { $("msg").textContent = "טוען…"; load(); } else signOut("");
+
+</script>
+</body>
+</html>
