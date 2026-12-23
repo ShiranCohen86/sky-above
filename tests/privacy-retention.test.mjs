@@ -25,8 +25,9 @@ test("the daily cleaning runs from the minute check", async () => {
   const s = mem({ "sub:a": sub({ pickup: { f: "LY1", at: N - 40 * H } }) }), l = console.log; console.log = () => {}; try { await run(s, async () => [], async () => 201, N); } finally { console.log = l; }
   assert.equal(s.map.get("sub:a").pickup, undefined);
 });
-test("the cleaning cannot bring back a subscriber deleted at the same moment, or undo a change", async () => {
-  const s = mem({ "sub:a": sub({ mute: { abc123: N - 1 } }) }), slow = { ...s, get: async k => { await new Promise(r => setTimeout(r, 5)); return s.get(k); }, put: async (k, v) => { await new Promise(r => setTimeout(r, 5)); return s.put(k, v); } };
-  await Promise.all([trimSubs(slow, N), mutate(slow, async () => { const c = await slow.get("sub:a"); await slow.put("sub:a", { ...c, near: 9 }); })]);
-  assert.equal(s.map.get("sub:a").near, 9); assert.equal("mute" in s.map.get("sub:a"), false);
+test("the cleaning waits for its turn: a subscriber deleted at the same moment does not come back", async () => {
+  const s = mem({ "sub:a": sub({ mute: { abc123: N - 1 } }), "sub:b": sub({ mute: { abc123: N - 1 } }) }); let free; const gate = new Promise(r => { free = r; });
+  const slow = { ...s, list: async o => { const r = await s.list(o); if (o.prefix === "sub:") await gate; return r; } };
+  const clean = trimSubs(slow, N), gone = mutate(slow, () => s.delete("sub:a")); await new Promise(r => setTimeout(r, 5)); free(); await Promise.all([clean, gone]);
+  assert.equal(s.map.has("sub:a"), false); assert.equal("mute" in s.map.get("sub:b"), false);
 });
