@@ -192,7 +192,7 @@ const noData = async () => ({ ok: false, status: 404, headers: { get: () => null
 test("boot: fresh user, shell+lazy execute in index.html order, honest no-data state (EN)", async () => {
   const srcs = shellOrder();
   assert.deepEqual(srcs,
-    ["lang.js", "vendor/leaflet.js", "lf.js", "data.js", "config.js", "cats.js", "changelog.js", "sentry.js", "app.js"],
+    ["lang.js", "vendor/leaflet.js", "lf.js", "data.js", "config.js", "cats.js", "changelog.js", "sentry.js", "clarity.js", "app.js"],
     "סדר טעינת shell השתנה");
   assert.ok(srcs.indexOf("lf.js") === srcs.findIndex(s => s.includes("leaflet")) + 1, "2.47, fix 30: the map library fallback runs right after Leaflet");
   assert.ok(srcs.some(s => s.includes("leaflet")), "Leaflet חסר מה-shell");
