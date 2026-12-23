@@ -282,7 +282,7 @@ async function storm(t) {
 const sum = rows => rows.reduce((a, i) => a + i.n, 0);
 test("worker: many crashes make few Hub calls, and the saved sum equals the number of crashes", async t => {
   const w = await storm(t); await w.hit(1); assert.equal(w.calls(), 1, "a single crash is reported at once");
-  await w.hit(299); assert.equal(w.calls(), 1); await w.pass(5000); assert.equal(w.calls(), 2); assert.equal(sum(await w.rows()), 300);
+  await w.hit(299); assert.equal(w.calls(), 1); await w.pass(5000); assert.equal(w.calls(), 2); assert.equal(w.jobs.length, 2, "every send is kept alive after the answer"); assert.equal(sum(await w.rows()), 300);
   await w.pass(60000); assert.equal(w.calls(), 2, "silence makes no calls"); await Promise.all(w.jobs);
   for (let i = 0; i < 12; i++) { await w.hit(20); await w.pass(5000); } await w.pass(5000);
   assert.ok(w.calls() <= 15, "a minute of crashes: " + w.calls()); assert.equal(sum(await w.rows()), 540);
@@ -295,6 +295,11 @@ test("worker: kinds of crashes are counted apart in one call, and made-up names 
 test("worker: the Hub does not answer: the count waits and goes with the next crash", async t => {
   const w = await storm(t); w.down(true); await w.hit(4); await w.pass(5000); assert.equal(sum(await w.rows()), 0); await Promise.all(w.jobs);
   w.down(false); await w.pass(5000); await w.hit(1); await w.pass(5000); assert.equal(sum(await w.rows()), 5);
+});
+test("worker: the Hub's storage fails, or the clock goes back: nothing is counted twice or stuck", async t => {
+  const w = await storm(t), put = w.s.put; w.s.put = async () => { throw new Error("down"); }; await w.hit(3); await w.pass(5000); w.s.put = put; await w.hit(1); await w.pass(5000);
+  assert.equal(sum(await w.rows()), 4);
+  t.mock.timers.setTime(NOW - 3600000); await w.hit(2); await w.pass(5000); assert.equal(sum(await w.rows()), 6);
 });
 test("worker: a request whose background work was cut off does not stop later reports", async t => {
   const w = await storm(t); await w.hit(1); const real = globalThis.setTimeout; globalThis.setTimeout = () => 0; await w.hit(2); globalThis.setTimeout = real; // ההמתנה הזו לא תסתיים לעולם

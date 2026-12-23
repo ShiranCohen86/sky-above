@@ -92,6 +92,7 @@ export class Hub extends DurableObject {
   }
   // ---- מסך הניהול החדש (2.49) ----
   tell(kind, payload) { return vapid(this.ctx.storage).then(v => tellAdmin(this.ctx.storage, kind, payload, sendPush, v)); }
+  async incident(type, detail) { return incident(this.ctx.storage, type, detail); } // בזמן פריסה Worker ישן עדיין קורא לזה
   // שורה שלא נכתבה נשארת בזיכרון כאן, ולכן לא מחזירים שגיאה: ה-Worker היה שולח וסופר אותה שוב
   async incidents(type, batch) { for (const [detail, n] of (Array.isArray(batch) ? batch : []).slice(0, 50)) await incident(this.ctx.storage, type, detail, Date.now(), n).catch(() => {}); }
   async overview(who) {
