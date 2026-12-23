@@ -22,6 +22,7 @@ import { addUsage, flushUsage, dailyUsageReport, usageView, hideHint } from "../
 import { enqueue, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
 import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
+import { captureSentry, captureBrowser, workerCapOk, sentryOn } from "../../lib/sentry.mjs";
 
 const json = (req, body, status = 200, extra = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...corsHeaders(req), ...extra } });
@@ -284,7 +285,8 @@ export default {
   async fetch(req, env, ctx) {
     try { return await this.route(req, env, ctx); }
     catch (e) {
-      console.log(JSON.stringify({ event: "fetch-error", error: String(e) }));
+      console.log(JSON.stringify({ event: "fetch-error", error: String(e?.name || "Error") }));
+      try { if (sentryOn(env) && workerCapOk("w:" + (e?.name || "Error"))) ctx?.waitUntil?.(captureSentry(env, e, { path: new URL(req.url).pathname })); } catch {}
       if (!(e instanceof TypeError)) try { reportError(e?.name, batch => hub(env).incidents("server_error", batch), p => ctx?.waitUntil?.(p)); } catch {} // יומן התקלות במסך הניהול
       return json(req, { error: e instanceof TypeError ? "bad request" : "server error" }, e instanceof TypeError ? 400 : 500); }
   },
@@ -435,6 +437,13 @@ export default {
       return json(req, { error: "not found" }, 404);
     }
     // נתוני טיסות: /api/planes, /api/route, /api/track, /api/tlv (lib/api.mjs)
+    if (u.pathname === "/api/sentry-config" && req.method === "GET") { const on = sentryOn(env); return json(req, { enabled: on, until: on ? Date.parse(env.SENTRY_UNTIL) : 0 }, 200, { "Cache-Control": "no-store" }); }
+    if (u.pathname === "/api/sentry-event" && req.method === "POST") {
+      if (!sentryOn(env)) return json(req, { ok: false, off: true }, 200);
+      if (!allow("sentry:" + ipKey(clientIp(req)), 10, 300000)) return json(req, { error: "too many" }, 429);
+      const b = await readJson(req, 4000); if (!b) return json(req, { error: "bad request" }, 400);
+      ctx?.waitUntil?.(captureBrowser(env, b)); return json(req, { ok: true }, 202);
+    }
     if (u.pathname.startsWith("/api/")) return handleApi(req, env, { spend: entries => hub(env).spend(entries) });
     if (u.pathname === "/health") {
       // SA-SEC-04: ציבורי = ok בלבד. מנויים/מכסות/זמנים לא נחשפים לתזמון שריפת מכסה;
@@ -453,6 +462,6 @@ export default {
     return json(req, { error: "not found" }, 404);
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(hub(env).check().then(r => console.log(JSON.stringify({ event: "check", ...r })), e => console.log(JSON.stringify({ event: "check-failed", error: String(e) }))));
+    ctx.waitUntil(hub(env).check().then(r => console.log(JSON.stringify({ event: "check", ...r })), e => { console.log(JSON.stringify({ event: "check-failed", error: String(e?.name || "Error") })); return captureSentry(env, e, { path: "/scheduled" }); }));
   }
 };
