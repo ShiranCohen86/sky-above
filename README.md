@@ -49,9 +49,11 @@ Workflows: `ci.yml` (syntax, tests, offline worker bundle, 10-minute timeout), `
 (production check every 15 minutes, `scripts/live-check.mjs`).
 
 Owner-only settings (GitHub / Cloudflare UI):
-1. Branch protection on `main`: require `simulate` (owner decision 2026-12-23: a failed user simulation blocks
-   merging), `CI / test` and `Review gate / body`. A required check must run on every PR, so `user-sim.yml`
-   has no `paths` filter; don't require `explore` (screen PRs only) or `Workers Builds` (fails on PR branches).
+1. Ruleset on `main` with an empty bypass list (classic branch protection lets admins merge anyway unless bypassing
+   is turned off): require the checks `simulate` (owner decision 2026-12-23: a failed user simulation blocks merging),
+   `test` (CI) and `body` (Review gate). A required check must run on every PR, so `user-sim.yml` has no `paths`
+   filter and commit messages can't use `[skip ci]`; don't require `explore` (screen PRs only) or `Workers Builds`
+   (fails on PR branches).
 2. Cloudflare → Workers → sky-above → Builds: turn off non-production branch builds (they always fail
    on PR branches and train everyone to ignore red checks).
 3. Optional: install wrangler in CI (`npm i --no-save wrangler`) so `npm run check:worker` also runs

@@ -46,7 +46,7 @@ test("35: explorer exits nonzero on js-error/crash, zero on UX findings", async 
   assert.equal(explorerExitCode([{ crashed: "x", finds: [] }, { finds: [] }]), 1);
   assert.equal(explorerExitCode([{ crashed: "x" }]), 2);
   assert.equal(explorerExitCode([]), 2);
-  // ביקורת P1-PROC-1: מסנני הנתיבים עודכנו ב-workflows עצמם
+  // ביקורת P1-PROC-1: מסנן הנתיבים של explorer עודכן ב-workflow עצמו
   const [sim, exp] = await Promise.all([".github/workflows/user-sim.yml", ".github/workflows/explorer.yml"].map(read));
   for (const f of ["pointer.js", "board.js", "voice.js", "ideas5.js"]) assert.ok(exp.includes(`"${f}"`), `explorer path ${f}`);
   assert.doesNotMatch(sim, /^\s*paths(-ignore)?:/m, "user-sim runs on every PR"); // בדיקת חובה

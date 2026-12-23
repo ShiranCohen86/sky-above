@@ -51,6 +51,7 @@ jobs:
         run: cat user-sim-report/report.md >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true # תקלה בהעלאה לא מפילה בדיקת חובה שעברה
         with:
           name: user-sim-report
           path: user-sim-report
