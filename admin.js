@@ -234,6 +234,7 @@ const NT = { feedback: "תגובה חדשה", fault: "תקלה", quota: "מכס�
 const LOG = { login: "כניסה", overview: "צפייה בסקירה", users: "צפייה במשתמשים", notes: "צפייה בתגובות", usage: "צפייה בהצעות", fixed: "תגובה סומנה כתוקנה", unfixed: "תגובה נפתחה מחדש", "delete-note": "תגובה נמחקה", backup: "גיבוי", restore: "שחזור", "passkey-add": "נוסף מכשיר לטביעת אצבע", "passkey-drop": "הוסרו מכשירי טביעת אצבע", "card-drop": "נמחק כרטיס שימוש", "hint:done": "הצעה סומנה כטופלה", "hint:ignore": "הצעה הוסתרה", "hint:show": "הצעה חזרה" };
 const logText = a => { const [k, b, c] = String(a.action).split(":"), who = id => people.find(u => u.id === id)?.nick || "משתמש שנמחק";
   return k === "switch" ? `${SW[b]?.[0] || b}: ${c === "on" ? "הופעל" : "כובה"}` : k === "notify" ? `${NT[b] || b}: ${MODE[c] || c}` : k === "exact-loc" ? "מיקום מדויק של " + who(b) : k === "test-push" ? "בדיקה אל " + who(b) : LOG[a.action] || a.action; };
+const pct1 = (a, b) => `${num(a)} (${(a / b * 100).toFixed(1)}%)`;
 function drawSystem() {
   const d = data, s = d.settings, H = d.health, set = async (patch, done) => { try { await post("/admin/settings", patch); toast(done); } catch (e) { toast(human(e), "bad"); } await load(true); };
   const yes = (ok, text) => AK.badge(text, ok ? "ok" : "warn"), src = H.via.fiPath === "down" ? [false, "לא עונה"] : H.via.fiPath === "fallback-only" ? [true, "עובד דרך הגיבוי"] : [true, "עובד"];
@@ -245,6 +246,7 @@ function drawSystem() {
       ["סריקה אחרונה", H.lastRunAgeSec == null ? "עוד לא" : "לפני " + secs(H.lastRunAgeSec)], ["מקור הטיסות", yes(...src)], ["אזורים", H.groups == null ? null : num(H.groups)],
       ["התראה אחרונה", H.lastPushAgeSec == null ? "עוד לא" : "לפני " + span(H.lastPushAgeSec * 1000)], ["בדיקת תגובות ב-AI", yes(d.ai && s.aiCheck, d.ai ? s.aiCheck ? "פעילה" : "כבויה" : "לא מוגדרת")]]))),
     AK.section("מכסות", AK.panel(AK.meter({ label: "מקומות למנויים", used: d.subs.n, cap: d.subs.max }), AK.meter({ label: "מקור הגיבוי היום", used: d.source.used, cap: d.source.daily }), h("p", { class: "ak-note" }, "המקור הראשי בלי מכסה יומית."))),
+    AK.section("איכות המיקומים", AK.panel(d.posq?.n ? AK.kv([["דיווחי מיקום", `${num(d.posq.n)} ב-${count(d.posq.days, "יום אחד", "ימים")}`], ["בדיוק נמוך", d.posq.n > d.posq.est ? pct1(d.posq.low, d.posq.n - d.posq.est) : "אין"], ["חושבו מהקרקע", pct1(d.posq.est, d.posq.n)], ["נפסלו כקפיצה", pct1(d.posq.jump, d.posq.n)]]) : h("p", { class: "ak-empty" }, "עוד אין מדידה."), h("p", { class: "ak-note" }, "דיוק נמוך: המטוס עצמו מדווח שהמיקום שלו לא אמין, מתוך המטוסים ששידרו מיקום בעצמם. חושבו מהקרקע: תחנות חישבו את המיקום, ואין עליו דיווח דיוק. זו מדידה בלבד, וההתראות לא משתנות לפיה."))),
     AK.section("התראות", AK.rank({ title: "נשלחו ב-14 ימים, לפי סוג", rows: cats.filter(([, v]) => v.ok).map(([k, v]) => ({ label: cat(k), n: v.ok })), empty: "הספירה לפי סוג מתחילה מגרסה 2.49." }),
       cats.some(([, v]) => v.bad) ? AK.rank({ title: "נכשלו ב-14 ימים, לפי סוג", rows: cats.filter(([, v]) => v.bad).map(([k, v]) => ({ label: cat(k), n: v.bad })) }) : null, AK.bars({ title: "התראות שנכשלו", days: d.days, values: d.series.failed }),
       lastPushError ? h("p", { class: "ak-note" }, `הדחייה האחרונה: קוד ${lastPushError.status || "אין תשובה"}, ${when(lastPushError.at)}.`) : null),
@@ -390,12 +392,12 @@ $("backup").addEventListener("click", busy(async () => {
   if (!await sure({ title: "להוריד גיבוי?", text: "הקובץ מוצפן בסיסמת המנהל. בלי הסיסמה אי אפשר לשחזר ממנו, והעותק נשאר אצלך גם אחרי מחיקה מהשרת.", ok: "הורדה" })) return;
   const r = await call("/admin/backup", {}, pass).catch(() => null);
   if (!r || !r.ok) return toast(r?.status === 401 ? "הסיסמה לא נכונה." : "הגיבוי לא הצליח. נסו שוב.", "bad");
-  let sealed; try { sealed = await encryptBackup(await r.text(), pass); } catch { return toast("ההצפנה נכשלה, ולא ירד שום קובץ. נסו שוב.", "bad"); }
+  let sealed, left = 0; try { const plain = await r.text(); const l = JSON.parse(plain).left || {}; left = (l.notes || 0) + (l.groups || 0); sealed = await encryptBackup(plain, pass); } catch { return toast("ההצפנה נכשלה, ולא ירד שום קובץ. נסו שוב.", "bad"); }
   const url = URL.createObjectURL(new Blob([sealed], { type: "application/json" }));
   const a = document.createElement("a"); a.href = url; a.download = `sky-above-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   await post("/admin/backup/done", {}, pass).catch(() => {});
-  toast("הקובץ המוצפן ירד. כדאי לשמור אותו במקום בטוח."); await load(true);
+  toast(`הקובץ המוצפן ירד. כדאי לשמור אותו במקום בטוח.${left ? ` ${num(left)} תגובות וקבוצות ישנות לא נכנסו, כי הקובץ מלא.` : ""}`); await load(true);
 }));
 $("restore").addEventListener("change", async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = "";
@@ -411,7 +413,7 @@ $("restore").addEventListener("change", async e => {
   const say = (t, tone) => { $("backup-state").textContent = t; toast(t, tone); };
   if (!r) return say("החיבור נכשל באמצע השחזור, ולא ידוע אם בוצע. בדוק את המנויים לפני ניסיון חוזר.", "bad");
   const j = await r.json().catch(() => null);
-  if (j && j.ok) { await load(true); say(`שוחזר. נוספו ${j.added} מנויים שחסרו${j.rejected ? `, ${j.rejected} נדחו` : ""}. ${j.preRestoreSaved === false ? "המפתחות זהים לנוכחיים, אז המצב השמור מלפני השחזור לא השתנה." : "המצב שלפני השחזור נשמר בשרת ל-7 ימים."}`); }
+  if (j && j.ok) { await load(true); say(`שוחזר. נוספו ${j.added} מנויים שחסרו${j.rejected ? `, ${j.rejected} נדחו` : ""}${j.notes ? `, ${count(j.notes, "תגובה אחת", "תגובות")}` : ""}${j.groups ? `, ${count(j.groups, "קבוצת חברים אחת", "קבוצות חברים")}` : ""}. ${j.preRestoreSaved === false ? "המפתחות זהים לנוכחיים, אז המצב השמור מלפני השחזור לא השתנה." : "המצב שלפני השחזור נשמר בשרת ל-7 ימים."}`); }
   else if (j && j.error === "bad backup") say("הקובץ לא נראה כמו גיבוי תקין של האפליקציה. לא שונה כלום.", "bad");
   else if (r.status === 401) say("הסיסמה לא נכונה. השחזור לא בוצע.", "bad");
   else if (r.status === 429 || r.status === 503) say("השרת חסם את הבקשה לפני הביצוע. השחזור לא בוצע.", "bad");

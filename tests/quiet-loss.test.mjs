@@ -45,6 +45,11 @@ test("every kind of subscriber is warned: evening summary only, and quiet hours 
     if (o.quietFrom === 16) assert.ok(log.every(([, h]) => h >= 7 && h < 16), "outside quiet hours and not at night: " + JSON.stringify(log)); assert.equal(subOf(s), undefined);
   }
 }));
+test("a night worker whose whole day is quiet still gets both reminders, at night, whenever the last sync was", () => quiet(async () => {
+  for (const shift of [0, 6, 12, 18]) { const s = mem(), log = [], t0 = T0 + shift * 3600000; await upsert(s, body({ quiet: true, quietFrom: 7, quietTo: 22 }), t0);
+    for (let h = 36 * 24; h <= 46 * 24; h++) { const at = t0 + h * 3600000; await run(s, async () => [], async (_, p) => { if (p.tag === "expiry") log.push(new Date(at + 7200000).getUTCHours()); return 201; }, at); }
+    assert.equal(log.length, 2, String(shift)); assert.ok(log.every(h => h >= 22 || h < 7), String(log)); }
+}));
 test("somebody who chose nothing, or whose push is paused, is not told that alerts will stop; a failed one is not retried at night", async () => {
   const at = T0 + 40 * DAY; for (const o of [{ alerts: [] }, { disabledUntil: at + DAY }]) { const s = mem(); await upsert(s, body(), T0); const k = [...s.map.keys()].find(k => k.startsWith("sub:")); s.map.set(k, { ...s.map.get(k), ...o }); let n = 0; await expiryNotice(s, [...s.map].filter(([x]) => x === k), async () => { n++; return 201; }, {}, at); assert.equal(n, 0, JSON.stringify(o)); }
   const s = mem(), hours = []; await upsert(s, body(), T0); for (let h = 38 * 24; h < 44 * 24; h++) { const t = T0 + h * 3600000; await expiryNotice(s, [...s.map].filter(([x]) => x.startsWith("sub:")), async () => { hours.push(new Date(t + 7200000).getUTCHours()); return 500; }, {}, t); }
@@ -151,3 +156,11 @@ test("welcome screen: the button turns into a confirmation, and an approval that
   tap(0, false, 1); assert.equal(sb.welcomeMsg, "gpsFail"); assert.equal(kept.get("sky-gps"), 0, "denied: not approved"); assert.equal(sb.gpsAsked, false);
   tap(1, false); tap(0, true); assert.ok(kept.get("sky-gps") > Date.now()); assert.equal(sb.welcomeStep, 2);
 });
+test("on the night the clock moves forward, somebody with one free morning hour is not taken for a night worker", () => quiet(async () => {
+  for (const [quietFrom, quietTo] of [[8, 23], [8, 0]]) for (let back = 38; back <= 45; back++) {
+    const end = Date.UTC(2027, 2, 25, 22), t0 = end - back * 86400000, s = mem(), log = []; await upsert(s, body({ quiet: true, quietFrom, quietTo }), t0);
+    const [k, rec] = [...s.map].find(([k]) => k.startsWith("sub:")); s.map.set(k, { ...rec, expN: 0 });
+    for (let h = -2; h <= 5; h++) await run(s, async () => [], async (_, p) => { if (p.tag === "expiry") log.push(h); return 201; }, end + h * 3600000);
+    if (45 - back > 0.3) assert.deepEqual(log.filter(h => h >= 0), [], `${quietFrom}-${quietTo}, ${back} days`);
+  }
+}));
