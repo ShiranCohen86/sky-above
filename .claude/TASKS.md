@@ -56,7 +56,7 @@
 
 ### OPS-docs-not-served: תיקיית docs עולה לאתר החי
 
-- **מצב:** פתוח (הבעלים אישר ב-23.12.2026)
+- **מצב:** בעבודה (`fix/docs-not-served`) (הבעלים אישר ב-23.12.2026)
 - **מודל מומלץ:** `sonnet`
 - **איפה:** `.assetsignore`; `tests/static.test.mjs`, הבדיקה `.assetsignore keeps non-app files out of the static assets`
 - **מה לא תקין:** `wrangler.jsonc` מגיש את כל תיקיית הריפו, ו-`docs` לא מופיעה ב-`.assetsignore`. לכן דוח ב-`docs/external-feedback/` נגיש גם בכתובת של האפליקציה. זה נבדק לפי ההגדרות ב-`3c9cc93`, לא מול האתר החי. הכתובת הישנה ב-Vercel רק מפנה לאתר. ל-GitHub Pages יש פריסה נפרדת של כל הריפו, שלא קוראת את `.assetsignore`, והטיפול בה הוא ב-`OPS-actions-budget`, בשלב ההעברה לפרטי.
