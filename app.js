@@ -1066,7 +1066,7 @@ function sayText(text, preview, sos, lang = voiceLangOf(), alt = null, hex = nul
 // soon
 function spokenAlert(p, when, soon, g = p, loc = null, lang = voiceLangOf()) {
   const tt = (k, v) => lang === S.lang ? t(k, v) : stSay(lang, k, v);
-  const d = Math.max(1, Math.round(soon ? g.cpaKm : g.km)), over = d <= OVER_KM;
+  const d = g && Math.max(1, Math.round(soon ? g.cpaKm : g.km)), over = d <= OVER_KM;
   const r = p.route || (typeof EXTRA !== "undefined" ? EXTRA.get(p.hex)?.route : null);
   const air = (typeof airline === "function" ? airline(p) : "") || r?.airline || "";
   const call = String(p.call || "").toUpperCase(), m = call.match(/^([A-Z]{2,3})(\d{1,4}[A-Z]?)$/);
@@ -1074,7 +1074,7 @@ function spokenAlert(p, when, soon, g = p, loc = null, lang = voiceLangOf()) {
   const who = [air, fl && tt("sayFlight", { f: fl })].filter(Boolean).join(", ");
   const pl = a => a?.city || a?.name || a?.iata || "", from = r && pl(r.from), to = r && pl(r.to);
   const route = from && to ? tt("sayRoute", { a: from, b: to }) : from ? tt("from") + " " + from : to ? tt("to") + " " + to : "";
-  const type = typeName(p), head = (soon ? tt(Math.abs(p.rateNow ?? p.rate ?? 0) > .3 ? "pnMayIn" : over ? "pnOverIn" : "pnNearIn", { call: "", d, when }) : tt(over ? "pnOverNow" : "pnNearNow", { call: "", d })).trim();
+  const type = typeName(p), head = !g ? "" : (soon ? tt(Math.abs(p.rateNow ?? p.rate ?? 0) > .3 ? "pnMayIn" : over ? "pnOverIn" : "pnNearIn", { call: "", d, when }) : tt(over ? "pnOverNow" : "pnNearNow", { call: "", d })).trim();
   const body = [loc?.name || "", p.sos ? tt("sosSay") : "", who, type && type !== tt("aircraft") && type !== t("aircraft") ? type : "", route, head, lookLine(p, g, lang)].filter(Boolean).join(". ");
   return S.voiceStyle === "tower" && !p.sos ? tt("towerHead") + ". " + body : body;
 }
@@ -1099,7 +1099,7 @@ function speak(p, when, soon, g, loc, waited) {
 const canNotify = () => "Notification" in window && Notification.permission === "granted";
 function alertCooldown(kmh, motionKnown) { return alertCooldownMin(kmh, motionKnown) * 60000; }
 function lookLine(p, g = p, lang) {
-  if (!(g.km >= 2)) return "";
+  if (!(g?.km >= 2)) return "";
   const up = lookUpOf(p.altM, g.km);
   if (lang && typeof sayTpl === "function" && sayTpl(lang)) return stSay(lang, "look", { d: sayTpl(lang).dirs[Math.round(g.bearing / 45) % 8] }) + (up ? ", " + stSay(lang, "up_" + up) : "");
   return t("look", { d: dir(g.bearing) }) + (up ? ", " + t("up_" + up) : "");
@@ -1203,8 +1203,9 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
   while ($("alerts").children.length > 2) dismissAlert($("alerts").lastChild);
   armTop(b, 15000, 60000, () => dismissAlert(b));
   if (hush) return;
-  const t0 = Date.now(), sound = () => { if (!DEMO && !document.hidden && b.isConnected !== false) { const z = Date.now() - t0 > 2e3, l = (g?.cpaT ?? 0) - (Date.now() - t0) / 1e3, s = soon && l > 0;
-    if (z && l < -60) return; beep(p.sos ? "sos" : cat.id); z ? speak(p, s ? t("in", { t: mins(l) }) : t("now"), s, { ...g, cpaT: l }, loc) : speak(p, when, soon, g, loc); } };
+  const t0 = Date.now(), sound = () => { if (DEMO || document.hidden || b.isConnected === false) return;
+    const n = Date.now() - t0 < 2e3 ? { p, when, soon, g } : b.__say ? b.__say() : Date.now() - t0 < 6e4 && { p, g: null }; // __say (ui8): המצב עכשיו
+    if (n) { beep(p.sos ? "sos" : cat.id); speak(n.p, n.when, n.soon, n.g, loc); } };
   if (p.sos || typeof getComputedStyle !== "function" || getComputedStyle(b).display !== "none") sound();
   else { const wait = setInterval(() => {
     if (b.isConnected === false || Date.now() - t0 > 6e5) { clearInterval(wait); return; }

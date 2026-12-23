@@ -76,8 +76,7 @@ test("review 23.12, findings 2-4: hidden alerts wait and speak the time left; di
   const app = read("app.js"), css = read("ui8.css"), js = read("ui8.js");
   assert.match(app, /st\.cap=Math\.min\(st\.cap\+now-st\.last,st\.born\+6e5\)/);
   assert.match(app, /Date\.now\(\) - t0 > 6e5/);
-  assert.match(app, /if \(z && l < -60\) return;/);
-  assert.match(app, /speak\(p, s \? t\("in", \{ t: mins\(l\) \}\) : t\("now"\), s, \{ \.\.\.g, cpaT: l \}, loc\)/);
+  // מה נאמר בהתראה שחיכתה: tests/alert-reveal-voice.test.mjs
   assert.match(css, /html\.u8 \.alert-txt\{display:block;-webkit-line-clamp:unset;max-height:none/);
   assert.match(js, /map\.panBy\(\[pt\.x - cx, pt\.y - \(hudBot\(\) \+ sheetTopY\(\)\) \/ 2\], opts\)/);
   assert.match(js, /paddingTopLeft: \[50, hudBot\(\) \+ 10\]/);
