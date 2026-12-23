@@ -231,3 +231,27 @@ test("future compass calibration: camOff.h shifts only the phone-compass reading
   assert.match(src, /calHint/, "photo row can show the calibrated compass reading");
   assert.doesNotMatch(src, /setIS\("camOff"/, "board reads calibration, never writes it");
 });
+
+test("golden/blue hour and sunrise/sunset computed locally, sane for Tel Aviv winter", async () => {
+  const { api } = await load();
+  const noon = Date.UTC(2026, 11, 20, 10, 0); // 12:00 IST
+  const st = api.sunTimes(ME[0], ME[1], noon);
+  assert.ok(st.sunrise < noon && st.sunset > noon, "sunrise before, sunset after noon");
+  const dayH = (st.sunset - st.sunrise) / 3600000;
+  assert.ok(dayH > 9.5 && dayH < 10.5, "winter day length " + dayH);
+  assert.ok(st.golden && !st.golden.now && st.golden.start > noon && st.golden.end > st.golden.start);
+  assert.ok(api.sunPos(ME[0], ME[1], st.golden.start).alt > -4.2 && api.sunPos(ME[0], ME[1], st.golden.start).alt < 6.2);
+  // בתוך שעת זהב בערב: now=true והסוף אחרי ההתחלה
+  const eve = st.golden.start + 600000;
+  const st2 = api.sunTimes(ME[0], ME[1], eve);
+  assert.ok(st2.golden.now && st2.golden.end > eve);
+  const html = api.boardHtml(null);
+  assert.match(html, /שעת הזהב|שעת זהב|שעה כחולה/);
+});
+
+test("golden window end survives sun peak inside the band (Reykjavik winter)", async () => {
+  const { api } = await load();
+  const st = api.sunTimes(64.15, -21.94, Date.UTC(2026, 11, 21, 12, 0));
+  assert.ok(st.golden && st.golden.end != null && st.golden.end > st.golden.start,
+    JSON.stringify(st.golden));
+});
