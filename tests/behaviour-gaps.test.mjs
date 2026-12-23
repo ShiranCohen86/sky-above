@@ -1,4 +1,4 @@
-// TEST-behaviour-gaps: הזרימות המרכזיות נשברו בכוונה, אחת בכל פעם. כל מה שלא נתפס קודם נבדק כאן בהרצה, בלי להשוות נוסח קוד.
+// TEST-behaviour-gaps: הזרימות המרכזיות נשברו בכוונה, אחת בכל פעם. מה שלא נתפס קודם, או נתפס רק בהשוואת נוסח, נבדק כאן בהרצה, בלי להשוות נוסח קוד.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -50,6 +50,10 @@ test("location while moving: a rough fix (over 1 km) is ignored, a sudden far ju
 test("asking for the location: a rough answer doesn't replace a place that is already known, but is used when there is none", () => {
   const g = gps(); assert.equal(g.ask(32.3, 34.9, 3000), true); assert.deepEqual(g.S.me, ME); assert.equal(g.ask(32.3, 34.9, 50), true); assert.deepEqual([...g.S.me], [32.3, 34.9]);
   const none = gps({ me: null }); none.ask(32.3, 34.9, 3000); assert.deepEqual([...none.S.me], [32.3, 34.9]);
+});
+test("open app: in quiet hours an ordinary alert is still shown on the screen, but silently", () => {
+  const x = phone({ hour: 3, S: { quiet: true, quietFrom: 23, quietTo: 7 } }); let hush = []; x.sb.showAlert = (p, cat, when, soon, stage, g, loc, h) => hush.push(h); x.checkAlerts(); assert.deepEqual(hush, [true]);
+  const day = phone({ hour: 12, S: { quiet: true, quietFrom: 23, quietTo: 7 } }); hush = []; day.sb.showAlert = (p, cat, when, soon, stage, g, loc, h) => hush.push(h); day.checkAlerts(); assert.deepEqual(hush, [false]);
 });
 test("a slow answer from the previous request doesn't replace the newer planes", async () => {
   const wait = [], got = [], sb = { DEMO: false, AbortController, Date, Math, planes: new Map(), picked: null, fails: 0, lastDataAt: 0, dataPartial: false, dataStale: false, noteKind: "", $: () => null, t: k => k, note() {}, setTimeout() {}, clearTimeout() {}, ingest: ac => got.push(ac), fetchLive: () => new Promise(r => wait.push(r)) };

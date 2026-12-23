@@ -57,7 +57,7 @@ test("a restored group waits for its members: a full day of new groups or the fi
   const { s, g } = await full(), t = mem(), day = at => new Date(at).toISOString().slice(0, 10); await restore(t, await backup(s, N), N);
   t.map.set("grpday", { day: day(N), n: GROUPS_PER_DAY }); await groupNew(t, N + 1000); await groupPrune(t, N + 1000); assert.equal((await groupView(t, g, MID, N + 1000)).ok, true);
   await groupScore(t, g, MID, "דנה", { q: 5 }, N + 2000); await groupLeave(t, g, MID, N + 3000); assert.equal((await groupView(t, g, MID, N + 3000)).ok, true, "the others can still come back");
-  const o = mem(), file = await backup(s, N); file.groups = [[g, N - GROUP_TTL + DAY]]; await restore(o, file, N); await groupPrune(o, N + 5 * DAY); assert.equal((await groupScore(o, g, MID, "דנה", { q: 5 }, N + 5 * DAY)).ok, true, "a group that was about to expire waits too");
+  const o = mem(), file = await backup(s, N); file.groups = [[g, N - GROUP_TTL + DAY]]; await restore(o, file, N); await groupPrune(o, N + 5 * DAY); assert.equal((await groupView(o, g, MID, N + 5 * DAY)).ok, true); assert.equal((await groupScore(o, g, MID, "דנה", { q: 5 }, N + 5 * DAY)).ok, true, "a group that was about to expire waits too");
   const late = N + RESTORED_MS + 1000; t.map.set("grpday", { day: day(late), n: GROUPS_PER_DAY }); await groupNew(t, late); assert.equal((await groupView(t, g, MID, late)).error, "not found");
 });
 test("who wrote a fixed note still sees the good news after a restore; fields with a wrong type or an unknown value are dropped", async () => {

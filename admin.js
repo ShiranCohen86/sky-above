@@ -396,8 +396,8 @@ $("backup").addEventListener("click", busy(async () => {
   const url = URL.createObjectURL(new Blob([sealed], { type: "application/json" }));
   const a = document.createElement("a"); a.href = url; a.download = `sky-above-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-  await post("/admin/backup/done", {}, pass).catch(() => {});
   if (big) return toast("הקובץ ירד, אבל הוא גדול ממה שהשחזור מקבל. צריך להגדיל את המגבלה בשרת.", "bad");
+  await post("/admin/backup/done", {}, pass).catch(() => {});
   toast(`הקובץ המוצפן ירד. כדאי לשמור אותו במקום בטוח.${left ? ` ${num(left)} תגובות וקבוצות ישנות לא נכנסו, כי הקובץ מלא.` : ""}`); await load(true);
 }));
 $("restore").addEventListener("change", async e => {
