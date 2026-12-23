@@ -22,10 +22,16 @@
     const n = e.state?.skyBack || 0;
     // מעבר בין כתובות (#settings, #home) הוא ניווט רגיל, לא צעד של חלון: צעדי החלונות לא משנים את הכתובת
     if (location.href !== backHref) {
-      // יצאו מההגדרות (לשונית, חץ, Escape) וחלון נשאר פתוח על המפה: הוא מקבל צעד חדש, כדי ש"חזור" יסגור אותו ולא יפתח שוב את ההגדרות
-      const left = backHref.endsWith("#settings") && !location.href.endsWith("#settings") && !e.state;
+      // הכתובת התחלפה (יציאה מההגדרות, או לשונית "מפה" בפעם הראשונה) וחלון נשאר פתוח על המפה: הוא מקבל צעד חדש,
+      // כדי ש"חזור" יסגור אותו, ולא יפתח שוב את ההגדרות או ייבלע בלי תגובה
+      const left = !location.href.endsWith("#settings") && !e.state;
       backHref = location.href; backDepth = n;
       if (left) for (let i = openOverlays(); i > 0; i--) step();
+      return;
+    }
+    // לחיצה על לשונית "מפה" כשכבר במפה: אותה כתובת, אירוע בלי מצב, והצעד הנוכחי נשאר. זה לא "חזור", ולכן ספירת הצעדים לא משתנה
+    if (!e.state && backDepth && history.state?.skyBack === backDepth) {
+      if (openOverlays()) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       return;
     }
     if (n >= backDepth) return;

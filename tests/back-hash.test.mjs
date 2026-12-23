@@ -35,6 +35,7 @@ function setup({ welcomeOpen }) {
     calls, welcome,
     mutate: () => observe(),
     hashNav(h) { entries.splice(idx + 1); entries.push({ state: null, href: "https://x/" + h }); idx++; listeners.popstate({ state: null }); },
+    sameAddress() { listeners.popstate({ state: null }); }, // לחיצה על קישור לכתובת הנוכחית: הצעד נשאר
     back() { idx--; listeners.popstate({ state: entries[idx].state }); },
     replace(h) { entries[idx] = { state: null, href: "https://x/" + h }; },
   };
@@ -75,4 +76,19 @@ test("leaving settings with nothing open adds no step", () => {
   const t = setup({ welcomeOpen: false });
   t.hashNav("#settings"); t.hashNav("#home");
   assert.deepEqual(t.calls, []);
+});
+test("Map tab right after opening a plane: one Back closes the card", () => {
+  const t = setup({ welcomeOpen: false });
+  t.welcome.hidden = false; t.mutate(); // הכרטיס
+  t.hashNav("#home"); // הלשונית משנה את הכתובת בפעם הראשונה
+  t.back();
+  assert.equal(t.calls.at(-1), "key:Escape");
+});
+test("Map tab while already on the map is not a Back: the next Back still closes the next window", () => {
+  const t = setup({ welcomeOpen: false });
+  t.welcome.hidden = false; t.mutate(); t.welcome.hidden = true; t.mutate(); // נפתח ונסגר בכפתור: נשאר צעד
+  t.sameAddress();
+  assert.deepEqual(t.calls, ["push"], "nothing open: no history.back()");
+  t.welcome.hidden = false; t.mutate(); t.back();
+  assert.equal(t.calls.at(-1), "key:Escape");
 });

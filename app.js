@@ -1554,7 +1554,7 @@ async function enterFromAlert(hex, ctx) {
 function retryFocus() {
   if (!pendingFocus) return;
   const { hex, ctx, until } = pendingFocus;
-  if (planes.has(hex)) { pendingFocus = null; pick(hex, ctx || undefined); return; }
+  if (planes.has(hex)) { pendingFocus = null; enrich(planes.get(hex)); pick(hex, ctx); return; }
   if (Date.now() > until) {
     pendingFocus = null;
     if (ctx) pick(hex, ctx);

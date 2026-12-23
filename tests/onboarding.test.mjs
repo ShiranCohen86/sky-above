@@ -158,3 +158,12 @@ test("review fixes: first plane updates on visible map, banners yield, whatsnew 
   assert.match(app, /const welcomeShown = showWelcome\(\);/);
   assert.match(app, /if \(!welcomeShown && !DEMO/);
 });
+
+test("welcome does not cover a plane card that a notification link already opened", () => {
+  const drawn = [], els = { welcome: { hidden: true }, "welcome-title": { focus() {} }, sheet: { hidden: false } };
+  const sandbox = { $: id => els[id], drawWelcome: () => drawn.push(1), Date };
+  vm.runInNewContext("var welcomeStep = 0, welcomeStepAt = 0, welcomeDone, welcomeDenied;", sandbox);
+  const open = extractFn("openWelcome", sandbox);
+  open(0); assert.equal(drawn.length, 0); assert.equal(sandbox.welcomeStep, -1);
+  els.sheet.hidden = true; open(0); assert.equal(drawn.length, 1);
+});
