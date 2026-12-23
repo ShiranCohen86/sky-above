@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { webcrypto as wc } from "node:crypto";
 import { HELD, upsert, tidy, dropQueued, adminTest, sendAndNote, recordMetrics, metrics, DAILY_CAP } from "../lib/pushhub.mjs";
-import { liveMetrics, opsSettings, saveOps, tellAdmin, eveningDigest, incident, pruneOps, overview, assess } from "../lib/adminops.mjs";
+import { liveMetrics, opsSettings, saveOps, tellAdmin, eveningDigest, incident, flushIncidents, pruneOps, overview, assess } from "../lib/adminops.mjs";
 import { challenge, addPasskey, loginPasskey, sessionOk, endSession, dropPasskeys, derToRaw, b64u as pb, SESSION_MS } from "../lib/passkey.mjs";
 import { dropCard, totals, MAX_CARDS, saveVisit, forgetCard, pruneCards, people, cardView, whyHere, nickOf, cardKey, CARD_DAYS } from "../lib/insights.mjs";
 import { whyNoAlert, worthNoting, adminUsers } from "../lib/adminusers.mjs";
@@ -114,6 +114,23 @@ test("incidents: a storm is one row per hour with a true count and few writes; o
   const s = mem(); for (let i = 0; i < 100; i++) await incident(s, "server_error", "Range<Error>", NOW + i * 1000);
   assert.equal(s.puts, 2); const [[k, v]] = [...s.map]; assert.match(k, /^inc:2026-12-22T17:server_error:RangeError$/); assert.equal(v.n, 61);
   await s.put("md:2026-10-01", {}); await pruneOps(s, NOW + 15 * DAY); assert.equal(s.map.size, 0);
+});
+test("incidents: 10 errors in seconds and then silence: the admin screen shows 10 and red, with few writes", async () => {
+  const s = mem(); for (let i = 0; i < 10; i++) await incident(s, "server_error", "RangeError", NOW + i * 500);
+  assert.equal(s.puts, 1); const o = await overview(s, { daily: 900, now: NOW + 8000 });
+  assert.equal(o.incidents[0].n, 10); assert.equal(o.incidents[0].last, NOW + 4500, "the time of the last error, not of the write");
+  assert.deepEqual(o.problems.filter(p => p.code === "server_errors").map(p => p.level), ["red"]); assert.equal(s.puts, 2);
+  for (let i = 0; i < 5; i++) await overview(s, { daily: 900, now: NOW + 9000 + i }); assert.equal(s.puts, 2, "opening the screen again writes nothing");
+});
+test("incidents: nobody opens the screen: the minute check saves what is waiting, also across the hour", async () => {
+  const s = mem(), H = Date.UTC(2026, 11, 22, 17, 59, 58); for (let i = 0; i < 10; i++) await incident(s, "server_error", "RangeError", H + i * 500);
+  await flushIncidents(s); const n = [...(await s.list({ prefix: "inc:" })).values()].map(v => v.n); assert.deepEqual(n.sort(), [4, 6]);
+  const puts = s.puts; await flushIncidents(s); assert.equal(s.puts, puts);
+});
+test("incidents: errors at the same moment, and a failed write, lose nothing", async () => {
+  const s = mem(), put = s.put.bind(s); await Promise.all(Array.from({ length: 10 }, () => incident(s, "server_error", "RangeError", NOW)));
+  s.put = async () => { throw new Error("down"); }; await assert.rejects(flushIncidents(s)); s.put = put;
+  assert.equal((await overview(s, { daily: 900, now: NOW + 1000 })).incidents[0].n, 10);
 });
 test("status: green, yellow and red come from one place, and a paused alert service is red", async () => {
   const s = mem(); await upsert(s, subBody(), NOW, "ip"); await s.put("ops:backupAt", NOW - DAY);
@@ -249,6 +266,12 @@ test("worker: switches work. Closed sign-up keeps existing users, closed box say
   assert.equal((await go("/visit/forget", { id: ID }, null)).status, 200); assert.equal((await s.list({ prefix: "card:" })).size, 0);
   hub.scan = async () => { throw new Error("must not scan while paused"); }; assert.deepEqual(await hub.check(), { paused: true });
   const h = await go("/health", undefined, null); assert.equal(h.status, 200); assert.deepEqual(await h.json(), { ok: true, degraded: true, fault: false, service: "sky-above" }); assert.equal((await (await go("/admin/health")).json()).pushState, "paused");
+});
+test("worker: a burst of crashes then silence: the next minute check saves the full count, also when the scan itself fails", async () => {
+  const { hub, env, W } = await worker(), jobs = []; hub.busy = async () => { throw new RangeError("x"); };
+  for (let i = 0; i < 10; i++) await W.default.fetch(new Request(ORIGIN + "/push/busy", { method: "POST", body: "{}", headers: { Origin: ORIGIN, "CF-Connecting-IP": "8.8.8." + i } }), env, { waitUntil: p => jobs.push(p) });
+  await Promise.all(jobs); hub.scan = async () => { throw new Error("scan"); }; await assert.rejects(hub.check());
+  const inc = [...(await hub.ctx.storage.list({ prefix: "inc:" })).values()].filter(i => i.t === "server_error"); assert.equal(inc.reduce((a, i) => a + i.n, 0), 10);
 });
 test("worker: a crash is written to the incident log, a bad request isn't", async () => {
   const { hub, env, W } = await worker(), jobs = []; hub.busy = async () => { throw new RangeError("secret text"); };
