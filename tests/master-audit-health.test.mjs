@@ -8,7 +8,8 @@ const [worker, live, admin] = await Promise.all(
 
 test("public /health returns ok only; details move behind admin auth", () => {
   const pub = worker.slice(worker.indexOf('u.pathname === "/health"'));
-  assert.match(pub, /return json\(req, \{ ok: h\.ok, degraded: !!\(h\.degraded \|\| h\.pushState === "dead"\), service: "sky-above" \}, h\.ok \? 200 : 503/);
+  // סקירה 23.12, ממצא 1: נוסף ביט fault (תקלה אמיתית), עדיין בלי פירוט
+  assert.match(pub, /return json\(req, \{ ok: h\.ok, degraded: !!\(h\.degraded \|\| h\.pushState === "dead"\), fault, service: "sky-above" \}, h\.ok \? 200 : 503/);
   assert.doesNotMatch(pub.slice(0, 700), /subs|quotaWarn|\.\.\.h/, "no subs/quota/timing leak in public health");
   const adm = worker.indexOf('u.pathname === "/admin/health"');
   assert.ok(adm > worker.indexOf('u.pathname.startsWith("/admin/")'), "detailed health is inside the admin-auth block");

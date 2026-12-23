@@ -61,7 +61,7 @@ test("P1-OBS-1: the live check passes on a healthy service and names what broke 
   const authFault = await runChecks("https://x.test", opts(make({ "/health": { status: 503, ok: false, pushState: "auth-fault", scanState: "ok", lastRunAgeSec: 30 } })));
   assert.match(authFault.health, /auth-fault/);
   // מצב מתמשך שאינו תקלה (כל המנויים מושהים): אזהרה, לא ריצה אדומה כל 15 דקות
-  const paused = await runChecks("https://x.test", opts(make({ "/health": { status: 503, ok: false, degraded: true, service: "sky-above" } })));
+  const paused = await runChecks("https://x.test", opts(make({ "/health": { status: 503, ok: false, degraded: true, fault: false, service: "sky-above" } })));
   assert.deepEqual(paused.health, { warn: "degraded (details in /admin/health)" });
   assert.equal(isFail(paused.health), false);
   assert.match(summarize(paused), /⚠️ health: degraded/);
