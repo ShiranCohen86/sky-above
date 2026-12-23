@@ -14,10 +14,10 @@ export function setup({ voice = false } = {}) {
   class FakeDate extends Date { constructor(...a) { a.length ? super(...a) : super(now); } static now() { return now; } }
   const c = makeClient({ Date: FakeDate }), sb = c.sb;
   const box = { children: [], prepend(b) { this.children.unshift(b); }, get firstElementChild() { return this.children[0]; }, addEventListener() {} };
-  const mk = p => { const txt = { innerHTML: "" }, cls = new Set(); return { dataset: { hex: p.hex }, txt, cls, classList: { toggle: (k, v) => v ? cls.add(k) : cls.delete(k) },
+  const mk = p => { const txt = { innerHTML: "" }, cls = new Set(); return { dataset: { hex: p.hex }, setAttribute() {}, txt, cls, classList: { toggle: (k, v) => v ? cls.add(k) : cls.delete(k) },
     querySelector: q => q === ".alert-txt" ? txt : q === ".u8-mute" ? {} : null }; };
   Object.assign(sb, {
-    $: id => id === "alerts" ? box : null, esc: s => String(s), num: s => String(s), fmt: n => String(Math.round(n)), svg: () => "", typeName: p => p.info?.en || "plane",
+    $: id => id === "alerts" ? box : null, esc: s => String(s), num: s => String(s), fmt: n => String(Math.round(n)), svg: () => "", typeName: p => p.info?.en || p.t || "aircraft",
     dir: b => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(b / 45) % 8], safe: f => f, U: () => ({}),
     t: (k, v) => k === "in" ? "in " + v.t : k, mins: s => Math.round(s / 60) + "m", tx: (k, v) => v ? `${k} ${Object.values(v)[0]}` : k,
     getComputedStyle: b => ({ display: b.hide ?? hidden ? "none" : "flex" }), addEventListener: (ev, f) => observers.push(f), setInterval: f => timers.push(f),

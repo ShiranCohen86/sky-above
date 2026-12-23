@@ -610,12 +610,12 @@
     if (g.km * Math.abs(Math.sin(a)) <= near && l.gaps?.some(([f, to]) => at >= f - 5000 && at <= to + 5000)) return back;
     return l.min <= near ? (Date.now() - l.minAt) / 1000 : null;
   }
-  // מה להקריא על התראה שחיכתה, או null לשתיקה: כבר לא בדרך, או שעבר לפני יותר מדקה. בלי מידע עדכני אין מרחק וכיוון (g: null)
+  // מה להקריא על התראה שחיכתה, או null לשתיקה: כבר עבר, לא בדרך, או שאין מה להגיד עליו. בלי מידע עדכני אין מרחק וכיוון (g: null)
   function say(l) {
     const n = watch(l), p = planes.get(l.p.hex) || l.p;
-    if (!n) return p.gnd || Date.now() - (l.pass || l.at) > 60000 ? null : { p, g: null };
+    if (!n) return p.gnd || Date.now() - (l.pass || l.at) > 60000 || !l.coming && l.min > l.near || !(p.call || p.reg || p.owner || typeName(p) !== t("aircraft")) ? null : { p, g: null };
     if (n.coming) return { p, when: t("in", { t: mins(n.g.cpaT) }), soon: true, g: n.g };
-    return n.here || (passedSec(l, n) ?? 99) <= 60 ? { p, when: t("now"), soon: false, g: n.g } : null;
+    return n.here ? { p, when: t("now"), soon: false, g: n.g } : null;
   }
   function refresh(b, l) {
     const n = watch(l), cur = planes.get(l.p.hex) || l.p, sos = cur.sos || l.sos, p = { ...cur, sos }; // תשובה ישנה מהשרת לא מבטלת מצוקה

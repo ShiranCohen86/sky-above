@@ -1204,7 +1204,7 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
   armTop(b, 15000, 60000, () => dismissAlert(b));
   if (hush) return;
   const t0 = Date.now(), sound = () => { if (DEMO || document.hidden || b.isConnected === false) return;
-    const n = Date.now() - t0 < 2e3 ? { p, when, soon, g } : b.__say ? b.__say() : { p, g: null }; // __say (ui8): המצב עכשיו
+    const n = Date.now() - t0 < 2e3 ? { p, when, soon, g } : b.__say ? b.__say() : Date.now() - t0 < 6e4 && { p, g: null }; // __say (ui8): המצב עכשיו
     if (n) { beep(p.sos ? "sos" : cat.id); speak(n.p, n.when, n.soon, n.g, loc); } };
   if (p.sos || typeof getComputedStyle !== "function" || getComputedStyle(b).display !== "none") sound();
   else { const wait = setInterval(() => {
