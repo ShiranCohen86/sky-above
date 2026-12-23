@@ -14,7 +14,8 @@ test("public /health returns ok only; details move behind admin auth", () => {
   const adm = worker.indexOf('u.pathname === "/admin/health"');
   assert.ok(adm > worker.indexOf('u.pathname.startsWith("/admin/")'), "detailed health is inside the admin-auth block");
   assert.match(worker.slice(adm, adm + 500), /\.\.\.h, service: "sky-above", subs: m\?\.subs \?\? null, quotaWarn/);
-  assert.match(admin, /call\("\/admin\/health"\)/, "admin screen shows the detailed state");
+  assert.match(admin, /get\("\/admin\/overview"\)/, "admin screen shows the detailed state (2.49: inside the overview)");
+  assert.match(admin, /H\.scanState/);
 });
 
 test("live-check works with the minimal public health and still fails when not ok", async () => {
