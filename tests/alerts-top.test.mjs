@@ -36,7 +36,7 @@ test("alert banners and toasts sit at the top, never the bottom", () => {
   assert.match(css, /\.alerts\{position:fixed;z-index:1600/, "banner stack overlays the HUD");
   assert.match(css, /\.note\{--k:#[0-9a-f]{6};position:fixed;z-index:1590/, "toast overlays the HUD and settings (outside main)");
   // הסתרה מעל כרטיס/הגדרות נשמרת, SOS תמיד נראה
-  assert.match(css, /body:has\(:is\(\.sheet,#settings\):not\(\[hidden\]\)\) \.alert:not\(:has\(\.alert-sos\)\)\{display:none\}/);
+  assert.match(css, /body:has\(:is\(\.sheet:not\(\.min\),#settings\):not\(\[hidden\]\)\) \.alert:not\(:has\(\.alert-sos\)\)\{display:none\}/);
   assert.match(html, /id="alerts" aria-live="polite"/);
   assert.match(html, /id="note" role="status" aria-live="polite"/);
   assert.ok(html.indexOf('</main>') < html.indexOf('id="note"'), "note outside main: visible in settings too (voice diagnostic)");
