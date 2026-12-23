@@ -17,7 +17,8 @@
       fOn: "מסנן פעיל: {n} מוצגים · ניקוי", fAllHidden: "המסנן מסתיר עכשיו את כל המטוסים הקרובים.", fClear: "לנקות את המסנן", fOnly: "רק הסוגים שלי · ניקוי", filterLbl: "סינון מטוסים במפה",
       legend: "מקרא", mapInfo: "על המפה והמקורות",
       grab: "גובה הרשימה", sheetMin: "למזער", sheetMax: "להרחיב", grabPeek: "הרשימה מוקטנת", grabHalf: "חצי מסך", grabFull: "מסך מלא",
-      seen: "נראה לפני {s}", mute: "להשתיק את המטוס הזה ל-24 שעות", muted: "השתקתי את {n} ל-24 שעות. מצוקה עדיין תגיע.",
+      seen: "נראה לפני {s}", passed: "עבר לפני {t}", notComing: "כבר לא בדרך לכאן", noData: "אין עליו מידע עדכני",
+      mute: "להשתיק את המטוס הזה ל-24 שעות", muted: "השתקתי את {n} ל-24 שעות. מצוקה עדיין תגיע.",
       solo: "רק המטוס הזה במפה", soloOff: "להציג את כל המטוסים",
       gAlerts: "התראות", gMap: "מפה", gLoc: "מיקום", gKids: "ילדים וכיתה", gApp: "אפליקציה ופרטיות",
       kidMode: "מצב ילד", kidModeHint: "מוסיף למפה כפתור למרכז הילדים. כבוי: כלי הילדים נמצאים רק ב\"גלו\" ובמקטע הזה.",
@@ -47,7 +48,8 @@
       fOn: "Filter on: {n} shown · clear", fAllHidden: "The filter is hiding every nearby plane right now.", fClear: "Clear the filter", fOnly: "Only my types · clear", filterLbl: "Filter planes on the map",
       legend: "Legend", mapInfo: "About the map and sources",
       grab: "List height", sheetMin: "Minimize", sheetMax: "Expand", grabPeek: "List minimized", grabHalf: "Half screen", grabFull: "Full screen",
-      seen: "seen {s} ago", mute: "Mute this plane for 24 hours", muted: "Muted {n} for 24 hours. Emergencies still come through.",
+      seen: "seen {s} ago", passed: "passed {t} ago", notComing: "no longer heading here", noData: "no current data",
+      mute: "Mute this plane for 24 hours", muted: "Muted {n} for 24 hours. Emergencies still come through.",
       solo: "Only this plane on the map", soloOff: "Show all planes",
       gAlerts: "Alerts", gMap: "Map", gLoc: "Location", gKids: "Kids and classroom", gApp: "App and privacy",
       kidMode: "Kid mode", kidModeHint: "Adds a kids center button to the map. Off: the kids tools are only in Discover and in this section.",
@@ -570,18 +572,67 @@
   const baseShow = showAlert;
   showAlert = function (p, cat, when, soon, stage, g = p, loc = null) {
     const r = baseShow.apply(this, arguments);
-    try { glance($("alerts").firstElementChild, p, when, soon, g, loc); } catch (e) { if (window.skyUi8Debug) console.error(e); }
+    const b = $("alerts").firstElementChild;
+    try { glance(b, p, when, soon, g, loc); } catch (e) { if (window.skyUi8Debug) console.error(e); }
+    if (b?.dataset.hex === p.hex) b.__live = { p, loc, sos: p.sos, at: Date.now(), near: nearFor(p), km: g.km, min: g.km, minAt: Date.now(), coming: true, // near: הרדיוס שהיה כשההתראה נוצרה
+      pass: p.motionKnown && p.kmh >= 50 ? Date.now() + Math.max(0, g.cpaT || 0) * 1000 : NaN }; // pass: מתי הוא אמור לעבור הכי קרוב; בלי תנועה ידועה אין צפי
+    reveal();
     return r;
   };
+  // התראה שחיכתה מאחורי חלון, או כשהאפליקציה הייתה ברקע, מתעדכנת ברגע שהיא נראית: עד אז הטקסט שלה כבר ישן
+  const reveal = safe(() => {
+    for (const b of [...($("alerts")?.children || [])]) {
+      const l = b.__live; if (!l) continue;
+      if (document.hidden || getComputedStyle(b).display === "none") { l.waited = true; watch(l); }
+      else if (l.waited) l.waited = !refresh(b, l); // אין עדיין מידע עדכני (חזרה מהרקע): מנסים שוב עד שמגיע דיווח
+    }
+  });
+  // המצב עכשיו. בלי דיווח מהדקה האחרונה, או כשהמיקום לא אושר, אין מיקום להראות (כמו ב-checkAlerts)
+  function watch(l) {
+    const q = planes.get(l.p.hex); if (!q || q.suspect || q.gnd || Date.now() - q.t0 > 60000) return null;
+    enrich(q);
+    const g = l.loc && l.loc.id !== "me" ? geom(q, l.loc.ll) : q, near = Math.max(l.near, nearFor(q));
+    // gaps: זמנים שלא מדדנו בהם (מסך כבוי), ובמהירות שלו הוא היה מספיק להיכנס לרדיוס ולצאת
+    const from = l.t || l.at, now = Date.now();
+    if (now - from > 15000 && l.km + g.km - 2 * near <= q.kmh * (now - from) / 3.6e6 * 1.2) (l.gaps ||= []).push([from, now]);
+    l.t = now; l.km = g.km;
+    if (g.km < l.min) { l.min = g.km; l.minAt = Date.now(); }
+    const here = g.km <= OVER_KM || g.km <= near && (!q.motionKnown || q.kmh < 50); // איטי או מרחף ברדיוס: עדיין כאן
+    const coming = !here && q.motionKnown && g.cpaT > 0 && g.cpaKm <= near;
+    l.coming = here || coming;
+    return { q, g, near, here, coming };
+  }
+  // לפני כמה שניות עבר הכי קרוב, או null אם לא התקרב. לפי המרחק שנמדד בזמן ההמתנה, ואם המעבר נפל בזמן שלא נמדד: אחורה מהכיוון והמהירות
+  function passedSec(l, { q, g, near }) {
+    const a = (g.bearing - (q.hdg ?? q.track)) * Math.PI / 180, back = q.motionKnown && Math.cos(a) > 0 ? g.km * Math.cos(a) / q.kmh * 3600 : NaN;
+    const at = Date.now() - back * 1000;
+    if (g.km * Math.abs(Math.sin(a)) <= near && l.gaps?.some(([f, to]) => at >= f - 5000 && at <= to + 5000)) return back;
+    return l.min <= near ? (Date.now() - l.minAt) / 1000 : null;
+  }
+  function refresh(b, l) {
+    const n = watch(l), cur = planes.get(l.p.hex) || l.p, sos = cur.sos || l.sos, p = { ...cur, sos }; // תשובה ישנה מהשרת לא מבטלת מצוקה
+    const late = (Date.now() - l.pass) / 1000, ago = n ? passedSec(l, n) : late > 0 && (l.coming || l.min <= l.near) && !cur.gnd ? late : null;
+    const when = sos ? (n ? t("now") : tx("noData")) : n?.here ? t("now") : n?.coming ? t("in", { t: mins(n.g.cpaT) }) : ago != null ? tx("passed", { t: mins(ago) }) : tx(n || cur.gnd ? "notComing" : "noData");
+    b.classList.toggle("over", !!n?.here && !sos);
+    glance(b, p, when, !!n?.coming && !sos, n?.g || null, l.loc);
+    return !!n || !planes.has(l.p.hex);
+  }
+  // שינוי חלון נתפס לפני הציור, כדי שהטקסט הישן לא יהבהב; הטיימר מכסה סיבוב מסך וחלונות שמוסיפים ומסירים אלמנטים
+  if (typeof MutationObserver === "function" && $("alerts")) {
+    new MutationObserver(reveal).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
+    new MutationObserver(reveal).observe($("alerts"), { childList: true });
+  }
+  document.addEventListener("visibilitychange", reveal); addEventListener("resize", reveal); setInterval(reveal, 500);
   function glance(b, p, when, soon, g, loc) {
     if (!b || b.dataset.hex !== p.hex) return;
     const txt = b.querySelector(".alert-txt"); if (!txt) return;
-    const d = soon ? g.cpaKm : g.km, far = g.km >= 2;
-    const alt = p.altM > 0 ? fmt(p.altM) + " " + t("m") : "";
-    const where = [far ? `${num((d < 10 ? d.toFixed(1) : Math.round(d)) + " " + t("km"))} ${esc(dir(g.bearing))}` : esc(tx("over")), alt ? num(alt) : "", ""].filter(Boolean).join(" · ");
+    const d = g && (soon ? g.cpaKm : g.km), far = g && g.km >= 2; // בלי g: המטוס כבר לא ברשימה, אין מרחק, כיוון או גובה להראות
+    const alt = g && p.altM > 0 ? fmt(p.altM) + " " + t("m") : "";
+    const where = [far ? `${num((d < 10 ? d.toFixed(1) : Math.round(d)) + " " + t("km"))} ${esc(dir(g.bearing))}` : g ? esc(tx("over")) : "", alt ? num(alt) : "", ""].filter(Boolean).join(" · ");
     const sos = p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b>` : "";
     const place = !single() && loc ? `<span class="u8-place"><bdi>${esc(loc.name || t("myLoc"))}</bdi></span>` : "";
-    txt.innerHTML = `${sos}${place}<b class="u8-g1"><bdi>${esc(typeName(p))}</bdi> · ${num(when)}</b><span class="u8-g2">${where}</span>`;
+    const html = `${sos}${place}<b class="u8-g1"><bdi>${esc(typeName(p))}</bdi> · ${num(when)}</b><span class="u8-g2">${where}</span>`;
+    if (b.__html !== html) txt.innerHTML = b.__html = html; // אותו טקסט לא נכתב שוב: קורא מסך היה מקריא אותו מחדש
     if (!b.querySelector(".u8-mute")) {
       b.querySelector(".alert-x")?.insertAdjacentHTML("beforebegin", `<button class="u8-mute" aria-label="${esc(tx("mute"))}" title="${esc(tx("mute"))}">${svg("mute")}</button>`);
     }
