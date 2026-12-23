@@ -14,7 +14,8 @@ function sheet() {
     querySelector: () => null, getBoundingClientRect: () => ({ top: 0 }), setPointerCapture: id => captured.push(id),
     addEventListener: (ev, fn) => (on[ev] ||= []).push(fn) };
   let now = 1000;
-  const ctx = { $: id => id === "sheet" ? el : null, sheetHandle() {}, dismissPanel() { el.hidden = true; }, shutPanels() {},
+  const win = {};
+  const ctx = { addEventListener: (ev, fn) => (win[ev] ||= []).push(fn), removeEventListener: (ev, fn) => { win[ev] = (win[ev] || []).filter(x => x !== fn); }, setTimeout() {}, $: id => id === "sheet" ? el : null, sheetHandle() {}, dismissPanel() { el.hidden = true; }, shutPanels() {},
     Date: { now: () => now }, MutationObserver: class { observe() {} }, Math };
   vm.runInNewContext(cut("  const released =", "  const SNAPS") + cut("  function touchSheets()", "  // התראה למעלה") + "touchSheets();", ctx);
   el.fire = (type, over = {}) => {
@@ -23,6 +24,7 @@ function sheet() {
     for (const fn of on[type] || []) fn(e);
     return e;
   };
+  el.win = (type, over = {}) => { const e = { stopped: false, preventDefault() {}, stopImmediatePropagation() { this.stopped = true; }, ...over }; for (const fn of [...(win[type] || [])]) fn(e); return e; };
   el.wait = ms => { now += ms; };
   return el;
 }
@@ -74,4 +76,14 @@ test("mouse: the pressed handle is gripped at once, a shaky click is not a drag,
   el.fire("pointermove", { ...m, clientY: 30 }); assert.deepEqual(el.captured, [], "20px: the click still belongs to the handle");
   el.wait(300); el.fire("pointerup", m); assert.equal(el.fire("click").stopped, false);
   el.fire("pointerdown", m); el.fire("pointermove", { ...m, clientY: 90 }); assert.deepEqual(el.captured, [1]);
+});
+
+test("mouse: releasing away from the pressed button cancels the click, releasing on it does not", () => {
+  for (const [x, y, cancelled] of [[50, 20, false], [104, 20, false], [200, 20, true], [50, -30, true]]) {
+    const el = sheet(), btn = { getBoundingClientRect: () => ({ left: 0, right: 100, top: 0, bottom: 44 }) };
+    el.win("pointerdown");
+    el.fire("pointerdown", { pointerType: "mouse", target: { closest: s => s === "button" ? btn : null, setPointerCapture() {} } });
+    el.win("pointerup", { clientX: x, clientY: y });
+    assert.equal(el.win("click").stopped, cancelled, `${x},${y}`);
+  }
 });

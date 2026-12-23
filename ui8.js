@@ -490,7 +490,16 @@
   // ולכידה של מה שנלחץ הולכת לאיבוד כשהתוכן מצויר מחדש באמצע גרירה
   const hold = (d, el, e) => { if (!d.cap) { d.cap = true; try { el.setPointerCapture(e.pointerId); } catch {} } };
   // עכבר ועט: בלי לכידה, משיכה מהירה יוצאת מהידית לפני הסף והולכת לאיבוד. לוכדים את מה שנלחץ, כדי שה-click יישאר שלו
-  const grip = e => { if (e.pointerType !== "touch") try { e.target.setPointerCapture(e.pointerId); } catch {} };
+  let pressed = null;
+  const grip = e => { if (e.pointerType !== "touch") try { e.target.setPointerCapture(e.pointerId); pressed = e.target.closest("button") || e.target; } catch {} };
+  addEventListener("pointerdown", () => { pressed = null; }, true);
+  // בגלל הלכידה ה-click מגיע גם כשמשחררים רחוק: שחרור מחוץ למה שנלחץ מבטל את הלחיצה, כמו בכפתור רגיל
+  addEventListener("pointerup", e => {
+    const r = pressed?.getBoundingClientRect(); pressed = null;
+    if (!r || e.clientX >= r.left - 8 && e.clientX <= r.right + 8 && e.clientY >= r.top - 8 && e.clientY <= r.bottom + 8) return;
+    const stop = c => { c.preventDefault(); c.stopImmediatePropagation(); };
+    addEventListener("click", stop, { capture: true, once: true }); setTimeout(() => removeEventListener("click", stop, true), 50);
+  }, true);
   // עד 24px בעכבר זו עדיין לחיצה עם יד לא יציבה, לא גרירה
   const slop = e => e.pointerType === "touch" ? 8 : 24;
   const SNAPS = ["peek", "half", "full"];
@@ -794,7 +803,7 @@
       const el = $(id); if (!el || el.dataset.u8touch) continue;
       el.dataset.u8touch = "1";
       let d = null;
-      el.addEventListener("pointerdown", e => { if (busy(d, e)) return; d = { x0: e.clientX, id: e.pointerId }; });
+      el.addEventListener("pointerdown", e => { if (busy(d, e)) return; d = { x0: e.clientX, id: e.pointerId }; grip(e); });
       el.addEventListener("pointermove", e => {
         if (!d || e.pointerId !== d.id) return;
         if (released(e)) { d = null; return; }
