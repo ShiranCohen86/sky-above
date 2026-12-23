@@ -40,7 +40,7 @@ test("every service worker shell file exists", async () => {
 
 test(".assetsignore keeps non-app files out of the static assets", async () => {
   const ignored = new Set((await read(".assetsignore")).split("\n").map(s => s.trim()).filter(Boolean));
-  for (const p of ["tests", "lib", "api", "worker", ".claude", ".github", "package.json", "wrangler.jsonc"]) {
+  for (const p of ["tests", "lib", "api", "worker", ".claude", ".github", "docs", "package.json", "wrangler.jsonc"]) {
     assert.ok(ignored.has(p), `${p} missing from .assetsignore`);
   }
 });
