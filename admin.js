@@ -246,7 +246,7 @@ function drawSystem() {
       ["סריקה אחרונה", H.lastRunAgeSec == null ? "עוד לא" : "לפני " + secs(H.lastRunAgeSec)], ["מקור הטיסות", yes(...src)], ["אזורים", H.groups == null ? null : num(H.groups)],
       ["התראה אחרונה", H.lastPushAgeSec == null ? "עוד לא" : "לפני " + span(H.lastPushAgeSec * 1000)], ["בדיקת תגובות ב-AI", yes(d.ai && s.aiCheck, d.ai ? s.aiCheck ? "פעילה" : "כבויה" : "לא מוגדרת")]]))),
     AK.section("מכסות", AK.panel(AK.meter({ label: "מקומות למנויים", used: d.subs.n, cap: d.subs.max }), AK.meter({ label: "מקור הגיבוי היום", used: d.source.used, cap: d.source.daily }), h("p", { class: "ak-note" }, "המקור הראשי בלי מכסה יומית."))),
-    AK.section("איכות המיקומים", AK.panel(d.posq?.n ? AK.kv([["דיווחי מיקום", `${num(d.posq.n)} ב-${count(d.posq.days, "יום אחד", "ימים")}`], ["בדיוק נמוך", d.posq.n > d.posq.est ? pct1(d.posq.low, d.posq.n - d.posq.est) : "אין"], ["חושבו מהקרקע", pct1(d.posq.est, d.posq.n)], ["נפסלו כקפיצה", pct1(d.posq.jump, d.posq.n)]]) : h("p", { class: "ak-empty" }, "עוד אין מדידה."), h("p", { class: "ak-note" }, "דיוק נמוך: המטוס עצמו מדווח שהמיקום שלו לא אמין, מתוך המטוסים ששידרו מיקום בעצמם. חושבו מהקרקע: תחנות חישבו את המיקום, ואין עליו דיווח דיוק. זו מדידה בלבד, וההתראות לא משתנות לפיה."))),
+    AK.section("איכות המיקומים", AK.panel(d.posq?.n ? AK.kv([["דיווחי מיקום", `${num(d.posq.n)} ב-${count(d.posq.days, "יום אחד", "ימים")}`], ["בדיוק נמוך", d.posq.n > d.posq.est ? pct1(d.posq.low, d.posq.n - d.posq.est) : "אין"], ["בלי דיווח דיוק", pct1(d.posq.est, d.posq.n)], ["נפסלו כקפיצה", pct1(d.posq.jump, d.posq.n)]]) : h("p", { class: "ak-empty" }, "עוד אין מדידה."), h("p", { class: "ak-note" }, "דיוק נמוך: המטוס עצמו מדווח שהמיקום שלו לא אמין, מתוך המטוסים ששידרו מיקום בעצמם. בלי דיווח דיוק: המיקום לא הגיע בשידור הרגיל של המטוס, לרוב תחנות על הקרקע חישבו אותו. זו מדידה בלבד, וההתראות לא משתנות לפיה."))),
     AK.section("התראות", AK.rank({ title: "נשלחו ב-14 ימים, לפי סוג", rows: cats.filter(([, v]) => v.ok).map(([k, v]) => ({ label: cat(k), n: v.ok })), empty: "הספירה לפי סוג מתחילה מגרסה 2.49." }),
       cats.some(([, v]) => v.bad) ? AK.rank({ title: "נכשלו ב-14 ימים, לפי סוג", rows: cats.filter(([, v]) => v.bad).map(([k, v]) => ({ label: cat(k), n: v.bad })) }) : null, AK.bars({ title: "התראות שנכשלו", days: d.days, values: d.series.failed }),
       lastPushError ? h("p", { class: "ak-note" }, `הדחייה האחרונה: קוד ${lastPushError.status || "אין תשובה"}, ${when(lastPushError.at)}.`) : null),
@@ -392,11 +392,12 @@ $("backup").addEventListener("click", busy(async () => {
   if (!await sure({ title: "להוריד גיבוי?", text: "הקובץ מוצפן בסיסמת המנהל. בלי הסיסמה אי אפשר לשחזר ממנו, והעותק נשאר אצלך גם אחרי מחיקה מהשרת.", ok: "הורדה" })) return;
   const r = await call("/admin/backup", {}, pass).catch(() => null);
   if (!r || !r.ok) return toast(r?.status === 401 ? "הסיסמה לא נכונה." : "הגיבוי לא הצליח. נסו שוב.", "bad");
-  let sealed, left = 0; try { const plain = await r.text(); const l = JSON.parse(plain).left || {}; left = (l.notes || 0) + (l.groups || 0); sealed = await encryptBackup(plain, pass); } catch { return toast("ההצפנה נכשלה, ולא ירד שום קובץ. נסו שוב.", "bad"); }
+  let sealed, left = 0, big = false; try { const plain = await r.text(); const l = JSON.parse(plain).left || {}; left = (l.notes || 0) + (l.groups || 0); big = new Blob([plain]).size > 1000000; sealed = await encryptBackup(plain, pass); } catch { return toast("ההצפנה נכשלה, ולא ירד שום קובץ. נסו שוב.", "bad"); }
   const url = URL.createObjectURL(new Blob([sealed], { type: "application/json" }));
   const a = document.createElement("a"); a.href = url; a.download = `sky-above-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   await post("/admin/backup/done", {}, pass).catch(() => {});
+  if (big) return toast("הקובץ ירד, אבל הוא גדול ממה שהשחזור מקבל. צריך להגדיל את המגבלה בשרת.", "bad");
   toast(`הקובץ המוצפן ירד. כדאי לשמור אותו במקום בטוח.${left ? ` ${num(left)} תגובות וקבוצות ישנות לא נכנסו, כי הקובץ מלא.` : ""}`); await load(true);
 }));
 $("restore").addEventListener("change", async e => {
