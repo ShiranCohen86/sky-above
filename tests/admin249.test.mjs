@@ -267,11 +267,49 @@ test("worker: switches work. Closed sign-up keeps existing users, closed box say
   hub.scan = async () => { throw new Error("must not scan while paused"); }; assert.deepEqual(await hub.check(), { paused: true });
   const h = await go("/health", undefined, null); assert.equal(h.status, 200); assert.deepEqual(await h.json(), { ok: true, degraded: true, fault: false, service: "sky-above" }); assert.equal((await (await go("/admin/health")).json()).pushState, "paused");
 });
-test("worker: a burst of crashes then silence: the next minute check saves the full count, also when the scan itself fails", async () => {
-  const { hub, env, W } = await worker(), jobs = []; hub.busy = async () => { throw new RangeError("x"); };
-  for (let i = 0; i < 10; i++) await W.default.fetch(new Request(ORIGIN + "/push/busy", { method: "POST", body: "{}", headers: { Origin: ORIGIN, "CF-Connecting-IP": "8.8.8." + i } }), env, { waitUntil: p => jobs.push(p) });
-  await Promise.all(jobs); hub.scan = async () => { throw new Error("scan"); }; await assert.rejects(hub.check());
-  const inc = [...(await hub.ctx.storage.list({ prefix: "inc:" })).values()].filter(i => i.t === "server_error"); assert.equal(inc.reduce((a, i) => a + i.n, 0), 10);
+// שגיאות דרך ה-Worker האמיתי: קריאות ל-Hub נספרות, והשעון של ההמתנה בידיים של הבדיקה
+async function storm(t) {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: NOW });
+  const w = await worker(), jobs = []; let calls = 0, down = false; w.hub.busy = async () => { throw w.err || new RangeError("x"); };
+  w.env.HUB.get = () => new Proxy(w.hub, { get: (h, k) => k === "incidents" ? async (...a) => { calls++; if (down) throw new Error("hub down"); return h.incidents(...a); } : typeof h[k] === "function" ? h[k].bind(h) : h[k] });
+  let ip = 0; const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); await new Promise(setImmediate); };
+  return { ...w, settle, jobs, calls: () => calls, down: v => { down = v; },
+    hit: async (n, name) => { for (let i = 0; i < n; i++) { w.err = Object.assign(new RangeError("secret text"), name ? { name: typeof name === "function" ? name(i) : name } : {}); w.hub.busy = async () => { throw w.err; };
+      assert.equal((await w.W.default.fetch(new Request(ORIGIN + "/push/busy", { method: "POST", body: "{}", headers: { Origin: ORIGIN, "CF-Connecting-IP": `8.8.${ip >> 8}.${ip++ & 255}` } }), w.env, { waitUntil: p => jobs.push(p) })).status, 500); } await settle(); },
+    pass: async ms => { t.mock.timers.tick(ms); await settle(); },
+    rows: async () => { await flushIncidents(w.s); return [...(await w.s.list({ prefix: "inc:" })).values()].filter(i => i.t === "server_error"); } };
+}
+const sum = rows => rows.reduce((a, i) => a + i.n, 0);
+test("worker: many crashes make few Hub calls, and the saved sum equals the number of crashes", async t => {
+  const w = await storm(t); await w.hit(1); assert.equal(w.calls(), 1, "a single crash is reported at once");
+  await w.hit(299); assert.equal(w.calls(), 1); await w.pass(5000); assert.equal(w.calls(), 2); assert.equal(sum(await w.rows()), 300);
+  await w.pass(60000); assert.equal(w.calls(), 2, "silence makes no calls"); await Promise.all(w.jobs);
+  for (let i = 0; i < 12; i++) { await w.hit(20); await w.pass(5000); } await w.pass(5000);
+  assert.ok(w.calls() <= 15, "a minute of crashes: " + w.calls()); assert.equal(sum(await w.rows()), 540);
+});
+test("worker: kinds of crashes are counted apart in one call, and made-up names can't fill the log", async t => {
+  const w = await storm(t); await w.hit(1, "A"); await w.hit(5, "B"); await w.hit(3, "C"); await w.pass(5000); assert.equal(w.calls(), 2);
+  assert.deepEqual(Object.fromEntries((await w.rows()).map(r => [r.d, r.n])), { A: 1, B: 5, C: 3 });
+  await w.hit(200, i => "N" + i); await w.pass(5000); const rows = await w.rows(); assert.equal(sum(rows), 209); assert.ok(rows.length < 30, String(rows.length)); assert.doesNotMatch(JSON.stringify(rows), /secret/);
+});
+test("worker: the Hub does not answer: the count waits and goes with the next crash", async t => {
+  const w = await storm(t); w.down(true); await w.hit(4); await w.pass(5000); assert.equal(sum(await w.rows()), 0); await Promise.all(w.jobs);
+  w.down(false); await w.pass(5000); await w.hit(1); await w.pass(5000); assert.equal(sum(await w.rows()), 5);
+});
+test("worker: a request whose background work was cut off does not stop later reports", async t => {
+  const w = await storm(t); await w.hit(1); const real = globalThis.setTimeout; globalThis.setTimeout = () => 0; await w.hit(2); globalThis.setTimeout = real; // ההמתנה הזו לא תסתיים לעולם
+  await w.pass(40000); await w.hit(1); await w.pass(5000); assert.equal(sum(await w.rows()), 4);
+});
+test("worker: a burst of crashes then silence: the next minute check saves the full count, also when the scan itself fails", async t => {
+  const w = await storm(t); await w.hit(10); await w.pass(5000); w.hub.scan = async () => { throw new Error("scan"); }; await assert.rejects(w.hub.check());
+  assert.equal(sum([...(await w.s.list({ prefix: "inc:" })).values()].filter(i => i.t === "server_error")), 10);
+});
+test("incidents: one row that can't be saved does not hold the others, and memory stays limited when nothing can be saved", async () => {
+  const s = mem(), put = s.put.bind(s); for (const d of ["A", "B"]) for (let i = 0; i < 3; i++) await incident(s, "server_error", d, NOW + i);
+  s.put = async (k, v) => { if (k.endsWith(":A")) throw new Error("down"); return put(k, v); }; await assert.rejects(flushIncidents(s));
+  assert.deepEqual([...s.map.values()].map(v => [v.d, v.n]), [["A", 1], ["B", 3]]);
+  s.put = async () => { throw new Error("down"); }; for (let i = 0; i < 3000; i++) await incident(s, "server_error", "N" + i, NOW).catch(() => {});
+  s.put = put; await flushIncidents(s, NOW + 61000); assert.ok(s.map.size <= 1002, String(s.map.size));
 });
 test("worker: a crash is written to the incident log, a bad request isn't", async () => {
   const { hub, env, W } = await worker(), jobs = []; hub.busy = async () => { throw new RangeError("secret text"); };
