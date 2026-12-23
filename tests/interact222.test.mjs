@@ -81,7 +81,7 @@ test("7: focus returns instead of dropping to body (history sheet, camera, kid, 
 });
 
 test("8: alert banners do not cover open sheet/settings, SOS always shows", () => {
-  assert.match(css, /body:has\(:is\(\.sheet,#settings\):not\(\[hidden\]\)\) \.alert:not\(:has\(\.alert-sos\)\)\{display:none\}/);
+  assert.match(css, /body:has\(:is\(\.sheet:not\(\.min\),#settings\):not\(\[hidden\]\)\) \.alert:not\(:has\(\.alert-sos\)\)\{display:none\}/);
 });
 
 test("9: promo note never overwrites a visible location explanation", () => {

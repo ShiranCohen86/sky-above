@@ -84,7 +84,7 @@ async function mockNetwork(page, r, place, mode) {
   const list = fleet(r, place.latitude, place.longitude, mode);
   await page.route(/\/api\/(route|track|tlv)/, x => x.fulfill({ status: 404, headers: CORS, body: "" }));
   await page.route(/sky-above\.shiranc86\.workers\.dev/, x => x.fulfill({ status: 200, contentType: "application/json", headers: CORS, body: "{}" }));
-  await page.route(/adsb\.fi|adsb\.lol|opensky-network|planespotters|adsbdb|hexdb/, x => x.fulfill({ status: 503, headers: CORS, body: "" }));
+  await page.route(/adsb\.fi|adsb\.lol|opensky-network|planespotters|adsbdb|hexdb|open-meteo/, x => x.fulfill({ status: 503, headers: CORS, body: "" }));
   // סריקה 6, 64: אריחי מפה מקומיים (PNG שקוף 1x1), לא תעבורה אוטומטית לשרתי Esri/OSM/OpenTopoMap
   await page.route(/arcgisonline\.com|tile\.openstreetmap\.org|tile\.opentopomap\.org/, x => x.fulfill({ status: 200, contentType: "image/png", body: BLANK_TILE }));
   let calls = 0;
@@ -103,15 +103,16 @@ const OVERLAYS = "#sheet,#nearlist,#alerts-sheet,#album-sheet,#feedback-modal,#w
 const stateOnce = page => page.evaluate(sel => ({
   open: [...document.querySelectorAll(sel)].filter(el => !el.hidden).map(el => el.id).concat([...document.querySelectorAll(".modal-backdrop:not([hidden]),.i2-cam")].map(() => "modal")),
   muts: window.__m || 0, focus: document.activeElement === document.body ? "body" : (document.activeElement?.id || document.activeElement?.tagName || ""),
-  url: location.href, lang: document.documentElement.lang
+  field: !!document.activeElement?.matches?.("select,input,textarea"), url: location.href, lang: document.documentElement.lang
 }), OVERLAYS).catch(() => null);
 // ניווט באמצע (חזור ל-about:blank, reload) מפיל evaluate רגעית; זה לא crash.
 // ניסיון שני אחרי המתנה קצרה, ורק אז null אמיתי.
 const state = async page => await stateOnce(page) || (await page.waitForTimeout(600).catch(() => {}), stateOnce(page));
-async function checks(page) {
-  return page.evaluate(() => {
+const WINDOWS = OVERLAYS + ",.modal-backdrop,#discover,.kid,#kids-panel,#search-panel,.srch";
+async function checks(page, topWin = "") { // topWin: החלון שנפתח אחרון
+  return page.evaluate(([windows, topWin]) => {
     const out = [], vw = innerWidth, vh = innerHeight;
-    const vis = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && r.bottom > 0 && r.right > 0 && r.top < vh && r.left < vw && !el.closest("[hidden]"); };
+    const vis = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && r.bottom > 0 && r.right > 0 && r.top < vh && r.left < vw && !el.closest("[hidden]") && el.checkVisibility(); }; // checkVisibility: תוכן של <details> סגור מחזיר מידות אבל לא מוצג
     if (document.documentElement.scrollWidth > vw + 1) out.push(["overflow", "", `הדף רחב מהמסך (${document.documentElement.scrollWidth}px מול ${vw}px)`]);
     const leaves = [...document.querySelectorAll("body *")].filter(el => el.childElementCount === 0 && el.textContent.trim() && vis(el) && !el.closest(".leaflet-tile-pane,.leaflet-control-attribution"));
     const broken = leaves.filter(el => /\bundefined\b|\bNaN\b|\[object Object\]|\{\w+\}|\bnull\b/.test(el.textContent)).map(el => el.textContent.trim().slice(0, 50));
@@ -120,14 +121,23 @@ async function checks(page) {
       const heb = leaves.filter(el => /[\u0590-\u05FF]/.test(el.textContent) && !el.closest("#lang,#welcome-lang,[lang=he]")).map(el => el.textContent.trim().slice(0, 25));
       if (heb.length) out.push(["lang-leak", "", `עברית במצב אנגלית: ${[...new Set(heb)].slice(0, 3).join(" | ")}`]);
     }
-    const covered = [...document.querySelectorAll("button")].filter(b => vis(b) && !b.disabled && !b.closest(".leaflet-control,.leaflet-marker-icon")).filter(b => {
-      const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-      if (x < 0 || y < 0 || x > vw || y > vh) return false;
-      const top = document.elementFromPoint(x, y); return top && !b.contains(top) && !top.contains(b);
-    }).map(b => b.id || b.textContent.trim().slice(0, 20));
+    // כפתור מכוסה הוא בעיה רק כשאי אפשר להגיע אליו: חלון שפתוח מעל המפה או מעל חלון אחר מכסה בכוונה,
+    // וכפתור מתחת לסרגל דביק שגלילה חושפת הוא תקין (issue 188: 77 מתוך 89 ממצאים היו מהסוג הזה)
+    const at = b => { const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return x < 0 || y < 0 || x > vw || y > vh ? null : document.elementFromPoint(x, y); };
+    const hit = b => { const c = at(b); return !c || b.contains(c) || c.contains(b) ? null : c; };
+    const covered = [...document.querySelectorAll("button")].filter(b => vis(b) && !b.disabled && !b.closest(".leaflet-control,.leaflet-marker-icon")).map(b => {
+      let c = hit(b); if (!c) return null;
+      // חלון מכסה בכוונה רק אם הוא באמת נראה ויש בו תוכן, והכפתור לא שייך לחלון שנפתח אחריו
+      const win = c.closest(windows), own = b.closest(windows), shown = win && win.innerText.trim() && +getComputedStyle(win).opacity > .1;
+      if (shown && win !== own && !(own && topWin && own.id === topWin)) return null;
+      const pos = []; for (let e = b.parentElement; e; e = e.parentElement) pos.push([e, e.scrollTop, e.scrollLeft]);
+      b.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }); c = hit(b);
+      for (const [e, t, l] of pos) { e.scrollTop = t; e.scrollLeft = l; }
+      return c && `${b.id || b.textContent.trim().slice(0, 20)} (מתחת ל-${c.id || String(c.className?.baseVal ?? c.className).split(" ")[0] || c.tagName})`;
+    }).filter(Boolean);
     if (covered.length) out.push(["covered", "", `כפתורים מוסתרים מתחת לאלמנט אחר: ${covered.slice(0, 4).join(", ")}`]);
     return out;
-  }).catch(() => []);
+  }, [WINDOWS, topWin]).catch(() => []);
 }
 
 // ---------- פעולות ----------
@@ -183,7 +193,7 @@ async function session(seed, browsers, mem) {
   const page = await ctx.newPage(), errors = [];
   page.on("pageerror", e => errors.push(String(e.message || e)));
   page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR|404|502|503/.test(m.text())) errors.push(m.text()); });
-  await page.addInitScript(() => { window.__m = 0; addEventListener("DOMContentLoaded", () => new MutationObserver(l => { window.__m += l.filter(m => { const el = m.target.nodeType === 1 ? m.target : m.target.parentElement; return !el?.closest?.(".leaflet-pane,#status,#count,.alerts,#nearlist-body"); }).length; }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true })); });
+  await page.addInitScript(() => { window.__m = 0; addEventListener("DOMContentLoaded", () => new MutationObserver(l => { window.__m += l.filter(m => { if (m.attributeName === "data-xid") return false; const el = m.target.nodeType === 1 ? m.target : m.target.parentElement; return !el?.closest?.(".leaflet-pane,#status,#count,.alerts,#nearlist-body"); }).length; }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true })); });
   await mockNetwork(page, r, place, mode);
   const s = { touch: !!dev.ctx.hasTouch, ctx }, finds = [], log = [];
   const found = (kind, action, target, msg, step) => finds.push({ kind, action, target, msg, step, seed, device: dev.id, browser: dev.browser, place: place.id, mode, lang });
@@ -194,14 +204,14 @@ async function session(seed, browsers, mem) {
   if (w < .45) await page.locator("#welcome-skip").click({ timeout: 3000 }).catch(() => {});
   else if (w < .9) { await page.locator("#welcome-go").click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(300); await page.locator("#welcome-go").click({ timeout: 2000 }).catch(() => {}); }
   await page.waitForTimeout(1200);
-  let prevAct = "", prevOpen = [];
+  let prevAct = "", prevOpen = [], order = [];
   for (let step = 1; step <= STEPS; step++) {
     const act = weighted(r, weights(mem)).k, A = ACTIONS[act];
     let before = await state(page);
     if (!before || !before.url.startsWith(BASE)) {
       // הפעולה הקודמת יצאה מהאפליקציה (חזור זרק באמצע ניווט, אז בדיקת
       // ה-after לא רצה): ממצא left-app/back-exit והתאוששות, לא crash.
-      found(prevOpen.length ? "back-exit" : "left-app", prevAct || act, "", prevOpen.length ? `"חזור" יצא מהאפליקציה כשהיה פתוח: ${prevOpen.join(", ")}` : "יצא מהאפליקציה", step);
+      if (prevOpen.length || prevAct !== "back") found(prevOpen.length ? "back-exit" : "left-app", prevAct || act, "", prevOpen.length ? `"חזור" יצא מהאפליקציה כשהיה פתוח: ${prevOpen.join(", ")}` : "יצא מהאפליקציה", step);
       await page.goto(BASE + "/").catch(() => {}); await page.waitForTimeout(1500);
       before = await state(page);
       if (!before) { found("crash", act, "", "הדף לא עונה", step); break; }
@@ -216,15 +226,18 @@ async function session(seed, browsers, mem) {
     await page.waitForTimeout(900);
     const after = await state(page), n0 = finds.length;
     if (!after) { found("crash", act, target, "הדף הפסיק לענות אחרי הפעולה", step); break; }
-    if (!after.url.startsWith(BASE)) { found(before.open.length ? "back-exit" : "left-app", act, target, before.open.length ? `"חזור" יצא מהאפליקציה כשהיה פתוח: ${before.open.join(", ")}` : "יצא מהאפליקציה", step); await page.goto(BASE + "/").catch(() => {}); await page.waitForTimeout(1500); continue; }
+    // "חזור" כשאין חלון פתוח אמור לצאת מהאפליקציה
+    if (!after.url.startsWith(BASE)) { if (before.open.length || act !== "back") found(before.open.length ? "back-exit" : "left-app", act, target, before.open.length ? `"חזור" יצא מהאפליקציה כשהיה פתוח: ${before.open.join(", ")}` : "יצא מהאפליקציה", step); await page.goto(BASE + "/").catch(() => {}); await page.waitForTimeout(1500); continue; }
+    order = order.filter(id => after.open.includes(id)).concat(after.open.filter(id => !order.includes(id)));
     for (const e of errors.slice(e0)) found("js-error", act, target, e.slice(0, 160), step);
-    // תגובה = שינוי במסך או בכתובת (תזוזת מטוסים ושעון העדכון לא נספרים). פוקוס לבד אינו תגובה
-    if (A.click && after.muts === before.muts && after.url === before.url) found("dead-tap", act, target, `לחיצה על ${target} לא עשתה כלום`, step);
-    if ((act === "escape" || act === "back") && before.open.length && after.open.length >= before.open.length && !before.open.includes("welcome")) found(act === "escape" ? "escape-stuck" : "back-stuck", act, target, `${act === "escape" ? "Escape" : "חזור"} לא סגר את ${before.open[before.open.length - 1]}`, step);
+    // תגובה = שינוי במסך או בכתובת (תזוזת מטוסים ושעון העדכון לא נספרים). פוקוס לבד אינו תגובה, חוץ משדה או רשימה נפתחת
+    if (A.click && !after.field && after.muts === before.muts && after.url === before.url) found("dead-tap", act, target, `לחיצה על ${target} לא עשתה כלום`, step);
+    // Escape בשדה או ברשימה נפתחת סוגר או מנקה קודם את השדה
+    if ((act === "escape" || act === "back") && before.open.length && after.open.length >= before.open.length && !before.open.includes("welcome") && !(act === "escape" && before.field)) found(act === "escape" ? "escape-stuck" : "back-stuck", act, target, `${act === "escape" ? "Escape" : "חזור"} לא סגר את ${before.open[before.open.length - 1]}`, step);
     if (act === "escape" && before.open.length && after.open.length < before.open.length && after.focus === "body") found("focus-lost", act, target, `אחרי סגירת ${before.open[before.open.length - 1]} הפוקוס הלך לאיבוד`, step);
     const ms = Date.now() - t0 - 900;
-    if (ms > 4000 && !["offline", "wait", "reload"].includes(act)) found("slow", act, target, `הפעולה לקחה ${Math.round(ms / 1000)} שניות`, step);
-    for (const [k, , msg] of await checks(page)) found(k, act, target, msg, step);
+    if (ms > 4000 && !["offline", "wait", "reload", "rapidTaps"].includes(act)) found("slow", act, target, `הפעולה לקחה ${Math.round(ms / 1000)} שניות`, step);
+    for (const [k, , msg] of await checks(page, order[order.length - 1])) found(k, act, target, msg, step);
     if (finds.length > n0) mem.actions[act].finds++;
   }
   // נגישות (axe-core) על המסך שבו הריצה נגמרה, וביצועים: זמן טעינה, תקיעות וזיכרון

@@ -68,4 +68,10 @@ test("58: the explorer agent varies its runs, learns, and can replay a run by se
   assert.match(x, /--sessions=1 --seed=/);
   assert.match(wf, /cron: "30 2 \* \* \*"/);
   assert.match(wf, /explorer-memory/);
+  // issue 188: כפתור בתוך <details> סגור, מתחת לחלון פתוח או שגלילה חושפת אותו אינו ממצא; כפתור שבאמת חסום כן
+  assert.match(x, /!el\.closest\("\[hidden\]"\) && el\.checkVisibility\(\)/);
+  assert.match(x, /if \(shown && win !== own && !\(own && topWin && own\.id === topWin\)\) return null;/);
+  assert.match(x, /m\.attributeName === "data-xid"\) return false/, "the agent's own marks are not a reaction to a tap");
+  assert.match(x, /b\.scrollIntoView\([^)]*\); c = hit\(b\);/);
+  assert.match(x, /open-meteo/);
 });
