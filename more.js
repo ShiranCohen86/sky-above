@@ -152,7 +152,7 @@ function shareCardData(p) {
   if (r?.from?.lat != null && r?.to?.lat != null && Number.isFinite(p.lat))
     pct = routeProgress([r.from.lat, r.from.lon], [r.to.lat, r.to.lon], [p.lat, p.lon], p.kmh).pct;
   const n = v => Math.round(v).toLocaleString("en-US");
-  const shape = (p.info ? planeShape(p) : SHAPES.jet).match(/d="([^"]+)"/)?.[1] || "";
+  const shape = [...(p.info ? planeShape(p) : SHAPES.jet).matchAll(/ d="([^"]+)"/g)].map(m => m[1]).join(""); // במסוק הרוטור והגוף הם שני paths
   return {
     lang: S.lang, name: label(p),
     sub: [typeName(p), p.call, p.reg].filter((v, i, a) => v && a.indexOf(v) === i).join(" · "),

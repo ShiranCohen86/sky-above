@@ -23,7 +23,7 @@ test("military aircraft are drawn as what they are, not all as fighters", () => 
 });
 
 test("every drawing of a plane uses the shape rule, colour and filters keep the group", () => {
-  const drawn = f => read(f).split("\n").filter(l => !l.includes('typeof planeShape')).join("\n"); // בלי שורות הגיבוי לגרסה ישנה
+  const drawn = f => read(f).split("\n").filter(l => !l.startsWith('if (typeof planeShape') && !(f === 'ideas3.js' && l.includes('typeof planeShape === "function" ? planeShape(p) :'))).join("\n"); // בלי שורות הגיבוי לגרסה ישנה
   for (const f of ["app.js", "more.js", "ideas.js", "ideas3.js"]) assert.doesNotMatch(drawn(f), /shapeFor\((?:planeGroup\(|g\))/, f);
   assert.match(app, /if \(p\.shape !== sh\)/, "marker redraws when the type arrives later, also inside the same group");
   assert.match(app, /c === "fighter" \|\| p\.mil \|\| p\.info\.mil\) return "mil"/, "military filter unchanged");
@@ -36,4 +36,11 @@ test("new lazy files work with an older cached app.js that has no planeShape", (
     vm.runInContext(l, c);
     assert.equal(c.planeShape({}), "shape:heli", f);
   }
+});
+
+test("share card takes every path of the drawing: a helicopter has a rotor and a body", () => {
+  const src = read("more.js").match(/const shape = (\[\.\.\.\(p\.info \? planeShape\(p\)[^\n]*?\.join\(""\));/)?.[1]; assert.ok(src);
+  const d = vm.runInContext(`(p => ${src})`, ctx)({ info: ctx.INFO.H60, pre: "", mil: true });
+  for (const m of ctx.SHAPES.heli.matchAll(/ d="([^"]+)"/g)) assert.ok(d.includes(m[1]));
+  assert.ok(d.length > 100, "body included");
 });
