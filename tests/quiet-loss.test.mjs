@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { run, upsert, expiryNotice, noteShown, weeklyCheck, muteHex } from "../lib/pushhub.mjs";
+import { run, upsert, expiryNotice, noteShown, weeklyCheck, muteHex, flushTests, queueTest } from "../lib/pushhub.mjs";
 import { adminUsers } from "../lib/adminusers.mjs";
 const read = f => readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const seg = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return s.slice(i, j); };
@@ -37,14 +37,19 @@ test("the warning comes only in the evening, not in quiet hours, once for each s
   assert.match(out.at(-1).title, /Alerts stop in 6 days/); assert.equal(out[0].hex, "");
   assert.equal(await go(d38 + 5 * DAY, 410), 1); assert.equal(s.map.has(k), false);
 });
-test("every kind of subscriber is warned: evening summary only, no plane types, and quiet hours all evening", () => quiet(async () => {
-  for (const o of [{ alerts: [], digest: true }, { alerts: [] }, { quiet: true, quietFrom: 16, quietTo: 22 }, { quiet: true, quietFrom: 16, quietTo: 22, alerts: ["sos"] }, { quiet: true, quietFrom: 8, quietTo: 7 }]) {
+test("every kind of subscriber is warned: evening summary only, and quiet hours all evening; at a sane hour", () => quiet(async () => {
+  for (const o of [{ alerts: [], digest: true }, { quiet: true, quietFrom: 16, quietTo: 22 }, { quiet: true, quietFrom: 16, quietTo: 22, alerts: ["sos"] }, { quiet: true, quietFrom: 8, quietTo: 7 }]) {
     const s = mem(), log = []; await upsert(s, body(o), T0);
     for (let h = 36 * 24; h <= 46 * 24; h++) { const at = T0 + h * 3600000; await run(s, async () => [], async (_, p) => { if (p.tag === "expiry") log.push([h / 24, new Date(at + 7200000).getUTCHours()]); return 201; }, at); }
     assert.equal(log.length, 2, JSON.stringify(o)); assert.ok(log[0][0] >= 38 && log[0][0] < 40 && log[1][0] >= 43 && log[1][0] < 45, JSON.stringify(log));
-    if (o.quietFrom === 16) assert.ok(log.every(([, h]) => h < 16 || h >= 22), "outside quiet hours"); assert.equal(subOf(s), undefined);
+    if (o.quietFrom === 16) assert.ok(log.every(([, h]) => h >= 7 && h < 16), "outside quiet hours and not at night: " + JSON.stringify(log)); assert.equal(subOf(s), undefined);
   }
 }));
+test("somebody who chose nothing, or whose push is paused, is not told that alerts will stop; a failed one is not retried at night", async () => {
+  const at = T0 + 40 * DAY; for (const o of [{ alerts: [] }, { disabledUntil: at + DAY }]) { const s = mem(); await upsert(s, body(), T0); const k = [...s.map.keys()].find(k => k.startsWith("sub:")); s.map.set(k, { ...s.map.get(k), ...o }); let n = 0; await expiryNotice(s, [...s.map].filter(([x]) => x === k), async () => { n++; return 201; }, {}, at); assert.equal(n, 0, JSON.stringify(o)); }
+  const s = mem(), hours = []; await upsert(s, body(), T0); for (let h = 38 * 24; h < 44 * 24; h++) { const t = T0 + h * 3600000; await expiryNotice(s, [...s.map].filter(([x]) => x.startsWith("sub:")), async () => { hours.push(new Date(t + 7200000).getUTCHours()); return 500; }, {}, t); }
+  assert.ok(hours.length > 3 && hours.every(h => h >= 7 && h <= 21), String(hours));
+});
 test("an old location stays old after a sync, and a mute is not lost to a report at the same moment", async () => {
   const s = mem(); await upsert(s, body({ locAt: T0 - 50 * DAY }), T0); assert.equal(subOf(s).locAt, T0 - 45 * DAY); await upsert(s, body(), T0); assert.equal(subOf(s).locAt, T0);
   for (let i = 0; i < 20; i++) { const k = [...s.map.keys()].find(k => k.startsWith("sub:")), { shown, mute, ...x } = s.map.get(k); s.map.set(k, x);
@@ -63,6 +68,13 @@ test("the count the phone reports is kept next to the count we sent, needs the t
   assert.equal((await noteShown(s, ENDPOINT, "B".repeat(24), 1)).error, "bad token"); assert.equal((await noteShown(s, "https://fcm.googleapis.com/x", TOKEN, 1)).error, "not subscribed");
   for (const n of [0, -1, 1.5, "3", null]) assert.equal((await noteShown(s, ENDPOINT, TOKEN, n)).error, "bad count"); assert.equal((await u()).n, 8);
 });
+test("every plane alert is counted as sent, also the later stages from the queue; summaries and tests are not", () => quiet(async () => {
+  const s = mem(), N = Date.UTC(2026, 11, 24, 12), hexes = []; await upsert(s, body({ digest: true, lead: 3 }), N - DAY);
+  const at = t => [{ ...plane[0], gs: 240, lat: 32.08 - (165 - (t - N) / 1000) * 240 * 1.852 / 3600 / 111.13 }], send = async (_, p) => { hexes.push(p.hex); return 201; };
+  for (let t = N; t <= N + 300000; t += 10000) { if ((t - N) % 60000 === 0) await run(s, async () => at(t), send, t); await flushTests(s, send, t); }
+  await queueTest(s, ENDPOINT, N + 400000, 1000, TOKEN); await flushTests(s, send, N + 500000);
+  const planes = hexes.filter(Boolean).length; assert.ok(planes >= 2, "more than one stage: " + planes); assert.equal(subOf(s).planeCount, planes); assert.ok(hexes.length > planes, "the test push went out too"); assert.ok(subOf(s).pushCount >= planes);
+}));
 test("the phone counts alerts it showed, sends once a day, and keeps the count when sending fails", async () => {
   const store = new Map(), on = {}, posts = []; let now = T0, ok = true, show = async () => {};
   const self = { addEventListener: (k, f) => { on[k] = f; }, registration: { getNotifications: async () => [], showNotification: () => show(), pushManager: { getSubscription: async () => ({ endpoint: ENDPOINT }) } } };
@@ -128,4 +140,14 @@ test("the GPS message: once, again after a tap on the location button, honest ab
 test("an app that stays open renews the subscription on return and every hour, but not in the background or in the demo", () => {
   const u = ui(); u.on.visibilitychange(); const [f, ms] = u.every.at(-1); assert.equal(ms, 3600000); f(); assert.equal(u.synced(), 2);
   u.sb.document.hidden = true; f(); u.sb.document.hidden = false; u.sb.DEMO = true; f(); assert.equal(u.synced(), 2);
+});
+test("welcome screen: the button turns into a confirmation, and an approval that brought no location is taken back", () => {
+  const more = read("more.js"), kept = new Map(), S = { me: null }; let done, click; const go = { disabled: false, focus() {} };
+  const sb = { S, moreOnce: true, welcomeDone: false, welcomeStep: 1, welcomeGoAt: 0, gpsAsked: false, welcomeMsg: "", Date, recordPerm() {}, welcomeLocApplies: () => true, drawWelcome() {}, setWelcomeStep: s => { sb.welcomeStep = s; }, welcomeNext: () => 2, closeWelcome() {},
+    store: { set: (k, v) => kept.set(k, v), get: (k, d) => kept.get(k) ?? d }, t: k => k, $: () => ({ ...go, addEventListener: (k, f) => { click = f; } }), locate: (f, d) => { done = d; } };
+  sb.window = sb; vm.createContext(sb); vm.runInContext(seg(more, 'if (moreOnce) $("welcome-go").addEventListener("click"', "  // צעד 3: ההסבר") + "});", sb);
+  const tap = (held, ok, code) => { sb.welcomeGoAt = 0; click(); if (held) sb.gpsHeld = held; done(ok, code); };
+  tap(1, false); assert.equal(sb.welcomeMsg, "gpsAbroad"); assert.equal(sb.gpsAsked, true); assert.equal(kept.get("sky-gps"), undefined);
+  tap(0, false, 1); assert.equal(sb.welcomeMsg, "gpsFail"); assert.equal(kept.get("sky-gps"), 0, "denied: not approved"); assert.equal(sb.gpsAsked, false);
+  tap(1, false); tap(0, true); assert.ok(kept.get("sky-gps") > Date.now()); assert.equal(sb.welcomeStep, 2);
 });

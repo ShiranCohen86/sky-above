@@ -144,7 +144,7 @@ html.u8 .alert-txt{display:block;-webkit-line-clamp:unset;max-height:none;line-h
 html.u8 .alert-txt .u8-g1{font-size:15px}
 html.u8 .alert-txt .u8-g2{font-size:13px}
 html.u8 .alert-txt .u8-place{font-size:12px}
-html.u8 #note{padding:8px 12px;font-size:14px;max-width:min(520px,calc(100vw - 84px))}
+html.u8 #note{padding:8px 12px;padding-inline-end:44px;font-size:14px;max-width:min(520px,calc(100vw - 84px))}
 html.u8 #update-bar{flex-wrap:nowrap;align-items:center;gap:8px;padding:6px 8px;font-size:14px;max-width:calc(100vw - 84px)}
 html.u8 #update-bar span{flex:1 1 auto;min-width:0}
 html.u8 #update-bar button{flex:none;padding:4px 10px}
