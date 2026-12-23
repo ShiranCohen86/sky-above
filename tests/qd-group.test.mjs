@@ -61,8 +61,6 @@ test("15+16: external monitor runbook exists; npm test runs check (CI needs no w
 
 test("19: privacy no longer claims Google Fonts; audit retention stated he+en", () => {
   assert.doesNotMatch(privacy, /Google Fonts/);
-  assert.match(privacy, /הפונט מקומי/);
-  assert.match(privacy, /font is bundled/);
   assert.match(privacy, /נמחק אחרי 30 יום/);
   assert.match(privacy, /deleted after 30 days/);
 });

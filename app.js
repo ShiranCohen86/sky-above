@@ -290,7 +290,7 @@ function moveMe(ll, fly) {
   if (fly) map.setView(ll, Math.max(map.getZoom(), 9));
   drawWhere();
 }
-const gpsFake = ({latitude:a,longitude:o}) => !(S.gpsOk>Date.now()) && /Jerusalem|Tel_Aviv/.test(zoneName()) && [[33.6,34.1,35.3,35.8],[29.7,30.4,30.9,31.8],[31.6,32.2,35.75,36.2]].some((b,i) => a>b[0]&&a<b[1]&&o>b[2]&&o<b[3]&&(window.gpsHeld=i+1,window.gpsNote?.(),1));
+const gpsFake = ({latitude:a,longitude:o}) => !(store.get("sky-gps",0)>Date.now()) && /Jerusalem|Tel_Aviv/.test(zoneName()) && [[33.6,34.1,35.3,35.8],[29.7,30.4,30.9,31.8],[31.6,32.2,35.75,36.2]].some((b,i) => a>b[0]&&a<b[1]&&o>b[2]&&o<b[3]&&(window.gpsHeld=i+1,window.gpsNote?.(),1));
 function locate(fly, done) {
   if (!navigator.geolocation) { done?.(false); return; }
   navigator.geolocation.getCurrentPosition(pos => {

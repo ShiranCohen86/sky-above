@@ -318,7 +318,7 @@ export default {
     if (u.pathname === "/push/shown" && req.method === "POST") {
       const body = await readJson(req);
       const r = await hub(env).shown(body && body.endpoint, body && body.token, body && body.n);
-      return json(req, r, r.ok ? 200 : r.error === "not subscribed" ? 404 : r.error === "bad token" ? 403 : 400);
+      return json(req, r, r.ok ? 200 : r.error === "too soon" ? 429 : r.error === "not subscribed" ? 404 : r.error === "bad token" ? 403 : 400);
     }
     // "מתי הכי עמוס מעליך": נתוני השעות של המנוי, רק עם הטוקן שלו
     if (u.pathname === "/push/busy" && req.method === "POST") {
