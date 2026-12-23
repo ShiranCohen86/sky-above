@@ -76,3 +76,10 @@ test("leaving settings with nothing open adds no step", () => {
   t.hashNav("#settings"); t.hashNav("#home");
   assert.deepEqual(t.calls, []);
 });
+test("Map tab right after opening a plane: one Back closes the card", () => {
+  const t = setup({ welcomeOpen: false });
+  t.welcome.hidden = false; t.mutate(); // הכרטיס
+  t.hashNav("#home"); // הלשונית משנה את הכתובת בפעם הראשונה
+  t.back();
+  assert.equal(t.calls.at(-1), "key:Escape");
+});

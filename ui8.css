@@ -174,5 +174,5 @@ html.u8 #update-bar button{flex:none;padding:4px 10px}
 .demobar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* UX-22: landscape נמוך — התראה קומפקטית, המפה נשארת נראית */
 @media(max-height:500px){html.u8 .alert{min-height:40px;padding:2px 2px 2px 8px}html.u8 .alert-txt{line-height:1.2}}
-/* מסך נמוך עם כרטיס ממוזער: אין מקום לשתי התראות בלי לכסות את הידית. השנייה מחכה עד שהראשונה נסגרת; מצוקה תמיד נראית */
-@media(max-height:600px){body:has(.sheet.min:not([hidden])) .alert:not(:first-child):not(.sos){display:none}}
+/* מסך נמוך עם כרטיס ממוזער: אין מקום לשתי התראות בלי לכסות את הידית. השנייה מחכה עד שהראשונה נסגרת; מצוקה תמיד נראית, ולבד */
+@media(max-height:600px){body:has(.sheet.min:not([hidden])) :is(.alert:not(:first-child),.alerts:has(.sos) .alert):not(.sos){display:none}}

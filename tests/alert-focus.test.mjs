@@ -68,7 +68,7 @@ test("alert status explains why, live distance and pass; gone plane keeps last d
 
 test("pending focus picks the plane when data arrives, and opens an honest sheet after timeout", () => {
   const pickedCalls = [];
-  const sandbox = { planes: new Map(), pick: (hex, ctx) => pickedCalls.push([hex, ctx]) };
+  const sandbox = { planes: new Map(), enrich: p => { p.km = 5; }, pick: (hex, ctx) => pickedCalls.push([hex, ctx, sandbox.planes.get(hex)?.km]) };
   const retry = extractFn("retryFocus", sandbox, "let pendingFocus = { hex: 'abc123', ctx: { hex: 'abc123' }, until: Date.now() + 30000 };");
   retry(); assert.deepEqual(pickedCalls, []); // עוד אין נתונים: מחכים, לא מוותרים מיד
   sandbox.planes.set("abc123", {});
@@ -76,6 +76,7 @@ test("pending focus picks the plane when data arrives, and opens an honest sheet
   retry();
   assert.equal(pickedCalls.length, 1);
   assert.equal(pickedCalls[0][0], "abc123");
+  assert.equal(pickedCalls[0][2], 5, "the distance is known before the card is drawn");
   assert.match(app, /pendingFocus = \{ hex, ctx: c, until: Date\.now\(\) \+ 30000 \}/);
   assert.match(app, /if \(ctx\) pick\(hex, ctx\);/); // timeout מהתראה: גיליון כן, לא מסך ריק
   assert.match(app, /else note\(t\("focusGone"\)/); // קישור ששותף בלי התראה: הודעה, לא "למה קיבלת התראה"
