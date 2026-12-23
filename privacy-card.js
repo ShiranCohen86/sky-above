@@ -7,5 +7,8 @@
   };
   const x = TX[document.documentElement.lang === "he" ? "he" : "en"], p = document.createElement("p"), b = document.createElement("b");
   b.textContent = x.b; p.append(b, " " + x.t);
-  const at = [...body.children].find(el => /נתוני שימוש|Usage data/.test(el.textContent)); if (at) at.after(p); else body.append(p);
+  const s = document.createElement("p"), sb = document.createElement("b");
+  sb.textContent = document.documentElement.lang === "he" ? "Sentry (ניסיון):" : "Sentry (trial):";
+  s.append(sb, document.documentElement.lang === "he" ? " כבוי כברירת מחדל. רק אם המנהל הפעיל אותו נשלחים סוג שגיאה, הודעה מנוקה ומיקום בקוד, בלי הודעה חופשית, מיקום, טוקנים או פרטי משתמש; עובר דרך השרת שלנו, אז כתובת ה-IP שלך לא מגיעה ל-Sentry." : " off by default. Only if the admin enabled it: error type, scrubbed message and code location, with no free message, location, tokens or user data; it passes through our server, so your IP never reaches Sentry.");
+  const at = [...body.children].find(el => /נתוני שימוש|Usage data/.test(el.textContent)); if (at) at.after(p, s); else body.append(p, s);
 })();
