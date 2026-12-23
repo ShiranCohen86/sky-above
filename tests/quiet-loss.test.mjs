@@ -45,6 +45,11 @@ test("every kind of subscriber is warned: evening summary only, and quiet hours 
     if (o.quietFrom === 16) assert.ok(log.every(([, h]) => h >= 7 && h < 16), "outside quiet hours and not at night: " + JSON.stringify(log)); assert.equal(subOf(s), undefined);
   }
 }));
+test("a night worker whose whole day is quiet still gets both reminders, at night, whenever the last sync was", () => quiet(async () => {
+  for (const shift of [0, 6, 12, 18]) { const s = mem(), log = [], t0 = T0 + shift * 3600000; await upsert(s, body({ quiet: true, quietFrom: 7, quietTo: 22 }), t0);
+    for (let h = 36 * 24; h <= 46 * 24; h++) { const at = t0 + h * 3600000; await run(s, async () => [], async (_, p) => { if (p.tag === "expiry") log.push(new Date(at + 7200000).getUTCHours()); return 201; }, at); }
+    assert.equal(log.length, 2, String(shift)); assert.ok(log.every(h => h >= 22 || h < 7), String(log)); }
+}));
 test("somebody who chose nothing, or whose push is paused, is not told that alerts will stop; a failed one is not retried at night", async () => {
   const at = T0 + 40 * DAY; for (const o of [{ alerts: [] }, { disabledUntil: at + DAY }]) { const s = mem(); await upsert(s, body(), T0); const k = [...s.map.keys()].find(k => k.startsWith("sub:")); s.map.set(k, { ...s.map.get(k), ...o }); let n = 0; await expiryNotice(s, [...s.map].filter(([x]) => x === k), async () => { n++; return 201; }, {}, at); assert.equal(n, 0, JSON.stringify(o)); }
   const s = mem(), hours = []; await upsert(s, body(), T0); for (let h = 38 * 24; h < 44 * 24; h++) { const t = T0 + h * 3600000; await expiryNotice(s, [...s.map].filter(([x]) => x.startsWith("sub:")), async () => { hours.push(new Date(t + 7200000).getUTCHours()); return 500; }, {}, t); }
