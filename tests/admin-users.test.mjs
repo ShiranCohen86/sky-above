@@ -191,8 +191,8 @@ test("backup warning and privacy completeness (activity, dates, versions, backup
   const [privacy, adminJs] = await Promise.all(["privacy.js", "admin.js"].map(f => readFile(new URL(f, root), "utf8")));
   assert.match(adminJs, /מיקום מדויק/); assert.match(adminJs, /העותק נשאר אצלך גם אחרי מחיקה מהשרת/);
   for (const re of [/מונה התראות/, /מספר טיסה/, /תאריכי יצירה\/עדכון/, /גרסת האפליקציה/, /מערכת הפעלה/, /דפדפן וגרסתו/,
-                    /עותק גיבוי שהמנהל הוריד שורד מחיקה/, /יומן ביקורת נפרד \(עד אחת ל-5 דקות\)/,
+                    /עותק גיבוי שהמנהל הוריד שורד מחיקה/, /יומן ביקורת, שנמחק אחרי 30 יום/,
                     /alert counter/, /flight number/, /created\/updated dates/, /app version/, /operating system/,
-                    /browser and its version/, /backup copy the admin downloaded survives/, /separate audit log \(at most one per 5 minutes\)/])
+                    /browser and its version/, /backup copy the admin downloaded survives/, /audit log, deleted after 30 days/])
     assert.match(privacy, re);
 });

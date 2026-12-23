@@ -17,6 +17,7 @@
       fOn: "מסנן פעיל: {n} מוצגים · ניקוי", fAllHidden: "המסנן מסתיר עכשיו את כל המטוסים הקרובים.", fClear: "לנקות את המסנן", fOnly: "רק הסוגים שלי · ניקוי", filterLbl: "סינון מטוסים במפה",
       legend: "מקרא", mapInfo: "על המפה והמקורות",
       grab: "גובה הרשימה", sheetMin: "למזער", sheetMax: "להרחיב", grabPeek: "הרשימה מוקטנת", grabHalf: "חצי מסך", grabFull: "מסך מלא",
+      gpsHeld: "ה-GPS מראה שאתה ב{p}. יש באזור שיבושי GPS, אז לא שינינו את המיקום שלך.", gpsSaved: "המיקום השמור שלך הוא {p}, וזה כנראה שיבוש GPS. אפשר לבחור עיר בהגדרות, או לחכות שה-GPS יחזור.", gpsReal: "אני באמת שם", gpsAt: ["ביירות", "קהיר", "עמאן"],
       seen: "נראה לפני {s}", passed: "עבר לפני {t}", notComing: "כבר לא בדרך לכאן", noData: "אין עליו מידע עדכני",
       mute: "להשתיק את המטוס הזה ל-24 שעות", muted: "השתקתי את {n} ל-24 שעות. מצוקה עדיין תגיע.",
       solo: "רק המטוס הזה במפה", soloOff: "להציג את כל המטוסים",
@@ -48,6 +49,7 @@
       fOn: "Filter on: {n} shown · clear", fAllHidden: "The filter is hiding every nearby plane right now.", fClear: "Clear the filter", fOnly: "Only my types · clear", filterLbl: "Filter planes on the map",
       legend: "Legend", mapInfo: "About the map and sources",
       grab: "List height", sheetMin: "Minimize", sheetMax: "Expand", grabPeek: "List minimized", grabHalf: "Half screen", grabFull: "Full screen",
+      gpsHeld: "GPS shows you in {p}. GPS is disrupted in this region, so we kept your location as it was.", gpsSaved: "Your saved location is {p}, probably because GPS was disrupted. You can pick a city in settings, or wait for GPS to recover.", gpsReal: "I'm really there", gpsAt: ["Beirut", "Cairo", "Amman"],
       seen: "seen {s} ago", passed: "passed {t} ago", notComing: "no longer heading here", noData: "no current data",
       mute: "Mute this plane for 24 hours", muted: "Muted {n} for 24 hours. Emergencies still come through.",
       solo: "Only this plane on the map", soloOff: "Show all planes",
@@ -927,6 +929,25 @@
       else { map.setView([p.lat, p.lon], Math.max(map.getZoom(), 9), { animate: false }); centerAbove([p.lat, p.lon], { animate: false }); }
     };
   }
+
+  // ---------- שיבוש GPS וסנכרון ----------
+  // gpsFake ב-app.js: טלפון עם שעון ישראל שמראה ביירות, קהיר או עמאן, הוא כנראה בשיבוש GPS, והמיקום לא מתקבל; כאן מסבירים פעם אחת בכל פתיחה, ונותנים למי שבאמת שם לאשר ליממה
+  let gpsTold = false;
+  window.gpsNote = safe(() => {
+    if (gpsTold || !window.gpsHeld || !$("welcome").hidden) return; // במסך הפתיחה ההסבר מופיע בתוכו (more.js)
+    gpsTold = true;
+    const at = window.gpsHeld, saved = S.me && !S.meManual && gpsFake({ latitude: S.me[0], longitude: S.me[1] }); window.gpsHeld = at;
+    note(tx(saved ? "gpsSaved" : "gpsHeld", { p: L8().gpsAt[window.gpsHeld - 1] }), false, "explain");
+    const b = document.createElement("button"); b.id = "gps-ok"; b.textContent = tx("gpsReal");
+    b.addEventListener("click", () => { store.set("sky-gps", Date.now() + 864e5); hideNote(); locate(true); });
+    $("note").append(document.createElement("br"), b);
+  });
+  window.gpsNote();
+  // לחיצה על כפתור המיקום מסבירה שוב, ולא נשארת בלי תגובה
+  const locate0 = locate; locate = function (fly, done) { if (fly) gpsTold = false; return locate0(fly, done); };
+  // המנוי בשרת מתעדכן גם כשהאפליקציה נשארה פתוחה ברקע או על טאבלט ולא זזה, אחרת הוא נמחק אחרי 45 יום. pushSend מגביל לפעם ב-6 שעות
+  const renew = safe(() => { if (!document.hidden && !DEMO) pushSync(); });
+  document.addEventListener("visibilitychange", renew); setInterval(renew, 3600000);
 
   // ---------- הפעלה ----------
   const boot = safe(() => {

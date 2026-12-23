@@ -1,5 +1,5 @@
 // גרסה ומה חדש; רשומה חדשה בראש
-window.APP_VERSION = "2.49.6";
+window.APP_VERSION = "2.50.0";
 window.CHANGELOG = [
-  { version: "2.49.6", date: "2026-12-23", he: ["🔊 קול מדויק"], en: ["🔊 Live voice"] },
+  { version: "2.50.0", date: "2026-12-23", he: ["⏳ תזכורת"], en: ["⏳ Reminder"] },
 ];

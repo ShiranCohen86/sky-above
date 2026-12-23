@@ -242,6 +242,14 @@ test("worker: every admin route is closed without the password, and answers are 
   const r = await go("/admin/overview"); assert.equal(r.status, 200); assert.equal(r.headers.get("cache-control"), "no-store");
   assert.equal((await go("/admin/settings", { evil: 1 })).status, 400); assert.equal((await go("/admin/loc", { id: "nope" })).status, 404);
 });
+test("worker: the phone's shown count goes through its own route, only with the right token", async () => {
+  const { go, s } = await worker(), hex = async (x, n) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x)))].slice(0, n).map(b => b.toString(16).padStart(2, "0")).join("");
+  const E = "https://fcm.googleapis.com/a", token = "A".repeat(24), key = "sub:" + await hex(E, 12);
+  s.map.set(key, { endpoint: E, keys: { p256dh: "k", auth: "a" }, lat: 32, lon: 34, updated: Date.now(), planeCount: 5, tokenHash: await hex("sky-push:" + token, 32) });
+  const send = async o => (await go("/push/shown", { endpoint: E, token, n: 3, ...o }, null)).status;
+  assert.equal(await send({ token: "B".repeat(24) }), 403); assert.equal(await send({ n: 0 }), 400); assert.equal(await send({ endpoint: E + "b" }), 404); assert.equal(await send(), 200); assert.equal(await send(), 429);
+  assert.equal(s.map.get(key).shown.n, 3);
+});
 test("worker: a fingerprint session reads and changes, but can't back up, restore or add devices", async () => {
   const { go, s } = await worker(), d = await device();
   const { challenge: c1 } = await (await go("/admin/passkey/add-start", {})).json(); assert.equal((await go("/admin/passkey/add", await d.create(c1))).status, 200);
