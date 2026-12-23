@@ -111,7 +111,7 @@ test("focus: enters the dialog on open, survives chips, returns to the map on cl
   const el = () => ({ hidden: false, focus: () => focused.push(1), classList: { add() {}, remove() {} } });
   const els = { "welcome-go": el(), "welcome-title": el(), welcome: el(), count: el(), note: { insertAdjacentHTML() {} } };
   const sandbox = {
-    $: id => els[id], document: { body: { classList: { add() {}, remove() {} } } },
+    $: id => els[id], document: { body: { classList: { add() {}, remove() {} } } }, welcomeBg: on => { assert.equal(on, false); },
     store: { set() {} }, localStorage: { removeItem() {} }, S: { me: [32, 34] },
     note() {}, t: k => k, esc: s => s, drawWelcome() {}, welcomeStep: 0, welcomeStepAt: 0
   };
