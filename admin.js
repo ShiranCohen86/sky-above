@@ -234,6 +234,7 @@ const NT = { feedback: "תגובה חדשה", fault: "תקלה", quota: "מכס�
 const LOG = { login: "כניסה", overview: "צפייה בסקירה", users: "צפייה במשתמשים", notes: "צפייה בתגובות", usage: "צפייה בהצעות", fixed: "תגובה סומנה כתוקנה", unfixed: "תגובה נפתחה מחדש", "delete-note": "תגובה נמחקה", backup: "גיבוי", restore: "שחזור", "passkey-add": "נוסף מכשיר לטביעת אצבע", "passkey-drop": "הוסרו מכשירי טביעת אצבע", "card-drop": "נמחק כרטיס שימוש", "hint:done": "הצעה סומנה כטופלה", "hint:ignore": "הצעה הוסתרה", "hint:show": "הצעה חזרה" };
 const logText = a => { const [k, b, c] = String(a.action).split(":"), who = id => people.find(u => u.id === id)?.nick || "משתמש שנמחק";
   return k === "switch" ? `${SW[b]?.[0] || b}: ${c === "on" ? "הופעל" : "כובה"}` : k === "notify" ? `${NT[b] || b}: ${MODE[c] || c}` : k === "exact-loc" ? "מיקום מדויק של " + who(b) : k === "test-push" ? "בדיקה אל " + who(b) : LOG[a.action] || a.action; };
+const pct1 = (a, b) => `${num(a)} (${(a / b * 100).toFixed(1)}%)`;
 function drawSystem() {
   const d = data, s = d.settings, H = d.health, set = async (patch, done) => { try { await post("/admin/settings", patch); toast(done); } catch (e) { toast(human(e), "bad"); } await load(true); };
   const yes = (ok, text) => AK.badge(text, ok ? "ok" : "warn"), src = H.via.fiPath === "down" ? [false, "לא עונה"] : H.via.fiPath === "fallback-only" ? [true, "עובד דרך הגיבוי"] : [true, "עובד"];
@@ -245,6 +246,7 @@ function drawSystem() {
       ["סריקה אחרונה", H.lastRunAgeSec == null ? "עוד לא" : "לפני " + secs(H.lastRunAgeSec)], ["מקור הטיסות", yes(...src)], ["אזורים", H.groups == null ? null : num(H.groups)],
       ["התראה אחרונה", H.lastPushAgeSec == null ? "עוד לא" : "לפני " + span(H.lastPushAgeSec * 1000)], ["בדיקת תגובות ב-AI", yes(d.ai && s.aiCheck, d.ai ? s.aiCheck ? "פעילה" : "כבויה" : "לא מוגדרת")]]))),
     AK.section("מכסות", AK.panel(AK.meter({ label: "מקומות למנויים", used: d.subs.n, cap: d.subs.max }), AK.meter({ label: "מקור הגיבוי היום", used: d.source.used, cap: d.source.daily }), h("p", { class: "ak-note" }, "המקור הראשי בלי מכסה יומית."))),
+    AK.section("איכות המיקומים", AK.panel(d.posq?.n ? AK.kv([["דיווחי מיקום", `${num(d.posq.n)} ב-${count(d.posq.days, "יום אחד", "ימים")}`], ["בדיוק נמוך", pct1(d.posq.low, d.posq.n)], ["נפסלו כקפיצה", pct1(d.posq.jump, d.posq.n)]]) : h("p", { class: "ak-empty" }, "עוד אין מדידה."), h("p", { class: "ak-note" }, "דיוק נמוך: המטוס עצמו מדווח שהמיקום שלו לא אמין. זו מדידה בלבד, וההתראות לא משתנות לפיה."))),
     AK.section("התראות", AK.rank({ title: "נשלחו ב-14 ימים, לפי סוג", rows: cats.filter(([, v]) => v.ok).map(([k, v]) => ({ label: cat(k), n: v.ok })), empty: "הספירה לפי סוג מתחילה מגרסה 2.49." }),
       cats.some(([, v]) => v.bad) ? AK.rank({ title: "נכשלו ב-14 ימים, לפי סוג", rows: cats.filter(([, v]) => v.bad).map(([k, v]) => ({ label: cat(k), n: v.bad })) }) : null, AK.bars({ title: "התראות שנכשלו", days: d.days, values: d.series.failed }),
       lastPushError ? h("p", { class: "ak-note" }, `הדחייה האחרונה: קוד ${lastPushError.status || "אין תשובה"}, ${when(lastPushError.at)}.`) : null),
