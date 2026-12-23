@@ -3,8 +3,8 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-fa50990c51";
-const VERSION = "2.49.6"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-153bae6003";
+const VERSION = "2.50.0"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
@@ -177,8 +177,22 @@ self.addEventListener("push", e => {
   const quiet = () => { o.renotify = false; o.silent = true; delete o.vibrate; };
   e.waitUntil(Promise.all([self.registration.getNotifications({ tag }).catch(() => []), closedRecently()]).then(([ns, closed]) => {
     if (st && (ns.some(n => n.data?.st === st && Date.now() - n.timestamp < 3e5) || Date.now() - (closed[tag + "|" + st] || 0) < 3e5)) quiet();
-  }).catch(() => {}).then(() => self.registration.showNotification(d.title || "מטוס מתקרב", o)));
+  }).catch(() => {}).then(() => self.registration.showNotification(d.title || "מטוס מתקרב", o)).then(() => d.hex && noteShown()));
 });
+// כמה התראות על מטוסים הוצגו. נספר במכשיר ונשלח לכל היותר פעם ב-20 שעות (כישלון: ניסיון נוסף אחרי שעה)
+let shownJob = Promise.resolve();
+const noteShown = () => shownJob = shownJob.then(async () => {
+  const c = await caches.open(RECENT), read = k => c.match(k).then(r => r ? r.json() : null).catch(() => null), now = Date.now();
+  let s = await read("shown"); s = { n: (s?.n || 0) + 1, at: s?.at || 0 };
+  const save = () => c.put("shown", new Response(JSON.stringify(s), { headers: { "Content-Type": "application/json" } }));
+  await save();
+  if (now - s.at < 20 * 3600000) return;
+  const saved = await read("push-sync"), sub = await self.registration.pushManager.getSubscription().catch(() => null);
+  if (!saved || !/^https:\/\/.+\/push\/sub$/.test(saved.url || "") || !sub) return;
+  const r = await fetch(saved.url.replace(/\/push\/sub$/, "/push/shown"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint, token: saved.body?.token, n: s.n }) }).catch(() => null);
+  s = r?.ok ? { n: 0, at: now } : { n: s.n, at: now - 19 * 3600000 };
+  await save();
+}).catch(() => {});
 const closedRecently = () => caches.open(RECENT).then(c => c.match("closed")).then(r => r ? r.json() : {}).catch(() => ({}));
 self.addEventListener("notificationclose", e => {
   const { tag } = e.notification, st = e.notification.data?.st;

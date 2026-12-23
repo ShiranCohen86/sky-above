@@ -121,7 +121,7 @@ test("client: parallel locations, place name everywhere, manual not overwritten 
   assert.match(app, /<bdi>\$\{esc\(loc\?\.name/); // באנר עם שם מקום, בלי אימוג'י (קבוצה B)
   assert.match(app, /place: ctx\?\.place/); // היסטוריה
   assert.match(app, /if \(c\.place\) lines\.push/); // alert-why
-  assert.match(app, /if \(S\.meManual\) return;/); // watch לא דורס ידני
+  assert.match(app, /if \(S\.meManual \|\| gpsFake\(pos\.coords\)\) return;/); // watch לא דורס ידני
   assert.match(app, /function setManual\(ll\) \{ if \(watchId != null/); // setManual עוצר watch
   assert.match(ideas, /data-on=/); // מתג הפעלה למקום
   assert.match(ideas, /placeHint/);
