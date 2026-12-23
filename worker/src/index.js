@@ -23,6 +23,7 @@ import { enqueue, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notify
 import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
 import { captureSentry, captureBrowser, workerCapOk, sentryOn } from "../../lib/sentry.mjs";
+import { clarityConfig } from "../../lib/clarity.mjs";
 
 const json = (req, body, status = 200, extra = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...corsHeaders(req), ...extra } });
@@ -437,6 +438,7 @@ export default {
       return json(req, { error: "not found" }, 404);
     }
     // נתוני טיסות: /api/planes, /api/route, /api/track, /api/tlv (lib/api.mjs)
+    if (u.pathname === "/api/clarity-config" && req.method === "GET") return json(req, clarityConfig(env), 200, { "Cache-Control": "no-store" });
     if (u.pathname === "/api/sentry-config" && req.method === "GET") { const on = sentryOn(env); return json(req, { enabled: on, until: on ? Date.parse(env.SENTRY_UNTIL) : 0 }, 200, { "Cache-Control": "no-store" }); }
     if (u.pathname === "/api/sentry-event" && req.method === "POST") {
       if (!sentryOn(env)) return json(req, { ok: false, off: true }, 200);
