@@ -143,3 +143,10 @@ test("a fast plane that passed while the screen was off for 45 seconds: passed",
   const s = setup(), p = s.plane({ km: 6, gs: 520 }); s.hide(); const b = s.alert(p);
   s.fly(45); s.show(); assert.match(b.txt.innerHTML, /passed/);
 });
+test("a short gap that has nothing to do with the pass does not make a turned-away plane passed", () => {
+  for (const [near, km, gs, t, turnAt] of [[5, 12, 120, "EC35", 8], [10, 35, 300, "B738", 20]]) {
+    const s = setup(); s.c.S.near = near; const p = s.plane({ km, gs, t }); s.hide(); const b = s.alert(p);
+    let tr = 0, min = 99; for (let i = 0; i < 40; i++) { if (s.at.km <= turnAt) tr = Math.min(180, tr + 30); s.fly(10, { track: tr }); if (i < 1 || i > 3) s.flush(); min = Math.min(min, p.km); } // 30 שניות מסך כבוי
+    assert.ok(min > near); s.show(); assert.match(b.txt.innerHTML, /notComing/, t);
+  }
+});
