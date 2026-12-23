@@ -29,6 +29,11 @@
       if (left) for (let i = openOverlays(); i > 0; i--) step();
       return;
     }
+    // לחיצה על לשונית "מפה" כשכבר במפה: אותה כתובת, אירוע בלי מצב, והצעד הנוכחי נשאר. זה לא "חזור", ולכן ספירת הצעדים לא משתנה
+    if (!e.state && backDepth && history.state?.skyBack === backDepth) {
+      if (openOverlays()) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      return;
+    }
     if (n >= backDepth) return;
     backDepth = n;
     if (openOverlays()) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
