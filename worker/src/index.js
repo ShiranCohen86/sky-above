@@ -348,7 +348,7 @@ export default {
       // degraded = ביט אחד בלבד, כדי שה-live-check יבחין בין תקלה למצב מושהה/מואט בלי פירוט
       // fault = תקלה אמיתית (cron לא רץ 5 דקות, סריקה עצורה, מפתח הפוש שלנו נדחה, adsb.fi לא זמין בשום דרך), ביט אחד בלי פירוט.
       // בלעדיו ה-live-check ראה רק ok:false+degraded והסתפק באזהרה גם כשהשירות מת (סקירה 23.12, ממצא 1)
-      const fault = !h.ok && (h.lastRunAgeSec == null || h.lastRunAgeSec > 300 || h.scanState === "stopped" || h.pushState === "auth-fault" || h.via?.fiPath === "down");
+      const fault = !h.ok && (h.lastRunAgeSec == null || h.lastRunAgeSec > 300 || h.failStreak >= 5 || h.scanState === "stopped" || h.pushState === "auth-fault" || h.via?.fiPath === "down");
       return json(req, { ok: h.ok, degraded: !!(h.degraded || h.pushState === "dead"), fault, service: "sky-above" }, h.ok ? 200 : 503, { "Cache-Control": "no-store" });
     }
     if (u.pathname === "/" || u.pathname === "/api") return json(req, { ok: true, name: "sky-above-api" });

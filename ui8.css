@@ -173,4 +173,4 @@ html.u8 #update-bar button{flex:none;padding:4px 10px}
 .demobar{bottom:calc(var(--navh) + 10px);inset-inline-start:12px;max-width:calc(100vw - 24px);font-size:14px;padding-inline-start:12px}
 .demobar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* UX-22: landscape נמוך — התראה קומפקטית, המפה נשארת נראית */
-@media(max-height:500px){html.u8 .alert{min-height:40px;padding:2px 2px 2px 8px}html.u8 .alert-txt{-webkit-line-clamp:2;max-height:2.6em}}
+@media(max-height:500px){html.u8 .alert{min-height:40px;padding:2px 2px 2px 8px}html.u8 .alert-txt{line-height:1.2}}

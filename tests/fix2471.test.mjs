@@ -56,7 +56,7 @@ test("review 23.12, finding 1: public /health marks a real fault, and live-check
   assert.equal(typeof old.health, "string", "a server without the fault bit: not ok stays red");
   const paused = await runChecks("https://x.test", { fetcher: make({ ok: false, degraded: true, fault: false, service: "sky-above" }), retry: false });
   assert.deepEqual(paused.health, { warn: "degraded (details in /admin/health)" });
-  assert.match(read("worker/src/index.js"), /const fault = !h\.ok && \(h\.lastRunAgeSec == null \|\| h\.lastRunAgeSec > 300 \|\| h\.scanState === "stopped" \|\| h\.pushState === "auth-fault" \|\| h\.via\?\.fiPath === "down"\);/);
+  assert.match(read("worker/src/index.js"), /const fault = !h\.ok && \(h\.lastRunAgeSec == null \|\| h\.lastRunAgeSec > 300 \|\| h\.failStreak >= 5 \|\| h\.scanState === "stopped" \|\| h\.pushState === "auth-fault" \|\| h\.via\?\.fiPath === "down"\);/);
 });
 
 test("review 23.12, finding 5: a cell cache hit stops being fresh by total age (at least 5 s)", async () => {
@@ -81,4 +81,7 @@ test("review 23.12, findings 2-4: hidden alerts wait and speak the time left; di
   assert.match(css, /html\.u8 \.alert-txt\{display:block;-webkit-line-clamp:unset;max-height:none/);
   assert.match(js, /map\.panBy\(\[pt\.x - cx, pt\.y - \(hudBot\(\) \+ sheetTopY\(\)\) \/ 2\], opts\)/);
   assert.match(js, /paddingTopLeft: \[50, hudBot\(\) \+ 10\]/);
+  assert.match(js, /self\.skyHudBot = hudBot;/);
+  assert.match(app, /map\.panBy\(\[0, pt\.y - \(\(self\.skyHudBot\?\.\(\) \|\| 80\) \+ sheetTopY\(\)\) \/ 2\]/);
+  assert.doesNotMatch(css, /-webkit-line-clamp:2;max-height:2\.6em/);
 });

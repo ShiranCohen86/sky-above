@@ -775,7 +775,7 @@ function pick(hex, ctx) {
   $("sheet").querySelector(".x")?.focus({ preventScroll: true });
   if (p && !DEMO && albumAdd(p)) note(t("albumNew", { name: typeName(p) }), false, "win");
   if (p && ctx) framePlane(p);
-  else if (p) { if (WIDE.matches) centerAbove([p.lat, p.lon], { animate: !REDUCED }); else { const pt = map.latLngToContainerPoint([p.lat, p.lon]); map.panBy([0, pt.y - (80 + sheetTopY()) / 2], { animate: !REDUCED }); } }
+  else if (p) { if (WIDE.matches) centerAbove([p.lat, p.lon], { animate: !REDUCED }); else { const pt = map.latLngToContainerPoint([p.lat, p.lon]); map.panBy([0, pt.y - ((self.skyHudBot?.() || 80) + sheetTopY()) / 2], { animate: !REDUCED }); } }
 }
 function distKm(a, b) { return Math.hypot((a[0] - b[0]) * kyAt(a[0]), dlon(a[1], b[1]) * kxAt(a[0])); }
 function routeProgress(from, to, here, kmh) {

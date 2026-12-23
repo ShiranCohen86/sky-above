@@ -839,6 +839,7 @@
     const top = map.getContainer().getBoundingClientRect().top;
     return Math.max(80, ...[...document.querySelectorAll(".hud.top-start,.hud.top-end")].map(e => e.getBoundingClientRect().bottom - top));
   }
+  self.skyHudBot = hudBot; // גם הנגיעה במטוס בטלפון (pick ב-app.js) משתמשת בגובה האמיתי
   if (typeof centerAbove === "function" && typeof sheetTopY === "function") {
     centerAbove = function (ll, opts) {
       const pt = map.latLngToContainerPoint(ll), w = map.getSize().x, side = sheetSide();
