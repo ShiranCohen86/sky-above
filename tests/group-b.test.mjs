@@ -186,7 +186,7 @@ test("blocker B: app beep/speak/sayText/showNotification gated by classroom clas
       SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
       window: {}, addEventListener() {}, setTimeout: () => 0, clearTimeout() {},
       note: () => {}, t: (k, v = {}) => k, esc: s => String(s), typeName: () => "Boeing 787",
-      dir: () => "מזרח", label: p => p.call, alertShape: () => "jet", shapeFor: () => "",
+      dir: () => "מזרח", label: p => p.call, alertShape: () => "jet", shapeFor: () => "", planeShape: () => "",
       ctxOf: () => ({}), saveRecent() {}, armTop() {}, dismissAlert() {},
       $: () => ({ prepend() {}, children: [] }),
       pushNote: () => ["head", { tag: "a1", data: {} }],

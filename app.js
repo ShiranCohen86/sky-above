@@ -570,6 +570,7 @@ const SHAPES = {
   heli: '<path class="rotor" d="M-7.8-7 7.8.6M7.8-7-7.8.6"/><path d="M0-6.4c1.35 0 2.2 1.5 2.2 3.2 0 1.5-.8 2.6-1.75 3.2l.35 6.2 1.5 1.9v.9L.35 9.1 0 9.6-.35 9.1l-1.95.9v-.9l1.5-1.9.35-6.2c-.95-.6-1.75-1.7-1.75-3.2 0-1.7.85-3.2 2.2-3.2z"/>'
 };
 const shapeFor = g => g === "heli" ? SHAPES.heli : g === "mil" ? SHAPES.fighter : g === "wide" || g === "cargo" ? SHAPES.wide : g === "small" ? SHAPES.prop : SHAPES.jet;
+const planeShape = p => { const ak = alertShape(p); return shapeFor({ fighter: "mil", prop: "small" }[ak] || ak); };
 const SIZE = { wide: 1.14, cargo: 1.1, mil: .98, narrow: 1, biz: .86, small: .82, heli: .94, unknown: .9 };
 function labelDetail(p) {
   const alt = p.altM == null ? "" : p.altM < 1000 ? Math.round(p.altM) + "m" : "FL" + Math.round(p.altM / 30.48);
@@ -597,22 +598,22 @@ function tick() {
   for (const p of planes.values()) {
     enrich(p);
     if (p.km <= 90) p.stale ? m++ : n++;
-    const g = planeGroup(p);
+    const g = planeGroup(p), sh = planeShape(p);
     if (!p.marker) {
-      p.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="ac"><svg viewBox="-10 -10 20 20" aria-hidden="true">${shapeFor(g)}</svg><span class="cs"><b></b><i></i></span></div>`, iconSize: [0, 0] }), keyboard: true, title: label(p) }).addTo(map);
+      p.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="ac"><svg viewBox="-10 -10 20 20" aria-hidden="true">${sh}</svg><span class="cs"><b></b><i></i></span></div>`, iconSize: [0, 0] }), keyboard: true, title: label(p) }).addTo(map);
       p.marker.on("click", () => pick(p.hex));
       const mel = p.marker.getElement();
       if (mel) {
         mel.setAttribute("role", "button");
         mel.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); lastFocus = mel; pick(p.hex); } });
       }
-      p.group = g;
+      p.shape = sh;
     } else {
       p.marker.setLatLng(shown(p));
-      if (p.group !== g) {
-        p.group = g;
+      if (p.shape !== sh) {
+        p.shape = sh;
         const svg = p.marker.getElement()?.querySelector("svg");
-        if (svg) svg.innerHTML = shapeFor(g);
+        if (svg) svg.innerHTML = sh;
       }
     }
     const el = p.marker.getElement();
@@ -1195,7 +1196,7 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
   const b = document.createElement("div");
   b.className = "alert" + (p.sos ? " sos" : stage === "over" ? " over" : ""); b.dataset.hex = p.hex;
   if (p.sos) b.setAttribute("role", "alert");
-  const ak = alertShape(p); b.innerHTML = `<button class="alert-main"><span aria-hidden="true"><svg viewBox="-10 -10 20 20" width="22" height="22">${shapeFor({ fighter: "mil", prop: "small" }[ak] || ak)}</svg></span><span class="alert-txt">${p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b> ` : ""}<bdi>${esc(loc?.name || t("myLoc"))}</bdi><br>${alertWording(p, when, soon, g)}${g.km >= 2 ? "<br>" + esc(t("look", { d: dir(g.bearing) })) : ""}</span></button><button class="alert-x" aria-label="${esc(t("dismiss"))}">✕</button>`;
+  b.innerHTML = `<button class="alert-main"><span aria-hidden="true"><svg viewBox="-10 -10 20 20" width="22" height="22">${planeShape(p)}</svg></span><span class="alert-txt">${p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b> ` : ""}<bdi>${esc(loc?.name || t("myLoc"))}</bdi><br>${alertWording(p, when, soon, g)}${g.km >= 2 ? "<br>" + esc(t("look", { d: dir(g.bearing) })) : ""}</span></button><button class="alert-x" aria-label="${esc(t("dismiss"))}">✕</button>`;
   const ctx = ctxOf(p, cat, g, loc); alertCtxByHex.delete(p.hex); alertCtxByHex.set(p.hex, ctx); if (alertCtxByHex.size > 50) alertCtxByHex.delete(alertCtxByHex.keys().next().value);
   if (DEMO) (globalThis.__demoRecent ??= []).unshift({ ...ctx, cat: cat.id, at: Date.now() }); else saveRecent(p, cat, ctx);
   $("alerts").prepend(b);

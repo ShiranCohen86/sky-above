@@ -1,6 +1,7 @@
 // השמיים מעלינו - הרעיונות שנבחרו ב-19.12.2026: מצב ילדים, חידון "נחש את המטוס", דרכון מדינות,
 // מקומות שמורים, "אראה אותו?", המסלול הפעיל בנתב"ג, "אורח נדיר" כשהאפליקציה פתוחה, והגדרת סיכום ערב.
 // נטען אחרי הפתיחה (app.js), כדי שלא יכביד על הטעינה הראשונה, ומשתמש בפונקציות ובמשתנים של app.js.
+if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGroup(p)); // קובץ חדש עם app.js ישן מהמטמון, עד הרענון
 (() => {
   const TX = {
     he: {
@@ -288,7 +289,7 @@
     quizBox = document.createElement("div");
     quizBox.className = "modal-backdrop quiz"; quizBox.setAttribute("role", "dialog"); quizBox.setAttribute("aria-modal", "true"); quizBox.setAttribute("aria-labelledby", "quiz-h");
     const art = ph ? `<img class="quiz-img" src="${esc(ph.src)}" alt="${esc(tx("quizAlt"))}">`
-      : `<div class="quiz-img quiz-sil" aria-hidden="true"><svg viewBox="-10 -10 20 20"><g transform="rotate(${Math.round(p.track || 0)})">${shapeFor(planeGroup(p))}</g></svg></div>`;
+      : `<div class="quiz-img quiz-sil" aria-hidden="true"><svg viewBox="-10 -10 20 20"><g transform="rotate(${Math.round(p.track || 0)})">${planeShape(p)}</g></svg></div>`;
     quizBox.innerHTML = `<div class="modal-card"><h2 id="quiz-h" tabindex="-1">${esc(tx("quizQ_" + q.kind))}</h2>${art}`
       + (q.clue ? `<p class="hint quiz-clue"><bdi lang="en" dir="ltr">${esc(q.clue)}</bdi></p>` : "")
       + `<p class="hint">${esc(ph ? tx("photoBy", { n: ph.by || "Planespotters" }) : tx("quizDemo"))}</p><div class="quiz-opts">`
@@ -337,7 +338,7 @@
     return arrow + list.map(p => {
       const g = planeGroup(p), el = p.altM > 0 && p.km > 0 ? Math.atan2(p.altM, p.km * 1000) / R : 0;
       const kf = (S.lang === "en" ? KIDFACT_TYPE_EN : KIDFACT_TYPE)[p.t] || (S.lang === "en" ? KIDFACT_EN : KIDFACT)[p.info.c] || "";
-      return `<div class="kid-row"><button class="kid-card" data-hex="${esc(p.hex)}"><svg viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${groupColor(g)}"><g transform="rotate(${Math.round(p.track || 0)})">${shapeFor(g)}</g></svg>`
+      return `<div class="kid-row"><button class="kid-card" data-hex="${esc(p.hex)}"><svg viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${groupColor(g)}"><g transform="rotate(${Math.round(p.track || 0)})">${planeShape(p)}</g></svg>`
         + `<span><b><bdi>${esc(typeNm(p.t) || typeName(p))}</bdi></b><small>${esc(p.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p.km) }))} · ${esc(tx(el >= 45 ? "kidHigh" : el >= 15 ? "kidMid" : "kidLow"))}</small>${kf ? `<em>${kf}</em>` : ""}</span></button><button class="kid-say" data-say="${esc(p.hex)}" aria-label="${esc(tx("kidSayLbl", { t: typeNm(p.t) || typeName(p) }))}">🔊</button></div>`;
     }).join("");
   }

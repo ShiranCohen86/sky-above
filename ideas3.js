@@ -380,7 +380,7 @@
   function searchRow(p) {
     const sel = typeof picked !== "undefined" && picked === p.hex;
     const color = sel ? "#f04e23" : typeof groupColor === "function" && typeof planeGroup === "function" ? groupColor(planeGroup(p)) : "#eda100"; // צהוב אחד, נבחר אחר, בלי עיגול
-    const shape = typeof shapeFor === "function" && typeof planeGroup === "function" ? shapeFor(planeGroup(p)) : "";
+    const shape = typeof planeShape === "function" ? planeShape(p) : typeof shapeFor === "function" ? shapeFor(planeGroup(p)) : "";
     const name = typeof label === "function" ? label(p) : p.call || p.reg || p.hex;
     const type = p.info && typeof typeName === "function" ? typeName(p) : (globalThis.ACINFO || {})[p.t]?.en || p.t || "";
     const km = Number.isFinite(p.km) ? p.km.toFixed(1) + " " + (S.lang === "he" ? "ק\"מ" : "km") : "";

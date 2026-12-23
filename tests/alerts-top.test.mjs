@@ -89,7 +89,7 @@ test("showAlert tags severity class and SOS announces assertively", () => {
     const sandbox = {
       document: { hidden: false, createElement: () => el },
       $: () => box, esc: s => s, t: k => k,
-      alertShape: () => "jet", shapeFor: () => "<path/>", dir: () => "north", alertWording: () => "plane", lookLine: () => "",
+      alertShape: () => "jet", shapeFor: () => "<path/>", planeShape: () => "<path/>", dir: () => "north", alertWording: () => "plane", lookLine: () => "",
       ctxOf: () => ({}), alertCtxByHex: new Map(),
       saveRecent: () => {}, beep: () => {}, speak: () => {}, armTop: () => 0,
       DEMO: true, S: {}, setTimeout: () => 0
