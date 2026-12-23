@@ -182,17 +182,18 @@ async function closeSheet(page, a) {
   await waitHidden(page, "#sheet");
 }
 async function swipe(page, sel, dy) { // גרירה באצבע מהכותרת של החלון
-  const ok = await page.evaluate(() => { try { new Touch({ identifier: 1, target: document.body, clientX: 0, clientY: 0 }); return true; } catch { return false; } });
-  if (!ok) throw new NotTested("הדפדפן המדומה של אייפון לא מאפשר לדמות גרירה באצבע, לבדוק ידנית");
-  return page.evaluate(({ sel, dy }) => {
-    const el = document.querySelector(sel), r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 20;
-    const t = (yy) => new Touch({ identifier: 1, target: el, clientX: x, clientY: yy });
-    const fire = (type, yy) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [t(yy)], targetTouches: type === "touchend" ? [] : [t(yy)], changedTouches: [t(yy)] }));
-    fire("touchstart", y);
-    for (let i = 1; i <= 6; i++) fire("touchmove", y + dy * i / 6);
-    fire("touchend", y + dy);
-    return el.classList.contains("min");
-  }, { sel, dy });
+  // מגע אמיתי דרך CDP: מ-2.48.0 הגיליונות מאזינים ל-Pointer Events, ו-TouchEvent שנוצר ב-JS לא מייצר אותם
+  let cdp;
+  try { cdp = await page.context().newCDPSession(page); }
+  catch { throw new NotTested("הדפדפן המדומה של אייפון לא מאפשר לדמות גרירה באצבע, לבדוק ידנית"); }
+  const r = await page.locator(sel).boundingBox(), x = r.x + r.width / 2, y = r.y + 20;
+  const fire = (type, yy) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: yy }] });
+  await fire("touchStart", y);
+  for (let i = 1; i <= 6; i++) { await fire("touchMove", y + dy * i / 6); await page.waitForTimeout(16); }
+  await fire("touchEnd");
+  await cdp.detach();
+  await page.waitForTimeout(100);
+  return page.evaluate(s => document.querySelector(s).classList.contains("min"), sel);
 }
 
 // ---------- התרחישים ----------
@@ -300,6 +301,11 @@ const SCENARIOS = {
     ["swipe-sheet", "בוחר מטוס וגורר את החלון למטה ובחזרה", async (page, a) => {
       if (a.tv) { await a.press("#nav-closest"); await waitVisible(page, "#nearlist .near-row"); await a.press("#nearlist .near-row"); await waitVisible(page, "#sheet"); }
       else await pickPlaneOnMap(page, a);
+      if (!a.touch && !a.tv) { // עכבר: לחיצה על הידית ממזערת ומחזירה
+        const min = () => page.evaluate(() => document.getElementById("sheet").classList.contains("min"));
+        await a.press("#sheet > .u8-grab2"); if (!(await min())) throw new Error("לחיצת עכבר על הידית לא מזערה את החלון");
+        await a.press("#sheet > .u8-grab2"); if (await min()) throw new Error("לחיצת עכבר על הידית לא החזירה את החלון");
+      }
       if (!a.touch) { await page.keyboard.press("Escape"); await waitHidden(page, "#sheet"); return; }
       if (!(await swipe(page, "#sheet", 140))) throw new Error("גרירה למטה לא מזערה את החלון");
       await page.waitForTimeout(600); // מחכים שהאנימציה תיגמר, כמו שמשתמש מחכה
