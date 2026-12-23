@@ -60,3 +60,19 @@ test("a shortcut that replaced the address still closes its window on Back", () 
   t.back();
   assert.ok(t.calls.includes("key:Escape"), JSON.stringify(t.calls));
 });
+
+test("leaving settings with a plane card open: Back closes the card, not back into settings", () => {
+  const t = setup({ welcomeOpen: false });
+  t.welcome.hidden = false; t.mutate(); // כרטיס נפתח על המפה
+  t.hashNav("#settings");
+  const before = t.calls.length;
+  t.hashNav("#home"); // יציאה בלשונית, בחץ או ב-Escape
+  assert.deepEqual(t.calls.slice(before), ["push"], "the open card gets a step of its own");
+  t.back();
+  assert.equal(t.calls.at(-1), "key:Escape");
+});
+test("leaving settings with nothing open adds no step", () => {
+  const t = setup({ welcomeOpen: false });
+  t.hashNav("#settings"); t.hashNav("#home");
+  assert.deepEqual(t.calls, []);
+});

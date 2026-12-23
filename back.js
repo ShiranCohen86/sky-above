@@ -21,7 +21,13 @@
   addEventListener("popstate", e => {
     const n = e.state?.skyBack || 0;
     // מעבר בין כתובות (#settings, #home) הוא ניווט רגיל, לא צעד של חלון: צעדי החלונות לא משנים את הכתובת
-    if (location.href !== backHref) { backHref = location.href; backDepth = n; return; }
+    if (location.href !== backHref) {
+      // יצאו מההגדרות (לשונית, חץ, Escape) וחלון נשאר פתוח על המפה: הוא מקבל צעד חדש, כדי ש"חזור" יסגור אותו ולא יפתח שוב את ההגדרות
+      const left = backHref.endsWith("#settings") && !location.href.endsWith("#settings") && !e.state;
+      backHref = location.href; backDepth = n;
+      if (left) for (let i = openOverlays(); i > 0; i--) step();
+      return;
+    }
     if (n >= backDepth) return;
     backDepth = n;
     if (openOverlays()) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
