@@ -102,3 +102,9 @@ h2{margin:26px 0 10px;font-size:18px}
 #ak-toast.bad{background:var(--badbg);color:var(--bad);border:1px solid currentColor}
 @media(min-width:620px){.ak-tiles{grid-template-columns:repeat(4,1fr)}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* Touch: swipe between admin tabs; tap alternatives remain. */
+[role=tabpanel]{touch-action:pan-y}
+.ak-grip{width:44px;height:44px;margin:-14px auto -6px;cursor:grab;touch-action:none;position:relative;color:var(--muted)}
+.ak-grip::before{content:"";position:absolute;inset:19px 6px;border-radius:99px;background:currentColor;opacity:.45}
+.ak-dialog{touch-action:pan-y}

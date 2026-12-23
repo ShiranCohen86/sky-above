@@ -1,6 +1,7 @@
 // השמיים מעלינו - הרעיונות שנבחרו ב-19.12.2026: מצב ילדים, חידון "נחש את המטוס", דרכון מדינות,
 // מקומות שמורים, "אראה אותו?", המסלול הפעיל בנתב"ג, "אורח נדיר" כשהאפליקציה פתוחה, והגדרת סיכום ערב.
 // נטען אחרי הפתיחה (app.js), כדי שלא יכביד על הטעינה הראשונה, ומשתמש בפונקציות ובמשתנים של app.js.
+if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGroup(p)); // קובץ חדש עם app.js ישן מהמטמון, עד הרענון
 (() => {
   const TX = {
     he: {
@@ -22,7 +23,7 @@
       see_easy: "👀 קל לראות: {d}° מעל האופק", see_low: "👀 קשה לראות: נמוך מדי באופק", see_night: "👀 בלילה רואים רק את האורות המהבהבים",
       see_cloud: "👀 כנראה מאחורי העננים עכשיו", see_far: "👀 רחוק מדי כדי לראות בעין",
       rwyLand: "🛬 נוחתים עכשיו במסלול {r}", rwyUp: "🛫 ממריאים ממסלול {r}",
-      placeHours: "שעות פעילות", placeAllDay: "כל היום", placeFrom: "מ-", placeTo: "עד",
+      placeDrag: "לגרור כדי לסדר את {n}. הקשה מעלה אותו, חצים במקלדת מזיזים", placeUp: "להעלות את {n}", placeDown: "להוריד את {n}", placeMoved: "{n} עבר למקום {i} מתוך {m}", placeHours: "שעות פעילות", placeAllDay: "כל היום", placeFrom: "מ-", placeTo: "עד",
       diagTitle: "למה לא קיבלתי התראה?", diagOk: "הכול תקין כרגע: מיקום, סוגים, נתונים והתראות לטלפון פעילים. אם מטוס מתאים יעבור קרוב, תגיע התראה.",
       diag_noLoc: "לא נקבע מיקום, אז אין למה להשוות מעבר של מטוס.",
       diag_noCats: "לא נבחר אף סוג מטוס או טיסה במעקב.",
@@ -57,7 +58,7 @@
       see_easy: "👀 Easy to see: {d}° above the horizon", see_low: "👀 Hard to see: too low on the horizon", see_night: "👀 At night you only see the blinking lights",
       see_cloud: "👀 Probably behind the clouds now", see_far: "👀 Too far to see with your eyes",
       rwyLand: "🛬 Landing now on runway {r}", rwyUp: "🛫 Taking off from runway {r}",
-      placeHours: "Active hours", placeAllDay: "All day", placeFrom: "From", placeTo: "until",
+      placeDrag: "Drag to reorder {n}. Tap moves it up, arrow keys move it", placeUp: "Move {n} up", placeDown: "Move {n} down", placeMoved: "{n} moved to {i} of {m}", placeHours: "Active hours", placeAllDay: "All day", placeFrom: "From", placeTo: "until",
       diagTitle: "Why didn't I get an alert?", diagOk: "Everything looks fine right now: location, types, data and phone notifications are on. A matching plane passing close will alert.",
       diag_noLoc: "No location is set, so there is nothing to compare a pass against.",
       diag_noCats: "No plane type or followed flight is picked.",
@@ -288,7 +289,7 @@
     quizBox = document.createElement("div");
     quizBox.className = "modal-backdrop quiz"; quizBox.setAttribute("role", "dialog"); quizBox.setAttribute("aria-modal", "true"); quizBox.setAttribute("aria-labelledby", "quiz-h");
     const art = ph ? `<img class="quiz-img" src="${esc(ph.src)}" alt="${esc(tx("quizAlt"))}">`
-      : `<div class="quiz-img quiz-sil" aria-hidden="true"><svg viewBox="-10 -10 20 20"><g transform="rotate(${Math.round(p.track || 0)})">${shapeFor(planeGroup(p))}</g></svg></div>`;
+      : `<div class="quiz-img quiz-sil" aria-hidden="true"><svg viewBox="-10 -10 20 20"><g transform="rotate(${Math.round(p.track || 0)})">${planeShape(p)}</g></svg></div>`;
     quizBox.innerHTML = `<div class="modal-card"><h2 id="quiz-h" tabindex="-1">${esc(tx("quizQ_" + q.kind))}</h2>${art}`
       + (q.clue ? `<p class="hint quiz-clue"><bdi lang="en" dir="ltr">${esc(q.clue)}</bdi></p>` : "")
       + `<p class="hint">${esc(ph ? tx("photoBy", { n: ph.by || "Planespotters" }) : tx("quizDemo"))}</p><div class="quiz-opts">`
@@ -337,7 +338,7 @@
     return arrow + list.map(p => {
       const g = planeGroup(p), el = p.altM > 0 && p.km > 0 ? Math.atan2(p.altM, p.km * 1000) / R : 0;
       const kf = (S.lang === "en" ? KIDFACT_TYPE_EN : KIDFACT_TYPE)[p.t] || (S.lang === "en" ? KIDFACT_EN : KIDFACT)[p.info.c] || "";
-      return `<div class="kid-row"><button class="kid-card" data-hex="${esc(p.hex)}"><svg viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${groupColor(g)}"><g transform="rotate(${Math.round(p.track || 0)})">${shapeFor(g)}</g></svg>`
+      return `<div class="kid-row"><button class="kid-card" data-hex="${esc(p.hex)}"><svg viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${groupColor(g)}"><g transform="rotate(${Math.round(p.track || 0)})">${planeShape(p)}</g></svg>`
         + `<span><b><bdi>${esc(typeNm(p.t) || typeName(p))}</bdi></b><small>${esc(p.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p.km) }))} · ${esc(tx(el >= 45 ? "kidHigh" : el >= 15 ? "kidMid" : "kidLow"))}</small>${kf ? `<em>${kf}</em>` : ""}</span></button><button class="kid-say" data-say="${esc(p.hex)}" aria-label="${esc(tx("kidSayLbl", { t: typeNm(p.t) || typeName(p) }))}">🔊</button></div>`;
     }).join("");
   }
@@ -456,8 +457,9 @@
     // שורה אחת למקום: שם (לחיצה = מיקום חי), מתג התראות במקביל, מחיקה. בלי מחסן כפתורים
     const hourOpts = v => `<option value="">${esc(tx("placeAllDay"))}</option>` +
       Array.from({ length: 24 }, (_, h) => `<option value="${h}"${v === h ? " selected" : ""}>${String(h).padStart(2, "0")}:00</option>`).join("");
-    box.innerHTML = (list.length ? list.map((x, i) => `<div class="place-row"><button class="place-use" data-i="${i}" aria-label="${esc(tx("placeUse", { n: x.n }))}"><bdi>${esc(x.n)}</bdi></button><input type="checkbox" class="sw" data-on="${i}" aria-label="${esc(tx("placeOn", { n: x.n }))}"${x.on ? " checked" : ""}><button class="place-del" data-del="${i}" aria-label="${esc(tx("placeDel", { n: x.n }))}">✕</button></div>`
-      + (x.on ? `<div class="place-hours"><span>${esc(tx("placeHours"))}</span><label>${esc(tx("placeFrom"))} <select data-h0="${i}" aria-label="${esc(tx("placeHours"))} ${esc(x.n)}">${hourOpts(x.h0)}</select></label><label>${esc(tx("placeTo"))} <select data-h1="${i}" aria-label="${esc(tx("placeHours"))} ${esc(x.n)}">${hourOpts(x.h1)}</select></label></div>` : "")).join("") : `<p class="hint">${esc(tx("placeNone"))}</p>`)
+    const many = list.length > 1;
+    box.innerHTML = (list.length ? list.map((x, i) => `<div class="place-item" data-i="${i}"><div class="place-row">${many ? `<button class="place-grab" data-grab="${i}" aria-label="${esc(tx("placeDrag", { n: x.n }))}">⠿</button>` : ""}<button class="place-use" data-i="${i}" aria-label="${esc(tx("placeUse", { n: x.n }))}"><bdi>${esc(x.n)}</bdi></button><input type="checkbox" class="sw" data-on="${i}" aria-label="${esc(tx("placeOn", { n: x.n }))}"${x.on ? " checked" : ""}><button class="place-del" data-del="${i}" aria-label="${esc(tx("placeDel", { n: x.n }))}">✕</button></div>`
+      + (x.on ? `<div class="place-hours"><span>${esc(tx("placeHours"))}</span><label>${esc(tx("placeFrom"))} <select data-h0="${i}" aria-label="${esc(tx("placeHours"))} ${esc(x.n)}">${hourOpts(x.h0)}</select></label><label>${esc(tx("placeTo"))} <select data-h1="${i}" aria-label="${esc(tx("placeHours"))} ${esc(x.n)}">${hourOpts(x.h1)}</select></label></div>` : "") + `</div>`).join("") : `<p class="hint">${esc(tx("placeNone"))}</p>`)
       + `<p class="hint">${esc(tx("placeHint"))}</p>`;
   }
 // סימולטור הגדרות (רעיון 3): כמה התראות היו יוצאות מהמעברים שנרשמו במכשיר,
@@ -575,6 +577,59 @@ window.alertDiag = (st = {}) => {
       setIS("places", [...others, { n, ll: [+S.me[0].toFixed(4), +S.me[1].toFixed(4)], on }]); placesChanged();
       $("place-name").value = ""; st.textContent = tx(on ? "placeSavedOn" : "placeSavedOff", { n }); drawPlaces(); pushSync(true); load(true);
     });
+    const movePlace = (from, to) => {
+      const list = places(); if (!list[from] || to < 0 || to >= list.length || from === to) return;
+      const [x] = list.splice(from, 1); list.splice(to, 0, x);
+      setIS("places", list); placesChanged(); drawPlaces(); pushSync(true);
+      $("place-status").textContent = tx("placeMoved", { n: x.n, i: to + 1, m: list.length });
+      $("places").querySelector(`[data-grab="${to}"]`)?.focus();
+    };
+    // גרירת סדר במגע/עכבר/עט (Pointer Events, לא HTML5 drag): הידית בלבד גוררת,
+    // כדי שגלילת ההגדרות לא תיתקע. חצים ↑↓ וכפתורי ↑↓ הם החלופה בלי גרירה.
+    let pdrag = null;
+    $("places").addEventListener("pointerdown", e => {
+      const g = e.target.closest("[data-grab]"); if (!g || pdrag) return;
+      const item = g.closest(".place-item"); if (!item) return;
+      e.preventDefault();
+      pdrag = { item, id: e.pointerId, y0: e.clientY, moved: false };
+      try { g.setPointerCapture(e.pointerId); } catch {}
+      item.classList.add("dragging");
+    });
+    $("places").addEventListener("pointermove", e => {
+      if (!pdrag || e.pointerId !== pdrag.id) return;
+      const dy = e.clientY - pdrag.y0; if (Math.abs(dy) > 6) pdrag.moved = true;
+      pdrag.item.style.transform = `translateY(${dy}px)`;
+      const box = $("places"), mid = pdrag.item.getBoundingClientRect().top + pdrag.item.offsetHeight / 2;
+      const gap = 6, next = pdrag.item.nextElementSibling, prev = pdrag.item.previousElementSibling;
+      if (dy > 0 && next?.classList.contains("place-item")) {
+        const r = next.getBoundingClientRect();
+        if (mid > r.top + r.height / 2) { box.insertBefore(next, pdrag.item); pdrag.y0 += r.height + gap; }
+      } else if (dy < 0 && prev?.classList.contains("place-item")) {
+        const r = prev.getBoundingClientRect();
+        if (mid < r.top + r.height / 2) { box.insertBefore(pdrag.item, prev); pdrag.y0 -= r.height + gap; }
+      }
+    });
+    const endDrag = e => {
+      if (!pdrag || (e.pointerId != null && e.pointerId !== pdrag.id)) return;
+      const { item, moved } = pdrag; pdrag = null;
+      item.classList.remove("dragging"); item.style.transform = "";
+      if (e.type === "pointercancel") { drawPlaces(); return; } // ביטול מערכת לא שומר סדר
+      if (!moved) { const i = +item.dataset.i; movePlace(i, i === 0 ? 1 : i - 1); return; } // הקשה על הידית = חלופה בלי גרירה
+      const order = [...$("places").querySelectorAll(".place-item")].map(el => +el.dataset.i);
+      const list = places(), next = order.map(i => list[i]).filter(Boolean);
+      if (next.length !== list.length) { drawPlaces(); return; }
+      setIS("places", next); placesChanged(); drawPlaces(); pushSync(true);
+      const to = order.indexOf(+item.dataset.i);
+      $("place-status").textContent = tx("placeMoved", { n: next[to].n, i: to + 1, m: next.length });
+      $("places").querySelector(`[data-grab="${to}"]`)?.focus();
+    };
+    $("places").addEventListener("pointerup", endDrag);
+    $("places").addEventListener("pointercancel", endDrag);
+    $("places").addEventListener("keydown", e => {
+      const g = e.target.closest?.("[data-grab]"); if (!g) return;
+      if (e.key === "ArrowUp") { e.preventDefault(); movePlace(+g.dataset.grab, +g.dataset.grab - 1); }
+      if (e.key === "ArrowDown") { e.preventDefault(); movePlace(+g.dataset.grab, +g.dataset.grab + 1); }
+    });
     $("places").addEventListener("click", e => {
       const list = places(), u = e.target.closest(".place-use"), d = e.target.closest("[data-del]");
       if (d) { setIS("places", list.filter((_, i) => i !== +d.dataset.del)); placesChanged(); drawPlaces(); pushSync(true); return; }
@@ -619,7 +674,7 @@ window.alertDiag = (st = {}) => {
 .quiz-opt.ok{background:#15803d;border-color:#15803d;color:#fff}.quiz-opt.bad{background:#dc2626;border-color:#dc2626;color:#fff}.quiz-res{font-size:19px;font-weight:800;margin:4px 0}.quiz .row{display:flex;gap:8px}.quiz .row button{flex:1}
 .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:8px 0}.pp-flag{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}.pp-flag b{font-size:34px;line-height:1}.pp-flag small{font-size:12px}
 .place-hours{display:flex;align-items:center;gap:8px;padding:0 6px 6px;font-size:14px;color:var(--muted)}.place-hours select{min-height:44px}
-.place-row{display:flex;align-items:center;gap:8px;padding:2px 0;flex:1 1 100%}.place-row .place-use{flex:1;text-align:start;background:none;border:0;min-height:44px;font-weight:700;padding:0 6px;color:var(--ink)}.place-row .place-del{background:none;border:0;min-width:44px;min-height:44px;color:var(--muted);margin-inline-start:auto}
+.place-row{display:flex;align-items:center;gap:8px;padding:2px 0;flex:1 1 100%}.place-row .place-use{flex:1;text-align:start;background:none;border:0;min-height:44px;font-weight:700;padding:0 6px;color:var(--ink)}.place-row .place-del{background:none;border:0;min-width:44px;min-height:44px;color:var(--muted)}.place-item{flex:1 1 100%}.place-item.dragging{position:relative;z-index:2;background:var(--solid);border-radius:12px;box-shadow:var(--shadow)}.place-grab,.place-mv{background:none;border:0;min-width:44px;min-height:44px;color:var(--muted);font-size:18px;padding:0}.place-grab{touch-action:none;cursor:grab}.place-mv:disabled{opacity:.25}
 .kids-fab svg{width:28px;height:28px;stroke-width:2.4}.kids-fab[aria-expanded="true"]{background:var(--acc-soft);color:var(--acc);border-color:var(--acc)}
 .kids{position:fixed;z-index:1550;top:282px;inset-inline-end:12px;width:min(366px,calc(100vw - 24px));overflow-y:auto;background:var(--solid);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow-lg);padding:12px;animation:in .18s}
 .kids-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}.kids-head h2{margin:0;font-size:22px;font-weight:800}

@@ -168,7 +168,7 @@ test("showAlert keeps the (long) place name and SOS label in the clamped banner;
     const sandbox = {
       document: { hidden: false, createElement: () => el },
       $: () => box, esc: s => s, t: k => k,
-      alertShape: () => "jet", shapeFor: () => "<path/>", dir: () => "north", alertWording: () => "Boeing 787-9 passes over you now", lookLine: () => "Look north",
+      alertShape: () => "jet", shapeFor: () => "<path/>", planeShape: () => "<path/>", dir: () => "north", alertWording: () => "Boeing 787-9 passes over you now", lookLine: () => "Look north",
       ctxOf: () => ({}), alertCtxByHex: new Map(),
       saveRecent: () => {}, beep: () => {}, speak: () => {},
       dismissAlert: b => { dismissed.push(b.id); box.children.pop(); }, armTop: () => 0,

@@ -1,4 +1,4 @@
-// השמיים מעלינו: מסך הניהול (2.48). ארבע לשוניות: סקירה, משתמשים, תגובות, מערכת.
+// השמיים מעלינו: מסך הניהול (2.49). ארבע לשוניות: סקירה, משתמשים, תגובות, מערכת.
 // הסיסמה (או אסימון זמני מכניסה בטביעת אצבע) ב-sessionStorage בלבד, ונמחקת ביציאה.
 // כל מה שמשתמש כתב מוצג כטקסט בלבד. הבנייה עם AK (adminkit.js), אותו קובץ כמו ב-Pepe Kids.
 const $ = id => document.getElementById(id);
@@ -242,7 +242,7 @@ function drawSystem() {
       ["סריקה אחרונה", H.lastRunAgeSec == null ? "עוד לא" : "לפני " + secs(H.lastRunAgeSec)], ["מקור הטיסות", yes(...src)], ["אזורים", H.groups == null ? null : num(H.groups)],
       ["התראה אחרונה", H.lastPushAgeSec == null ? "עוד לא" : "לפני " + span(H.lastPushAgeSec * 1000)], ["בדיקת תגובות ב-AI", yes(d.ai && s.aiCheck, d.ai ? s.aiCheck ? "פעילה" : "כבויה" : "לא מוגדרת")]]))),
     AK.section("מכסות", AK.panel(AK.meter({ label: "מקומות למנויים", used: d.subs.n, cap: d.subs.max }), AK.meter({ label: "מקור הגיבוי היום", used: d.source.used, cap: d.source.daily }), h("p", { class: "ak-note" }, "המקור הראשי בלי מכסה יומית."))),
-    AK.section("התראות", AK.rank({ title: "נשלחו ב-14 ימים, לפי סוג", rows: cats.filter(([, v]) => v.ok).map(([k, v]) => ({ label: cat(k), n: v.ok })), empty: "הספירה לפי סוג מתחילה מגרסה 2.48." }),
+    AK.section("התראות", AK.rank({ title: "נשלחו ב-14 ימים, לפי סוג", rows: cats.filter(([, v]) => v.ok).map(([k, v]) => ({ label: cat(k), n: v.ok })), empty: "הספירה לפי סוג מתחילה מגרסה 2.49." }),
       cats.some(([, v]) => v.bad) ? AK.rank({ title: "נכשלו ב-14 ימים, לפי סוג", rows: cats.filter(([, v]) => v.bad).map(([k, v]) => ({ label: cat(k), n: v.bad })) }) : null, AK.bars({ title: "התראות שנכשלו", days: d.days, values: d.series.failed }),
       lastPushError ? h("p", { class: "ak-note" }, `הדחייה האחרונה: קוד ${lastPushError.status || "אין תשובה"}, ${when(lastPushError.at)}.`) : null),
     AK.section("גרסאות", AK.panel(AK.kv([["חיה", LIVE], ["על גרסה ישנה", count(old, "משתמש אחד", "משתמשים")]])), vr.length ? AK.rank({ title: "משתמשים לפי גרסה", rows: vr.slice(0, 8).map(([label, n]) => ({ label, n })) }) : null),

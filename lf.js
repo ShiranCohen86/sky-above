@@ -1,13 +1,7 @@
-// השמיים מעלינו 2.47, תיקון 30: גיבוי לספריית המפה.
-// רץ מיד אחרי Leaflet מ-unpkg. אם הוא לא נטען (רשת חוסמת, תקלה ב-unpkg), טוענים עותק מקומי זהה (vendor/, BSD-2).
-// אם גם הוא לא נטען, מציגים רשימת מטוסים פשוטה במקום מסך ריק.
+// ספריית המפה (Leaflet) נטענת מהעותק המקומי vendor/ (BSD-2), בלי צד שלישי במסלול הקריטי (PERF-03).
+// אם גם היא לא נטענה, מציגים רשימת מטוסים פשוטה במקום מסך ריק.
 (function () {
   if (window.L) return;
-  var src = (document.currentScript && document.currentScript.src) || "";
-  if (!/\?2$/.test(src)) {
-    document.write('<link rel="stylesheet" href="vendor/leaflet.css"><script src="vendor/leaflet.js"><\/script><script src="lf.js?2"><\/script>');
-    return;
-  }
   window.SKY_NOMAP = true;
   var he = document.documentElement.lang !== "en";
   var T = he ? { t: "המפה לא נטענה", s: "אפשר לראות כאן את המטוסים הקרובים. נסו לרענן בעוד רגע.", r: "לרענן", km: "ק\"מ", none: "אין כרגע מטוסים קרובים, או שהנתונים לא הגיעו.", ft: "מ'" }

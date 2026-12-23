@@ -51,7 +51,7 @@ export class Hub extends DurableObject {
   async fixedOf(ids) { return fixedOf(this.ctx.storage, ids); }
   async markFixed(id, ver, who) { const ok = await markFixed(this.ctx.storage, id, ver); if (ok) await auditLog(this.ctx.storage, who, true, "fixed"); return ok; }
   async unmarkFixed(id, who) { const ok = await unmarkFixed(this.ctx.storage, id); if (ok) await auditUsersLog(this.ctx.storage, who, Date.now(), "unfixed"); return ok; }
-  // כרטיס שימוש אישי, רק למי שאישר (2.48). כשהמנהל כיבה את האיסוף לא נשמר כלום, אבל מחיקה עובדת תמיד
+  // כרטיס שימוש אישי, רק למי שאישר (2.49). כשהמנהל כיבה את האיסוף לא נשמר כלום, אבל מחיקה עובדת תמיד
   async visit(body, meta) { return (await opsSettings(this.ctx.storage)).cardsOn ? saveVisit(this.ctx.storage, body, meta) : { ok: true, off: true }; }
   async forget(id) { return forgetCard(this.ctx.storage, id); }
   async groupNew() { return groupNew(this.ctx.storage); }
@@ -88,7 +88,7 @@ export class Hub extends DurableObject {
     if (!(last && last.who === who && Date.now() - last.at < 300000))
       await auditUsersLog(this.ctx.storage, who, Date.now(), action);
   }
-  // ---- מסך הניהול החדש (2.48) ----
+  // ---- מסך הניהול החדש (2.49) ----
   tell(kind, payload) { return vapid(this.ctx.storage).then(v => tellAdmin(this.ctx.storage, kind, payload, sendPush, v)); }
   async incident(type, detail) { return incident(this.ctx.storage, type, detail); }
   async overview(who) {
@@ -234,7 +234,7 @@ export class Hub extends DurableObject {
         throw err;
       }
       // תשובה ממטמון התא (עד 25 שניות): הגיל נוסף למיקום, כדי שהחיזוי יתחיל מהזמן הנכון
-      const age = Math.max(0, Math.min(60, Number(data.age) || 0)), ac = data.ac || [];
+      const age = Math.max(0, Math.min(180, Number(data.age) || 0)), ac = data.ac || [];
       const out = age ? ac.map(a => a && typeof a === "object" ? { ...a, seen_pos: (Number(a.seen_pos) || 0) + age } : a) : ac;
       out.calls = data.calls || 0; out.fiCalls = data.fiCalls || 0; out.lolCalls = data.lolCalls || 0;
       out.sources = data.sources; out.cached = !!data.cached;
@@ -380,6 +380,11 @@ export default {
           : what === "backup/done" ? await h.backupDone(who) : what === "passkey/add-start" ? { ok: true, challenge: await h.challenge("add") } : what === "passkey/add" ? await h.passkeyAdd(b, origin, who) : await h.passkeyDrop(who);
         return json(req, r || { error: "not found" }, !r || r.error === "not found" ? 404 : r.error === "too soon" ? 429 : r.error || r.ok === false ? 400 : 200, nc);
       }
+      if (u.pathname === "/admin/health" && req.method === "GET") {
+        const m = await hub(env).health().catch(() => null);
+        const h = healthOf(m, Date.now(), sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY));
+        return json(req, { ...h, service: "sky-above", subs: m?.subs ?? null, quotaWarn: !!m?.quotaWarn, ...(m?.paused ? { ok: true, degraded: true, pushState: "paused" } : {}) }, h.ok || m?.paused ? 200 : 503, { "Cache-Control": "no-store" });
+      }
       if (u.pathname === "/admin/usage" && req.method === "GET") return json(req, await hub(env).usageView(who), 200, { "Cache-Control": "no-store" });
       if (u.pathname === "/admin/notes" && req.method === "GET") return json(req, { ...(await hub(env).notes(who)), ai: !!env.ANTHROPIC_API_KEY }, 200, { "Cache-Control": "no-store" });
       // משתמשים: מיקום אחרון מדויק, הגדרות, מכשיר ופעילות. רק אחרי אימות מנהל, בלי מטמון
@@ -412,12 +417,17 @@ export default {
     // נתוני טיסות: /api/planes, /api/route, /api/track, /api/tlv (lib/api.mjs)
     if (u.pathname.startsWith("/api/")) return handleApi(req, env, { spend: entries => hub(env).spend(entries) });
     if (u.pathname === "/health") {
+      // SA-SEC-04: ציבורי = ok בלבד. מנויים/מכסות/זמנים לא נחשפים לתזמון שריפת מכסה;
+      // הפירוט המלא ב-/admin/health מאחורי סיסמת המנהל.
       if (!allow("health:" + ipKey(clientIp(req)), 20)) return json(req, { error: "too many" }, 429, { "Retry-After": "60" });
       const m = await hub(env).health().catch(() => null);
-      const h = healthOf(m, Date.now(), sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY)); // cron מת או משיכות שנכשלות כל הזמן = לא בריא, לא ירוק קבוע
-      // המנהל עצר את ההתראות בכוונה: לא תקלה, אבל גלוי
-      if (m?.paused) return json(req, { ...h, ok: true, degraded: true, pushState: "paused", service: "sky-above" }, 200, { "Cache-Control": "no-store" });
-      return json(req, { ...h, service: "sky-above", subs: m?.subs ?? null, quotaWarn: !!m?.quotaWarn }, h.ok ? 200 : 503, { "Cache-Control": "no-store" });
+      const h = healthOf(m, Date.now(), sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY));
+      if (m?.paused) return json(req, { ok: true, degraded: true, fault: false, service: "sky-above" }, 200, { "Cache-Control": "no-store" }); // המנהל עצר את ההתראות בכוונה: לא תקלה
+      // degraded = ביט אחד בלבד, כדי שה-live-check יבחין בין תקלה למצב מושהה/מואט בלי פירוט
+      // fault = תקלה אמיתית (cron לא רץ 5 דקות, סריקה עצורה, מפתח הפוש שלנו נדחה, adsb.fi לא זמין בשום דרך), ביט אחד בלי פירוט.
+      // בלעדיו ה-live-check ראה רק ok:false+degraded והסתפק באזהרה גם כשהשירות מת (סקירה 23.12, ממצא 1)
+      const fault = !h.ok && (h.lastRunAgeSec == null || h.lastRunAgeSec > 300 || h.failStreak >= 5 || h.scanState === "stopped" || h.pushState === "auth-fault" || h.via?.fiPath === "down");
+      return json(req, { ok: h.ok, degraded: !!(h.degraded || h.pushState === "dead"), fault, service: "sky-above" }, h.ok ? 200 : 503, { "Cache-Control": "no-store" });
     }
     if (u.pathname === "/" || u.pathname === "/api") return json(req, { ok: true, name: "sky-above-api" });
     return json(req, { error: "not found" }, 404);

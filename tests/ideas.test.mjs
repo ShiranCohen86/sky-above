@@ -155,7 +155,7 @@ test("passport: flags from the route of an opened plane", async () => {
 
 test("app wiring: ideas.js loads after start, digest is synced, new categories grouped as conditions", async () => {
   const app = await read("app.js"), sw = await read("sw.js"), check = await read("scripts/check.mjs");
-  assert.match(app, /\["ideas\.js", "ideas2\.js"/);
+  assert.match(app, /\["ideas\.js","ideas2\.js"/);
   assert.match(app, /\(\{ digest, pickup, takeoff, dx, watch, vis \}\) => \(\{ digest: !!digest, pickup, takeoff, dx, watch, vis \}\)\)\(store\.get\("sky-ideas", \{\}\) \|\| \{\}\)/);
   assert.match(app, /const cond = \["sos", "low", "over", "land", "up", "rare"\]/);
   assert.match(sw, /"ideas\.js"/);

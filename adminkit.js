@@ -41,10 +41,18 @@
       let value = null;
       const okBtn = h("button", { type: "submit", class: danger ? "danger" : "primary" }, ok || "אישור");
       const cancel = h("button", { type: "button", on: { click: () => d.close() } }, "ביטול");
+      const grip = h("div", { class: "ak-grip", "aria-hidden": "true" });
       const d = h("dialog", { class: "ak-dialog", "aria-labelledby": "ak-dt" },
         h("form", { method: "dialog", on: { submit: () => { value = field ? field.value : true; } } },
-          h("h2", { id: "ak-dt" }, title), text ? h("p", {}, text) : null, field,
+          grip, h("h2", { id: "ak-dt" }, title), text ? h("p", {}, text) : null, field,
           h("div", { class: "ak-actions" }, okBtn, cancel)));
+      // Drag the grip down to cancel; the Cancel button always remains.
+      let dragY = null;
+      grip.addEventListener("pointerdown", (e) => { dragY = e.clientY; try { grip.setPointerCapture(e.pointerId); } catch {} });
+      grip.addEventListener("pointermove", (e) => { if (dragY !== null) d.style.transform = `translateY(${Math.max(0, e.clientY - dragY)}px)`; });
+      const dragEnd = (e) => { const dy = dragY === null ? 0 : e.clientY - dragY; dragY = null; d.style.transform = ""; if (dy > 70) d.close(); };
+      grip.addEventListener("pointerup", dragEnd);
+      grip.addEventListener("pointercancel", () => { dragY = null; d.style.transform = ""; });
       d.addEventListener("close", () => { d.remove(); try { back && back.focus(); } catch {} resolve(value); });
       document.body.append(d); d.showModal();
       (field || (danger ? cancel : okBtn)).focus();
@@ -183,6 +191,28 @@
       t.button = h("button", { type: "button", role: "tab", id: "t-" + t.id, "aria-controls": "p-" + t.id, on: { click: () => show(t.id) } },
         h("span", { class: "ak-tab-i", "aria-hidden": "true" }, t.icon), h("span", {}, t.label), t.count);
       nav.append(t.button);
+    }
+    // Swipe between tabs (RTL: swipe right = next). Tap always remains;
+    // gestures starting on a control never switch tabs.
+    for (const t of list) {
+      const panel = document.getElementById("p-" + t.id);
+      if (!panel) continue;
+      let start = null;
+      panel.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse") return;
+        if (e.target.closest("button,input,select,textarea,a,summary,label")) return;
+        start = { x: e.clientX, y: e.clientY, at: Date.now() };
+      });
+      panel.addEventListener("pointerup", (e) => {
+        if (!start) return;
+        const dx = e.clientX - start.x, dy = e.clientY - start.y, dt = Date.now() - start.at;
+        start = null;
+        if (Math.abs(dx) < 70 || Math.abs(dy) > 50 || dt > 800) return;
+        const i = list.findIndex((x) => x.id === current);
+        const step = dx > 0 ? 1 : -1; // admin is RTL
+        show(list[(i + step + list.length) % list.length].id);
+      });
+      panel.addEventListener("pointercancel", () => { start = null; });
     }
     nav.addEventListener("keydown", (e) => {
       const step = e.key === "ArrowLeft" ? 1 : e.key === "ArrowRight" ? -1 : 0; // RTL order

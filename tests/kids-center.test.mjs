@@ -9,7 +9,7 @@ const [html, app, ideas, ideas2, cl] = await Promise.all(["index.html", "app.js"
 
 test("kids button sits under the speaker in the map button column, toggle closes", () => {
   // ideas נטען לפני ideas2: כפתור הילד נכנס אחרי locate, הרמקול נכנס אחרי locate מעליו
-  assert.match(app, /\["ideas\.js", "ideas2\.js", "ideas3\.js", "ideas4\.js", "usage\.js", "ideas6\.js"\]\.reduce/);
+  assert.match(app, /\["ideas\.js","ideas2\.js","ideas3\.js","ideas4\.js","usage\.js","ideas6\.js","ideas5\.js"\]\.reduce/);
   assert.match(ideas, /const anchor = \$\("noise-btn"\) \|\| \$\("locate"\);/);
   assert.match(ideas, /anchor\.insertAdjacentHTML\("afterend", `<button class="fab kids-fab" id="kids-btn" aria-expanded="false" aria-controls="kids-panel"/);
   assert.match(ideas2, /loc\.insertAdjacentHTML\("afterend", `<button class="fab i2-noise" id="noise-btn"/);

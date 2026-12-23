@@ -476,7 +476,7 @@ async function load(force) {
     if (seq !== loadSeq) return;
     ingest(res.ac, res.age || 0, !res.stale);
     const hadFails = fails > 0;
-    fails = 0; nextLoadAt = 0; lastDataAt = Date.now() - (res.age || 0) * 1e3; dataPartial = !!res.partial; dataStale = !!res.stale;
+    fails = 0; nextLoadAt = Date.now() + (picked || res.stale || [...planes.values()].some(p => p.approaching) ? 8000 : 15000); lastDataAt = Date.now() - (res.age || 0) * 1e3; dataPartial = !!res.partial; dataStale = !!res.stale;
     if (noteKind === "data") $("note").hidden = true;
     if (hadFails && $("data-live")) $("data-live").textContent = t("dataBack");
   } catch {
@@ -570,6 +570,7 @@ const SHAPES = {
   heli: '<path class="rotor" d="M-7.8-7 7.8.6M7.8-7-7.8.6"/><path d="M0-6.4c1.35 0 2.2 1.5 2.2 3.2 0 1.5-.8 2.6-1.75 3.2l.35 6.2 1.5 1.9v.9L.35 9.1 0 9.6-.35 9.1l-1.95.9v-.9l1.5-1.9.35-6.2c-.95-.6-1.75-1.7-1.75-3.2 0-1.7.85-3.2 2.2-3.2z"/>'
 };
 const shapeFor = g => g === "heli" ? SHAPES.heli : g === "mil" ? SHAPES.fighter : g === "wide" || g === "cargo" ? SHAPES.wide : g === "small" ? SHAPES.prop : SHAPES.jet;
+const planeShape = p => { const ak = alertShape(p); return shapeFor({ fighter: "mil", prop: "small" }[ak] || ak); };
 const SIZE = { wide: 1.14, cargo: 1.1, mil: .98, narrow: 1, biz: .86, small: .82, heli: .94, unknown: .9 };
 function labelDetail(p) {
   const alt = p.altM == null ? "" : p.altM < 1000 ? Math.round(p.altM) + "m" : "FL" + Math.round(p.altM / 30.48);
@@ -592,27 +593,27 @@ function tick() {
   }
   const view = map.getBounds().pad(.25);
   const tabHex = picked || [...planes.values()].reduce((m, p) => !p.stale && p.km <= (m?.km ?? 90) && view.contains([p.lat, p.lon]) ? p : m, null)?.hex;
-  let n = 0;
+  let n = 0, m = 0;
   dropOld(Date.now(), 9e4);
   for (const p of planes.values()) {
     enrich(p);
-    if (p.km <= 90 && !p.stale) n++;
-    const g = planeGroup(p);
+    if (p.km <= 90) p.stale ? m++ : n++;
+    const g = planeGroup(p), sh = planeShape(p);
     if (!p.marker) {
-      p.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="ac"><svg viewBox="-10 -10 20 20" aria-hidden="true">${shapeFor(g)}</svg><span class="cs"><b></b><i></i></span></div>`, iconSize: [0, 0] }), keyboard: true, title: label(p) }).addTo(map);
+      p.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="ac"><svg viewBox="-10 -10 20 20" aria-hidden="true">${sh}</svg><span class="cs"><b></b><i></i></span></div>`, iconSize: [0, 0] }), keyboard: true, title: label(p) }).addTo(map);
       p.marker.on("click", () => pick(p.hex));
       const mel = p.marker.getElement();
       if (mel) {
         mel.setAttribute("role", "button");
         mel.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); lastFocus = mel; pick(p.hex); } });
       }
-      p.group = g;
+      p.shape = sh;
     } else {
       p.marker.setLatLng(shown(p));
-      if (p.group !== g) {
-        p.group = g;
+      if (p.shape !== sh) {
+        p.shape = sh;
         const svg = p.marker.getElement()?.querySelector("svg");
-        if (svg) svg.innerHTML = shapeFor(g);
+        if (svg) svg.innerHTML = sh;
       }
     }
     const el = p.marker.getElement();
@@ -638,6 +639,7 @@ function tick() {
       if (dim) el.setAttribute("aria-hidden", "true"); else el.removeAttribute("aria-hidden");
     }
   }
+  n ||= Date.now() - lastDataAt > 3e4 ? m : 0; // 2.47.1
   const state = dataState();
   if (state !== tick._ds) { if (state === "error" && tick._ds) $("data-live").textContent = t("statusError"); tick._ds = state; }
   const countText = state === "loading" ? t("loading") : state === "error" ? t("statusError") : t(S.me || DEMO ? "count" : "countArea", { n }).replace(/^1 planes/, "1 plane").replace(/^1 מטוסים/, "מטוס אחד");
@@ -677,7 +679,7 @@ function layoutLabels() {
   items.sort((a, b) => (b.force - a.force) || (b.must - a.must) || (a.km - b.km));
   const placed = [];
   const mapRect = map.getContainer().getBoundingClientRect();
-  for (const el of document.querySelectorAll(".hud,.alerts,.zoomctl,.areanote")) {
+  for (const el of document.querySelectorAll(".hud,.alerts,.zoomctl,.areanote,.me,.u8-apt")) {
     if (el.hidden || !el.children.length && el.classList.contains("alerts")) continue;
     const r = el.getBoundingClientRect();
     if (r.width) placed.push([r.left - mapRect.left, r.top - mapRect.top, r.right - mapRect.left, r.bottom - mapRect.top]);
@@ -773,7 +775,7 @@ function pick(hex, ctx) {
   $("sheet").querySelector(".x")?.focus({ preventScroll: true });
   if (p && !DEMO && albumAdd(p)) note(t("albumNew", { name: typeName(p) }), false, "win");
   if (p && ctx) framePlane(p);
-  else if (p) { if (WIDE.matches) centerAbove([p.lat, p.lon], { animate: !REDUCED }); else { const pt = map.latLngToContainerPoint([p.lat, p.lon]); map.panBy([0, pt.y - (80 + sheetTopY()) / 2], { animate: !REDUCED }); } }
+  else if (p) { if (WIDE.matches) centerAbove([p.lat, p.lon], { animate: !REDUCED }); else { const pt = map.latLngToContainerPoint([p.lat, p.lon]); map.panBy([0, pt.y - ((self.skyHudBot?.() || 80) + sheetTopY()) / 2], { animate: !REDUCED }); } }
 }
 function distKm(a, b) { return Math.hypot((a[0] - b[0]) * kyAt(a[0]), dlon(a[1], b[1]) * kxAt(a[0])); }
 function routeProgress(from, to, here, kmh) {
@@ -924,6 +926,8 @@ function loadJs(f) {
     bad(new Error(f + " timeout"));
   }, 10000))]);
 }
+let ideasQ=null;function loadIdeas(){return ideasQ??=["ideas.js","ideas2.js","ideas3.js","ideas4.js","usage.js","ideas6.js","ideas5.js"].reduce((q,f)=>q.then(()=>loadJs(f).catch(()=>{})),Promise.resolve())}
+globalThis.loadIdeas=loadIdeas;
 function openPointer(hex) {
   if (ptrOpen) { ptrOpen = false; window.closeSkyPointer?.(true); drawSheet(); return; }
   ptrOpen = true; drawSheet();
@@ -1180,7 +1184,8 @@ function armTop(el,ms,cap,close){
   on("focusout",e=>{if(!el.contains(e.relatedTarget))el.__top&&(el.__top.held&=~4);});}
  const tick=()=>{if(el.__top!==st||el.hidden||el.isConnected===false)return;const now=Date.now();
   if(!st.act&&el.querySelector?.("#loc-btn,#retry-btn")){st.act=1;st.remain=Math.max(st.remain,10000);}
-  if(st.held||document.hidden||getComputedStyle(el).display==="none"||document.querySelector(".modal-backdrop:not([hidden])"))st.was=1;
+  const off=getComputedStyle(el).display==="none"||document.querySelector(".modal-backdrop:not([hidden])");
+  if(st.held||document.hidden||off){st.was=1;if(off)st.cap=Math.min(st.cap+now-st.last,st.born+6e5)}
   else{if(st.was){st.was=0;st.remain=Math.max(st.remain,Math.min(3000,ms));}st.remain-=now-st.last;}
   st.last=now;if(now>=st.cap||st.remain<=0){el.__top=null;close();return;}setTimeout(tick,250);};
  return setTimeout(tick,250);
@@ -1192,14 +1197,20 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
   const b = document.createElement("div");
   b.className = "alert" + (p.sos ? " sos" : stage === "over" ? " over" : ""); b.dataset.hex = p.hex;
   if (p.sos) b.setAttribute("role", "alert");
-  const ak = alertShape(p); b.innerHTML = `<button class="alert-main"><span aria-hidden="true"><svg viewBox="-10 -10 20 20" width="22" height="22">${shapeFor({ fighter: "mil", prop: "small" }[ak] || ak)}</svg></span><span class="alert-txt">${p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b> ` : ""}<bdi>${esc(loc?.name || t("myLoc"))}</bdi><br>${alertWording(p, when, soon, g)}${g.km >= 2 ? "<br>" + esc(t("look", { d: dir(g.bearing) })) : ""}</span></button><button class="alert-x" aria-label="${esc(t("dismiss"))}">✕</button>`;
+  b.innerHTML = `<button class="alert-main"><span aria-hidden="true"><svg viewBox="-10 -10 20 20" width="22" height="22">${planeShape(p)}</svg></span><span class="alert-txt">${p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b> ` : ""}<bdi>${esc(loc?.name || t("myLoc"))}</bdi><br>${alertWording(p, when, soon, g)}${g.km >= 2 ? "<br>" + esc(t("look", { d: dir(g.bearing) })) : ""}</span></button><button class="alert-x" aria-label="${esc(t("dismiss"))}">✕</button>`;
   const ctx = ctxOf(p, cat, g, loc); alertCtxByHex.delete(p.hex); alertCtxByHex.set(p.hex, ctx); if (alertCtxByHex.size > 50) alertCtxByHex.delete(alertCtxByHex.keys().next().value);
   if (DEMO) (globalThis.__demoRecent ??= []).unshift({ ...ctx, cat: cat.id, at: Date.now() }); else saveRecent(p, cat, ctx);
   $("alerts").prepend(b);
   while ($("alerts").children.length > 2) dismissAlert($("alerts").lastChild);
   armTop(b, 15000, 60000, () => dismissAlert(b));
   if (hush) return;
-  if (!DEMO && !document.hidden) { beep(p.sos ? "sos" : cat.id); speak(p, when, soon, g, loc); }
+  const t0 = Date.now(), sound = () => { if (!DEMO && !document.hidden && b.isConnected !== false) { const z = Date.now() - t0 > 2e3, l = (g?.cpaT ?? 0) - (Date.now() - t0) / 1e3, s = soon && l > 0;
+    if (z && l < -60) return; beep(p.sos ? "sos" : cat.id); z ? speak(p, s ? t("in", { t: mins(l) }) : t("now"), s, { ...g, cpaT: l }, loc) : speak(p, when, soon, g, loc); } };
+  if (p.sos || typeof getComputedStyle !== "function" || getComputedStyle(b).display !== "none") sound();
+  else { const wait = setInterval(() => {
+    if (b.isConnected === false || Date.now() - t0 > 6e5) { clearInterval(wait); return; }
+    if (getComputedStyle(b).display !== "none") { clearInterval(wait); sound(); }
+  }, 400); }
   if (!DEMO && !S.pushOff && swReg && canNotify() && !classOn()) {
     const photo = EXTRA.get(p.hex)?.photo?.src, credit = EXTRA.get(p.hex)?.photo?.by;
     const [h, o] = pushNote(p, cat, when, photo, credit, soon, g, loc); o.data.st = stage === "over" || stage === "t60" ? stage : "a";
@@ -1399,10 +1410,11 @@ const closeLists = () => { for (const id of LISTS) $(id).hidden = true; setNav("
 const listOpen = id => !$(id).hidden && $("settings").hidden;
 const shutToMap = btn => { closeLists(); $(btn).focus(); };
 function route() {
+  globalThis.skyUi8?.closeDisc?.(false); // UX-12: hash סוגר גלו
   const set=location.hash==="#settings",wasSet=!$("settings").hidden;
   $("settings").hidden = !set; $("main").hidden = set;
   setNav(set ? "nav-settings" : !$("nearlist").hidden ? "nav-closest" : !$("alerts-sheet").hidden ? "nav-alerts" : "nav-map");
-  if (set) { shutPanels(); drawCats(); pushStatus(); more().then(() => applyLang()).catch(() => {}); if (!wasSet) scrollTo(0, 0); } else setTimeout(() => { map.invalidateSize(); if (wasSet) tick(); }, 0);
+  if (set) { shutPanels(); drawCats(); pushStatus(); globalThis.loadIdeas?.(); more().then(() => applyLang()).catch(() => {}); if (!wasSet) scrollTo(0, 0); } else setTimeout(() => { map.invalidateSize(); if (wasSet) tick(); }, 0);
 }
 $("nav-map").addEventListener("click", () => { closeLists(); shutPanels(); });
 document.querySelector(".back")?.addEventListener("click",()=>$("nav-map").focus());
@@ -1478,7 +1490,7 @@ function drawNearList() {
   const html = list.length ? `<ul class="near-ul">${list.map(p => {
     const g = planeGroup(p);
     const when = p.motionKnown && p.cpaT > 0 && p.cpaT < 1800 ? " · " + esc(t("in", { t: mins(p.cpaT) })) : "";
-    return `<li><button class="near-row" data-hex="${esc(p.hex)}"><span class="gdot" style="--c:${groupColor(g)}"></span><span class="near-main"><b><bdi>${esc(label(p))}</bdi></b><small><bdi>${esc(typeName(p))}</bdi> · ${p.km.toFixed(1)} ${t("km")} · ${esc(dir(p.bearing))}${when}</small></span></button></li>`;
+    return `<li><button class="near-row" data-hex="${esc(p.hex)}"><span class="gdot" style="--c:${groupColor(g)}"></span><span class="near-main"><b><bdi>${esc(label(p))}</bdi></b><small><bdi>${esc(typeName(p))}</bdi> · <bdi>${p.km.toFixed(1)} ${t("km")}</bdi> · ${esc(dir(p.bearing))}${when}</small></span></button></li>`;
   }).join("")}</ul>` : dataState() === "loading" ? `<p class="hint">${esc(t("listLoading"))}</p>`
     : dataState() === "error" ? `<p class="hint">${esc(t("noData"))}</p><button class="wide" data-retry="1">${esc(t("retry"))}</button>`
     : `<p class="hint">${esc(t(S.only && planes.size ? "listOnly" : "listEmpty"))}</p>`;
@@ -1625,8 +1637,10 @@ else showLocExplain();
 pushSync();loadJs("back.js").catch(()=>{});
 const focus = new URLSearchParams(location.search).get("focus");
 if (focus) enterFromAlert(focus);
-Promise.race([updFirst, new Promise(r => setTimeout(r, 1500))]).then(() => applyingUpdate || load()).then(() => { tick(); retryFocus(); loadJs("ideas5.js").catch(() => {}); setTimeout(() => ["ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "ideas6.js"].reduce((q, f) => q.then(() => loadJs(f).catch(() => {})), Promise.resolve()), 1500); });
-setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); }, 8000);
+load().then(()=>{tick();retryFocus()});
+loadJs("ui8.js").catch(()=>{});
+(globalThis.requestIdleCallback??(f=>setTimeout(f,3000)))(()=>loadIdeas(),{timeout:4000});
+setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); }, 2000); // SCALE-01
 setInterval(tick, 1000);
 if (!REDUCED) setInterval(moveMarkers, 100);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (fails || Date.now() >= nextLoadAt) load(true); tick(); } });

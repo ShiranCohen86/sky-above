@@ -1,4 +1,4 @@
-// 2.48: מסך הניהול החדש. מתגים, יומן תקלות, סיכום ערב, כניסה בטביעת אצבע, כרטיסי שימוש, הצעות שטופלו וקיבוץ תגובות.
+// 2.49: מסך הניהול החדש. מתגים, יומן תקלות, סיכום ערב, כניסה בטביעת אצבע, כרטיסי שימוש, הצעות שטופלו וקיבוץ תגובות.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, writeFile, mkdtemp } from "node:fs/promises";
@@ -245,7 +245,7 @@ test("worker: switches work. Closed sign-up keeps existing users, closed box say
   await go("/visit", visit({ id: "cd".repeat(16), s: Date.now() }), null); assert.equal((await s.list({ prefix: "card:" })).size, 1);
   assert.equal((await go("/visit/forget", { id: ID }, null)).status, 200); assert.equal((await s.list({ prefix: "card:" })).size, 0);
   hub.scan = async () => { throw new Error("must not scan while paused"); }; assert.deepEqual(await hub.check(), { paused: true });
-  const h = await go("/health", undefined, null); assert.equal(h.status, 200); assert.equal((await h.json()).pushState, "paused");
+  const h = await go("/health", undefined, null); assert.equal(h.status, 200); assert.deepEqual(await h.json(), { ok: true, degraded: true, fault: false, service: "sky-above" }); assert.equal((await (await go("/admin/health")).json()).pushState, "paused");
 });
 test("worker: a crash is written to the incident log, a bad request isn't", async () => {
   const { hub, env, W } = await worker(), jobs = []; hub.busy = async () => { throw new RangeError("secret text"); };
@@ -256,13 +256,13 @@ test("worker: a crash is written to the incident log, a bad request isn't", asyn
 
 // ---------- הצד של הטלפון ----------
 test("app: the card has its own consent, says what is kept, sends no location, and 'delete my data' covers it", async () => {
-  const [ins, usage, app, sw, priv, ui8, admin, html] = await Promise.all(["insights.js", "usage.js", "app.js", "sw.js", "privacy.js", "ui8.js", "admin.js", "admin.html"].map(read));
+  const [ins, usage, app, sw, priv, ui8, admin, html, page] = await Promise.all(["insights.js", "usage.js", "app.js", "sw.js", "privacy-card.js", "ui8.js", "admin.js", "admin.html", "privacy.html"].map(read));
   assert.match(ins, /const on = \(\) => st\(\)\.on === true && !DEMO/); assert.match(ins, /u\.asked && Date\.now\(\) - u\.asked > 12 \* 3600000/, "not in the same visit as the first question");
   assert.doesNotMatch(ins, /S\.me\b|latitude|coords|meAt/); assert.match(ins, /g === "mil" \? ""/);
   for (const t of ["90 יום", "בלי שם", "היסטוריית מיקומים", "העיר המשוערת", "90 days", "No name", "no location history", "approximate city"]) assert.ok(ins.includes(t), t);
   assert.match(usage, /loadJs\("insights\.js"\)/); assert.match(sw, /"insights\.js"/); assert.match(ui8, /moveLine\("card-sw"/); assert.match(app, /await window\.skyCard\?\.forget\(\);\n  \} catch \{ note\(t\("deleteFail"\)/);
-  assert.match(priv, /כרטיס שימוש \(רק בהסכמה נפרדת\)/); assert.match(priv, /Usage card \(only if you agree separately\)/);
+  assert.match(page, /<script src="privacy\.js"><\/script>\n<script src="privacy-card\.js">/); assert.match(priv, /כרטיס שימוש אישי \(רק בהסכמה נפרדת\)/); assert.match(priv, /Personal usage card \(only if you agree separately\)/);
   assert.doesNotMatch(admin, /innerHTML|insertAdjacentHTML|\bprompt\(|[^.\w]confirm\(/, "user text can't become HTML, and no browser pop-ups");
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/);
 });
-test("admin kit has no HTML sinks", async () => assert.doesNotMatch(await read("adminkit.js"), /innerHTML|insertAdjacentHTML|outerHTML|document\.write/));
+test("admin kit has no HTML sinks", async () => assert.doesNotMatch((await read("adminkit.js")).replace(/^\s*\/\/.*$/gm, ""), /innerHTML|insertAdjacentHTML|outerHTML|document\.write/));

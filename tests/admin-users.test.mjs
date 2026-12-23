@@ -189,7 +189,7 @@ test("invalid subscriber records are deleted after 45 days, kept while fresh", a
 test("backup warning and privacy completeness (activity, dates, versions, backup survival)", async () => {
   const root = new URL("../", import.meta.url);
   const [privacy, adminJs] = await Promise.all(["privacy.js", "admin.js"].map(f => readFile(new URL(f, root), "utf8")));
-  assert.match(adminJs, /מיקום אחרון מדויק/); assert.match(adminJs, /שורד גם מחיקה מהשרת/);
+  assert.match(adminJs, /מיקום מדויק/); assert.match(adminJs, /העותק נשאר אצלך גם אחרי מחיקה מהשרת/);
   for (const re of [/מונה התראות/, /מספר טיסה/, /תאריכי יצירה\/עדכון/, /גרסת האפליקציה/, /מערכת הפעלה/, /דפדפן וגרסתו/,
                     /עותק גיבוי שהמנהל הוריד שורד מחיקה/, /יומן ביקורת נפרד \(עד אחת ל-5 דקות\)/,
                     /alert counter/, /flight number/, /created\/updated dates/, /app version/, /operating system/,

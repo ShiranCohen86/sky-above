@@ -28,7 +28,7 @@ const dataSandbox = (lang, extra) => ({
   typeName: () => "Boeing 787-9",
   routeProgress: () => ({ pct: 42, leftKm: 100, etaSec: null }),
   planeGroup: () => "wide",
-  shapeFor: () => '<path d="M0-9.9L1 2z"/>',
+  shapeFor: () => '<path d="M0-9.9L1 2z"/>', planeShape: () => '<path d="M0-9.9L1 2z"/>',
   SHAPES: { jet: '<path d="M0-9.8L1 2z"/>' }
 });
 const plane = { hex: "abc123", call: "ELY001", reg: "4X-EDA", km: 12.34, altM: 10668, kmh: 912, gsKnown: true, lat: 33, lon: 30, info: { c: "wide" } };

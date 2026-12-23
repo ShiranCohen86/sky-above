@@ -142,24 +142,26 @@ test("install precaches the core atomically and migrates Leaflet/lazy/icons to t
   assert.ok(!shell.has(LEAFLET_JS), "Leaflet does not live in the version cache");
   // קבצי lazy נשמרים גם במטמון הגרסה (ברקע), כדי ש-app.js מהמטמון לא ירוץ עם lazy חדש מהרשת
   await new Promise(r => setTimeout(r, 20));
-  assert.equal(shell.get("more.js")?.body, "net:more.js", "lazy of this version in the version cache");
+  assert.equal(shell.get("ui8.js")?.body, "net:ui8.js", "preloaded lazy of this version in the version cache");
+  assert.equal(shell.has("more.js"), false, "PERF-01: ideas/more not precached at install");
   assert.equal(stat.get("more.js").body, "more-old", "lazy migrated, not re-downloaded");
   assert.equal(stat.get(LEAFLET_JS).body, "leaflet-old", "Leaflet migrated, not re-downloaded");
   assert.ok(!fetched.some(([u]) => u.includes("unpkg")), "no Leaflet download on update");
-  assert.deepEqual(fetched.filter(([u]) => u === "more.js").map(([, m]) => m), ["no-cache"], "lazy revalidates once per version (304 when unchanged, ממצא 20), still this version's copy");
+  assert.deepEqual(fetched.filter(([u]) => u === "ui8.js").map(([, m]) => m), ["no-cache"], "preloaded lazy revalidates once per version");
   const iconFetches = fetched.filter(([u]) => String(u).startsWith("icons/"));
   assert.ok(iconFetches.length && iconFetches.every(([, mode]) => mode === "no-cache"), "icons revalidate instead of full re-download");
   assert.ok(fetched.filter(([u]) => u === "app.js").every(([, mode]) => mode === "reload"), "core bypasses HTTP cache");
 });
 
-test("install precaches Leaflet into the static cache when it is missing (first load bypasses the SW)", async () => {
+test("install precaches vendor Leaflet into the static cache when it is missing", async () => {
   const fetched = [];
   const { fire, stores } = loadSw({ fetchImpl: async req => { fetched.push(typeof req === "string" ? req : req.url); return okRes("net"); } });
   await fire("install");
   await new Promise(r => setTimeout(r, 20)); // Leaflet/אייקונים ברקע, לא חוסמים התקנה
   const stat = stores.get("sky-static");
-  assert.ok(stat.has(LEAFLET_JS) && stat.has("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"));
-  assert.ok(fetched.includes(LEAFLET_JS));
+  assert.ok(stat.has("vendor/leaflet.js") && stat.has("vendor/leaflet.css"), "local Leaflet cached for offline");
+  assert.ok(!fetched.some(u => String(u).includes("unpkg")), "no third-party download");
+  assert.ok(fetched.includes("vendor/leaflet.js"));
 });
 
 test("install does not wait for Leaflet/icons before skipWaiting (background with timeout)", async () => {
@@ -167,7 +169,7 @@ test("install does not wait for Leaflet/icons before skipWaiting (background wit
   const { fire, stores, skipped } = loadSw({
     fetchImpl: req => {
       const u = typeof req === "string" ? req : req.url;
-      if (u.includes("unpkg.com")) return new Promise(r => { releases.push(() => r(okRes("leaflet"))); });
+      if (String(u).startsWith("vendor/")) return new Promise(r => { releases.push(() => r(okRes("leaflet"))); });
       return Promise.resolve(okRes("net"));
     }
   });
@@ -175,5 +177,5 @@ test("install does not wait for Leaflet/icons before skipWaiting (background wit
   assert.equal(skipped(), true, "skipWaiting not blocked by Leaflet/icons");
   for (const release of releases) release();
   await new Promise(r => setTimeout(r, 20));
-  assert.equal(stores.get("sky-static").get(LEAFLET_JS).body, "leaflet", "background precache still lands");
+  assert.equal(stores.get("sky-static").get("vendor/leaflet.js").body, "leaflet", "background precache still lands");
 });

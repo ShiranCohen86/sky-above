@@ -191,13 +191,13 @@ const noData = async () => ({ ok: false, status: 404, headers: { get: () => null
 
 test("boot: fresh user, shell+lazy execute in index.html order, honest no-data state (EN)", async () => {
   const srcs = shellOrder();
-  assert.deepEqual(srcs.filter(s => !s.startsWith("http")),
-    ["lang.js", "lf.js", "data.js", "config.js", "cats.js", "changelog.js", "app.js"],
+  assert.deepEqual(srcs,
+    ["lang.js", "vendor/leaflet.js", "lf.js", "data.js", "config.js", "cats.js", "changelog.js", "app.js"],
     "סדר טעינת shell השתנה");
   assert.ok(srcs.indexOf("lf.js") === srcs.findIndex(s => s.includes("leaflet")) + 1, "2.47, fix 30: the map library fallback runs right after Leaflet");
   assert.ok(srcs.some(s => s.includes("leaflet")), "Leaflet חסר מה-shell");
   const b = makeBoot({ fetchImpl: noData });
-  for (const f of srcs.filter(s => !s.startsWith("http"))) await b.run(f);
+  for (const f of srcs.filter(s => !s.startsWith("http") && !s.startsWith("vendor/"))) await b.run(f);
   await b.flush();
   // גלובלים מהסקריפטים המוקדמים, כמו שהדפדפן רואה אותם
   assert.ok(b.sandbox.TYPES.B738 && b.sandbox.AIRLINES_EN.ELY);
@@ -216,7 +216,7 @@ test("boot: fresh user, shell+lazy execute in index.html order, honest no-data s
   assert.match(b.getEl("note").innerHTML, /No connection to flight data right now/);
   assert.ok(b.fetches.some(u => u.includes("changelog.js")), "בדיקת גרסה בכניסה");
   assert.ok(b.fetches.some(u => u.includes("/planes?")), "טעינת מטוסים בכניסה");
-  for (const ms of [300000, 8000, 1000])
+  for (const ms of [300000, 2000, 1000])
     assert.ok(b.timers.some(([k, v]) => k === "interval" && v === ms), `interval ${ms}`);
   // קבצי lazy רצים אחרי app.js ומגדירים את הגלובל ש-loadJs מאמת (ממצא 25)
   for (const f of LAZY) await b.run(f);
@@ -241,7 +241,7 @@ test("boot: returning Hebrew user with live data sees count, sources and RTL", a
     "sky-welcomed": "true",
     "sky-seen-version": JSON.stringify(APP_VERSION),
   } });
-  for (const f of shellOrder().filter(s => !s.startsWith("http"))) await b.run(f);
+  for (const f of shellOrder().filter(s => !s.startsWith("http") && !s.startsWith("vendor/"))) await b.run(f);
   await b.flush();
   assert.equal(b.sandbox.document.title, "השמיים מעלינו");
   assert.equal(b.sandbox.document.documentElement.lang, "he");

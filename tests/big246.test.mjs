@@ -381,9 +381,10 @@ test("2.46.1 (PR 98): in the open app, 20 alerts a day is the limit too; a plane
   assert.ok(I);
 });
 
-test("2.46.1 (PR 114): the first plane load waits for the version check, the update bar shows over settings, and an open album blocks a reload", () => {
+test("PERF-02: first plane load runs parallel to the version check, update bar over settings, open album blocks reload", () => {
   const app = read("app.js"), html = read("index.html");
-  assert.match(app, /Promise\.race\(\[updFirst, new Promise\(r => setTimeout\(r, 1500\)\)\]\)\.then\(\(\) => applyingUpdate \|\| load\(\)\)/);
+  assert.match(app, /load\(\)\.then\(\(\)=>\{tick\(\);retryFocus\(\)\}\);/);
+  assert.doesNotMatch(app, /Promise\.race\(\[updFirst/);
   assert.match(app, /AbortSignal\.timeout\(4000\)/);
   assert.match(app, /"sheet", "album-sheet", "feedback-modal"/);
   assert.ok(html.indexOf('id="update-bar"') > html.indexOf("</main>"), "outside main, which settings hides");

@@ -46,10 +46,11 @@ test("35: explorer exits nonzero on js-error/crash, zero on UX findings", async 
   assert.equal(explorerExitCode([{ crashed: "x", finds: [] }, { finds: [] }]), 1);
   assert.equal(explorerExitCode([{ crashed: "x" }]), 2);
   assert.equal(explorerExitCode([]), 2);
-  // ביקורת P1-PROC-1: מסנני הנתיבים עודכנו ב-workflows עצמם
+  // ביקורת P1-PROC-1: מסנן הנתיבים של explorer עודכן ב-workflow עצמו
   const [sim, exp] = await Promise.all([".github/workflows/user-sim.yml", ".github/workflows/explorer.yml"].map(read));
-  for (const f of ["pointer.js", "board.js", "voice.js", "ideas5.js"]) { assert.ok(sim.includes(`"${f}"`), `user-sim path ${f}`); assert.ok(exp.includes(`"${f}"`), `explorer path ${f}`); }
-  assert.ok(sim.includes('"scripts/user-sim-exit.mjs"')); assert.ok(exp.includes('"scripts/explorer-exit.mjs"'));
+  for (const f of ["pointer.js", "board.js", "voice.js", "ideas5.js"]) assert.ok(exp.includes(`"${f}"`), `explorer path ${f}`);
+  assert.doesNotMatch(sim, /^\s*paths(-ignore)?:/m, "user-sim runs on every PR"); // בדיקת חובה
+  assert.ok(exp.includes('"scripts/explorer-exit.mjs"'));
 });
 
 test("38+39: one live-source owner, designer rotation, owners, auto-merge rule", async () => {
@@ -106,7 +107,7 @@ test("46: immutable fonts/icons, trimmed lazy precache", async () => {
   assert.match(headers, /\/fonts\/rubik-hebrew-400-normal\.woff2\n {2}Cache-Control: public, max-age=31536000, immutable/);
   assert.match(headers, /\/fonts\/rubik\.css\n {2}Cache-Control: no-cache/);
   assert.match(headers, /\/icons\/\*\n {2}Cache-Control: public, max-age=31536000, immutable/);
-  assert.match(sw, /PRELOAD_LAZY = \["more\.js", "ideas\.js", "ideas2\.js", "ideas3\.js", "ideas5\.js", "ui8\.js", "back\.js"\]/);
+  assert.match(sw, /PRELOAD_LAZY = \["ui8\.js", "back\.js"\]/); // PERF-01: ideas/more on demand/idle, not at install
   assert.doesNotMatch(sw, /\[\.\.\.LAZY\]\.map/);
 });
 
