@@ -2,7 +2,7 @@
 // הרשמה להתראות פוש, ובדיקה של השמיים כל דקה. הכול באותו Worker ובאותו origin.
 
 import { DurableObject } from "cloudflare:workers";
-import { vapid, upsert, remove, run, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, muteHex, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, tidy, dropQueued, HELD, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, muteHex, adminTest, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
 import { handleApi } from "../../lib/api.mjs";
 import { spendGlobal } from "../../lib/budget.mjs";
@@ -10,11 +10,14 @@ import { planesCached } from "../../lib/flights.mjs";
 import { route } from "../../lib/route.mjs";
 import { tlvBoard } from "../../lib/tlv.mjs";
 import { groupNew, groupScore, groupView, groupLeave } from "../../lib/groups.mjs";
-import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, auditUsersLog, listUsersAudit, saveNote, listNotes, deleteNote, markFixed, fixedOf, hashIp, sameKey } from "../../lib/feedback.mjs";
-import { requestMeta, adminUsers } from "../../lib/adminusers.mjs";
+import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, auditUsersLog, listUsersAudit, saveNote, listNotes, deleteNote, markFixed, unmarkFixed, groupNotes, fixedOf, hashIp, sameKey, VIEWS } from "../../lib/feedback.mjs";
+import { requestMeta, adminUsers, exactLoc } from "../../lib/adminusers.mjs";
+import { dropCard, saveVisit, forgetCard, pruneCards, people } from "../../lib/insights.mjs";
+import { opsSettings, saveOps, tellAdmin, eveningDigest, incident, pruneOps, overview, liveMetrics } from "../../lib/adminops.mjs";
+import { challenge, addPasskey, dropPasskeys, loginPasskey, isSession, sessionOk, endSession } from "../../lib/passkey.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
 import { allow, clientIp, ipKey } from "../../lib/ratelimit.mjs";
-import { addUsage, flushUsage, dailyUsageReport, usageView } from "../../lib/usage.mjs";
+import { addUsage, flushUsage, dailyUsageReport, usageView, hideHint } from "../../lib/usage.mjs";
 import { enqueue, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
 import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
@@ -27,7 +30,7 @@ export class Hub extends DurableObject {
   constructor(ctx, env) { super(ctx, env); setMaxSubs(env?.MAX_SUBS); }
   async key() { return (await vapid(this.ctx.storage)).publicKey; }
   // מכשיר חדש מקבל מיד התראת "ההתראות פעילות". מינוי מזויף נדחה כבר בשליחה הזו
-  async subscribe(body, who, meta) { return upsert(this.ctx.storage, body, Date.now(), who, welcome(this.ctx.storage, sendPush), meta); }
+  async subscribe(body, who, meta) { return upsert(this.ctx.storage, body, Date.now(), who, welcome(this.ctx.storage, sendPush), meta, !(await opsSettings(this.ctx.storage)).newSubs); }
   async unsubscribe(endpoint, token) { return remove(this.ctx.storage, endpoint, token); }
   async mute(endpoint, token, hex, off) { return muteHex(this.ctx.storage, endpoint, token, hex, Date.now(), off === true); }
   async busy(endpoint, token) { return busyOf(this.ctx.storage, endpoint, token); }
@@ -37,6 +40,7 @@ export class Hub extends DurableObject {
     return r;
   }
   async feedback(who, text, lang) {
+    if (!(await opsSettings(this.ctx.storage)).feedbackOpen) return { error: "closed" };
     if (!(await allowed(this.ctx.storage, who))) return { error: "too many" };
     if (!(await allowed(this.ctx.storage, "all-notes", Date.now(), NOTES_PER_HOUR))) return { error: "too many" };
     const id = await saveNote(this.ctx.storage, text, lang);
@@ -45,7 +49,12 @@ export class Hub extends DurableObject {
     return { ok: true, id };
   }
   async fixedOf(ids) { return fixedOf(this.ctx.storage, ids); }
-  async markFixed(id, ver, who) { const ok = await markFixed(this.ctx.storage, id, ver); if (ok) await auditLog(this.ctx.storage, who, true, "fixed"); return ok; }
+  // קבוצה שלמה = שורה אחת ביומן, כדי שסימון של הרבה תגובות לא ידחוק ראיות אחרות
+  async markFixed(ids, ver, who) { let n = 0; for (const id of ids) if (await markFixed(this.ctx.storage, id, ver)) n++; if (n) await auditUsersLog(this.ctx.storage, who, Date.now(), "fixed"); return n > 0 && n === ids.length; }
+  async unmarkFixed(id, who) { const ok = await unmarkFixed(this.ctx.storage, id); if (ok) await auditUsersLog(this.ctx.storage, who, Date.now(), "unfixed"); return ok; }
+  // כרטיס שימוש אישי, רק למי שאישר (2.49). כשהמנהל כיבה את האיסוף לא נשמר כלום, אבל מחיקה עובדת תמיד
+  async visit(body, meta, who) { return (await opsSettings(this.ctx.storage)).cardsOn ? saveVisit(this.ctx.storage, body, meta, Date.now(), who) : { ok: true, off: true }; }
+  async forget(id) { return forgetCard(this.ctx.storage, id); }
   async groupNew() { return groupNew(this.ctx.storage); }
   async groupScore(b) { return groupScore(this.ctx.storage, b.id, b.mid, b.name, b.scores); }
   async groupView(b) { return groupView(this.ctx.storage, b.id, b.mid); }
@@ -72,27 +81,56 @@ export class Hub extends DurableObject {
   // נתוני שימוש נצברים בזיכרון ונכתבים לכל היותר פעם ב-5 דקות (מכסת הכתיבות של החשבון החינמי)
   async usage(batch) { this.ugMem ||= {}; return addUsage(this.ctx.storage, batch, Date.now(), this.ugMem); }
   async usageView(who) { await this.auditRead(who, "usage"); if (this.ugMem) await flushUsage(this.ctx.storage, this.ugMem, Date.now(), true); return usageView(this.ctx.storage); }
-  // קריאת נתוני מנהל נרשמת ביומן (ממצא 14: notes נקרא בלי רישום), פעם ב-5
-  // דקות לאותה כתובת+פעולה כדי לא לדחוק ראיות כשל מהיומן
+  // קריאת נתוני מנהל נרשמת ביומן (ממצא 14: notes נקרא בלי רישום), פעם בשעה
+  // לאותה כתובת+פעולה (המסך מתרענן לבד), כדי לא לדחוק ראיות מהיומן
   async auditRead(who, action) {
     if (!who) return;
-    const last = (await listUsersAudit(this.ctx.storage)).find(e => e.action === action);
-    if (!(last && last.who === who && Date.now() - last.at < 300000))
+    const last = (await listUsersAudit(this.ctx.storage)).find(e => e.action === action && e.who === who);
+    if (!(last && Date.now() - last.at < 3600000))
       await auditUsersLog(this.ctx.storage, who, Date.now(), action);
   }
+  // ---- מסך הניהול החדש (2.49) ----
+  tell(kind, payload) { return vapid(this.ctx.storage).then(v => tellAdmin(this.ctx.storage, kind, payload, sendPush, v)); }
+  async incident(type, detail) { return incident(this.ctx.storage, type, detail); }
+  async overview(who) {
+    await this.auditRead(who, "overview");
+    const env = this.env || {};
+    return overview(this.ctx.storage, { daily: sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY), ai: !!env.ANTHROPIC_API_KEY });
+  }
+  async actions(ok, who, action) { if (ok) await auditUsersLog(this.ctx.storage, who, Date.now(), action); return ok; }
+  async saveOps(patch, who) { const r = await saveOps(this.ctx.storage, patch); if (r.changed?.includes("switch:pushOn:off")) await dropQueued(this.ctx.storage); for (const c of r.changed || []) await auditUsersLog(this.ctx.storage, who, Date.now(), c); return r; }
+  async cardDrop(id, who) { return this.actions(await dropCard(this.ctx.storage, id), who, "card-drop"); }
+  async exactLoc(id, who) { const r = await exactLoc(this.ctx.storage, id); if (r) await auditUsersLog(this.ctx.storage, who, Date.now(), "exact-loc:" + id); return r; }
+  async adminTest(id, who) { const r = await adminTest(this.ctx.storage, id); if (r.ok) await auditUsersLog(this.ctx.storage, who, Date.now(), "test-push:" + id); return r; }
+  async hideHint(b, who) { return this.actions(await hideHint(this.ctx.storage, b && b.key, b && b.how, b && b.ver), who, "hint:" + (b && b.how)); }
+  async challenge(kind) { return challenge(this.ctx.storage, kind); }
+  async passkeyAdd(b, origin, who) { const r = await addPasskey(this.ctx.storage, b || {}, origin, this.env.ADMIN_KEY); if (r.ok) await auditUsersLog(this.ctx.storage, who, Date.now(), "passkey-add"); return r; }
+  async passkeyDrop(who) { await auditUsersLog(this.ctx.storage, who, Date.now(), "passkey-drop"); return dropPasskeys(this.ctx.storage); }
+  // כניסה בטביעת אצבע עוברת באותה נעילת ניחושים כמו הסיסמה
+  async passkeyLogin(who, b, origin) {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const token = await loginPasskey(this.ctx.storage, b || {}, origin, this.env.ADMIN_KEY);
+      const r = await adminAttempt(this.ctx.storage, who, !!token);
+      if (r !== "ok" && token) await endSession(this.ctx.storage, token);
+      return r === "ok" ? { ok: true, token } : { error: r };
+    });
+  }
+  async logout(token) { return endSession(this.ctx.storage, token); }
   async notes(who) {
     await this.auditRead(who, "notes");
     // כניסות מוצלחות נשמרות ביומן נפרד; מוצגות כאן יחד עם הכשלונות, לפי זמן
-    const logins = (await listUsersAudit(this.ctx.storage)).filter(e => e.action === "login");
-    const audit = [...await listAudit(this.ctx.storage), ...logins].sort((a, b) => b.at - a.at).slice(0, 60);
-    return { notes: await listNotes(this.ctx.storage), audit, stats: await stats(this.ctx.storage) };
+    const logins = await listUsersAudit(this.ctx.storage);
+    const audit = [...await listAudit(this.ctx.storage), ...logins].sort((a, b) => b.at - a.at).filter((e, i, all) => !VIEWS.has(e.action) || all.slice(0, i).filter(x => VIEWS.has(x.action)).length < 20).slice(0, 80).map(({ who: w, ...e }) => ({ ...e, me: w === who }));
+    return { notes: groupNotes(await listNotes(this.ctx.storage)), audit, stats: await stats(this.ctx.storage) };
   }
-  // מסך משתמשים: גישה נרשמת ביומן הביקורת (פעם ב-5 דקות לאותה כתובת, כדי לא לדחוק ראיות כשל)
+  // מסך משתמשים: גישה נרשמת ביומן הביקורת (פעם בשעה לאותה כתובת, כדי לא לדחוק ראיות כשל)
   async users(who) {
     await this.auditRead(who, "users");
-    return adminUsers(this.ctx.storage);
+    const u = await adminUsers(this.ctx.storage);
+    return { ...u, ...await people(this.ctx.storage, u.users) };
   }
   async backup(who) { await auditLog(this.ctx.storage, who, true, "backup"); return backup(this.ctx.storage); }
+  async backupDone(who) { await this.ctx.storage.put("ops:backupAt", Date.now()); return { ok: true }; }
   async restore(data, who) { const r = await restore(this.ctx.storage, data); await auditLog(this.ctx.storage, who, !!r.ok, "restore"); return r; }
   async dropNote(id, who) {
     const ok = await deleteNote(this.ctx.storage, id);
@@ -101,10 +139,14 @@ export class Hub extends DurableObject {
   }
   // בדיקת סיסמה ונעילת ניחושים בפעולה אחת שלא מופרעת, גם לניחושים במקביל
   async adminAuth(who, key, expected) {
+    // אסימון זמני מכניסה בטביעת אצבע: אקראי ב-256 ביט, אז אסימון שפג לא נספר כניחוש ולא נועל את המנהל
+    if (isSession(key)) return await sessionOk(this.ctx.storage, key, expected) ? "ok" : "wrong";
     return this.ctx.blockConcurrencyWhile(async () =>
       adminAttempt(this.ctx.storage, who, await sameKey(key, expected)));
   }
   async alarm() {
+    // המנהל עצר את ההתראות: סריקת המשך והתראות שבתור נמחקות ולא נשלחות
+    if (!(await opsSettings(this.ctx.storage)).pushOn) await dropQueued(this.ctx.storage);
     // המשך של סריקה שנעצרה בתקציב הקריאות: קריאה חדשה מקבלת תקציב חדש. עד 4 המשכים באותה דקה
     // הקריאה הזו מוקדשת לסריקה, ושאר העבודה (התראות מתוזמנות, בדיקת תגובות) רצה בקריאה הבאה עם תקציב משלה
     const more = await this.ctx.storage.get("scanMore");
@@ -118,48 +160,57 @@ export class Hub extends DurableObject {
       return;
     }
     let next = await flushTests(this.ctx.storage);
-    const t = await processQueue(this.ctx.storage, { ask: this.ask(), send: sendPush, keys: await vapid(this.ctx.storage) });
+    const t = await processQueue(this.ctx.storage, { ask: (await opsSettings(this.ctx.storage)).aiCheck ? this.ask() : null, send: sendPush, keys: await vapid(this.ctx.storage), tell: (_s, p) => this.tell("feedback", p) });
     if (t != null) next = next == null ? t : Math.min(next, t);
     const m2 = await this.ctx.storage.get("scanMore");
     if (m2 && Number.isFinite(m2.due)) next = next == null ? m2.due : Math.min(next, m2.due);
     if (next != null) await this.ctx.storage.setAlarm(next);
   }
-  async health() { return metrics(this.ctx.storage); }
+  async health() { const m = await liveMetrics(this.ctx.storage); return (await opsSettings(this.ctx.storage)).pushOn ? m : { ...m, paused: true }; }
   // תקציב גלובלי לקריאות upstream יקרות (ממצאים 7/13/17)
   async spend(entries) { return spendGlobal(this.ctx.storage, entries); }
   async check() {
-    const res = await this.scan();
+    // המנהל עצר את ההתראות: לא סורקים ולא שולחים. שאר עבודת הדקה (דוחות, סיכום ערב) ממשיכה
+    const res = (await opsSettings(this.ctx.storage)).pushOn ? await this.scan().catch(async e => { await incident(this.ctx.storage, "scan_failed", e?.name || "Error").catch(() => {}); throw e; }) : { paused: true };
+    if (res.paused) { await dropQueued(this.ctx.storage); await tidy(this.ctx.storage).catch(() => null); } // הניקוי שהבטחנו בדף הפרטיות ממשיך גם בזמן עצירה
+    if (res.authFault) await incident(this.ctx.storage, "push_auth");
+    if (res.pushErr?.bad) await incident(this.ctx.storage, "push_rejected");
+    if (res.failStreak >= 3) await incident(this.ctx.storage, "source_down");
+    if (res.live > 0 && res.scanState === "stopped") await incident(this.ctx.storage, "scan_stopped");
     if (res && res.authFault && Date.now() - ((await this.ctx.storage.get("authAlertAt")) || 0) > 3600000) {
       await this.ctx.storage.put("authAlertAt", Date.now());
-      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "push-auth", title: "⚠️ שליחת ההתראות נכשלת", body: "שירות הפוש דחה את כל השליחות (מפתח/הרשאה). המנויים מושהים ל-10 דקות ואז ננסה שוב." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
+      await this.tell("fault", { hex: "", url: "admin.html", tag: "push-auth", title: "⚠️ שליחת ההתראות נכשלת", body: "שירות הפוש דחה את כל השליחות (מפתח/הרשאה). המנויים מושהים ל-10 דקות ואז ננסה שוב." }).catch(() => 0);
     }
     if (res && res.failStreak === FAIL_ALERT_RUNS) {
-      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "src-down", title: "⚠️ השרת לא מצליח להביא מטוסים", body: "כבר 10 דקות כל המשיכות ממקורות הטיסות נכשלות, ולכן לא נשלחות התראות. כדאי לבדוק את מקורות הטיסות (adsb.fi / adsb.lol)." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
+      await this.tell("fault", { hex: "", url: "admin.html", tag: "src-down", title: "⚠️ השרת לא מצליח להביא מטוסים", body: "כבר 10 דקות כל המשיכות ממקורות הטיסות נכשלות, ולכן לא נשלחות התראות. כדאי לבדוק את מקורות הטיסות (adsb.fi / adsb.lol)." }).catch(() => 0);
     }
     // סריקה מואטת/עצרה בגלל מכסת המקורות: הודעה כנה אחת ביום לכל מצב למנהל,
     // כדי שזה לא יקרה בשקט וכדי שעצירה לא תוסתר מאחורי "הואטה"
     const day = new Date().toISOString().slice(0, 10);
     if (res && res.live > 0 && res.scanState === "stopped" && (await this.ctx.storage.get("capStopAlertDay")) !== day) {
       await this.ctx.storage.put("capStopAlertDay", day);
-      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "source-cap", title: "⛔ הסריקה עצרה: אין נתוני טיסות", body: `adsb.fi נכשל לכל האזורים וגם תקציב adsb.lol היומי נגמר (${res.sourceUsed ?? "?"}/${res.sourceDaily ?? "?"} קריאות lol), ולכן לא נשלחות התראות חדשות עד ש-fi יחזור או שהתקציב יתחדש בחצות UTC. מפתח adsb.lol מכפיל את התקציב.` }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
+      await this.tell("quota", { hex: "", url: "admin.html", tag: "source-cap", title: "⛔ הסריקה עצרה: אין נתוני טיסות", body: `adsb.fi נכשל לכל האזורים וגם תקציב adsb.lol היומי נגמר (${res.sourceUsed ?? "?"}/${res.sourceDaily ?? "?"} קריאות lol), ולכן לא נשלחות התראות חדשות עד ש-fi יחזור או שהתקציב יתחדש בחצות UTC. מפתח adsb.lol מכפיל את התקציב.` }).catch(() => 0);
     } else if (res && res.live > 0 && res.scanState === "slowed" && (await this.ctx.storage.get("capAlertDay")) !== day) {
       await this.ctx.storage.put("capAlertDay", day);
-      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "source-cap", title: "⚠️ חלק מהאזורים פספסו סריקה", body: `adsb.fi נכשל לחלק מהאזורים והחילוץ מ-adsb.lol מתוקצב (סלוט כל כ-${res.slotIntervalMin ?? "?"} דקות), אז התראות עלולות להתאחר. fi עצמו ממשיך כל דקה לכל אזור. תקציב lol היום: ${res.sourceUsed ?? "?"}/${res.sourceDaily ?? "?"} קריאות.` }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
+      await this.tell("quota", { hex: "", url: "admin.html", tag: "source-cap", title: "⚠️ חלק מהאזורים פספסו סריקה", body: `adsb.fi נכשל לחלק מהאזורים והחילוץ מ-adsb.lol מתוקצב (סלוט כל כ-${res.slotIntervalMin ?? "?"} דקות), אז התראות עלולות להתאחר. fi עצמו ממשיך כל דקה לכל אזור. תקציב lol היום: ${res.sourceUsed ?? "?"}/${res.sourceDaily ?? "?"} קריאות.` }).catch(() => 0);
     }
     // סריקה 6, 63: מתקרבים לתקרת המנויים (80%) או בתקרה: הודעה אחת ביום למנהל, אחרת משתמשים חדשים נחסמים בשקט
     if (res && res.quotaWarn && (await this.ctx.storage.get("quotaAlertDay")) !== day) {
       await this.ctx.storage.put("quotaAlertDay", day);
       const full = res.subs >= maxSubsNow();
-      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "push-quota", title: full ? "⛔ תקרת המנויים מלאה" : "👥 מתקרבים לתקרת המנויים", body: `${res.subs} מתוך ${maxSubsNow()} מנויים${full ? ". משתמשים חדשים לא יכולים להפעיל התראות" : ""}. אפשר להעלות את MAX_SUBS ב-Worker (עד 5000).` });
+      await this.tell("quota", { hex: "", url: "admin.html", tag: "push-quota", title: full ? "⛔ תקרת המנויים מלאה" : "👥 מתקרבים לתקרת המנויים", body: `${res.subs} מתוך ${maxSubsNow()} מנויים${full ? ". משתמשים חדשים לא יכולים להפעיל התראות" : ""}. אפשר להעלות את MAX_SUBS ב-Worker (עד 5000).` });
     }
     // דחיות 400 חוזרות: הודעה למנהל פעם ב-6 שעות, לא בשקט (ממצא 1)
     if (res && res.pushErr && res.pushErr.bad > 0 && Date.now() - ((await this.ctx.storage.get("badAlertAt")) || 0) > 6 * 3600000) {
       await this.ctx.storage.put("badAlertAt", Date.now());
-      await notifyAdmins(this.ctx.storage, { hex: "", url: "admin.html", tag: "push-bad", title: "⚠️ שירות הפוש דוחה התראות (400)", body: "חלק מההתראות נדחות על ידי שירות הפוש. המנויים מושהים עד 30 דקות לכל היותר (תקרה לדחיית 400) ויירשמו מחדש בפתיחה הבאה אם צריך; /health מראה push-rejected כשרוב השליחות נדחות." }, sendPush, await vapid(this.ctx.storage)).catch(() => 0);
+      await this.tell("fault", { hex: "", url: "admin.html", tag: "push-bad", title: "⚠️ שירות הפוש דוחה התראות (400)", body: "חלק מההתראות נדחות על ידי שירות הפוש. המנויים מושהים עד 30 דקות לכל היותר (תקרה לדחיית 400) ויירשמו מחדש בפתיחה הבאה אם צריך; /health מראה push-rejected כשרוב השליחות נדחות." }).catch(() => 0);
     }
     // פעם ביום: דוח השימוש של אתמול, עם התראה למנהל כשיש הצעות
     if (this.ugMem) await flushUsage(this.ctx.storage, this.ugMem, Date.now()).catch(() => null);
-    await dailyUsageReport(this.ctx.storage, Date.now(), async p => notifyAdmins(this.ctx.storage, p, sendPush, await vapid(this.ctx.storage))).catch(() => null);
+    await dailyUsageReport(this.ctx.storage, Date.now(), async p => this.tell("usage", p)).catch(() => null);
+    await eveningDigest(this.ctx.storage, sendPush, () => vapid(this.ctx.storage)).catch(() => 0);
+    const today = new Date().toISOString().slice(0, 10);
+    if ((await this.ctx.storage.get("ops:pruned")) !== today) { await this.ctx.storage.put("ops:pruned", today); await pruneOps(this.ctx.storage).catch(() => null); await pruneCards(this.ctx.storage).catch(() => 0); }
     let n = await nextDue(this.ctx.storage);
     if (res && res.more) { const due = Date.now() + 1000; await this.ctx.storage.put("scanMore", { at: Date.now(), n: 0, due }); n = n == null ? due : Math.min(n, due); }
     const cur = await this.ctx.storage.getAlarm();
@@ -194,7 +245,8 @@ export class Hub extends DurableObject {
       out.sources = data.sources; out.cached = !!data.cached;
       out.via = data.via || "direct"; // ל-health: חלק ה-fallback, בלי הכתובת/המפתח (ממצא 5)
       return out;
-    }, undefined, Date.now(), async call => {
+    }, async (...a) => (await opsSettings(this.ctx.storage)).pushOn ? sendPush(...a) : HELD, Date.now(), // מתג העצירה נבדק לפני כל שליחה, גם באמצע סריקה
+     async call => {
       try { return await route(call); } catch { return null; } // מסלול הוא תוספת, כשל לא עוצר התראה
     }, hex => photoFor(hex), budget, { ...opts, daily, fetchBoard: async (dir = "A") => {
       // "אוספים מהשדה" (נחיתות) והתראת המראה (המראות): לוח נתב"ג ישירות מ-data.gov.il
@@ -222,7 +274,10 @@ export default {
   // ערך מוזר בבקשה (סוג לא צפוי) מחזיר "בקשה שגויה" ולא שגיאת שרת כללית
   async fetch(req, env, ctx) {
     try { return await this.route(req, env, ctx); }
-    catch (e) { console.log(JSON.stringify({ event: "fetch-error", error: String(e) })); return json(req, { error: e instanceof TypeError ? "bad request" : "server error" }, e instanceof TypeError ? 400 : 500); }
+    catch (e) {
+      console.log(JSON.stringify({ event: "fetch-error", error: String(e) }));
+      if (!(e instanceof TypeError)) { try { ctx?.waitUntil?.(hub(env).incident("server_error", e?.name || "Error").catch(() => {})); } catch {} } // יומן התקלות במסך הניהול
+      return json(req, { error: e instanceof TypeError ? "bad request" : "server error" }, e instanceof TypeError ? 400 : 500); }
   },
   async route(req, env, ctx) {
     if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders(req) });
@@ -230,7 +285,7 @@ export default {
     if (req.method === "POST" && !writeAllowed(req)) return json(req, { error: "origin not allowed" }, 403);
     const u = new URL(req.url);
     // מגבלת קצב לפני השרת המשותף (Durable Object): הצפה מכתובת אחת נעצרת כאן ולא עולה בקריאות ובכתיבות שלו
-    if (/^\/(push|admin|feedback|usage)\b/.test(u.pathname) && !allow("hub:" + ipKey(clientIp(req)), 40)) return json(req, { error: "too many" }, 429);
+    if (/^\/(push|admin|feedback|usage|visit)\b/.test(u.pathname) && !allow("hub:" + ipKey(clientIp(req)), 40)) return json(req, { error: "too many" }, 429);
     if (u.pathname === "/push/key" && req.method === "GET") return json(req, { key: await hub(env).key() });
     // כתיבות push מוגבלות ל-IP (30/דקה): הצפת כתיבות DO לא שורפת מכסה (ממצא 33).
     // לקוח לגיטימי מסונכרן ב-debounce של 1.5ש׳ ו-retry עם backoff, אז התקרה לא חונקת אותו;
@@ -273,12 +328,22 @@ export default {
       const r = await hub(env).usage(body);
       return json(req, r, r.ok ? 200 : 400);
     }
+    // כרטיס שימוש אישי: כניסה, משך, ומה נפתח. רק ממי שאישר, ונמחק מיד כשמכבים (lib/insights.mjs)
+    if (u.pathname === "/visit" && req.method === "POST") {
+      if (!allow("visit:" + ipKey(clientIp(req)), 12, 300000)) return json(req, { error: "too many" }, 429, { "Retry-After": "300" });
+      const r = await hub(env).visit(await readJson(req, 12000), requestMeta(req), await hashIp(req.headers.get("CF-Connecting-IP"), env.IP_HASH_SECRET));
+      return json(req, r, r.ok ? 200 : r.error === "full" ? 503 : 400);
+    }
+    if (u.pathname === "/visit/forget" && req.method === "POST") {
+      const body = await readJson(req), r = await hub(env).forget(body && body.id);
+      return json(req, r, r.ok ? 200 : 400);
+    }
     if (u.pathname === "/feedback" && req.method === "POST") {
       const body = await readJson(req);
       const text = cleanText(body && body.text);
       if (!text) return json(req, { error: "empty" }, 400);
       const r = await hub(env).feedback(await hashIp(req.headers.get("CF-Connecting-IP"), env.IP_HASH_SECRET), text, body.lang);
-      return json(req, r, r.ok ? 200 : 429);
+      return json(req, r, r.ok ? 200 : r.error === "closed" ? 503 : 429);
     }
     // אתגר בין חברים (184): קבוצה, ניקוד וטבלה. מגבלת קצב לכל כתובת
     if (u.pathname.startsWith("/group/") && req.method === "POST") {
@@ -301,13 +366,30 @@ export default {
       // אחרי 5 ניסיונות שגויים בשעה הכתובת נעולה, גם לסיסמה הנכונה, כדי שאי אפשר יהיה לנחש בלי סוף
       const key = (req.headers.get("Authorization") || "").replace(/^Bearer /, "");
       const who = await hashIp(req.headers.get("CF-Connecting-IP"), env.IP_HASH_SECRET);
+      const nc = { "Cache-Control": "no-store" }, origin = req.headers.get("Origin") || "";
+      // כניסה בטביעת אצבע: שתי הכתובות היחידות שלא דורשות סיסמה או אסימון
+      if (u.pathname === "/admin/passkey/start" && req.method === "POST") return json(req, { challenge: await hub(env).challenge("login") }, 200, nc);
+      if (u.pathname === "/admin/passkey/login" && req.method === "POST") {
+        const r = await hub(env).passkeyLogin(who, await readJson(req, 8000), origin);
+        return json(req, r.ok ? { token: r.token } : { error: r.error === "blocked" ? "too many" : "wrong key" }, r.ok ? 200 : r.error === "blocked" ? 429 : 401, nc);
+      }
       const auth = await hub(env).adminAuth(who, key, env.ADMIN_KEY);
       if (auth === "blocked") return json(req, { error: "too many" }, 429);
       if (auth !== "ok") return json(req, { error: "wrong key" }, 401);
+      // גיבוי, שחזור והוספת מכשיר לטביעת אצבע דורשים את הסיסמה עצמה, לא רק אסימון זמני
+      if (isSession(key) && /^\/admin\/(backup|restore|passkey)\b/.test(u.pathname)) return json(req, { error: "password" }, 403, nc);
+      if (u.pathname === "/admin/overview" && req.method === "GET") return json(req, await hub(env).overview(who), 200, nc);
+      if (req.method === "POST" && /^\/admin\/(settings|loc|test-push|hint|unfixed|card-drop|logout|backup\/done|passkey\/(add-start|add|drop))$/.test(u.pathname)) {
+        const b = await readJson(req, 8000), h = hub(env), what = u.pathname.slice(7);
+        const r = what === "settings" ? await h.saveOps(b, who) : what === "loc" ? await h.exactLoc(b && b.id, who) : what === "test-push" ? await h.adminTest(b && b.id, who)
+          : what === "hint" ? { ok: await h.hideHint(b, who) } : what === "unfixed" ? { ok: await h.unmarkFixed(b && b.id, who) } : what === "card-drop" ? { ok: await h.cardDrop(b && b.id, who) } : what === "logout" ? (await h.logout(key), { ok: true })
+          : what === "backup/done" ? await h.backupDone(who) : what === "passkey/add-start" ? { ok: true, challenge: await h.challenge("add") } : what === "passkey/add" ? await h.passkeyAdd(b, origin, who) : await h.passkeyDrop(who);
+        return json(req, r || { error: "not found" }, !r || r.error === "not found" ? 404 : r.error === "too soon" ? 429 : r.error || r.ok === false ? 400 : 200, nc);
+      }
       if (u.pathname === "/admin/health" && req.method === "GET") {
         const m = await hub(env).health().catch(() => null);
         const h = healthOf(m, Date.now(), sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY));
-        return json(req, { ...h, service: "sky-above", subs: m?.subs ?? null, quotaWarn: !!m?.quotaWarn }, h.ok ? 200 : 503, { "Cache-Control": "no-store" });
+        return json(req, { ...h, service: "sky-above", subs: m?.subs ?? null, quotaWarn: !!m?.quotaWarn, ...(m?.paused ? { ok: true, degraded: true, pushState: "paused" } : {}) }, h.ok || m?.paused ? 200 : 503, { "Cache-Control": "no-store" });
       }
       if (u.pathname === "/admin/usage" && req.method === "GET") return json(req, await hub(env).usageView(who), 200, { "Cache-Control": "no-store" });
       if (u.pathname === "/admin/notes" && req.method === "GET") return json(req, { ...(await hub(env).notes(who)), ai: !!env.ANTHROPIC_API_KEY }, 200, { "Cache-Control": "no-store" });
@@ -316,7 +398,6 @@ export default {
       // המכשיר של המנהל נרשם לקבל התראה על כל תגובה חדשה
       if (u.pathname.startsWith("/admin/push/") && req.method === "POST") {
         const body = await readJson(req);
-        const nc = { "Cache-Control": "no-store" };
         if (u.pathname === "/admin/push/on") { const r = await hub(env).adminPushOn(body && body.sub); return json(req, r, r.ok ? 200 : r.error === "full" ? 503 : 400, nc); }
         if (u.pathname === "/admin/push/off") return json(req, await hub(env).adminPushOff(body && body.endpoint), 200, nc);
         if (u.pathname === "/admin/push/state") return json(req, await hub(env).adminPushState(body && body.endpoint), 200, nc);
@@ -328,8 +409,9 @@ export default {
         return json(req, r, r.ok ? 200 : 400, { "Cache-Control": "no-store" });
       }
       if (u.pathname === "/admin/fixed" && req.method === "POST") {
-        const body = await readJson(req);
-        return json(req, { ok: await hub(env).markFixed(body && body.id, body && body.ver, who) }, 200, { "Cache-Control": "no-store" });
+        // אפשר לסמן קבוצה של תגובות דומות בבת אחת (עד 100)
+        const body = await readJson(req, 8000), ids = Array.isArray(body && body.ids) ? body.ids.slice(0, 100) : [body && body.id];
+        return json(req, { ok: await hub(env).markFixed(ids, body && body.ver, who) }, 200, { "Cache-Control": "no-store" });
       }
       if (u.pathname === "/admin/delete" && req.method === "POST") {
         const body = await readJson(req);
@@ -345,6 +427,7 @@ export default {
       if (!allow("health:" + ipKey(clientIp(req)), 20)) return json(req, { error: "too many" }, 429, { "Retry-After": "60" });
       const m = await hub(env).health().catch(() => null);
       const h = healthOf(m, Date.now(), sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY));
+      if (m?.paused) return json(req, { ok: true, degraded: true, fault: false, service: "sky-above" }, 200, { "Cache-Control": "no-store" }); // המנהל עצר את ההתראות בכוונה: לא תקלה
       // degraded = ביט אחד בלבד, כדי שה-live-check יבחין בין תקלה למצב מושהה/מואט בלי פירוט
       // fault = תקלה אמיתית (cron לא רץ 5 דקות, סריקה עצורה, מפתח הפוש שלנו נדחה, adsb.fi לא זמין בשום דרך), ביט אחד בלי פירוט.
       // בלעדיו ה-live-check ראה רק ok:false+degraded והסתפק באזהרה גם כשהשירות מת (סקירה 23.12, ממצא 1)

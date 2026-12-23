@@ -69,6 +69,7 @@ Two browser agents (Playwright, mocked flight data, no live servers):
   Runs on screen PRs (12 runs) and daily (40 runs, report as an issue labelled `explorer`).
 
 Usage data (`usage.js`, `lib/usage.mjs`): only with the user's consent, no location or lasting ID.
+Usage card (`insights.js`, `lib/insights.mjs`): a second, separate consent. Visits, planes, destinations and tools per person, 90 days, no name and no location; turning it off deletes it. Seen only on the admin screen (`admin.html`, `admin.js`, shared kit `adminkit.*`).
 Daily counts (`ug:` keys, 14 days) become a numbered report for the admin page and an admin push.
 
 ## Architecture
@@ -77,7 +78,7 @@ Daily counts (`ug:` keys, 14 days) become a numbered report for the admin page a
   before first paint), Leaflet (unpkg CDN, SRI), `data.js`, `config.js`,
   `cats.js`, `changelog.js`, `app.js`, `style.css`, `sw.js`, `privacy.html`,
   `admin.html` + `admin.js`. Lazy files load after first paint or on demand
-  (`more.js`, `ideas.js`–`ideas6.js`, `usage.js`, `pointer.js`, `board.js`,
+  (`more.js`, `ideas.js`–`ideas6.js`, `usage.js`, `insights.js`, `pointer.js`, `board.js`,
   `voice.js`, `cats2.js`); the SW precaches only the first lazy files and caches the rest
   after first use, so install does not download the whole lazy set.
 - `lib/*.mjs` — shared server code: flight sources and merging

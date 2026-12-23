@@ -36,9 +36,9 @@ test("14+19: admin reads are audit-logged, audit-users has 30d TTL, admin idle-l
   assert.match(admin, /IDLE_MS = 30 \* 60000/);
   assert.match(admin, /signOut\("נותקת אחרי 30 דקות/);
   assert.match(admin, /\["pointerdown", "keydown", "wheel"\]/, "wheel scrolling counts as activity");
-  assert.match(admin, /function clearUsage\(\) \{ \$\("usage"\)\.hidden = true; \$\("usage-body"\)\.textContent = ""; \}/);
-  assert.match(admin, /clearUsers\(\); clearUsage\(\); \}/, "signOut clears usage section too");
-  assert.match(admin, /clearUsers\(\); clearUsage\(\); return;/, "401 path clears usage too");
+  const out = admin.slice(admin.indexOf("function signOut("), admin.indexOf("// ---------- טביעת אצבע"));
+  for (const x of ["people = []", "notes = []", "audit = []", "usage = ", "replaceChildren()", 'sessionStorage.removeItem("sky-admin")']) assert.ok(out.includes(x), "signOut clears " + x);
+  assert.match(admin, /e\.status === 401\) return signOut\(/, "a 401 signs out and clears the screen");
   const m = new Map();
   const storage = { get: async k => m.get(k), put: async (k, v) => m.set(k, v) };
   const now = 1_800_000_000_000;

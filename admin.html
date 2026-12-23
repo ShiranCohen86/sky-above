@@ -2,95 +2,80 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>ניהול · השמיים מעלינו</title>
-<meta name="theme-color" content="#f6f8fc">
+<meta name="theme-color" content="#1f63b5">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="fonts/rubik.css">
+<link rel="stylesheet" href="adminkit.css">
 <style>
-:root{color-scheme:light;--bg:#f6f8fc;--solid:#fff;--ink:#14213d;--muted:#5b6b8c;--line:#dbe3f2;--acc:#8a5a00;--accbg:#fff3d6;--hot:#c62f47;--ok:#0d7a4a;--okbg:#e2f5ec;--warnbg:#fdecec}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,"Segoe UI",Arial,sans-serif}
-main{max-width:1080px;margin:0 auto;padding:16px}
-h1{font-size:24px;margin:4px 0 12px}
-h2{font-size:19px;margin:26px 0 10px}
-button,input,select{font:inherit;color:var(--ink);background:var(--solid);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px}
-button{cursor:pointer;font-weight:700}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-.restore-lbl span{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;font-weight:700;cursor:pointer;background:var(--solid)}
-.row input[type=password],.row input[type=search]{flex:1;min-width:160px}
-.muted{color:var(--muted);font-size:14px}
-.note{background:var(--solid);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
-.note p{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
-.meta{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.del{min-height:36px;font-size:14px;color:var(--hot)}
-.wide{width:100%;margin-bottom:10px}
-.triage{border-inline-start:4px solid var(--line);padding:6px 10px;margin:0 0 8px;border-radius:8px;background:var(--bg);font-size:15px}
-.triage.fix{border-color:var(--hot)}
-.triage.ok{border-color:var(--ok)}
-.triage p{margin:4px 0 0}
-.users{display:grid;grid-template-columns:1fr;gap:12px}
-@media(min-width:760px){.users{grid-template-columns:1fr 1fr}}
-.user{background:var(--solid);border:1px solid var(--line);border-radius:16px;padding:14px}
-.user h3{margin:0;font-size:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.badge{font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--accbg);color:var(--acc)}
-.badge.active{background:var(--okbg);color:var(--ok)}
-.badge.paused,.badge.invalid{background:var(--warnbg);color:var(--hot)}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:10px 0 0;font-size:15px}
-.kv dt{color:var(--muted);white-space:nowrap}
-.kv dd{margin:0;overflow-wrap:anywhere}
+:root{--ak-accent:#1f63b5;--ak-accent-dark:#7db4f5;--ak-font:Rubik,"Segoe UI",Arial,sans-serif}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:1px 10px;font-size:14px}
-a{color:#0b5cad}
-[hidden]{display:none!important}
+.chip{background:var(--soft);border-radius:999px;padding:2px 10px;font-size:14px}
+.triage{border-inline-start:4px solid var(--line);background:var(--soft);border-radius:8px;padding:6px 10px;margin:8px 0;font-size:15px}
+.triage.fix{border-color:var(--bad)}.triage.ok{border-color:var(--ok)}
+.triage p{margin:4px 0 0}
+.why{background:var(--soft);border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.why p{margin:2px 0 0}
+.visits{list-style:none;margin:6px 0 0;padding:0}
+.visits li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.sub-h{margin:14px 0 4px;font-size:15px}
+.ak-card-b details{margin-top:10px}
+.ak-card-b details>summary,#p-notes details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+#u-search{margin-bottom:6px}
+.file-btn input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+.file-btn span{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;font-weight:600;cursor:pointer}
+.file-btn input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
+<header class="ak-top">
+  <h1>ניהול · השמיים מעלינו<small id="fresh"></small></h1>
+  <button id="reload" type="button" hidden>רענון</button>
+  <a href="./">לאפליקציה</a>
+</header>
 <main>
-  <h1>🛠️ ניהול · השמיים מעלינו</h1>
-  <form id="login" class="row">
-    <input id="key" type="password" autocomplete="current-password" placeholder="סיסמת מנהל" aria-label="סיסמת מנהל">
-    <button>כניסה</button>
-  </form>
-  <div id="bar" class="row" hidden>
-    <button id="reload" type="button">🔄 רענון</button>
-    <button id="out" type="button">יציאה</button>
-    <button id="backup" type="button">💾 גיבוי מפתחות הפוש</button>
-    <label class="restore-lbl"><input id="restore" type="file" accept="application/json,.json" hidden><span>♻️ שחזור מגיבוי</span></label>
-  </div>
-  <p class="muted">קובץ הגיבוי כולל את המיקומים של כל המנויים ואת המפתח הפרטי של הפוש, ויורד מוצפן בסיסמת המנהל. כדאי לשמור אותו במקום בטוח ולמחוק עותקי גיבוי ישנים לא מוצפנים.</p>
-  <p id="stats" class="muted"></p>
-  <button id="fb-push" class="wide" type="button" hidden></button>
-  <p id="msg" class="muted" aria-live="polite"></p>
-
-  <section id="users-sec" hidden>
-    <h2>👥 משתמשים</h2>
-    <p class="muted">מיקום אחרון מדויק בלבד, בלי היסטוריה. מכשיר/עיר/ספק מהבקשה האחרונה של המכשיר, בלי fingerprinting ובלי כתובת IP.</p>
-    <div class="row">
-      <input id="u-search" type="search" placeholder="חיפוש: מזהה, עיר, ספק, מכשיר, קטגוריה…" aria-label="חיפוש משתמשים">
-      <select id="u-filter" aria-label="סינון לפי מצב">
-        <option value="">כל המצבים</option>
-        <option value="active">פעיל</option>
-        <option value="quiet">שעות שקט</option>
-        <option value="paused">מושהה</option>
-        <option value="no-watch">בלי מעקב</option>
-        <option value="invalid">רשומה פגומה</option>
-      </select>
+  <section id="login" hidden>
+    <h2>כניסה למסך הניהול</h2>
+    <form id="loginForm" class="ak-panel">
+      <button id="finger" type="button" class="primary" hidden>כניסה בטביעת אצבע</button>
+      <label for="key">סיסמת מנהל</label>
+      <input id="key" type="password" autocomplete="current-password" required>
+      <div class="ak-actions"><button>כניסה</button></div>
+      <p id="loginMsg" role="alert"></p>
+    </form>
+  </section>
+  <p id="msg" class="ak-empty" role="status"></p>
+  <div id="app" hidden>
+    <div id="p-home" role="tabpanel" aria-labelledby="t-home"></div>
+    <div id="p-people" role="tabpanel" aria-labelledby="t-people" hidden>
+      <div id="peopleTop"></div>
+      <input id="u-search" type="search" placeholder="חיפוש: כינוי, עיר, מכשיר, מטוס, יעד" aria-label="חיפוש משתמשים">
+      <div id="users"></div>
     </div>
-    <p id="u-msg" class="muted" aria-live="polite"></p>
-    <div id="users" class="users"></div>
-  </section>
-
-  <section id="usage" hidden><h2>📈 הצעות לשיפור מהשימוש</h2><div id="usage-body" class="muted"></div></section>
-
-  <section id="notes-sec" hidden>
-    <h2>💬 תגובות משתמשים</h2>
-    <div id="list"></div>
-  </section>
+    <div id="p-notes" role="tabpanel" aria-labelledby="t-notes" hidden></div>
+    <div id="p-system" role="tabpanel" aria-labelledby="t-system" hidden>
+      <div id="sys"></div>
+      <section class="ak-sec">
+        <h2>גיבוי ושחזור</h2>
+        <div class="ak-panel">
+          <p id="backup-state"></p>
+          <p class="ak-note">בקובץ יש את המפתח הפרטי של ההתראות ואת המיקומים של כל המנויים. הוא יורד מוצפן בסיסמת המנהל, ובלי הסיסמה אי אפשר לפתוח אותו. כדאי לשמור אותו במקום בטוח ולמחוק עותקים ישנים לא מוצפנים.</p>
+          <div class="ak-actions">
+            <button id="backup" type="button" class="primary">הורדת גיבוי</button>
+            <label class="file-btn"><input id="restore" type="file" accept="application/json,.json"><span>שחזור מגיבוי</span></label>
+          </div>
+        </div>
+      </section>
+      <div class="ak-actions"><button id="out" type="button">יציאה</button></div>
+    </div>
+  </div>
 </main>
+<nav id="tabs" class="ak-tabs" role="tablist" aria-label="מסכי ניהול" hidden></nav>
 <script src="config.js"></script>
+<script src="changelog.js"></script>
+<script src="adminkit.js"></script>
 <script src="admin.js"></script>
 </body>
 </html>

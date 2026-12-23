@@ -143,5 +143,6 @@
   document.head.appendChild(css);
   buildSetting();
   ask();
+  if (typeof loadJs === "function") loadJs("insights.js").catch(() => {}); // 2.49: כרטיס שימוש אישי, בהסכמה נפרדת
   window.skyUsage = { add, flush, tgt, kind, state: st, buffer: () => buf };
 })();

@@ -7,7 +7,7 @@ const root = new URL("../", import.meta.url);
 const read = p => readFile(new URL(p, root), "utf8");
 export const SHELL_FILES = ["index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js"];
 // קבצי lazy נכנסים ל-hash: הם נשמרים במטמון של אותה גרסה, כדי ש-app.js ישן לא ירוץ עם lazy חדש
-export const LAZY_FILES = ["more.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "ideas5.js", "ideas6.js", "ideas7.js", "sat.js", "pointer.js", "board.js", "voice.js", "cats2.js", "ui8.js", "back.js"];
+export const LAZY_FILES = ["more.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "insights.js", "privacy-card.js", "ideas5.js", "ideas6.js", "ideas7.js", "sat.js", "pointer.js", "board.js", "voice.js", "cats2.js", "ui8.js", "back.js"];
 export async function shellHash() {
   const h = createHash("sha256");
   for (const f of [...SHELL_FILES, ...LAZY_FILES, "dark.css", "ui8.css", "lf.js", "fonts/rubik.css", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"]) h.update(await read(f));
@@ -37,14 +37,14 @@ async function main() {
   if (!/he: \[[^\]]+\], en: \[[^\]]+\]/.test(changelog)) fail("changelog.js current entry needs he+en");
   // 3) דפוסי סודות בקבצים שמתפרסמים
   const SECRET = [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bghp_[A-Za-z0-9]{30,}/, /\bgithub_pat_[A-Za-z0-9_]{30,}/, /\bAKIA[0-9A-Z]{16}\b/, /\bxox[baprs]-[A-Za-z0-9-]{10,}/];
-  for (const f of [...SHELL_FILES, "admin.html", "admin.js"]) {
+  for (const f of [...SHELL_FILES, "admin.html", "admin.js", "adminkit.js", "insights.js"]) {
     const text = await read(f);
     for (const re of SECRET) if (re.test(text)) fail(`possible secret in ${f}`);
   }
   // 4) קבצי root: רק רשימה מותרת; קובץ חדש חייב החלטה מפורשת
-  const ALLOWED_ROOT = new Set([".assetsignore", ".gitignore", ".vercelignore", "_headers", "admin.html", "admin.js", "app.js", "board.js",
-    "cats.js", "cats2.js", "changelog.js", "config.js", "data.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "ideas5.js", "ideas6.js", "ideas7.js", "sat.js", "dark.css", "ui8.js", "ui8.css", "back.js", "lf.js", "index.html", "lang.js", "manifest.webmanifest", "more.js",
-    "package.json", "package-lock.json", "pointer.js", "privacy.html", "privacy.js", "README.md", "style.css", "sw.js", "usage.js", "vercel.json", "voice.js", "wrangler.jsonc"]);
+  const ALLOWED_ROOT = new Set([".assetsignore", ".gitignore", ".vercelignore", "_headers", "admin.html", "admin.js", "adminkit.js", "adminkit.css", "app.js", "board.js",
+    "cats.js", "cats2.js", "changelog.js", "config.js", "data.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "ideas5.js", "ideas6.js", "ideas7.js", "sat.js", "dark.css", "ui8.js", "ui8.css", "back.js", "lf.js", "index.html", "insights.js", "lang.js", "manifest.webmanifest", "more.js",
+    "package.json", "package-lock.json", "pointer.js", "privacy.html", "privacy.js", "privacy-card.js", "README.md", "style.css", "sw.js", "usage.js", "vercel.json", "voice.js", "wrangler.jsonc"]);
   for (const e of await readdir(root, { withFileTypes: true })) {
     if (e.isFile() && !ALLOWED_ROOT.has(e.name)) fail(`unexpected root file ${e.name} — decide allowlist + .assetsignore`);
   }
