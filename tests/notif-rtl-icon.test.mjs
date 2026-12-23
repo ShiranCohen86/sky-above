@@ -58,7 +58,8 @@ test("silhouette mapping: every main aircraft kind, generic jet fallback", () =>
   const shape = (c, extra = {}) => shapeOf({ info: { c, ...extra }, pre: extra.pre || "ELY", mil: !!extra.mil });
   assert.equal(shape("heli"), "heli");
   assert.equal(shape("fighter"), "fighter");
-  assert.equal(shape("narrow", { mil: true }), "fighter"); // צבאי = צללית קרב, כמו במפה
+  assert.equal(shape("narrow", { mil: true }), "jet"); // הכרעת בעלים 23.12.2026: צבאי שסוגו ידוע ואינו קרב (P-8, G550) = סילון רגיל
+  assert.equal(shape(null, { mil: true }), "fighter"); // צבאי מסוג לא ידוע נשאר קרב
   assert.equal(shape("wide"), "wide");
   assert.equal(shape("giant"), "wide");
   assert.equal(shape("wide", { cargo: 1 }), "wide"); // מטען = גוף רחב

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 const read = f => readFileSync(new URL("../" + f, import.meta.url), "utf8");
-const app = read("app.js");
+const app = read("app.js"), line = n => app.match(new RegExp(`^const ${n} = .*$`, "m"))[0];
 const ctx = { ACINFO: {}, Intl, console };
 ctx.window = ctx.globalThis = ctx;
 vm.createContext(ctx);
@@ -17,7 +17,7 @@ const is = (type, want) => {
 };
 
 test("military aircraft are drawn as what they are, not all as fighters", () => {
-  is("H60", "heli"); is("C130", "wide"); is("C17", "wide"); is("K35R", "wide"); is("G550", "fighter"); // צבאי צר-גוף או מנהלים = צללית קרב, כמו בהתראה (notif-rtl-icon.test)
+  is("H60", "heli"); is("C130", "wide"); is("C17", "wide"); is("K35R", "wide"); is("G550", "jet"); is("P8", "jet"); // הכרעת בעלים 23.12.2026
   is("F16", "fighter"); is("F35", "fighter");
   assert.equal(ctx.planeShape({ info: {}, pre: "", mil: true }), ctx.SHAPES.fighter, "military of unknown type stays a fighter");
 });
@@ -36,6 +36,15 @@ test("new lazy files work with an older cached app.js that has no planeShape", (
     vm.runInContext(l, c);
     assert.equal(c.planeShape({}), "shape:heli", f);
   }
+});
+
+test("military transports are scaled by their shape, not as fighters", () => {
+  const src = app.match(/scale\(\$\{(.*?SIZE\[g\] \|\| 1)\}\)/)?.[1]; assert.ok(src);
+  vm.runInContext(line("SIZE") + "\nthis.scaleOf = (p, g, sh = planeShape(p)) => " + src, ctx);
+  const of = (t, g) => ctx.scaleOf({ info: ctx.INFO[t], pre: "", mil: g === "mil" }, g);
+  assert.equal(of("C17", "mil"), of("B77W", "wide")); assert.ok(of("C5M", "mil") > of("B738", "narrow"));
+  assert.equal(of("F16", "mil"), .98); assert.equal(of("B738", "narrow"), 1);
+  assert.match(app, /p\.cats\?\.includes\(c\.id\) && c\.id !== "over"\)\.map/, "sheet opened from a notification before the first categories pass");
 });
 
 test("share card takes every path of the drawing: a helicopter has a rotor and a body", () => {
