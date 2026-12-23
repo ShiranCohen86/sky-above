@@ -14,6 +14,8 @@
       calHint: " · מצפן הטלפון עם הכיול שלך: כ-{c}°",
       sun: "שמש", moon: "ירח", sunNow: "השמש עכשיו {dir}, {el}° מעל האופק", moonNow: "הירח עכשיו {dir}, {el}° מעל האופק, מואר כ-{i}%",
       bodyDown: "השמש והירח לא זמינים לצילום כרגע (מתחת לאופק או ירח כמעט חשוך).",
+      goldenNow: "🌅 שעת זהב עכשיו, עד {t} — האור הכי יפה למטוסים.", goldenNext: "🌅 שעת הזהב הבאה {a}–{b}.",
+      blueNow: "🌆 שעה כחולה עכשיו, עד {t}.", sunTimes: "זריחה {r} · שקיעה {s}",
       cloud: "☁️ עננות", cloudNone: "אין כרגע נתוני עננות (אין חיבור למזג האוויר). ההתראות ממשיכות כרגיל.",
       cloudSum: "כיסוי עננים {t}% (נמוך {l}% · בינוני {m}% · גבוה {h}%). בסיס ענן נמוך מוערך כ-{b} מ׳.",
       cloudSumNoBase: "כיסוי עננים {t}% (נמוך {l}% · בינוני {m}% · גבוה {h}%).",
@@ -50,6 +52,8 @@
       calHint: " · phone compass with your calibration: about {c}°",
       sun: "sun", moon: "moon", sunNow: "The sun is now {dir}, {el}° above the horizon", moonNow: "The moon is now {dir}, {el}° above the horizon, about {i}% lit",
       bodyDown: "The sun and moon are not available for a photo right now (below the horizon, or a nearly dark moon).",
+      goldenNow: "🌅 Golden hour now, until {t} — the best light for planes.", goldenNext: "🌅 Next golden hour {a}–{b}.",
+      blueNow: "🌆 Blue hour now, until {t}.", sunTimes: "Sunrise {r} · sunset {s}",
       cloud: "☁️ Clouds", cloudNone: "No cloud data right now (weather unreachable). Alerts keep working as usual.",
       cloudSum: "Cloud cover {t}% (low {l}% · mid {m}% · high {h}%). Estimated low cloud base about {b} m.",
       cloudSumNoBase: "Cloud cover {t}% (low {l}% · mid {m}% · high {h}%).",
@@ -126,6 +130,44 @@
   }
   const sepDeg = (a, b) => Math.acos(Math.max(-1, Math.min(1,
     Math.sin(a.alt * R) * Math.sin(b.alt * R) + Math.cos(a.alt * R) * Math.cos(b.alt * R) * Math.cos((a.az - b.az) * R)))) / R;
+  // שעת זהב (שמש -4°..6°), שעה כחולה (-6°..-4°), זריחה/שקיעה (-0.833°):
+  // סריקה מקומית, בלי API. חלון נוכחי או הבא; null כשאין חצייה (קוטב).
+  function sunTimes(lat, lon, now = Date.now()) {
+    const alt = t => sunPos(lat, lon, t).alt, step = 300000;
+    const crossAfter = (level, rising, after) => {
+      let prev = alt(after);
+      for (let t = after + step; t <= after + 172800000; t += step) {
+        const a = alt(t);
+        if (rising ? prev < level && a >= level : prev >= level && a < level) {
+          let lo = t - step, hi = t;
+          for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2;
+            if ((alt(mid) >= level) === rising) hi = mid; else lo = mid; }
+          return hi;
+        }
+        prev = a;
+      }
+      return null;
+    };
+    // זריחה/שקיעה של אותו יום מקומי: חצייה בתוך היום, אחרת הבאה אחריו
+    const dayStart = new Date(now); dayStart.setHours(0, 0, 0, 0);
+    const today = (level, rising) => {
+      const t = crossAfter(level, rising, dayStart.getTime());
+      return t != null && t < dayStart.getTime() + 90000000 ? t : crossAfter(level, rising, now);
+    };
+    // סוף חלון = היציאה המוקדמת מבין שני הגבולות (שיא/שפל בתוך הרצועה לא שובר)
+    const winEnd = (lo, hi, from) => [crossAfter(hi, true, from), crossAfter(lo, false, from)]
+      .filter(t => t != null).sort((x, y) => x - y)[0] ?? null;
+    const win = (lo, hi) => {
+      const a = alt(now);
+      if (a >= lo && a <= hi) return { start: now, end: winEnd(lo, hi, now), now: true };
+      const starts = [crossAfter(lo, true, now), crossAfter(hi, false, now)]
+        .filter(t => t != null).sort((x, y) => x - y);
+      if (!starts.length) return null;
+      return { start: starts[0], end: winEnd(lo, hi, starts[0]), now: false };
+    };
+    return { sunrise: today(-0.833, true), sunset: today(-0.833, false),
+      golden: win(-4, 6), blue: win(-6, -4) };
+  }
   // מיקום מטוס חזוי בעוד t שניות (קו ישר במהירות הנוכחית) ככיוון וגובה בשמיים מהצופה
   function planeSky(p, ll, t) {
     const dist = (p.kmh || 0) / 3600 * t, tr = (p.track || 0) * R;
@@ -353,8 +395,14 @@
     const photo = photoScan(list, ll);
     const bodies = photo.bodies.map(b => tx(b.k === "sun" ? "sunNow" : "moonNow",
       { dir: dirName(b.pos.az), el: Math.round(b.pos.alt), i: Math.round((b.pos.illum || 0) * 100) })).join(" · ");
+    const st = sunTimes(ll[0], ll[1]);
+    const hm = t => t == null ? "—" : new Date(t).toLocaleTimeString(S.lang === "en" ? "en-GB" : "he-IL", { hour: "2-digit", minute: "2-digit" });
+    const light = st.golden?.now ? tx("goldenNow", { t: hm(st.golden.end) })
+      : st.blue?.now ? tx("blueNow", { t: hm(st.blue.end) })
+      : st.golden ? tx("goldenNext", { a: hm(st.golden.start), b: hm(st.golden.end) }) : "";
     const photoHtml = `<h3 class="cat-h">${esc(tx("photo"))}</h3>`
       + (bodies ? `<p class="hint">${esc(bodies)}</p>` : `<p class="hint">${esc(tx("bodyDown"))}</p>`)
+      + (light ? `<p class="hint"><bdi>${esc(light)}</bdi> <bdi>${esc(tx("sunTimes", { r: hm(st.sunrise), s: hm(st.sunset) }))}</bdi></p>` : "")
       + (photo.hits.length ? photo.hits.map(h => row(h.p.hex, tx("photoRow", { n: nameOf(h.p), s: h.sep.toFixed(1), body: tx(h.body), m: Math.max(0, Math.round(h.t / 60)), dir: dirName(h.az), el: Math.round(h.el) }) + (calH() ? tx("calHint", { c: Math.round(compassAz(h.az)) % 360 }) : ""))).join("")
         : `<p class="hint">${esc(photo.best && photo.bodies.length
             ? tx("photoBest", { n: nameOf(photo.best.p), s: Math.round(photo.best.sep), body: tx(photo.best.body), m: Math.round(photo.best.t / 60) })
@@ -419,6 +467,6 @@
   weather();
   setInterval(watchRunway, 60000);
   window.skyCloud4 = p => cloudVerdict(p, wx.v); // ideas.js מדלג על שורת הענן שלו כשזו קיימת
-  window.skyIdeas4 = { openSky, boardHtml, sunPos, moonPos, sepDeg, planeSky, photoScan, parseWx, cloudVerdict, weather,
+  window.skyIdeas4 = { openSky, boardHtml, sunPos, moonPos, sunTimes, sepDeg, planeSky, photoScan, parseWx, cloudVerdict, weather,
     dbAt, bandOf, calH, compassAz, noiseForecast, runwayCounts, rwyShare, rareRunways, watchRunway, buildIcs, icsEventFor, icsPicked };
 })();
