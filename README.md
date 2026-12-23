@@ -39,7 +39,7 @@ journeys), but some are source-text pins (version/CSP/allowlist contracts).
 A source-text pin proves a string exists, not that a journey works; prefer
 behavior tests for new coverage.
 
-CI (`.github/workflows/ci.yml`) syntax-checks every JS/MJS file and runs the tests on each PR.
+CI (`.github/workflows/ci.yml`) syntax-checks every JS/MJS file and runs the tests on each ready PR.
 
 ### CI and owner settings
 
@@ -47,8 +47,9 @@ Workflows: `ci.yml` (syntax, tests, offline worker bundle, 10-minute timeout), `
 (PR body must name an independent reviewer and the reviewed HEAD; `scripts/check-pr-body.mjs`),
 `user-sim.yml` (4 devices on every ready PR, all 10 daily on main), `explorer.yml` (twice a week on main),
 `live-check.yml` (production check once an hour, `scripts/live-check.mjs`). On a draft PR the jobs `simulate`, `test`
-and `body` are skipped, and GitHub shows a skipped job as passed: before merging, check that the last run of
-`simulate`, `test` and `body` on the same commit ended in `success`, not `skipped`. The light jobs run on `ubuntu-slim`.
+and `body` are skipped, and GitHub shows a skipped job as passed: a skipped run can also appear after a real one
+on the same commit. Before merging, ignore the skipped runs: for each of the three, the newest other run on that commit
+must be `success`. The light jobs run on `ubuntu-slim`.
 
 Owner-only settings (GitHub / Cloudflare UI):
 1. Ruleset on `main` with an empty bypass list (classic branch protection lets admins merge anyway unless bypassing

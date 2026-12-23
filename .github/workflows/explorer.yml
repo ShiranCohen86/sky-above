@@ -67,8 +67,8 @@ jobs:
           name: explorer-report
           path: explorer-report
           retention-days: 14
-      - name: Daily report as an issue
-        if: github.event_name == 'schedule'
+      - name: Report as an issue
+        if: always() && github.event_name == 'schedule' # גם כשנמצאה שגיאה: אלה הדוחות החשובים ביותר
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

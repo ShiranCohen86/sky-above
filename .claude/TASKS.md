@@ -184,7 +184,7 @@
 - **מצב:** הושלם
 - **PR וגרסה:** #211, בלי גרסה חדשה (לא משתנה אף קובץ של האפליקציה)
 - **בדיקה:** `tests/audit-fixes.test.mjs` (`workflows run the live check`), `tests/fixc-group.test.mjs` (`35: explorer`), `tests/usage.test.mjs` (`58: the explorer agent`)
-- **נשאר אחרי המיזוג:** מדידת הדקות ב-24.12.2026 מול הטבלה, ואישור הבעלים למחיקת קובצי `user-sim-report` הישנים. ההעברה לפרטי היא צעד של הבעלים
+- **נשאר אחרי המיזוג:** לוודא שהריצות המתוזמנות עוברות: Live check על `ubuntu-slim` ו-User simulation על עשרת המכשירים (הרצה ידנית נחסמה, לסשן אין הרשאת Actions); מדידת הדקות ב-24.12.2026 מול הטבלה, ואישור הבעלים למחיקת קובצי `user-sim-report` הישנים. ההעברה לפרטי היא צעד של הבעלים
 - **החלטת הבעלים על החשבון (23.12.2026):** "פרטי עם Pro". ב-GitHub Pro כלולים 18 דולר של Actions בחודש, בערך 3,000 דקות Linux, ו-1GB לקבצים מצורפים, ואפשר לאכוף בדיקת חובה גם בריפו פרטי. את המנוי קונה הבעלים. עד שהוא פעיל, המגבלות הן של Free.
 - **מודל מומלץ:** `opus`
 - **איפה:** `live-check.yml`, `user-sim.yml`, `explorer.yml`, `ci.yml` ו-`pr-review-gate.yml` ב-`.github/workflows/`; הבדיקות שנועלות אותם ב-`tests/audit-fixes.test.mjs`, `tests/fixc-group.test.mjs` ו-`tests/usage.test.mjs`; התיאורים ב-`README.md` (CI and owner settings, ותיאור שני הסוכנים מתחתיו), ב-`.claude/OPS.md` (ניטור חי), ב-`.claude/README.md` (`/users`), ב-`.claude/agents/qa-tester.md`, בהערות שבראש קובצי ה-workflow וב-`scripts/live-check.mjs`
