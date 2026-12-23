@@ -87,7 +87,9 @@ test("P1-OBS-1 / P1-PROC-1: workflows run the live check, the review gate and a 
   assert.match(read("wrangler.jsonc"), /"keep_vars": true/, "limits raised in the dashboard survive the next deploy");
   const sim = read(".github/workflows/user-sim.yml");
   assert.match(sim, /schedule:\s*\n\s*- cron: "15 3 \* \* \*"/);
-  for (const f of ["more.js", "ideas5.js", "voice.js", "dark.css"]) assert.match(sim, new RegExp(`- "${f.replace(".", "\\.")}"`), f);
+  // simulate היא בדיקת חובה: חייבת לרוץ על כל PR, בלי מסנן ובלי תנאי, אחרת PR ממתין לנצח או עובר בלי שנבדק
+  assert.match(sim, /\n  pull_request:\n(?!    )/, "no filter under pull_request");
+  assert.match(sim, /\njobs:\n  simulate:\n    runs-on:/, "the required check is called simulate and has no if/name");
   const ci = read(".github/workflows/ci.yml");
   assert.match(ci, /timeout-minutes: 10/);
   assert.match(ci, /npm run check:worker/);

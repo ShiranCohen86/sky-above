@@ -48,8 +48,9 @@ test("35: explorer exits nonzero on js-error/crash, zero on UX findings", async 
   assert.equal(explorerExitCode([]), 2);
   // ביקורת P1-PROC-1: מסנני הנתיבים עודכנו ב-workflows עצמם
   const [sim, exp] = await Promise.all([".github/workflows/user-sim.yml", ".github/workflows/explorer.yml"].map(read));
-  for (const f of ["pointer.js", "board.js", "voice.js", "ideas5.js"]) { assert.ok(sim.includes(`"${f}"`), `user-sim path ${f}`); assert.ok(exp.includes(`"${f}"`), `explorer path ${f}`); }
-  assert.ok(sim.includes('"scripts/user-sim-exit.mjs"')); assert.ok(exp.includes('"scripts/explorer-exit.mjs"'));
+  for (const f of ["pointer.js", "board.js", "voice.js", "ideas5.js"]) assert.ok(exp.includes(`"${f}"`), `explorer path ${f}`);
+  assert.doesNotMatch(sim, /^\s*paths(-ignore)?:/m, "user-sim runs on every PR"); // בדיקת חובה
+  assert.ok(exp.includes('"scripts/explorer-exit.mjs"'));
 });
 
 test("38+39: one live-source owner, designer rotation, owners, auto-merge rule", async () => {
