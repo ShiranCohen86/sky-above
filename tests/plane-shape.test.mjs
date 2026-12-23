@@ -1,0 +1,39 @@
+// 2.48.7: הציור על המפה נבחר לפי הקבוצה, וכל מטוס צבאי צויר כמטוס קרב: גם Black Hawk, הרקולס ותדלוק
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+const read = f => readFileSync(new URL("../" + f, import.meta.url), "utf8");
+const app = read("app.js");
+const ctx = { ACINFO: {}, Intl, console };
+ctx.window = ctx.globalThis = ctx;
+vm.createContext(ctx);
+vm.runInContext(read("cats.js"), ctx);
+vm.runInContext(app.slice(app.indexOf("const SHAPES = {"), app.indexOf("const SIZE =")) + "\nthis.SHAPES = SHAPES; this.planeShape = typeof planeShape === 'function' ? planeShape : p => shapeFor('mil'); this.INFO = typeof ACINFO === 'object' ? ACINFO : {};", ctx);
+const is = (type, want) => {
+  const info = ctx.INFO[type]; assert.ok(info, type + " in table");
+  const got = Object.keys(ctx.SHAPES).find(k => ctx.SHAPES[k] === ctx.planeShape({ info, pre: "", mil: !!info.mil }));
+  assert.equal(got, want, `${type} (${info.en})`);
+};
+
+test("military aircraft are drawn as what they are, not all as fighters", () => {
+  is("H60", "heli"); is("C130", "wide"); is("C17", "wide"); is("K35R", "wide"); is("G550", "fighter"); // צבאי צר-גוף או מנהלים = צללית קרב, כמו בהתראה (notif-rtl-icon.test)
+  is("F16", "fighter"); is("F35", "fighter");
+  assert.equal(ctx.planeShape({ info: {}, pre: "", mil: true }), ctx.SHAPES.fighter, "military of unknown type stays a fighter");
+});
+
+test("every drawing of a plane uses the shape rule, colour and filters keep the group", () => {
+  const drawn = f => read(f).split("\n").filter(l => !l.includes('typeof planeShape')).join("\n"); // בלי שורות הגיבוי לגרסה ישנה
+  for (const f of ["app.js", "more.js", "ideas.js", "ideas3.js"]) assert.doesNotMatch(drawn(f), /shapeFor\((?:planeGroup\(|g\))/, f);
+  assert.match(app, /if \(p\.shape !== sh\)/, "marker redraws when the type arrives later, also inside the same group");
+  assert.match(app, /c === "fighter" \|\| p\.mil \|\| p\.info\.mil\) return "mil"/, "military filter unchanged");
+});
+
+test("new lazy files work with an older cached app.js that has no planeShape", () => {
+  for (const f of ["more.js", "ideas.js"]) {
+    const l = read(f).split("\n").find(x => x.startsWith("if (typeof planeShape"));
+    const c = { shapeFor: g => "shape:" + g, planeGroup: () => "heli" }; c.window = c; vm.createContext(c);
+    vm.runInContext(l, c);
+    assert.equal(c.planeShape({}), "shape:heli", f);
+  }
+});
