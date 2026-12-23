@@ -34,7 +34,7 @@ test("alert banners and toasts sit at the top, never the bottom", () => {
   assert.match(css, /\.legend\{top:calc\(172px \+ var\(--st\)\)\}/, "legend top is fixed");
   assert.match(css, /\.areanote\{[^}]*top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\) \+ var\(--updh,0px\)\);/, "area note below banner stack; HUD never moves");
   assert.match(css, /\.alerts\{position:fixed;z-index:1600/, "banner stack overlays the HUD");
-  assert.match(css, /\.note\{--k:#[0-9a-f]{6};position:fixed;z-index:1590/, "toast overlays the HUD and settings (outside main)");
+  assert.match(css, /\.note\{--k:var\(--acc\);position:fixed;z-index:1590/, "toast overlays the HUD and settings (outside main)");
   // הסתרה מעל כרטיס/הגדרות נשמרת, SOS תמיד נראה
   assert.match(css, /body:has\(:is\(\.sheet:not\(\.min\),#settings\):not\(\[hidden\]\)\) \.alert:not\(:has\(\.alert-sos\)\)\{display:none\}/);
   assert.match(html, /id="alerts" aria-live="polite"/);
@@ -43,14 +43,14 @@ test("alert banners and toasts sit at the top, never the bottom", () => {
 });
 
 test("soft severity surfaces pass AA contrast; SOS stays the one bold block", () => {
-  const INK = "#16233f"; // var(--ink) על רקע רך/לבן
+  const INK = "#14202b"; // var(--ink) על רקע רך/לבן
   // רקע רך = color-mix של צבע הסוג (--k) בלבן, כמו ב-CSS בפועל
   const mix = (hex, pct) => "#" + [1, 3, 5].map(i =>
     Math.round(parseInt(hex.slice(i, i + 2), 16) * pct / 100 + 255 * (1 - pct / 100))
       .toString(16).padStart(2, "0")).join("");
   const kOf = re => bgOf(re);
   const soonK = kOf(/\.alert\{--k:(#[0-9a-f]{6})/), overK = kOf(/\.alert\.over\{--k:(#[0-9a-f]{6})/);
-  const explK = kOf(/\.note\{--k:(#[0-9a-f]{6})/), dataK = kOf(/\.note\[data-kind=data\]\{--k:(#[0-9a-f]{6})/),
+  const explK = "#0a6cb8", dataK = kOf(/\.note\[data-kind=data\]\{--k:(#[0-9a-f]{6})/),
     winK = kOf(/\.note\[data-kind=win\]\{--k:(#[0-9a-f]{6})/);
   assert.match(css, /\.alert\{[^}]*background:color-mix\(in srgb,var\(--k\) 8%,#fff\)/);
   assert.match(css, /\.note\{[^}]*background:color-mix\(in srgb,var\(--k\) 7%,#fff\)/);
@@ -63,8 +63,9 @@ test("soft severity surfaces pass AA contrast; SOS stays the one bold block", ()
     ["note data text", mix(dataK, 7), INK], ["note data accent", mix(dataK, 7), dataK],
     ["note win text", mix(winK, 7), INK], ["note win accent", mix(winK, 7), winK],
     ["note promo text", mix(INK, 7), INK],
-    ["note button", "#e8effd", "#1d4ed8"], // var(--acc-soft) / var(--acc)
-    ["alert close", mix(soonK, 8), "#5b6b8c"] // var(--muted)
+    ["note button", "#e8f4fc", "#0a6cb8"], // var(--acc-soft) / var(--acc)
+    ["alert close", mix(soonK, 8), "#5a6b7a"], // var(--muted)
+    ["hot text", "#ffffff", "#c2410c"], ["hot on soft", "#fff1e6", "#c2410c"]
   ];
   for (const [name, bg, fg] of cases)
     assert.ok(contrast(bg, fg) >= 4.5, `${name}: ${fg} on ${bg} is ${contrast(bg, fg).toFixed(2)}:1, below AA 4.5:1`);
@@ -314,4 +315,10 @@ test("2.22.4: Alert tap stops sound on every path, even full list / short callsi
   short.toggleWatch({ call: "W6", hex: "4d2345" });
   assert.equal(short.rec.cancels, 1, "sound stopped even on early return");
   assert.deepEqual([...short.S.flights], []);
+});
+
+test("redesign stage 1 tokens: ink, sky, radius, sheet", async () => {
+  assert.match(css, /--ink:#14202b/); assert.match(css, /--acc:#0a6cb8;--acc-soft:#e8f4fc/);
+  assert.match(css, /--r:18px/); assert.match(css, /\.sheet\{[^}]*border-radius:26px 26px 0 0/);
+  assert.match(css, /\.sheet h2\{[^}]*font-size:19px/);
 });
