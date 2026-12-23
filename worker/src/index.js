@@ -2,7 +2,7 @@
 // הרשמה להתראות פוש, ובדיקה של השמיים כל דקה. הכול באותו Worker ובאותו origin.
 
 import { DurableObject } from "cloudflare:workers";
-import { vapid, upsert, remove, run, tidy, dropQueued, HELD, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, muteHex, noteShown, adminTest, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, tidy, dropQueued, HELD, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, RESTORE_MAX, stats, welcome, muteHex, noteShown, adminTest, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
 import { handleApi } from "../../lib/api.mjs";
 import { spendGlobal } from "../../lib/budget.mjs";
@@ -418,7 +418,7 @@ export default {
       // גיבוי ושחזור של מפתחות הפוש והמנויים (קובץ שהמנהל שומר אצלו)
       if (u.pathname === "/admin/backup" && req.method === "GET") return json(req, await hub(env).backup(who), 200, { "Cache-Control": "no-store", "Content-Disposition": "attachment; filename=sky-above-backup.json" });
       if (u.pathname === "/admin/restore" && req.method === "POST") {
-        const r = await hub(env).restore(await readJson(req, 1000000), who);
+        const r = await hub(env).restore(await readJson(req, RESTORE_MAX), who);
         return json(req, r, r.ok ? 200 : 400, { "Cache-Control": "no-store" });
       }
       if (u.pathname === "/admin/fixed" && req.method === "POST") {

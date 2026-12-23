@@ -156,3 +156,11 @@ test("welcome screen: the button turns into a confirmation, and an approval that
   tap(0, false, 1); assert.equal(sb.welcomeMsg, "gpsFail"); assert.equal(kept.get("sky-gps"), 0, "denied: not approved"); assert.equal(sb.gpsAsked, false);
   tap(1, false); tap(0, true); assert.ok(kept.get("sky-gps") > Date.now()); assert.equal(sb.welcomeStep, 2);
 });
+test("on the night the clock moves forward, somebody with one free morning hour is not taken for a night worker", () => quiet(async () => {
+  for (const [quietFrom, quietTo] of [[8, 23], [8, 0]]) for (let back = 38; back <= 45; back++) {
+    const end = Date.UTC(2027, 2, 25, 22), t0 = end - back * 86400000, s = mem(), log = []; await upsert(s, body({ quiet: true, quietFrom, quietTo }), t0);
+    const [k, rec] = [...s.map].find(([k]) => k.startsWith("sub:")); s.map.set(k, { ...rec, expN: 0 });
+    for (let h = -2; h <= 5; h++) await run(s, async () => [], async (_, p) => { if (p.tag === "expiry") log.push(h); return 201; }, end + h * 3600000);
+    if (45 - back > 0.3) assert.deepEqual(log.filter(h => h >= 0), [], `${quietFrom}-${quietTo}, ${back} days`);
+  }
+}));
