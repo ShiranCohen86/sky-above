@@ -111,7 +111,7 @@ test("fi-only scan goes through fallback with src=fi and never touches lol", asy
   // פגיעת מטמון לא נספרת שוב ולא מושכת שוב
   const before = urls.length;
   const hit = await planesCached(31.5, 34.5, { fetcher, sources: ["adsb.fi"],
-    fallback: "https://fallback.example/api/planes", now: NOW + 5000 });
+    fallback: "https://fallback.example/api/planes", now: NOW + 4000 }); // נתון ישן נשמר לפחות 5 שניות (סקירה 23.12, ממצא 5)
   assert.equal(hit.cached, true);
   assert.equal(hit.calls, 0); assert.equal(hit.fiCalls, 0); assert.equal(hit.lolCalls, 0);
   assert.equal(urls.length, before);

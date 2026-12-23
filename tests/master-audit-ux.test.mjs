@@ -16,7 +16,8 @@ test("UX-01: non-SOS alert hides behind every open dialog, SOS stays visible", (
 test("UX-01: voice of a hidden alert is deferred until its banner shows; SOS speaks at once", () => {
   assert.match(app, /if \(p\.sos \|\| typeof getComputedStyle !== "function" \|\| getComputedStyle\(b\)\.display !== "none"\) sound\(\);/);
   assert.match(app, /if \(getComputedStyle\(b\)\.display !== "none"\) \{ clearInterval\(wait\); sound\(\); \}/);
-  assert.match(app, /b\.isConnected === false \|\| Date\.now\(\) - t0 > 60000/, "dismissed/expired alert never speaks late");
+  // סקירה 23.12, ממצא 2: מחכה עד 10 דקות (התראה מוסתרת כבר לא נסגרת אחרי דקה), וקול מאחר אומר את הזמן שנשאר
+  assert.match(app, /b\.isConnected === false \|\| Date\.now\(\) - t0 > 6e5/, "dismissed/expired alert never speaks late");
 });
 
 test("UX-12: route() and ui8 hashchange close Discover, settings nav wins", () => {

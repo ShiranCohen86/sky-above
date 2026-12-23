@@ -774,7 +774,7 @@ function pick(hex, ctx) {
   $("sheet").querySelector(".x")?.focus({ preventScroll: true });
   if (p && !DEMO && albumAdd(p)) note(t("albumNew", { name: typeName(p) }), false, "win");
   if (p && ctx) framePlane(p);
-  else if (p) { if (WIDE.matches) centerAbove([p.lat, p.lon], { animate: !REDUCED }); else { const pt = map.latLngToContainerPoint([p.lat, p.lon]); map.panBy([0, pt.y - (80 + sheetTopY()) / 2], { animate: !REDUCED }); } }
+  else if (p) { if (WIDE.matches) centerAbove([p.lat, p.lon], { animate: !REDUCED }); else { const pt = map.latLngToContainerPoint([p.lat, p.lon]); map.panBy([0, pt.y - ((self.skyHudBot?.() || 80) + sheetTopY()) / 2], { animate: !REDUCED }); } }
 }
 function distKm(a, b) { return Math.hypot((a[0] - b[0]) * kyAt(a[0]), dlon(a[1], b[1]) * kxAt(a[0])); }
 function routeProgress(from, to, here, kmh) {
@@ -1183,7 +1183,8 @@ function armTop(el,ms,cap,close){
   on("focusout",e=>{if(!el.contains(e.relatedTarget))el.__top&&(el.__top.held&=~4);});}
  const tick=()=>{if(el.__top!==st||el.hidden||el.isConnected===false)return;const now=Date.now();
   if(!st.act&&el.querySelector?.("#loc-btn,#retry-btn")){st.act=1;st.remain=Math.max(st.remain,10000);}
-  if(st.held||document.hidden||getComputedStyle(el).display==="none"||document.querySelector(".modal-backdrop:not([hidden])"))st.was=1;
+  const off=getComputedStyle(el).display==="none"||document.querySelector(".modal-backdrop:not([hidden])");
+  if(st.held||document.hidden||off){st.was=1;if(off)st.cap=Math.min(st.cap+now-st.last,st.born+6e5)}
   else{if(st.was){st.was=0;st.remain=Math.max(st.remain,Math.min(3000,ms));}st.remain-=now-st.last;}
   st.last=now;if(now>=st.cap||st.remain<=0){el.__top=null;close();return;}setTimeout(tick,250);};
  return setTimeout(tick,250);
@@ -1202,11 +1203,11 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
   while ($("alerts").children.length > 2) dismissAlert($("alerts").lastChild);
   armTop(b, 15000, 60000, () => dismissAlert(b));
   if (hush) return;
-  // UX-01: קול נדחה עד שהבאנר נראה (לא מדבר מאחורי דיאלוג); SOS מיד
-  const sound = () => { if (!DEMO && !document.hidden && b.isConnected !== false) { beep(p.sos ? "sos" : cat.id); speak(p, when, soon, g, loc); } };
+  const t0 = Date.now(), sound = () => { if (!DEMO && !document.hidden && b.isConnected !== false) { const z = Date.now() - t0 > 2e3, l = (g?.cpaT ?? 0) - (Date.now() - t0) / 1e3, s = soon && l > 0;
+    if (z && l < -60) return; beep(p.sos ? "sos" : cat.id); z ? speak(p, s ? t("in", { t: mins(l) }) : t("now"), s, { ...g, cpaT: l }, loc) : speak(p, when, soon, g, loc); } };
   if (p.sos || typeof getComputedStyle !== "function" || getComputedStyle(b).display !== "none") sound();
-  else { const t0 = Date.now(), wait = setInterval(() => {
-    if (b.isConnected === false || Date.now() - t0 > 60000) { clearInterval(wait); return; }
+  else { const wait = setInterval(() => {
+    if (b.isConnected === false || Date.now() - t0 > 6e5) { clearInterval(wait); return; }
     if (getComputedStyle(b).display !== "none") { clearInterval(wait); sound(); }
   }, 400); }
   if (!DEMO && !S.pushOff && swReg && canNotify() && !classOn()) {
@@ -1634,8 +1635,6 @@ else showLocExplain();
 pushSync();loadJs("back.js").catch(()=>{});
 const focus = new URLSearchParams(location.search).get("focus");
 if (focus) enterFromAlert(focus);
-// PERF-01/02: מטוסים ראשונים מיד, במקביל לבדיקת העדכון (לא מחכים לה);
-// שכבת הפיצ'רים (ideas) נטענת ב-idle או על דרישה (הגדרות/גלו), לא תמיד בפתיחה.
 load().then(()=>{tick();retryFocus()});
 loadJs("ui8.js").catch(()=>{});
 (globalThis.requestIdleCallback??(f=>setTimeout(f,3000)))(()=>loadIdeas(),{timeout:4000});
