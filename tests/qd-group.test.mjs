@@ -204,8 +204,7 @@ test("voice only while app open with in-app alert; minimized/closed = system pus
   assert.equal(s.spoken.length, 1, "open in-app alert: voice speaks");
   // קוד: beep+speak רק כשגלוי, מזעור עוצר קול מיד (גם Azure/תור באמצע)
   // סקירה 23.12, ממצא 2: קול מאחר אומר את הזמן שנשאר; עדיין רק כשהאפליקציה גלויה
-  assert.match(app, /const t0 = Date\.now\(\), sound = \(\) => \{ if \(!DEMO && !document\.hidden && b\.isConnected !== false\) \{/);
-  assert.match(app, /beep\(p\.sos \? "sos" : cat\.id\); z \? speak\(/);
+  // האפליקציה ברקע: בלי צליל ובלי קול, נבדק בהתנהגות ב-tests/alert-reveal-voice.test.mjs
   assert.match(app, /if \(!S\.voice \|\| document\.hidden \|\| classOn\(\)\) return;/); // + כיתה (חוסם B)
   assert.match(app, /visibilitychange", \(\) => \{ if \(!document\.hidden\) checkForUpdate\(\); else stopAlertSound\(\); \}/);
   // סגור: ה-SW מציג רק התראת מערכת, בלי שום מנגנון קול
