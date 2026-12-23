@@ -482,8 +482,13 @@
     li.classList.toggle("u8-old", !!p.stale);
   }
   // גובה הרשימה: שלושה מצבים, ידית וגרירה (שיפור 3)
-  // לחיצת עכבר ששוחררה מחוץ לאלמנט: אין pointerup, אז הגרירה הישנה מתבטלת בתנועה הבאה
-  const released = e => e.pointerType === "mouse" && e.buttons === 0;
+  // לחיצת עכבר/עט ששוחררה מחוץ לאלמנט: אין pointerup, אז הגרירה הישנה מתבטלת בתנועה הבאה
+  const released = e => e.pointerType !== "touch" && e.buttons === 0;
+  // אצבע שנייה בזמן גרירה: מתעלמים. לחיצה ראשית חדשה: הקודמת כבר נגמרה, גם אם ה-pointerup אבד בציור מחדש
+  const busy = (d, e) => d && d.id !== e.pointerId && !e.isPrimary;
+  // לוכדים רק כשהגרירה התחילה, ואת המכל: לכידה בלחיצה גונבת מהכפתור את ה-click של העכבר,
+  // ולכידה של מה שנלחץ הולכת לאיבוד כשהתוכן מצויר מחדש באמצע גרירה
+  const hold = (d, el, e) => { if (!d.cap) { d.cap = true; try { el.setPointerCapture(e.pointerId); } catch {} } };
   const SNAPS = ["peek", "half", "full"];
   function grab() {
     const nl = $("nearlist"); if (!nl || $("u8-grab")) return;
@@ -496,12 +501,12 @@
     for (const ev of ["pointerdown", "wheel", "touchstart", "scroll"]) nl.addEventListener(ev, () => { touchedAt = Date.now(); }, { passive: true, capture: true });
     let d = null;
     nl.addEventListener("pointerdown", e => {
-      if ((d && d.id !== e.pointerId) || e.target.closest(".x")) return;
+      if (busy(d, e) || e.target.closest(".x")) return;
       const y = e.clientY; if (y - nl.getBoundingClientRect().top > 84 || nl.classList.contains("min")) return;
-      d = { y0: y, dy: 0, id: e.pointerId, at: Date.now() }; e.stopPropagation(); try { e.target.setPointerCapture(e.pointerId); } catch {} // על מה שנלחץ, לא על הרשימה: אחרת click של עכבר לא מגיע לכפתור
+      d = { y0: y, dy: 0, id: e.pointerId, at: Date.now() }; e.stopPropagation();
     });
     nl.addEventListener("touchstart", e => e.stopPropagation(), { passive: true });
-    nl.addEventListener("pointermove", e => { if (!d || e.pointerId !== d.id) return; if (released(e)) { d = null; nl.style.transition = ""; nl.style.transform = ""; return; } d.dy = e.clientY - d.y0; if (Math.abs(d.dy) > 8) { e.preventDefault(); nl.style.transition = "none"; nl.style.transform = `translateY(${Math.max(0, d.dy)}px)`; } });
+    nl.addEventListener("pointermove", e => { if (!d || e.pointerId !== d.id) return; if (released(e)) { d = null; nl.style.transition = ""; nl.style.transform = ""; return; } d.dy = e.clientY - d.y0; if (Math.abs(d.dy) > 8) { hold(d, nl, e); e.preventDefault(); nl.style.transition = "none"; nl.style.transform = `translateY(${Math.max(0, d.dy)}px)`; } });
     const endNl = e => {
       if (!d || e.pointerId !== d.id) return; const dy = d.dy, flick = dy / Math.max(1, Date.now() - d.at); d = null;
       nl.style.transition = ""; nl.style.transform = "";
@@ -748,11 +753,11 @@
       el.dataset.u8touch = "1"; sheetHandle(el);
       let d = null, dragSup = 0;
       el.addEventListener("pointerdown", e => {
-        if ((d && d.id !== e.pointerId) || e.target.closest(".x,.photo a,button:not(.u8-grab2),input,select,a")) return;
+        dragSup = 0; // לחיצה חדשה היא לא ה-click של הגרירה הקודמת
+        if (busy(d, e) || e.target.closest(".x,.photo a,button:not(.u8-grab2),input,select,a")) return;
         const y = e.clientY;
         if (y - el.getBoundingClientRect().top > 84 && !el.classList.contains("min")) return;
         d = { y0: y, dy: 0, id: e.pointerId, at: Date.now() };
-        try { e.target.setPointerCapture(e.pointerId); } catch {} // על מה שנלחץ, לא על הגיליון: אחרת click של עכבר לא מגיע לידית
       });
       // click אחרי גרירה עולה לגיליון, ו-app.js היה מרחיב אותו מיד בחזרה
       el.addEventListener("click", e => { if (Date.now() < dragSup) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
@@ -761,6 +766,7 @@
         if (!d || e.pointerId !== d.id) return;
         if (released(e)) { d = null; el.style.transition = ""; el.style.transform = ""; return; }
         d.dy = e.clientY - d.y0;
+        if (Math.abs(d.dy) > 8) hold(d, el, e);
         if (d.dy > 8) { e.preventDefault(); el.style.transition = "none"; el.style.transform = `translateY(${d.dy}px)`; }
       });
       const end = e => {
@@ -784,12 +790,11 @@
       const el = $(id); if (!el || el.dataset.u8touch) continue;
       el.dataset.u8touch = "1";
       let d = null;
-      el.addEventListener("pointerdown", e => { if (d && d.id !== e.pointerId) return; d = { x0: e.clientX, id: e.pointerId }; });
+      el.addEventListener("pointerdown", e => { if (busy(d, e)) return; d = { x0: e.clientX, id: e.pointerId }; });
       el.addEventListener("pointermove", e => {
         if (!d || e.pointerId !== d.id) return;
         if (released(e)) { d = null; return; }
-        // לוכדים רק כשהתחילה החלקה: לכידה כבר בלחיצה גונבת את ה-click מהכפתור
-        if (!d.cap && Math.abs(e.clientX - d.x0) > 8) { d.cap = true; try { el.setPointerCapture(e.pointerId); } catch {} }
+        if (Math.abs(e.clientX - d.x0) > 8) hold(d, el, e);
         if (Math.abs(e.clientX - d.x0) > 60) { // הצידה: אנכי הוא הגלילה של התפריט
           d = null; el.dataset.sup = Date.now() + 400;
           try { shutPanels(); } catch { el.hidden = true; }
@@ -807,14 +812,14 @@
     box.dataset.u8touch = "1";
     let d = null;
     box.addEventListener("pointerdown", e => {
-      const b = e.target.closest(".alert"); if (!b || (d && d.id !== e.pointerId)) return;
+      const b = e.target.closest(".alert"); if (!b || busy(d, e)) return;
       d = { b, x0: e.clientX, y0: e.clientY, dx: 0, id: e.pointerId };
     });
     box.addEventListener("pointermove", e => {
       if (!d || e.pointerId !== d.id) return;
       if (released(e)) { const { b } = d; d = null; b.style.transition = ""; b.style.transform = ""; b.style.opacity = ""; return; }
       d.dx = e.clientX - d.x0;
-      if (!d.cap && Math.abs(d.dx) > 12) { d.cap = true; try { d.b.setPointerCapture(e.pointerId); } catch {} }
+      if (Math.abs(d.dx) > 12) hold(d, d.b, e);
       if (Math.abs(d.dx) > 12 && Math.abs(d.dx) > Math.abs(e.clientY - d.y0)) {
         d.b.style.transition = "none"; d.b.style.transform = `translateX(${d.dx}px)`;
         d.b.style.opacity = String(Math.max(.35, 1 - Math.abs(d.dx) / 260));
