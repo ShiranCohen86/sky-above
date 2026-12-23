@@ -413,7 +413,7 @@ $("restore").addEventListener("change", async e => {
   const say = (t, tone) => { $("backup-state").textContent = t; toast(t, tone); };
   if (!r) return say("החיבור נכשל באמצע השחזור, ולא ידוע אם בוצע. בדוק את המנויים לפני ניסיון חוזר.", "bad");
   const j = await r.json().catch(() => null);
-  if (j && j.ok) { await load(true); say(`שוחזר. נוספו ${j.added} מנויים שחסרו${j.rejected ? `, ${j.rejected} נדחו` : ""}. ${j.preRestoreSaved === false ? "המפתחות זהים לנוכחיים, אז המצב השמור מלפני השחזור לא השתנה." : "המצב שלפני השחזור נשמר בשרת ל-7 ימים."}`); }
+  if (j && j.ok) { await load(true); say(`שוחזר. נוספו ${j.added} מנויים שחסרו${j.rejected ? `, ${j.rejected} נדחו` : ""}${j.notes ? `, ${count(j.notes, "תגובה אחת", "תגובות")}` : ""}${j.groups ? `, ${count(j.groups, "קבוצת חברים אחת", "קבוצות חברים")}` : ""}. ${j.preRestoreSaved === false ? "המפתחות זהים לנוכחיים, אז המצב השמור מלפני השחזור לא השתנה." : "המצב שלפני השחזור נשמר בשרת ל-7 ימים."}`); }
   else if (j && j.error === "bad backup") say("הקובץ לא נראה כמו גיבוי תקין של האפליקציה. לא שונה כלום.", "bad");
   else if (r.status === 401) say("הסיסמה לא נכונה. השחזור לא בוצע.", "bad");
   else if (r.status === 429 || r.status === 503) say("השרת חסם את הבקשה לפני הביצוע. השחזור לא בוצע.", "bad");
