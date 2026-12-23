@@ -6,7 +6,7 @@ const HE = {
   <p><b>כתובת IP:</b> נגד שימוש לרעה נשמר hash חד-כיווני שלה עד שעה (בכניסת מנהל: 30 יום), בלי הכתובת. Cloudflare רואה אותה ביומני הבקשות הרגילים.</p>
   <p><b>נתוני שימוש (רק בהסכמה):</b> שגיאות, לחיצות בלי תגובה וטעינות איטיות, בלי מיקום ובלי מזהה, עד 14 יום.</p>
   <p><b>תגובות:</b> עד 180 יום, רק המנהל קורא, ונשלחות גם לבדיקה אוטומטית אצל Anthropic (Claude). בלי פרטים אישיים.</p>
-  <p><b>צדדים שלישיים:</b> אריחי מפה (Esri, OpenStreetMap, OpenTopoMap) ותמונות מטוסים (Planespotters) נטענים מהשרתים שלהם ורואים את ה-IP שלך; שרתי המפה רואים גם את האזור המוצג. ל-Open-Meteo: מיקום מעוגל לכ-10 ק"מ (עננים). קול מגדל שולח הכרזות ל-Azure Speech, כולל שם מקום שהגדרת (בלי קואורדינטות).</p>
+  <p><b>צדדים שלישיים:</b> אריחי מפה (Esri, OpenStreetMap, OpenTopoMap) ותמונות מטוסים (Planespotters) נטענים מהשרתים שלהם ורואים את ה-IP שלך; שרתי המפה רואים גם את האזור המוצג. ל-Open-Meteo: מיקום מעוגל לכ-1 ק"מ דרך השרת (עננות/ראות, בלי IP); בחלק מהתכונות מהמכשיר לכ-10 ק"מ. קול מגדל שולח הכרזות ל-Azure Speech, כולל שם מקום שהגדרת (בלי קואורדינטות).</p>
   <p><b>מצלמה ואוספים מהשדה:</b> במצב מצלמה התמונה נשארת במכשיר. טיסת איסוף נשמרת בשרת עד 30 שעות (פוש לפני נחיתה). עם סיכום ערב נשמרים עד 3 ימים מספר מטוסים שעברו לידך, שמות דגמים ושורת שיאים/אתגר. עם התראות נשמר גם ממוצע מטוסים לידך בכל שעה ("מתי הכי עמוס"). יומן הטיסות רק בטלפון. גם נשמרים: מטוסים שהשתקת (יום), טיסת המראה (30 שעות), מצב שעון, ובאתגר חברים השם והניקוד שלך (עד 90 יום, נמחקים ביציאה).</p>
   <p><b>מה אין:</b> חשבון, היסטוריית מיקום, fingerprinting, מעקב פרסומי, מכירת מידע. לא לניווט.</p>`
 };
@@ -18,7 +18,7 @@ const EN = {
   <p><b>IP address:</b> against abuse, a one-way hash of it is kept up to an hour (admin logins: 30 days), not the address. Cloudflare sees it in standard request logs.</p>
   <p><b>Usage data (only if you agree):</b> errors, taps that did nothing and slow loads, no location or ID, up to 14 days.</p>
   <p><b>Feedback:</b> up to 180 days, admin-only, also sent for an automatic Anthropic (Claude) check. No personal details.</p>
-  <p><b>Third parties:</b> map tiles (Esri, OpenStreetMap, OpenTopoMap) and plane photos (Planespotters) load from their servers and see your IP; map servers also see the area on screen. Open-Meteo: location rounded to about 10 km (clouds). Tower voice sends announcements to Azure Speech, including a saved place name (no coordinates).</p>
+  <p><b>Third parties:</b> map tiles (Esri, OpenStreetMap, OpenTopoMap) and plane photos (Planespotters) load from their servers and see your IP; map servers also see the area on screen. Open-Meteo: ~1 km rounded location via our server (clouds/visibility, no IP); some features send ~10 km from your device. Tower voice sends announcements to Azure Speech, including a saved place name (no coordinates).</p>
   <p><b>Camera and airport pickup:</b> in camera mode the picture stays on your device. A pickup flight is kept up to 30 hours (push before landing). With the evening summary: up to 3 days of planes passed near you, model names, records/challenge line. With alerts: average planes near you per hour ("Busiest times"). Flights log only on your phone. Also kept: planes you muted (a day), a takeoff flight (30 hours), watch mode, and in a friends challenge your name and scores (up to 90 days, removed when you leave).</p>
   <p><b>What there isn't:</b> an account, location history, fingerprinting, ad tracking, selling data. Not for navigation.</p>`
 };

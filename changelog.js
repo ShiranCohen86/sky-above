@@ -1,6 +1,4 @@
-window.APP_VERSION = "2.51.5";
+window.APP_VERSION = "2.52.0";
 window.CHANGELOG = [
-  { version: "2.51.5", date: "2026-12-24", he: ["שעת זהב"], en: ["Golden hour"] },
-  { version: "2.51.4", date: "2026-12-23", he: ["תיקון מפתח מקור מטוסים"], en: ["Plane source key fix"] },
-  { version: "2.51.3", date: "2026-12-23", he: ["תיקון מקור מטוסים"], en: ["Plane source fix"] },
+  { version: "2.52.0", date: "2026-12-24", he: ["🧭 צא עכשיו או חכה (לוח שמיים)"], en: ["🧭 Go out now or wait (sky board)"] },
 ];
