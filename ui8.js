@@ -574,7 +574,8 @@
     const r = baseShow.apply(this, arguments);
     const b = $("alerts").firstElementChild;
     try { glance(b, p, when, soon, g, loc); } catch (e) { if (window.skyUi8Debug) console.error(e); }
-    if (b?.dataset.hex === p.hex) b.__live = { p, loc, pass: Date.now() + Math.max(0, soon ? g.cpaT || 0 : 0) * 1000 }; // pass: מתי הוא אמור לעבור הכי קרוב
+    if (b?.dataset.hex === p.hex) b.__live = { p, loc, sos: p.sos, at: Date.now(), near: nearFor(p), min: g.km, minAt: Date.now(), coming: true, // near: הרדיוס שהיה כשההתראה נוצרה
+      pass: Date.now() + Math.max(0, g.cpaT || 0) * 1000 }; // pass: מתי הוא אמור לעבור הכי קרוב
     reveal();
     return r;
   };
@@ -582,18 +583,34 @@
   const reveal = safe(() => {
     for (const b of [...($("alerts")?.children || [])]) {
       const l = b.__live; if (!l) continue;
-      if (document.hidden || getComputedStyle(b).display === "none") l.waited = true;
-      else if (l.waited) { l.waited = false; refresh(b, l); }
+      if (document.hidden || getComputedStyle(b).display === "none") { l.waited = true; watch(l); }
+      else if (l.waited) l.waited = !refresh(b, l); // אין עדיין מידע עדכני (חזרה מהרקע): מנסים שוב עד שמגיע דיווח
     }
   });
+  // המצב עכשיו. בלי דיווח מהדקה האחרונה, או כשהמיקום לא אושר, אין מיקום להראות (כמו ב-checkAlerts)
+  function watch(l) {
+    const q = planes.get(l.p.hex); if (!q || q.suspect || q.gnd || Date.now() - q.t0 > 60000) return null;
+    enrich(q);
+    const g = l.loc && l.loc.id !== "me" ? geom(q, l.loc.ll) : q, near = Math.max(l.near, nearFor(q));
+    if (g.km < l.min) { l.min = g.km; l.minAt = Date.now(); }
+    const here = g.km <= OVER_KM || g.km <= near && (!q.motionKnown || q.kmh < 50); // איטי או מרחף ברדיוס: עדיין כאן
+    const coming = !here && q.motionKnown && g.cpaT > 0 && g.cpaKm <= near;
+    l.coming = here || coming;
+    return { q, g, near, here, coming };
+  }
+  // לפני כמה שניות עבר הכי קרוב, או null אם לא התקרב. מחושב אחורה מהכיוון והמהירות, ואם פנה בינתיים: מהמרחק שנמדד בזמן ההמתנה
+  function passedSec(l, { q, g, near }) {
+    const a = (g.bearing - (q.hdg ?? q.track)) * Math.PI / 180, back = q.motionKnown && Math.cos(a) > 0 ? g.km * Math.cos(a) / q.kmh * 3600 : NaN;
+    if (g.km * Math.abs(Math.sin(a)) <= near && back <= (Date.now() - l.at) / 1000 + 30) return back;
+    return l.min <= near ? (Date.now() - l.minAt) / 1000 : null;
+  }
   function refresh(b, l) {
-    const q = planes.get(l.p.hex), p = q || l.p; if (q) enrich(q);
-    const g = !q ? null : l.loc && l.loc.id !== "me" ? geom(q, l.loc.ll) : q, near = q && nearFor(q);
-    const here = !!g && (g.km <= OVER_KM || !q.motionKnown && g.km <= near), coming = !!g && !here && q.motionKnown && g.cpaT > 0 && g.cpaKm <= near;
-    const ago = (Date.now() - l.pass) / 1000;
-    const when = p.sos ? (g ? t("now") : tx("noData")) : here ? t("now") : coming ? t("in", { t: mins(g.cpaT) }) : ago > 0 ? tx("passed", { t: mins(ago) }) : tx(g ? "notComing" : "noData");
-    b.classList.toggle("over", here && !p.sos);
-    glance(b, p, when, coming && !p.sos, g, l.loc);
+    const n = watch(l), cur = planes.get(l.p.hex) || l.p, sos = cur.sos || l.sos, p = { ...cur, sos }; // תשובה ישנה מהשרת לא מבטלת מצוקה
+    const late = (Date.now() - l.pass) / 1000, ago = n ? passedSec(l, n) : late > 0 && (l.coming || l.min <= l.near) && !cur.gnd ? late : null;
+    const when = sos ? (n ? t("now") : tx("noData")) : n?.here ? t("now") : n?.coming ? t("in", { t: mins(n.g.cpaT) }) : ago != null ? tx("passed", { t: mins(ago) }) : tx(n || cur.gnd ? "notComing" : "noData");
+    b.classList.toggle("over", !!n?.here && !sos);
+    glance(b, p, when, !!n?.coming && !sos, n?.g || null, l.loc);
+    return !!n || !planes.has(l.p.hex);
   }
   // שינוי חלון נתפס לפני הציור, כדי שהטקסט הישן לא יהבהב; הטיימר מכסה סיבוב מסך וחלונות שמוסיפים ומסירים אלמנטים
   if (typeof MutationObserver === "function" && $("alerts")) {
@@ -609,7 +626,8 @@
     const where = [far ? `${num((d < 10 ? d.toFixed(1) : Math.round(d)) + " " + t("km"))} ${esc(dir(g.bearing))}` : g ? esc(tx("over")) : "", alt ? num(alt) : "", ""].filter(Boolean).join(" · ");
     const sos = p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b>` : "";
     const place = !single() && loc ? `<span class="u8-place"><bdi>${esc(loc.name || t("myLoc"))}</bdi></span>` : "";
-    txt.innerHTML = `${sos}${place}<b class="u8-g1"><bdi>${esc(typeName(p))}</bdi> · ${num(when)}</b><span class="u8-g2">${where}</span>`;
+    const html = `${sos}${place}<b class="u8-g1"><bdi>${esc(typeName(p))}</bdi> · ${num(when)}</b><span class="u8-g2">${where}</span>`;
+    if (b.__html !== html) txt.innerHTML = b.__html = html; // אותו טקסט לא נכתב שוב: קורא מסך היה מקריא אותו מחדש
     if (!b.querySelector(".u8-mute")) {
       b.querySelector(".alert-x")?.insertAdjacentHTML("beforebegin", `<button class="u8-mute" aria-label="${esc(tx("mute"))}" title="${esc(tx("mute"))}">${svg("mute")}</button>`);
     }

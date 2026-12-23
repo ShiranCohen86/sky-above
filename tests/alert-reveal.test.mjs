@@ -31,8 +31,8 @@ function setup() {
     c, box, flush, hide() { hidden = true; flush(); }, show() { hidden = false; flush(); }, pass(s) { now += s * 1000; },
     // מטוס מדרום למיקום, km ממנו, טס צפונה. fly: עובר זמן ומגיע דיווח חדש מהמקום שאליו הגיע
     plane({ km = 15, gs = 300, ...x } = {}) { api.at = { km, gs, x }; return api.report(); },
-    report() { const { km, gs, x } = api.at; c.ingest([{ hex: "abc123", t: "B738", lat: 32.0853 - km / KMLAT, lon: 34.7818, track: 0, gs, alt_baro: 9000, seen_pos: 0, ...x }]); const p = c.planes.get("abc123"); c.enrich(p); return p; },
-    fly(s, x = {}) { while (s > 0) { const d = Math.min(20, s); s -= d; now += d * 1000; api.at.km -= api.at.gs * 1.852 / 3600 * d; api.at.x = { ...api.at.x, ...x }; api.report(); } },
+    report(fresh = true) { const { km, gs, x } = api.at; c.ingest([{ hex: "abc123", t: "B738", lat: 32.0853 - km / KMLAT, lon: 34.7818, track: 0, gs, alt_baro: 9000, seen_pos: 0, ...x }], 0, fresh); const p = c.planes.get("abc123"); c.enrich(p); return p; },
+    fly(s, x = {}) { while (s > 0) { const d = Math.min(20, s); s -= d; now += d * 1000; const q = api.at, tr = x.track ?? q.x.track ?? 0; q.km -= Math.cos(tr * Math.PI / 180) * (q.x.gs ?? q.gs) * 1.852 / 3600 * d; api.at.x = { ...api.at.x, ...x }; api.report(); } },
     alert(p, stage = "a", loc = { id: "me" }) { const g = loc.id === "me" ? p : c.geom(p, loc.ll), soon = stage !== "over" && stage !== "sos"; sb.showAlert(p, { id: "over" }, soon ? "in " + Math.round(g.cpaT / 60) + "m" : "now", soon, stage, g, loc); flush(); return box.children[0]; }
   };
   return api;
@@ -84,4 +84,46 @@ test("second alert waiting on a short screen is refreshed when the first is clos
 test("an alert that was visible all along is left alone", () => {
   const s = setup(), p = s.plane({ km: 40 }), b = s.alert(p), was = b.txt.innerHTML;
   s.fly(5); s.flush(); assert.equal(b.txt.innerHTML, was);
+});
+
+// ---- מהסקירה ----
+test("emergency after a stale answer: the label stays, so the alert stays visible", () => {
+  const s = setup(), p = s.plane({ km: 10, squawk: "7700" }); s.fly(20); assert.ok(p.sos);
+  const b = s.alert(p, "sos"); s.hide(); s.pass(20); s.report(false); assert.equal(p.sos, "", "a stale answer does not confirm an emergency");
+  s.show(); assert.match(b.txt.innerHTML, /alert-sos/); assert.doesNotMatch(b.txt.innerHTML, /\bin \d/);
+});
+test("no report for minutes: an old position is not shown as current, and fresh data corrects the text", () => {
+  const s = setup(), p = s.plane({ km: 40 }); s.hide(); const b = s.alert(p);
+  s.pass(150); s.show();
+  assert.match(b.txt.innerHTML, /noData/); assert.doesNotMatch(b.txt.innerHTML, / km|\bin \d|\bnow\b/);
+  s.at.km -= 300 * 1.852 / 3600 * 150; s.report(); s.flush();
+  assert.match(b.txt.innerHTML, /in 2m/, "the next report arrived a moment later");
+});
+test("a jump that was not confirmed, or a plane on the ground, is not shown as now or coming", () => {
+  for (const x of [{ suspect: true }, { gnd: true }]) {
+    const s = setup(), p = s.plane({ km: 2 }); s.hide(); const b = s.alert(p, "over");
+    s.pass(5); Object.assign(p, x); s.show(); assert.doesNotMatch(b.txt.innerHTML, /\bnow\b|\bin \d| km/, JSON.stringify(x));
+  }
+});
+test("a helicopter hovering inside the radius is still here", () => {
+  const s = setup(), p = s.plane({ km: 4, gs: 0, t: "EC35" }); s.hide(); const b = s.alert(p, "over");
+  s.fly(180); s.show(); assert.match(b.txt.innerHTML, /\bnow\b.*4\.0 km/); assert.doesNotMatch(b.txt.innerHTML, /passed/);
+});
+test("turned away and revealed after the expected time: it never passed", () => {
+  const s = setup(), p = s.plane({ km: 30 }); s.hide(); const b = s.alert(p);
+  s.fly(40); s.fly(280, { track: 180 }); assert.ok(p.km > 40); s.show();
+  assert.match(b.txt.innerHTML, /notComing/); assert.doesNotMatch(b.txt.innerHTML, /passed/);
+});
+test("passed is counted from the closest point, not from when the alert was created", () => {
+  const s = setup(), p = s.plane({ km: 2.9, gs: 60 }); s.hide(); const b = s.alert(p, "over"); // 2.9 ק"מ ב-111 קמ"ש: כדקה וחצי עד הנקודה הקרובה
+  s.fly(360); s.show(); assert.match(b.txt.innerHTML, /passed 4m/);
+});
+test("a smaller radius chosen while the alert waited does not turn a coming plane into not coming", () => {
+  const s = setup(); s.c.S.near = 10; const p = s.plane({ km: 40, lon: 34.7818 + 7 / 94.3 }); s.hide(); const b = s.alert(p);
+  s.c.S.near = 5; s.fly(60); s.show(); assert.match(b.txt.innerHTML, /\bin \dm/);
+});
+test("the same text is not written again, so a screen reader does not repeat it", () => {
+  const s = setup(), p = s.plane({ km: 40 }); s.hide(); const b = s.alert(p); let writes = 0, v = b.txt.innerHTML;
+  Object.defineProperty(b.txt, "innerHTML", { get: () => v, set: x => { writes++; v = x; } });
+  s.pass(100); s.show(); for (let i = 0; i < 6; i++) s.flush(); assert.equal(writes, 1);
 });
