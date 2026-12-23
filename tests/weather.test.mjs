@@ -3,16 +3,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handleApi, clearApiMemCache } from "../lib/api.mjs";
-import { parseCurrent, round2 } from "../lib/weather.mjs";
+import { parseCurrent, parseAirQuality, fetchWeather, round2 } from "../lib/weather.mjs";
 
 const req = (path, ip) => new Request("https://sky-above.shiranc86.workers.dev" + path,
   { headers: { "cf-connecting-ip": ip, origin: "https://sky-above.shiranc86.workers.dev" } });
 const CURRENT = { time: "2026-12-24T00:15", cloud_cover: 40, cloud_cover_low: 30, cloud_cover_mid: 10,
   cloud_cover_high: 5, visibility: 18000, weather_code: 2, is_day: 0, precipitation: 0,
   temperature_2m: 18, dew_point_2m: 10 };
+const AQ = { time: "2026-12-24T00:15", us_aqi: 87, pm2_5: 21.4, pm10: 38.2, dust: 12.5 };
 const okFetcher = calls => async url => {
   calls.push(String(url));
-  return { ok: true, status: 200, json: async () => ({ current: CURRENT }) };
+  const current = String(url).includes("air-quality") ? AQ : CURRENT;
+  return { ok: true, status: 200, json: async () => ({ current }) };
 };
 
 test("weather: rounds to 2 decimals upstream and in cache key, normalizes fields, caches 15 min", async () => {
@@ -23,17 +25,22 @@ test("weather: rounds to 2 decimals upstream and in cache key, normalizes fields
   assert.match(r.headers.get("cache-control"), /max-age=900/);
   const j = await r.json();
   assert.deepEqual(j, { ok: true, at: "2026-12-24T00:15", cloudCover: 40, cloudLow: 30, cloudMid: 10,
-    cloudHigh: 5, cloudBaseM: 1000, visibilityM: 18000, weatherCode: 2, isDay: false, precipitationMm: 0 });
-  assert.equal(calls.length, 1);
+    cloudHigh: 5, cloudBaseM: 1000, visibilityM: 18000, weatherCode: 2, isDay: false, precipitationMm: 0,
+    aqiUs: 87, pm25: 21.4, pm10: 38.2, dust: 12.5 });
+  assert.equal(calls.length, 2, "weather + air quality in parallel");
   assert.match(calls[0], /api\.open-meteo\.com/);
-  assert.match(calls[0], /latitude=32\.08&longitude=34\.78/);
-  assert.doesNotMatch(calls[0], /32\.0849|34\.7812/, "exact location never leaves to the third party");
+  assert.match(calls[1], /air-quality-api\.open-meteo\.com\/v1\/air-quality/);
+  for (const c of calls) {
+    assert.match(c, /latitude=32\.08&longitude=34\.78/);
+    assert.doesNotMatch(c, /32\.0849|34\.7812/, "exact location never leaves to the third party");
+  }
+  for (const f of ["us_aqi", "pm2_5", "pm10", "dust"]) assert.ok(calls[1].includes(f), f);
   for (const f of ["cloud_cover", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high",
     "visibility", "weather_code", "is_day", "precipitation"]) assert.ok(calls[0].includes(f), f);
   // נקודה אחרת באותו תא מעוגל: מטמון, בלי משיכת מקור שנייה
   const r2 = await handleApi(req("/api/weather?lat=32.0811&lon=34.7844", "10.1.0.2"), {}, { cache: null, fetcher: okFetcher(calls) });
   assert.equal((await r2.json()).ok, true);
-  assert.equal(calls.length, 1, "same rounded cell is served from server cache");
+  assert.equal(calls.length, 2, "same rounded cell is served from server cache");
 });
 
 test("weather: upstream failure is a quiet { ok: false }, never an error page", async () => {
@@ -95,4 +102,20 @@ test("weather parse: clamps percents, missing fields stay null, round2 is ~1 km"
   assert.equal(w.cloudBaseM, null, "no low cloud / no dew point means no invented base");
   assert.equal(parseCurrent(null), null);
   assert.equal(parseCurrent({}), null);
+});
+
+test("weather AQ: failure is quiet nulls, weather stays ok; junk fields stay null", async () => {
+  const aqDown = async url => String(url).includes("air-quality")
+    ? { ok: false, status: 503, json: async () => ({}) }
+    : { ok: true, status: 200, json: async () => ({ current: CURRENT }) };
+  const w = await fetchWeather(32.0849, 34.7812, aqDown);
+  assert.equal(w.ok, true); assert.equal(w.cloudCover, 40);
+  assert.deepEqual([w.aqiUs, w.pm25, w.pm10, w.dust], [null, null, null, null]);
+  const aqBoom = async url => { if (String(url).includes("air-quality")) throw new Error("timeout");
+    return { ok: true, status: 200, json: async () => ({ current: CURRENT }) }; };
+  assert.equal((await fetchWeather(32.08, 34.78, aqBoom)).ok, true, "AQ timeout does not kill weather");
+  assert.deepEqual(parseAirQuality({ us_aqi: "x", pm2_5: -1, pm10: null }),
+    { aqiUs: null, pm25: null, pm10: null, dust: null });
+  assert.deepEqual(parseAirQuality(null), { aqiUs: null, pm25: null, pm10: null, dust: null });
+  assert.equal(parseCurrent(CURRENT).aqiUs, null, "no AQ input means null, not invented");
 });

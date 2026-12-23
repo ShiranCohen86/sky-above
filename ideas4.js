@@ -22,6 +22,9 @@
       cloudSumNoBase: "כיסוי עננים {t}% (נמוך {l}% · בינוני {m}% · גבוה {h}%).",
       cloudHiddenN: "כ-{n} מהמטוסים הקרובים כנראה מוסתרים מעל העננים — שווה לחכות או להסתכל על הנמוכים.",
       cloudClear: "השמיים פתוחים יחסית — מטוסים קרובים אמורים להיראות.",
+      aq: "🌫️ איכות אוויר: AQI {a} ({label}) · PM2.5 {p} µg/m³", aqNoPm: "🌫️ איכות אוויר: AQI {a} ({label})",
+      aqPmOnly: "🌫️ איכות אוויר: PM2.5 {p} µg/m³",
+      aqGood: "טוב", aqMod: "בינוני", aqSens: "לא בריא לרגישים", aqBad: "לא בריא", aqVery: "לא בריא מאוד", aqHaz: "מסוכן",
       goNow: "🧭 צא עכשיו", goWait: "🧭 חכה", seeEye: "כנראה נראה בעין", seeMaybeEye: "אולי ייראה בעין", seeMap: "כנראה רק במפה",
       rLow: "עננות נמוכה {l}%", rTotal: "עננות {t}%", rRain: "גשם עכשיו", rVis: "ראות {v} ק\"מ", rNight: "לילה — מחפשים אורות של מטוס",
       seeHiddenLow: "☁️ כנראה מעל העננים הנמוכים (בסיס מוערך כ-{b} מ׳) — אולי לא ייראה מהקרקע",
@@ -62,6 +65,9 @@
       cloudSumNoBase: "Cloud cover {t}% (low {l}% · mid {m}% · high {h}%).",
       cloudHiddenN: "About {n} of the nearby planes are probably hidden above the clouds — wait, or watch the low ones.",
       cloudClear: "The sky is fairly open — nearby planes should be visible.",
+      aq: "🌫️ Air quality: AQI {a} ({label}) · PM2.5 {p} µg/m³", aqNoPm: "🌫️ Air quality: AQI {a} ({label})",
+      aqPmOnly: "🌫️ Air quality: PM2.5 {p} µg/m³",
+      aqGood: "good", aqMod: "moderate", aqSens: "unhealthy for sensitive groups", aqBad: "unhealthy", aqVery: "very unhealthy", aqHaz: "hazardous",
       goNow: "🧭 Go out now", goWait: "🧭 Wait", seeEye: "probably visible to the eye", seeMaybeEye: "may be visible to the eye", seeMap: "probably map-only",
       rLow: "low cloud {l}%", rTotal: "cloud cover {t}%", rRain: "raining now", rVis: "visibility {v} km", rNight: "night — look for plane lights",
       seeHiddenLow: "☁️ Probably above the low clouds (base estimated at {b} m) — may not be visible from the ground",
@@ -242,6 +248,7 @@
     mid: c.cloudMid ?? c.cloud_cover_mid ?? null, high: c.cloudHigh ?? c.cloud_cover_high ?? null,
     vis: c.visibilityM ?? null, code: c.weatherCode ?? null,
     day: c.isDay ?? null, precip: c.precipitationMm ?? null,
+    aqi: c.aqiUs ?? c.us_aqi ?? null, pm25: c.pm25 ?? c.pm2_5 ?? null,
     base: c.cloudBaseM ?? ((c.cloud_cover_low ?? 0) >= 10 && Number.isFinite(c.temperature_2m) && Number.isFinite(c.dew_point_2m)
       ? Math.round(Math.max(100, Math.min(4000, 125 * (c.temperature_2m - c.dew_point_2m)))) : null)
   });
@@ -270,6 +277,18 @@
     if (g.why !== "vis" && g.why !== "rain" && w.vis != null) parts.push(tx("rVis", { v: visTxt(w.vis) }));
     return tx(g.go === "now" ? "goNow" : "goWait") + " · " +
       tx(g.see === "eye" ? "seeEye" : g.see === "maybe" ? "seeMaybeEye" : "seeMap") + " — " + parts.join(" · ");
+  }
+  // שורת איכות אוויר אחת (US AQI bands); אין נתון = אין שורה, לא ממציאים.
+  const aqLabel = a => a <= 50 ? "aqGood" : a <= 100 ? "aqMod" : a <= 150 ? "aqSens"
+    : a <= 200 ? "aqBad" : a <= 300 ? "aqVery" : "aqHaz";
+  function aqLine(w) {
+    if (!w) return "";
+    const a = Number.isFinite(w.aqi) && w.aqi >= 0 ? Math.round(w.aqi) : null;
+    const p = Number.isFinite(w.pm25) && w.pm25 >= 0 ? Math.round(w.pm25) : null;
+    if (a == null && p == null) return "";
+    if (a == null) return tx("aqPmOnly", { p });
+    return p == null ? tx("aqNoPm", { a, label: tx(aqLabel(a)) })
+      : tx("aq", { a, label: tx(aqLabel(a)), p });
   }
   // verdict: "" נראה, או מפתח הסתרה. בסיס LCL הוא קירוב לענן נמוך, לא מדידת תקרה.
   function cloudVerdict(p, w) {
@@ -450,6 +469,7 @@
           ? tx("cloudSum", { t: w.total, l: w.low ?? "?", m: w.mid ?? "?", h: w.high ?? "?", b: fmt(w.base) })
           : tx("cloudSumNoBase", { t: w.total, l: w.low ?? "?", m: w.mid ?? "?", h: w.high ?? "?" }))}</p>`
         + (hidden ? `<p class="hint">${esc(tx("cloudHiddenN", { n: hidden }))}</p>` : "")
+        + (aqLine(w) ? `<p class="hint"><bdi>${esc(aqLine(w))}</bdi></p>` : "")
       : `<p class="hint">${esc(tx("cloudNone"))}</p>`);
     const noise = noiseForecast(list);
     const noiseHtml = `<h3 class="cat-h">${esc(tx("noise"))}</h3>`
@@ -505,5 +525,5 @@
   setInterval(watchRunway, 60000);
   window.skyCloud4 = p => cloudVerdict(p, wx.v); // ideas.js מדלג על שורת הענן שלו כשזו קיימת
   window.skyIdeas4 = { openSky, boardHtml, sunPos, moonPos, sunTimes, sepDeg, planeSky, photoScan, parseWx, cloudVerdict, weather,
-    goVerdict, goLine, dbAt, bandOf, calH, compassAz, noiseForecast, runwayCounts, rwyShare, rareRunways, watchRunway, buildIcs, icsEventFor, icsPicked };
+    goVerdict, goLine, aqLine, dbAt, bandOf, calH, compassAz, noiseForecast, runwayCounts, rwyShare, rareRunways, watchRunway, buildIcs, icsEventFor, icsPicked };
 })();
