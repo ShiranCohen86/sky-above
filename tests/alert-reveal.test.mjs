@@ -127,3 +127,19 @@ test("the same text is not written again, so a screen reader does not repeat it"
   Object.defineProperty(b.txt, "innerHTML", { get: () => v, set: x => { writes++; v = x; } });
   s.pass(100); s.show(); for (let i = 0; i < 6; i++) s.flush(); assert.equal(writes, 1);
 });
+test("a gradual turn back outside the radius, watched while waiting: it never passed", () => {
+  for (const [near, km, gs, t, turnAt] of [[5, 12, 120, "EC35", 8], [10, 35, 300, "B738", 20]]) {
+    const s = setup(); s.c.S.near = near; const p = s.plane({ km, gs, t }); s.hide(); const b = s.alert(p);
+    let tr = 0, min = 99; for (let i = 0; i < 40; i++) { if (s.at.km <= turnAt) tr = Math.min(180, tr + 30); s.fly(10, { track: tr }); s.flush(); min = Math.min(min, p.km); }
+    assert.ok(min > near && p.km > min + 3, `${t} closest ${min}`); s.show();
+    assert.match(b.txt.innerHTML, /notComing/, t); assert.doesNotMatch(b.txt.innerHTML, /passed/, t);
+  }
+});
+test("no report and no predicted pass (hovering, or unknown motion): no current data, not passed", () => {
+  const s = setup(), p = s.plane({ km: 4, gs: 0, t: "EC35" }); s.hide(); const b = s.alert(p, "over");
+  s.pass(100); s.show(); assert.match(b.txt.innerHTML, /noData/); assert.doesNotMatch(b.txt.innerHTML, /passed/);
+});
+test("a fast plane that passed while the screen was off for 45 seconds: passed", () => {
+  const s = setup(), p = s.plane({ km: 6, gs: 520 }); s.hide(); const b = s.alert(p);
+  s.fly(45); s.show(); assert.match(b.txt.innerHTML, /passed/);
+});

@@ -575,7 +575,7 @@
     const b = $("alerts").firstElementChild;
     try { glance(b, p, when, soon, g, loc); } catch (e) { if (window.skyUi8Debug) console.error(e); }
     if (b?.dataset.hex === p.hex) b.__live = { p, loc, sos: p.sos, at: Date.now(), near: nearFor(p), min: g.km, minAt: Date.now(), coming: true, // near: הרדיוס שהיה כשההתראה נוצרה
-      pass: Date.now() + Math.max(0, g.cpaT || 0) * 1000 }; // pass: מתי הוא אמור לעבור הכי קרוב
+      pass: p.motionKnown && p.kmh >= 50 ? Date.now() + Math.max(0, g.cpaT || 0) * 1000 : NaN }; // pass: מתי הוא אמור לעבור הכי קרוב; בלי תנועה ידועה אין צפי
     reveal();
     return r;
   };
@@ -591,6 +591,7 @@
   function watch(l) {
     const q = planes.get(l.p.hex); if (!q || q.suspect || q.gnd || Date.now() - q.t0 > 60000) return null;
     enrich(q);
+    if (Date.now() - (l.t || l.at) > 15000) l.gap = true; l.t = Date.now(); // gap: היה זמן שלא מדדנו בו (מסך כבוי), אז המרחק הקטן ביותר לא ידוע
     const g = l.loc && l.loc.id !== "me" ? geom(q, l.loc.ll) : q, near = Math.max(l.near, nearFor(q));
     if (g.km < l.min) { l.min = g.km; l.minAt = Date.now(); }
     const here = g.km <= OVER_KM || g.km <= near && (!q.motionKnown || q.kmh < 50); // איטי או מרחף ברדיוס: עדיין כאן
@@ -598,10 +599,10 @@
     l.coming = here || coming;
     return { q, g, near, here, coming };
   }
-  // לפני כמה שניות עבר הכי קרוב, או null אם לא התקרב. מחושב אחורה מהכיוון והמהירות, ואם פנה בינתיים: מהמרחק שנמדד בזמן ההמתנה
+  // לפני כמה שניות עבר הכי קרוב, או null אם לא התקרב. לפי המרחק שנמדד בזמן ההמתנה, ואם היה פער במדידה: אחורה מהכיוון והמהירות
   function passedSec(l, { q, g, near }) {
     const a = (g.bearing - (q.hdg ?? q.track)) * Math.PI / 180, back = q.motionKnown && Math.cos(a) > 0 ? g.km * Math.cos(a) / q.kmh * 3600 : NaN;
-    if (g.km * Math.abs(Math.sin(a)) <= near && back <= (Date.now() - l.at) / 1000 + 30) return back;
+    if (l.gap && g.km * Math.abs(Math.sin(a)) <= near && back <= (Date.now() - l.at) / 1000 + 30) return back;
     return l.min <= near ? (Date.now() - l.minAt) / 1000 : null;
   }
   function refresh(b, l) {
