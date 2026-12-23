@@ -12,7 +12,8 @@ permissions:
 
 jobs:
   body:
-    runs-on: ubuntu-latest
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-slim
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4

@@ -1,10 +1,11 @@
 name: User simulation
 
 # משתמשים מדומים על הרבה מכשירים: אנדרואיד, iPhone/iPad, טאבלט, מחשב וטלוויזיה.
-# רץ ידנית (Actions → User simulation → Run workflow), פעם ביום על main ועל כל PR.
+# על כל PR שמוכן לסקירה: ארבעה מכשירים. ידנית (Actions → User simulation → Run workflow) ופעם ביום על main: כל עשרת המכשירים.
 # נועד לחסום מיזוג (החלטת בעלים 2026-12-23): הבדיקה simulate צריכה להיות מסומנת כחובה בהגדרות הריפו (README "CI and owner settings").
 # לכן אין כאן מסנן paths: בדיקת חובה שלא רצה משאירה את ה-PR ממתין לנצח.
-# הדוח מופיע בסיכום ההרצה, והצילומים בקובץ user-sim-report.
+# על טיוטה ה-job מדולג, ו-GitHub מציג דילוג כאילו עבר. לפני מיזוג מתעלמים מריצות מדולגות, והחדשה מבין השאר חייבת להיות success (.claude/QUALITY.md).
+# הדוח מופיע בסיכום ההרצה. הצילומים (user-sim-report) נשמרים 3 ימים, רק כשהריצה נכשלה או הופעלה ידנית.
 on:
   # ביקורת P1-PROC-1: גם פעם ביום על main, כדי ששבירה בזרימת משתמש תתגלה גם בלי PR
   schedule:
@@ -20,6 +21,7 @@ on:
         required: false
         default: ""
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -30,6 +32,7 @@ concurrency:
 
 jobs:
   simulate:
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -40,19 +43,19 @@ jobs:
       - name: Install Playwright and browsers
         run: |
           npm install --no-save --no-package-lock playwright@1.66.1
-          npx playwright install --with-deps chromium webkit firefox
+          npx playwright install --with-deps chromium webkit ${{ github.event_name != 'pull_request' && 'firefox' || '' }}
       - name: Run simulated users
         env:
-          DEVICES: ${{ github.event.inputs.devices }}
+          DEVICES: ${{ github.event_name == 'pull_request' && 'android-small,iphone-se,desktop-chrome,desktop-safari' || github.event.inputs.devices }}
           PERSONAS: ${{ github.event.inputs.personas }}
         run: node scripts/user-sim.mjs --out=user-sim-report --log-shots ${DEVICES:+--devices=$DEVICES} ${PERSONAS:+--personas=$PERSONAS}
       - name: Report
         if: always()
         run: cat user-sim-report/report.md >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure() || github.event_name == 'workflow_dispatch'
         continue-on-error: true # תקלה בהעלאה לא מפילה בדיקת חובה שעברה
         with:
           name: user-sim-report
           path: user-sim-report
-          retention-days: 14
+          retention-days: 3
