@@ -56,7 +56,7 @@
 
 ### OPS-actions-budget: לצמצם את הבדיקות ב-GitHub לפני שהריפו הופך לפרטי
 
-- **מצב:** פתוח (הבעלים בחר ב-23.12.2026: "להכין ואז פרטי")
+- **מצב:** בעבודה (`fix/actions-budget`) (הבעלים בחר ב-23.12.2026: "להכין ואז פרטי")
 - **החלטת הבעלים על החשבון (23.12.2026):** "פרטי עם Pro". ב-GitHub Pro כלולים 18 דולר של Actions בחודש, בערך 3,000 דקות Linux, ו-1GB לקבצים מצורפים, ואפשר לאכוף בדיקת חובה גם בריפו פרטי. את המנוי קונה הבעלים. עד שהוא פעיל, המגבלות הן של Free.
 - **מודל מומלץ:** `opus`
 - **איפה:** `live-check.yml`, `user-sim.yml`, `explorer.yml`, `ci.yml` ו-`pr-review-gate.yml` ב-`.github/workflows/`; הבדיקות שנועלות אותם ב-`tests/audit-fixes.test.mjs`, `tests/fixc-group.test.mjs` ו-`tests/usage.test.mjs`; התיאורים ב-`README.md` (CI and owner settings, ותיאור שני הסוכנים מתחתיו), ב-`.claude/OPS.md` (ניטור חי), ב-`.claude/README.md` (`/users`), ב-`.claude/agents/qa-tester.md`, בהערות שבראש קובצי ה-workflow וב-`scripts/live-check.mjs`

@@ -77,7 +77,7 @@ test("P1-OBS-1: the live check passes on a healthy service and names what broke 
 
 test("P1-OBS-1 / P1-PROC-1: workflows run the live check, the review gate and a daily simulation", () => {
   const live = read(".github/workflows/live-check.yml");
-  assert.match(live, /cron: "\*\/15 \* \* \* \*"/);
+  assert.match(live, /cron: "23 \* \* \* \*"/);
   assert.match(live, /node scripts\/live-check\.mjs/);
   const gate = read(".github/workflows/pr-review-gate.yml");
   assert.match(gate, /types: \[opened, edited, synchronize, reopened, ready_for_review\]/);
@@ -87,15 +87,21 @@ test("P1-OBS-1 / P1-PROC-1: workflows run the live check, the review gate and a 
   assert.match(read("wrangler.jsonc"), /"keep_vars": true/, "limits raised in the dashboard survive the next deploy");
   const sim = read(".github/workflows/user-sim.yml");
   assert.match(sim, /schedule:\s*\n\s*- cron: "15 3 \* \* \*"/);
-  // simulate היא בדיקת חובה: חייבת לרוץ על כל PR, בלי מסנן ובלי תנאי, אחרת PR ממתין לנצח או עובר בלי שנבדק
-  assert.match(sim, /\n  pull_request:\n\npermissions:/, "no filter under pull_request");
+  // simulate היא בדיקת חובה: רצה על כל PR שמוכן לסקירה. התנאי היחיד שמותר הוא טיוטה, אחרת PR ממתין לנצח או עובר בלי שנבדק
+  const types = "types: [opened, synchronize, reopened, ready_for_review]";
+  assert.ok(sim.includes(`\n  pull_request:\n    ${types}\n\npermissions:`), "all the default types and no other filter under pull_request");
   const job = sim.split("\njobs:\n")[1];
   assert.match(job, /^  simulate:\n/, "the required check is called simulate");
-  assert.doesNotMatch(job, /^    (if|name|continue-on-error):/m, "a skipped or forgiven job counts as passed");
+  const DRAFT = "    if: github.event.pull_request.draft != true";
+  assert.deepEqual(job.match(/^    (if|name|continue-on-error):.*$/gm), [DRAFT], "a skipped or forgiven job counts as passed: only a draft may skip");
+  assert.match(sim, /github\.event_name == 'pull_request' && 'android-small,iphone-se,desktop-chrome,desktop-safari' \|\| github\.event\.inputs\.devices \}\}/, "four devices on a PR, all of them otherwise");
+  assert.match(sim, /if: failure\(\) \|\| github\.event_name == 'workflow_dispatch'\n\s+continue-on-error: true/); assert.match(sim, /retention-days: 3\b/);
+  assert.ok(gate.includes("  body:\n" + DRAFT + "\n    runs-on: ubuntu-slim")); assert.match(live, /runs-on: ubuntu-slim/);
   const step = job.split("- name: Run simulated users\n")[1].split("\n      - ")[0];
   assert.doesNotMatch(step, /^        (if|continue-on-error):/m, "the simulation step always runs and always counts");
   assert.match(step, /run: node scripts\/user-sim\.mjs (?!.*\|\|)/, "its exit code is not swallowed");
   const ci = read(".github/workflows/ci.yml");
+  assert.ok(ci.includes("  test:\n" + DRAFT + "\n    runs-on: ubuntu-slim")); assert.ok(ci.includes(types));
   assert.match(ci, /timeout-minutes: 10/);
   assert.match(ci, /npm run check:worker/);
 });

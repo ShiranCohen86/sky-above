@@ -66,7 +66,7 @@ test("58: the explorer agent varies its runs, learns, and can replay a run by se
   assert.match(x, /a\.w \* \(1 \+ 4 \* m\.finds \/ \(m\.tries \+ 1\)\) \* \(1 \+ 2 \/ \(1 \+ m\.tries \/ 30\)\)/);
   assert.match(x, /const MODES = \["normal", "normal", "normal", "empty", "busy", "sos", "slow", "flaky", "partial"\]/);
   assert.match(x, /--sessions=1 --seed=/);
-  assert.match(wf, /cron: "30 2 \* \* \*"/);
+  assert.match(wf, /cron: "30 2 \* \* 1,4"/);
   assert.match(wf, /explorer-memory/);
   // issue 188: כפתור בתוך <details> סגור, מתחת לחלון פתוח או שגלילה חושפת אותו אינו ממצא; כפתור שבאמת חסום כן
   assert.match(x, /!el\.closest\("\[hidden\]"\) && el\.checkVisibility\(\)/);

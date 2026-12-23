@@ -45,14 +45,16 @@ CI (`.github/workflows/ci.yml`) syntax-checks every JS/MJS file and runs the tes
 
 Workflows: `ci.yml` (syntax, tests, offline worker bundle, 10-minute timeout), `pr-review-gate.yml`
 (PR body must name an independent reviewer and the reviewed HEAD; `scripts/check-pr-body.mjs`),
-`user-sim.yml` (every PR + daily on main), `explorer.yml` (screen PRs + daily), `live-check.yml`
-(production check every 15 minutes, `scripts/live-check.mjs`).
+`user-sim.yml` (4 devices on every ready PR, all 10 daily on main), `explorer.yml` (twice a week on main),
+`live-check.yml` (production check once an hour, `scripts/live-check.mjs`). On a draft PR the jobs `simulate`, `test`
+and `body` are skipped, and GitHub shows a skipped job as passed: before merging, check that the last run of
+`simulate`, `test` and `body` on the same commit ended in `success`, not `skipped`. The light jobs run on `ubuntu-slim`.
 
 Owner-only settings (GitHub / Cloudflare UI):
 1. Ruleset on `main` with an empty bypass list (classic branch protection lets admins merge anyway unless bypassing
    is turned off): require the checks `simulate` (owner decision 2026-12-23: a failed user simulation blocks merging),
    `test` (CI) and `body` (Review gate). A required check must run on every PR, so `user-sim.yml` has no `paths`
-   filter and commit messages can't use `[skip ci]`; don't require `explore` (screen PRs only) or `Workers Builds`
+   filter and commit messages can't use `[skip ci]`; don't require `explore` (not run on PRs) or `Workers Builds`
    (fails on PR branches).
 2. Cloudflare → Workers → sky-above → Builds: turn off non-production branch builds (they always fail
    on PR branches and train everyone to ignore red checks).
@@ -60,13 +62,14 @@ Owner-only settings (GitHub / Cloudflare UI):
    the real `wrangler deploy --dry-run`.
 
 Two browser agents (Playwright, mocked flight data, no live servers):
-- `scripts/user-sim.mjs` — fixed scenarios on 10 devices × 2 personas (`user-sim.yml`).
+- `scripts/user-sim.mjs` — fixed scenarios on 10 devices × 2 personas (`user-sim.yml`; 4 of the devices on a PR). Screenshots are kept
+  3 days, only for failed or manual runs.
 - `scripts/explorer.mjs` — the explorer agent: every run draws a device, language, place, data mode
   (normal, empty, busy, emergency, slow, flaky, partial) and a different sequence of actions, then checks
   for JS errors, dead taps, windows that Escape/Back don't close, Back leaving the app, broken text,
   covered buttons and slow steps. It learns which actions find problems (`explorer-memory.json`, kept in
   the Actions cache). Replay a run: `node scripts/explorer.mjs --sessions=1 --seed=<seed>`.
-  Runs on screen PRs (12 runs) and daily (40 runs, report as an issue labelled `explorer`).
+  Runs on main twice a week (20 runs, report as an issue labelled `explorer`) or manually, not on PRs.
 
 Usage data (`usage.js`, `lib/usage.mjs`): only with the user's consent, no location or lasting ID.
 Usage card (`insights.js`, `lib/insights.mjs`): a second, separate consent. Visits, planes, destinations and tools per person, 90 days, no name and no location; turning it off deletes it. Seen only on the admin screen (`admin.html`, `admin.js`, shared kit `adminkit.*`).

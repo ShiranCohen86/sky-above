@@ -1,12 +1,12 @@
 name: Live check
 
-# ניטור חי של הייצור (ביקורת P1-OBS-1): כל 15 דקות בודק שהאפליקציה עולה,
+# ניטור חי של הייצור (ביקורת P1-OBS-1): פעם בשעה בודק שהאפליקציה עולה,
 # ש-/api/planes מחזיר נתונים ושה-/health תקין. ריצה שנכשלת = מייל מ-GitHub
 # לבעל המאגר (Settings → Notifications → Actions: "Send notifications for failed workflows only").
 # שים לב: GitHub מכבה ריצות מתוזמנות אחרי 60 יום בלי פעילות במאגר.
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "23 * * * *" # לא בשעה עגולה: שם GitHub הכי עמוס ומאחר
   workflow_dispatch:
 
 permissions:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   live:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
