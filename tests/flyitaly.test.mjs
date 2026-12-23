@@ -131,3 +131,32 @@ test("all-direct-fail fallback asks for fly once more through the gate, counted 
   assert.equal(d.flyCalls, 2);
   clearPlanesCache();
 });
+
+test("FlyItaly key pasted with whitespace is trimmed, and failure exposes only the HTTP code", async () => {
+  let seenKey = null;
+  const okFetcher = async (url, o) => { seenKey = o.headers["X-Api-Key"]; return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ ac: [] }) }; };
+  await planes(32, 34.8, { fetcher: okFetcher, sources: ["FlyItalyADSB"], flyKey: "  k123\n" });
+  assert.equal(seenKey, "k123");
+  const badFetcher = async () => ({ ok: false, status: 401, headers: { get: () => null }, text: async () => "bad key secret-body" });
+  const d = await planes(32, 34.8, { fetcher: badFetcher, sources: ["FlyItalyADSB"], flyKey: "k" });
+  assert.deepEqual(d.failed, ["FlyItalyADSB"]);
+  assert.equal(d.failCode["FlyItalyADSB"], 401);
+  assert.ok(!JSON.stringify(d).includes("secret-body"));
+});
+
+test("whitespace-only FlyItaly key is silently off; fallback failCode is sanitized incl. 502", async () => {
+  const { planesCached, clearPlanesCache } = await import("../lib/flights.mjs");
+  let hits = 0;
+  const fetcher = async url => { hits++;
+    if (String(url).includes("fallback")) return { ok: false, status: 502, headers: { get: () => null },
+      json: async () => ({ failCode: { "FlyItalyADSB": 401, evil: "LEAK", "adsb.fi": "x" } }) };
+    return { ok: false, status: 503, headers: { get: () => null }, text: async () => "down" }; };
+  clearPlanesCache();
+  const off = await planes(32, 34.8, { fetcher, sources: ["FlyItalyADSB"], flyKey: " \n" });
+  assert.deepEqual(off.requested, []); assert.equal(hits, 0);
+  clearPlanesCache();
+  const d = await planesCached(32.31, 34.81, { fetcher, sources: ["adsb.fi", "FlyItalyADSB"], flyKey: "k", fallback: "https://fallback.test/api" });
+  assert.equal(d.failCode["FlyItalyADSB"], 401);
+  assert.ok(!("evil" in d.failCode) && !JSON.stringify(d).includes("LEAK"));
+  clearPlanesCache();
+});
