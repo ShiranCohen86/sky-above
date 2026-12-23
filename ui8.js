@@ -834,6 +834,26 @@
     box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
   }
 
+  // ממצא 4 (סקירה 23.12): מטוס שנבחר ממורכז מתחת לגובה האמיתי של הפסים העליונים (גופן גדול, שבבי סינון), לא מתחת ל-80 פיקסלים קבועים
+  function hudBot() {
+    const top = map.getContainer().getBoundingClientRect().top;
+    return Math.max(80, ...[...document.querySelectorAll(".hud.top-start,.hud.top-end")].map(e => e.getBoundingClientRect().bottom - top));
+  }
+  if (typeof centerAbove === "function" && typeof sheetTopY === "function") {
+    centerAbove = function (ll, opts) {
+      const pt = map.latLngToContainerPoint(ll), w = map.getSize().x, side = sheetSide();
+      const cx = side ? (document.dir === "rtl" ? side + (w - side) / 2 : (w - side) / 2) : w / 2;
+      map.panBy([pt.x - cx, pt.y - (hudBot() + sheetTopY()) / 2], opts);
+    };
+  }
+  if (typeof framePlane === "function") {
+    framePlane = function (p) {
+      const h = map.getSize().y, bottom = Math.min(h - sheetTopY() + 30, h - 180);
+      if (S.me) map.fitBounds(L.latLngBounds([me, [p.lat, p.lon]]), { paddingTopLeft: [50, hudBot() + 10], paddingBottomRight: [50, Math.max(60, bottom)], maxZoom: 11 });
+      else { map.setView([p.lat, p.lon], Math.max(map.getZoom(), 9), { animate: false }); centerAbove([p.lat, p.lon], { animate: false }); }
+    };
+  }
+
   // ---------- הפעלה ----------
   const boot = safe(() => {
     applyModes(); navBtn(); navLabel(); chipsBox(); drawChips(); skipLink(); grab(); touchSheets(); alertSwipe(); airportPin(); layersExtra(); stateClasses(); topOffset();
