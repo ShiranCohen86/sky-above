@@ -29,7 +29,7 @@
 
 ### OPS-incident-batch: דיווח שגיאות מרוכז ומוגבל בצד ה-Worker
 
-- **מצב:** פתוח
+- **מצב:** בעבודה (`fix/incident-batch`)
 - **מודל מומלץ:** `opus`
 - **איפה:** `worker/src/index.js`, ה-`catch` של `fetch`; `lib/adminops.mjs`, הפונקציה `incident`
 - **מה נדרש:** לצבור את דיווחי השגיאות בצד ה-Worker, להגביל את קצב הקריאות ל-Hub ולהעביר בכל קריאה את המספר שנצבר, כך שהספירה ב-`CR-249-incident-undercount` תהיה נכונה.
