@@ -574,7 +574,7 @@
     const r = baseShow.apply(this, arguments);
     const b = $("alerts").firstElementChild;
     try { glance(b, p, when, soon, g, loc); } catch (e) { if (window.skyUi8Debug) console.error(e); }
-    if (b?.dataset.hex === p.hex) b.__live = { p, loc, sos: p.sos, at: Date.now(), near: nearFor(p), min: g.km, minAt: Date.now(), coming: true, // near: הרדיוס שהיה כשההתראה נוצרה
+    if (b?.dataset.hex === p.hex) b.__live = { p, loc, sos: p.sos, at: Date.now(), near: nearFor(p), km: g.km, min: g.km, minAt: Date.now(), coming: true, // near: הרדיוס שהיה כשההתראה נוצרה
       pass: p.motionKnown && p.kmh >= 50 ? Date.now() + Math.max(0, g.cpaT || 0) * 1000 : NaN }; // pass: מתי הוא אמור לעבור הכי קרוב; בלי תנועה ידועה אין צפי
     reveal();
     return r;
@@ -591,8 +591,11 @@
   function watch(l) {
     const q = planes.get(l.p.hex); if (!q || q.suspect || q.gnd || Date.now() - q.t0 > 60000) return null;
     enrich(q);
-    if (Date.now() - (l.t || l.at) > 15000) (l.gaps ||= []).push([l.t || l.at, Date.now()]); l.t = Date.now(); // gaps: זמנים שלא מדדנו בהם (מסך כבוי), אז לא ידוע כמה התקרב
     const g = l.loc && l.loc.id !== "me" ? geom(q, l.loc.ll) : q, near = Math.max(l.near, nearFor(q));
+    // gaps: זמנים שלא מדדנו בהם (מסך כבוי), ובמהירות שלו הוא היה מספיק להיכנס לרדיוס ולצאת
+    const from = l.t || l.at, now = Date.now();
+    if (now - from > 15000 && l.km + g.km - 2 * near <= q.kmh * (now - from) / 3.6e6 * 1.2) (l.gaps ||= []).push([from, now]);
+    l.t = now; l.km = g.km;
     if (g.km < l.min) { l.min = g.km; l.minAt = Date.now(); }
     const here = g.km <= OVER_KM || g.km <= near && (!q.motionKnown || q.kmh < 50); // איטי או מרחף ברדיוס: עדיין כאן
     const coming = !here && q.motionKnown && g.cpaT > 0 && g.cpaKm <= near;
