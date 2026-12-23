@@ -13,6 +13,7 @@ import { groupNew, groupScore, groupView, groupLeave } from "../../lib/groups.mj
 import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, auditUsersLog, listUsersAudit, saveNote, listNotes, deleteNote, markFixed, unmarkFixed, groupNotes, fixedOf, hashIp, sameKey, VIEWS } from "../../lib/feedback.mjs";
 import { requestMeta, adminUsers, exactLoc } from "../../lib/adminusers.mjs";
 import { dropCard, saveVisit, forgetCard, pruneCards, people } from "../../lib/insights.mjs";
+import { errorBatch } from "../../lib/errbatch.mjs";
 import { opsSettings, saveOps, tellAdmin, eveningDigest, incident, flushIncidents, pruneOps, overview, liveMetrics } from "../../lib/adminops.mjs";
 import { challenge, addPasskey, dropPasskeys, loginPasskey, isSession, sessionOk, endSession } from "../../lib/passkey.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
@@ -91,7 +92,9 @@ export class Hub extends DurableObject {
   }
   // ---- מסך הניהול החדש (2.49) ----
   tell(kind, payload) { return vapid(this.ctx.storage).then(v => tellAdmin(this.ctx.storage, kind, payload, sendPush, v)); }
-  async incident(type, detail) { return incident(this.ctx.storage, type, detail); }
+  async incident(type, detail) { return incident(this.ctx.storage, type, detail); } // בזמן פריסה Worker ישן עדיין קורא לזה
+  // שורה שלא נכתבה נשארת בזיכרון כאן, ולכן לא מחזירים שגיאה: ה-Worker היה שולח וסופר אותה שוב
+  async incidents(type, batch) { for (const [detail, n] of (Array.isArray(batch) ? batch : []).slice(0, 50)) await incident(this.ctx.storage, type, detail, Date.now(), n).catch(() => {}); }
   async overview(who) {
     await this.auditRead(who, "overview");
     const env = this.env || {};
@@ -255,6 +258,7 @@ export class Hub extends DurableObject {
     } });
   }
 }
+const reportError = errorBatch();
 const hub = env => env.HUB.get(env.HUB.idFromName("hub"));
 
 async function readJson(req, max = 4000) {
@@ -277,7 +281,7 @@ export default {
     try { return await this.route(req, env, ctx); }
     catch (e) {
       console.log(JSON.stringify({ event: "fetch-error", error: String(e) }));
-      if (!(e instanceof TypeError)) { try { ctx?.waitUntil?.(hub(env).incident("server_error", e?.name || "Error").catch(() => {})); } catch {} } // יומן התקלות במסך הניהול
+      if (!(e instanceof TypeError)) try { reportError(e?.name, batch => hub(env).incidents("server_error", batch), p => ctx?.waitUntil?.(p)); } catch {} // יומן התקלות במסך הניהול
       return json(req, { error: e instanceof TypeError ? "bad request" : "server error" }, e instanceof TypeError ? 400 : 500); }
   },
   async route(req, env, ctx) {
