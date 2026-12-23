@@ -235,6 +235,27 @@ test("modal background inert: refcounted for nested modals, restored to prior st
   assert.match(src, /if \(closed\) return; closed = true;/, "double close cannot splice another modal");
 });
 
+test("10 air quality: one AQ line HE+EN under clouds, US bands, absent means no line", async () => {
+  const { api, sb } = await load();
+  const base = { total: 20, low: 10, mid: 5, high: 5, base: null, vis: 25000, code: 1, day: true, precip: 0 };
+  const w = api.parseWx({ cloudCover: 20, aqiUs: 87, pm25: 21.4, pm10: 38, dust: 12 });
+  assert.equal(w.aqi, 87); assert.equal(w.pm25, 21.4);
+  assert.match(api.aqLine(w), /איכות אוויר: AQI 87 \(בינוני\) · PM2\.5 21 µg\/m³/);
+  const he = api.boardHtml({ ...base, aqi: 87, pm25: 21.4 });
+  assert.ok(he.indexOf("איכות אוויר") > he.indexOf("כיסוי עננים"), "AQ line under the cloud section");
+  assert.ok(he.indexOf("איכות אוויר") < he.indexOf("רעש חזוי"), "still inside cloud section, before noise");
+  sb.S.lang = "en";
+  assert.match(api.aqLine({ aqi: 42, pm25: 9.6 }), /Air quality: AQI 42 \(good\) · PM2\.5 10 µg\/m³/);
+  assert.match(api.boardHtml({ ...base, aqi: 42, pm25: 9.6 }), /Air quality: AQI 42 \(good\)/);
+  for (const [a, label] of [[50, "good"], [51, "moderate"], [101, "unhealthy for sensitive groups"],
+    [151, "unhealthy"], [201, "very unhealthy"], [301, "hazardous"]])
+    assert.ok(api.aqLine({ aqi: a, pm25: null }).includes(`(${label})`), a + " " + label);
+  assert.equal(api.aqLine({ ...base }), "", "no AQ data, no line");
+  assert.equal(api.aqLine(null), "");
+  assert.doesNotMatch(api.boardHtml(base), /Air quality|AQI/, "absent AQ invents nothing");
+  assert.match(api.aqLine({ aqi: null, pm25: 33 }), /PM2\.5 33/, "PM alone still shows");
+});
+
 test("seeLine cloud duplication: ideas.js skips its cloud line when ideas4 has a layered verdict", async () => {
   const [i1, i4] = await Promise.all([read("ideas.js"), read("ideas4.js")]);
   assert.match(i4, /window\.skyCloud4 = p => cloudVerdict\(p, wx\.v\)/);
