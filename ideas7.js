@@ -107,7 +107,7 @@
   const CAP7 = 20, CK = "sky-cap7";
   const capToday = () => { const o = objOf(CK, null); return o && o.d === dayKey() && Array.isArray(o.h) ? o : { d: dayKey(), h: [] }; };
   const capFull = p => { const c = capToday(); return c.h.length >= CAP7 && !c.h.includes(p.hex); }; // מטוס שכבר נספר היום ממשיך לשלבים הבאים
-  globalThis.skyHide = p => !p.followed && !p.sos && (!!p.dis || capFull(p) || (IS().vis === true && !visPass(p)));
+  globalThis.skyHide = p => !p.followed && !p.sos && (!!p.dis || p.rel < 40 || capFull(p) || (IS().vis === true && !visPass(p)));
   if (typeof saveRecent === "function" && !saveRecent.__i7) {
     const sr = saveRecent;
     saveRecent = function (p, cat, ctx) {

@@ -136,7 +136,7 @@ release. The service worker cache name is derived from shell content
 VAPID backup/rotation procedure: `.claude/OPS.md`.
 
 Secrets live only in the Cloudflare Worker settings (`ADMIN_KEY`, optional
-`ADSB_LOL_API_KEY`, `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION`) — never in
+`ADSB_LOL_API_KEY`, `FLYITALYADSB_API_KEY`, `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION`) — never in
 this public repo.
 
 Optional data-source key (Cloudflare Dashboard → Workers & Pages → `sky-above`
@@ -145,6 +145,11 @@ deploy/request):
 - **adsb.lol**: request a free API key at https://www.adsb.lol (doubles the daily quota
   from 500 to 1,000 requests/day) and set it as `ADSB_LOL_API_KEY`. Sent as `x-api-key`
   by the Worker only; it never reaches the client.
+- **FlyItalyADSB**: set a free key as `FLYITALYADSB_API_KEY` in the Worker (and in Vercel
+  for the fallback egress). Sent as `X-Api-Key` by the server only; without it the source
+  is silently off. Free tier 30/min and 300K/month, radius in km; a global DO gate
+  (20/min, 8,000/day, `FLYITALY_DAY` overrides the day cap) keeps direct+fallback
+  attempts inside it. Credit in-app: Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0.
 
 ## Data sources, terms, attribution
 
@@ -154,6 +159,7 @@ paid features or large scale requires re-checking each source's terms first.
 | Source | Used for | Notes |
 |---|---|---|
 | [adsb.fi](https://adsb.fi), [adsb.lol](https://adsb.lol) | live ADS-B positions | free community feeds; credited in-app; ~1 req/s per source, cached per location cell |
+| [FlyItalyADSB](https://flyitalyadsb.com) | live ADS-B positions (third source, keyed) | free 30/min, 300K/month; Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0; off without `FLYITALYADSB_API_KEY` |
 | [OpenSky Network](https://opensky-network.org) | trail history only (anonymous) | non-commercial use; sparse experimental tracks; not a live-position source |
 | [adsbdb](https://www.adsbdb.com) | flight route (from/to) | free API |
 | [Planespotters](https://www.planespotters.net) | plane photos | hotlinked, photographer credit + link shown, never re-hosted |
@@ -182,7 +188,7 @@ Third-party data and tiles remain under their own terms above.
 - `ADMIN_KEY`: password for the admin page.
 - `ANTHROPIC_API_KEY` (optional): lets Claude sort new feedback and tell the admin which notes need a fix. Without it the admin still gets every note.
 - `CALL_BUDGET`, `SOURCE_DAILY` (optional): raise the per-call and daily source-fetch limits on a paid plan.
-- `ADSB_LOL_API_KEY` (optional secret): see the adsb.lol key above.
+- `ADSB_LOL_API_KEY`, `FLYITALYADSB_API_KEY` (optional secrets): see the source keys above.
 - `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` (optional secrets): Azure Speech
   for the real Tower radio voice (`he-IL-AvriNeural` /
   `en-US-ChristopherNeural`). **Use the Free F0 tier only — never S0 /

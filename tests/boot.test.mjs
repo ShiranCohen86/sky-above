@@ -465,8 +465,8 @@ test("39/41: single yellow is owner decision everywhere; help names only live so
   }
   const more = await read("more.js");
   assert.doesNotMatch(more, /helpText: "[^"]*OpenSky/);
-  assert.match(more, /helpText: "המטוסים מגיעים ממקורות ADS-B פתוחים \(adsb\.fi ו-adsb\.lol\)/);
-  assert.match(more, /helpText: "Planes come from open ADS-B sources \(adsb\.fi and adsb\.lol\)/);
+  assert.match(more, /helpText: "המטוסים מגיעים ממקורות ADS-B פתוחים \(adsb\.fi, adsb\.lol ו-FlyItalyADSB\)/);
+  assert.match(more, /helpText: "Planes come from open ADS-B sources \(adsb\.fi, adsb\.lol and FlyItalyADSB\)/);
 });
 
 test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, shell 169 bytes free", async () => {
