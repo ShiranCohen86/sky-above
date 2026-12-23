@@ -639,6 +639,7 @@
     moveLine("i7-flip", mapG);
     moveLine("i7-save", appG, appG.querySelector(".about-help") || $("version"));
     moveLine("usage-sw", appG, appG.querySelector(".about-help") || $("version"));
+    moveLine("card-sw", appG, appG.querySelector(".about-help") || $("version"));
     // מפה שקטה ומעבדה
     if (!$("u8-quiet")) {
       mapG.insertAdjacentHTML("beforeend", `<label class="line"><span id="u8-quiet-l"></span><input type="checkbox" class="sw" id="u8-quiet"></label><p class="hint" id="u8-quiet-h"></p>`);

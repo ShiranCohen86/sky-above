@@ -72,7 +72,7 @@ test("adminUsers projection: settings/activity/meta, no secrets", async () => {
   assert.equal(users.length, 1);
   const u = users[0];
   assert.equal(u.id.length, 8);
-  assert.equal(u.loc.lat, 32.085312); assert.equal(u.loc.exact, true); assert.equal(u.loc.acc, 12);
+  assert.equal(u.loc.lat, 32.09); assert.equal(u.loc.lon, 34.78); assert.equal(u.loc.exact, true); assert.equal(u.loc.acc, 12);
   assert.deepEqual(u.settings.alerts, ["over", "fighter"]);
   assert.equal(u.settings.sound, false); assert.equal(u.settings.voice, true);
   assert.equal(u.meta.city, "Afula"); assert.equal(u.meta.isp, "Partner");
@@ -122,7 +122,13 @@ test("worker /admin/users fails closed, no-store, audited, no secrets", async ()
   assert.equal(ok.status, 200);
   assert.equal(ok.headers.get("cache-control"), "no-store");
   const text = await ok.text();
-  assert.match(text, /32\.085312/);
+  // 2.48, שיפור 18: הרשימה מעוגלת לכ-1 ק"מ; המדויק רק לפי בקשה, למשתמש אחד, ונרשם ביומן
+  assert.doesNotMatch(text, /32\.085/); assert.match(text, /32\.09/);
+  const id = JSON.parse(text).users[0].id;
+  const loc = await W.default.fetch(new Request("https://sky-above.shiranc86.workers.dev/admin/loc", { method: "POST", body: JSON.stringify({ id }),
+    headers: { Origin: "https://sky-above.shiranc86.workers.dev", "CF-Connecting-IP": "1.2.3.4", Authorization: "Bearer " + env.ADMIN_KEY } }), env, {});
+  assert.deepEqual(await loc.json(), { lat: 32.085312, lon: 34.781812 });
+  assert.ok((await s.get("audit-users")).some(e => e.action === "exact-loc:" + id));
   assert.doesNotMatch(text, /fcm\.googleapis|p256dh|tokenHash|privateJwk/);
   // גישות users ביומן נפרד, לא ביומן הכשלונות
   const audit = await s.get("audit-users");

@@ -1,0 +1,268 @@
+// 2.48: מסך הניהול החדש. מתגים, יומן תקלות, סיכום ערב, כניסה בטביעת אצבע, כרטיסי שימוש, הצעות שטופלו וקיבוץ תגובות.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile, writeFile, mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { webcrypto as wc } from "node:crypto";
+import { upsert, adminTest, sendAndNote, recordMetrics, metrics, DAILY_CAP } from "../lib/pushhub.mjs";
+import { opsSettings, saveOps, tellAdmin, eveningDigest, incident, pruneOps, overview, assess } from "../lib/adminops.mjs";
+import { challenge, addPasskey, loginPasskey, sessionOk, endSession, dropPasskeys, derToRaw, b64u as pb, SESSION_MS } from "../lib/passkey.mjs";
+import { saveVisit, forgetCard, pruneCards, people, cardView, whyHere, nickOf, cardKey, CARD_DAYS } from "../lib/insights.mjs";
+import { whyNoAlert } from "../lib/adminusers.mjs";
+import { groupNotes, saveNote, markFixed, unmarkFixed, listNotes, fixedOf } from "../lib/feedback.mjs";
+import { addUsage, usageView, hideHint } from "../lib/usage.mjs";
+import { b64u } from "../lib/webpush.mjs";
+
+const root = new URL("../", import.meta.url), read = f => readFile(new URL(f, root), "utf8");
+const DAY = 86400000, NOW = Date.parse("2026-12-22T17:30:00Z"); // 19:30 בישראל
+const ORIGIN = "https://sky-above.shiranc86.workers.dev", KEY = "k".repeat(20), ID = "ab".repeat(16);
+const p256dh = b64u(Uint8Array.from({ length: 65 }, (_, i) => (i === 0 ? 4 : i))), auth = b64u(new Uint8Array(16).fill(7));
+const EP = "https://fcm.googleapis.com/fcm/send/u1", TOKEN = "T".repeat(24);
+const subBody = (x = {}) => ({ sub: { endpoint: EP, keys: { p256dh, auth } }, token: TOKEN, lat: 32.085312, lon: 34.781812, alerts: ["over"], flights: [], lead: 3, near: 5, lang: "he", quiet: false, zone: "Asia/Jerusalem", ver: "2.48.0", ...x });
+function mem(seed = {}) {
+  const m = new Map(Object.entries(seed)), c = v => v === undefined ? v : structuredClone(v);
+  return { map: m, puts: 0, get: async k => c(m.get(k)), async put(k, v) { this.puts++; m.set(k, c(v)); }, delete: async k => m.delete(k),
+    list: async ({ prefix = "", reverse, limit } = {}) => { let e = [...m].filter(([k]) => k.startsWith(prefix)).sort((a, b) => a[0] < b[0] ? -1 : 1); if (reverse) e.reverse(); if (limit) e = e.slice(0, limit); return new Map(e.map(([k, v]) => [k, c(v)])); },
+    getAlarm: async () => null, setAlarm: async () => {} };
+}
+const visit = (x = {}) => ({ id: ID, s: NOW - 60000, d: 60, h: 19, via: "home", v: "2.48.0", lang: "he", p: [], u: [], f: [], ...x });
+const plane = (t = "Boeing 787-9", to = { i: "LHR", c: "London", n: "United Kingdom" }) => ({ t, a: "El Al", to, fr: { i: "TLV", c: "Tel Aviv", n: "Israel" }, g: "wide" });
+
+// ---------- כרטיסי שימוש ----------
+test("cards: one visit is one session, repeated sends extend it and never double it", async () => {
+  const s = mem();
+  assert.deepEqual(await saveVisit(s, visit({ d: 20, p: [plane()], u: ["i2:pickup"], f: ["LY316"] }), { city: "Afula", country: "IL", device: "iPhone", isp: "X", acceptLang: "he" }, NOW), { ok: true });
+  await saveVisit(s, visit({ d: 300 }), null, NOW + 280000);
+  await saveVisit(s, visit({ d: 40 }), null, NOW + 290000); // מנה שהתעכבה בדרך לא מקצרת
+  const c = cardView(await s.get(await cardKey(ID)), NOW + 300000);
+  assert.equal(c.visits, 1); assert.equal(c.sessions[0].sec, 300); assert.equal(c.sessions[0].at, NOW - 60000); assert.deepEqual(c.topHours, [19]);
+  assert.equal(c.planes, 1); assert.equal(c.types[0].k, "Boeing 787-9"); assert.equal(c.to[0].k, "LHR|London|United Kingdom"); assert.equal(c.tracked[0].f, "LY316");
+  assert.equal(c.meta.city, "Afula");
+  assert.doesNotMatch(JSON.stringify([...s.map]), new RegExp(ID + "|isp|acceptLang|\"lat\"|\"lon\""), "no raw id, provider or location is stored");
+});
+test("cards: junk is refused or dropped, never stored", async () => {
+  const s = mem();
+  for (const b of [null, {}, visit({ id: "x" }), visit({ s: NOW - 3 * DAY }), visit({ s: NOW + DAY }), visit({ d: -5 }), visit({ d: 1e9 }), visit({ d: "a" })]) assert.deepEqual(await saveVisit(s, b, null, NOW), { error: "bad" });
+  assert.equal(s.map.size, 0);
+  await saveVisit(s, visit({ p: [plane("<b>x|y</b>\u202e", { i: "bad", c: "Q" }), 5, null], u: ["i2:<x>", "evil", "kids", 7], f: ["<LY1>", "HELLO", "12345678901"], via: "zzz", h: 99, v: "9.9", lang: "fr" }), null, NOW);
+  const c = cardView(await s.get(await cardKey(ID)), NOW);
+  assert.deepEqual(c.types.map(x => x.k), ["bxy/b"]); assert.deepEqual(c.to, []); assert.deepEqual(Object.keys(c.tools), ["kids"]); assert.deepEqual(c.tracked.map(x => x.f), ["LY1"]); assert.equal(c.ver, null); assert.deepEqual(c.hours, {});
+  // תקרת מפתחות: אי אפשר לנפח רשומה
+  for (let i = 0; i < 5; i++) await saveVisit(s, visit({ p: Array.from({ length: 40 }, (_, j) => plane("T" + i + "-" + j)) }), null, NOW);
+  assert.ok(JSON.stringify(await s.get(await cardKey(ID))).length < 8000);
+});
+test("cards: everything older than 90 days goes away, and an idle card is deleted whole", async () => {
+  const s = mem();
+  await saveVisit(s, visit({ p: [plane()], f: ["LY1"] }), null, NOW);
+  await saveVisit(s, visit({ s: NOW + 60 * DAY, p: [plane("A320", null)] }), null, NOW + 60 * DAY);
+  await pruneCards(s, NOW + (CARD_DAYS + 1) * DAY);
+  const raw = await s.get(await cardKey(ID));
+  assert.equal(raw.s.length, 1); assert.deepEqual(raw.f, []); assert.equal(Object.keys(raw.w).length, 1); assert.doesNotMatch(JSON.stringify(raw), /787/);
+  assert.equal(await pruneCards(s, NOW + (60 + CARD_DAYS + 1) * DAY), 1); assert.equal(s.map.size, 0);
+});
+test("cards: forgetting deletes at once and only by the device's own id", async () => {
+  const s = mem(); await saveVisit(s, visit(), null, NOW);
+  const { people: ps } = await people(s, [], NOW);
+  assert.deepEqual(await forgetCard(s, ps[0].id), { error: "bad" }, "what the admin sees can't delete or write");
+  assert.deepEqual(await forgetCard(s, "cd".repeat(16)), { ok: true }); assert.equal(s.map.size, 1);
+  assert.deepEqual(await forgetCard(s, ID), { ok: true }); assert.equal(s.map.size, 0);
+});
+test("cards: linked to alerts only with that device's own token", async () => {
+  const s = mem(); const r = await upsert(s, subBody(), NOW, "ip");
+  await saveVisit(s, visit({ link: { endpoint: EP, token: "W".repeat(24) } }), null, NOW);
+  assert.equal((await s.get(await cardKey(ID))).sub, undefined);
+  await saveVisit(s, visit({ link: { endpoint: EP, token: TOKEN } }), null, NOW);
+  assert.equal((await s.get(await cardKey(ID))).sub, r.id);
+  const id = r.id.slice(0, 8), out = await people(s, [{ id, state: "active", updated: NOW, settings: { flights: [] } }], NOW);
+  assert.equal(out.people.length, 1); assert.ok(out.people[0].card); assert.equal(out.people[0].card.sub, undefined, "the link id stays on the server"); assert.equal(out.totals.users, 1);
+  await saveVisit(s, visit({ link: null }), null, NOW); assert.equal((await s.get(await cardKey(ID))).sub, undefined, "alerts turned off: unlinked");
+  assert.equal(nickOf(id), nickOf(id)); assert.match(nickOf("00000000"), /^[א-ת]+ [א-ת]+ \d\d$/);
+});
+test("cards: 'why here' always carries its proof, and says too early below 3 visits", () => {
+  const v = o => ({ visits: 8, planes: 3, typesN: 2, groups: {}, tools: {}, via: {}, flights: 0, ...o });
+  assert.equal(whyHere(v({ visits: 2 })).code, "new");
+  assert.equal(whyHere(v({})).code, "curious");
+  const w = whyHere(v({ tools: { "i2:pickup": 3 }, flights: 2 })); assert.equal(w.code, "waiting"); assert.deepEqual(w.proof, { pickup: 3, flights: 2, board: 0 });
+  assert.equal(whyHere(v({ tools: { kids: 4 } })).code, "family"); assert.equal(whyHere(v({ planes: 60, typesN: 20 })).code, "fan");
+  assert.equal(whyHere(v({ via: { alert: 6 } })).code, "alerts"); assert.equal(whyHere(v({ tools: { noise: 3 } })).code, "noise");
+});
+
+// ---------- הגדרות, יומן, סיכום ----------
+test("switches: only known fields, only what changed, and a stored value survives a new instance", async () => {
+  const s = mem();
+  for (const b of [null, { evil: true }, { pushOn: "no" }, { notify: { fault: "sms" } }, { notify: { x: "now" } }]) assert.equal((await saveOps(s, b)).error, "bad");
+  assert.equal(s.map.size, 0);
+  assert.deepEqual((await saveOps(s, { pushOn: false, notify: { usage: "daily" } })).changed, ["switch:pushOn:off", "notify:usage:daily"]);
+  assert.deepEqual((await saveOps(s, { pushOn: false })).changed, []);
+  const again = mem(Object.fromEntries(s.map)), o = await opsSettings(again);
+  assert.equal(o.pushOn, false); assert.equal(o.notify.usage, "daily"); assert.equal(o.newSubs, true); assert.equal(o.notify.fault, "now");
+});
+const admins = { "adminsub:x": { endpoint: EP, keys: { p256dh, auth }, at: NOW } };
+test("notices: now, evening summary or off; the summary goes once, after 19:00", async () => {
+  const s = mem(admins), sent = [], send = async (_t, p) => { sent.push(p); return 201; };
+  await tellAdmin(s, "fault", { title: "a" }, send, {}, NOW); assert.equal(sent.length, 1);
+  await saveOps(s, { notify: { feedback: "daily", usage: "off" } });
+  await tellAdmin(s, "feedback", { title: "b" }, send, {}, NOW); await tellAdmin(s, "feedback", { title: "b" }, send, {}, NOW); await tellAdmin(s, "usage", { title: "c" }, send, {}, NOW);
+  assert.equal(sent.length, 1);
+  assert.equal(await eveningDigest(s, send, async () => ({}), NOW - 2 * 3600000), 0, "17:30 is too early");
+  assert.equal(await eveningDigest(s, send, async () => ({}), NOW), 1); assert.equal(sent[1].body, "2 תגובות חדשות.");
+  assert.equal(await eveningDigest(s, send, async () => ({}), NOW + 60000), 0);
+});
+test("incidents: a storm is one row per hour with a true count and few writes; old rows are pruned", async () => {
+  const s = mem(); for (let i = 0; i < 100; i++) await incident(s, "server_error", "Range<Error>", NOW + i * 1000);
+  assert.equal(s.puts, 2); const [[k, v]] = [...s.map]; assert.match(k, /^inc:2026-12-22T17:server_error:RangeError$/); assert.equal(v.n, 61);
+  await s.put("md:2026-10-01", {}); await pruneOps(s, NOW + 15 * DAY); assert.equal(s.map.size, 0);
+});
+test("status: green, yellow and red come from one place, and a paused alert service is red", async () => {
+  const s = mem(); await upsert(s, subBody(), NOW, "ip"); await s.put("ops:backupAt", NOW - DAY);
+  await recordMetrics(s, { subs: 1, live: 1, groups: 1, fetchOk: 1, scanState: "ok", scanIntervalMin: 1, pushOk: 2, via: { direct: 1 } }, NOW);
+  let o = await overview(s, { daily: 900, now: NOW + 30000 }); assert.equal(o.level, "green", JSON.stringify(o.problems));
+  assert.equal(o.series.sent[13], 2); assert.equal(o.series.joined[13], 1); assert.deepEqual(o.versions, { "2.48.0": 1 });
+  assert.doesNotMatch(JSON.stringify(o), /fcm\.googleapis|p256dh|privateJwk|32\.08/);
+  o = await overview(s, { daily: 900, now: NOW + 10 * 60000 }); assert.deepEqual(o.problems.map(p => p.code), ["cron_dead"]);
+  await saveOps(s, { pushOn: false }); o = await overview(s, { daily: 900, now: NOW + 10 * 60000 }); assert.deepEqual(o.problems.map(p => [p.code, p.level]), [["push_paused", "red"]]);
+  assert.equal(assess({ health: o.health, settings: { ...o.settings, pushOn: true }, subs: 300, max: 300, backupAt: null, now: NOW }).problems.some(p => p.code === "subs_full" && p.level === "red"), true);
+});
+test("push counts by type: users only, saved with the minute metrics and kept per day", async () => {
+  const s = mem(), sub = { endpoint: EP, keys: { p256dh, auth } };
+  await sendAndNote(s, async () => 201, sub, { hex: "a", ctx: { cat: "fighter" } }, {}, 60, NOW);
+  await sendAndNote(s, async () => 500, sub, { hex: "a", ctx: { cat: "fighter" } }, {}, 60, NOW);
+  await sendAndNote(s, async () => 201, sub, { tag: "digest" }, {}, 60, NOW); await sendAndNote(s, async () => 201, sub, { url: "admin.html", tag: "x" }, {}, 60, NOW);
+  await recordMetrics(s, { pushOk: 2 }, NOW); await recordMetrics(s, {}, NOW + 60000);
+  assert.deepEqual((await metrics(s)).byCat, { fighter: [1, 1], digest: [1, 0] });
+  await recordMetrics(s, {}, NOW + DAY); assert.equal((await s.get("md:2026-12-22")).ok, 2); assert.deepEqual((await metrics(s)).byCat, {});
+});
+
+// ---------- למשתמש אחד ----------
+test("why no alert: one reason, the most blocking first", () => {
+  const s = { alerts: ["over"], updated: NOW, locAt: NOW, quiet: false }, c = { valid: true, paused: false, watch: true, today: 0 };
+  assert.equal(whyNoAlert(s, NOW, c), null);
+  assert.equal(whyNoAlert(s, NOW, { ...c, valid: false, paused: true }).code, "invalid"); assert.equal(whyNoAlert({ ...s, pushError: 403, disabledUntil: 5 }, NOW, { ...c, paused: true }).code, "auth");
+  assert.equal(whyNoAlert(s, NOW, { ...c, watch: false }).code, "no-watch"); assert.equal(whyNoAlert(s, NOW, { ...c, today: DAILY_CAP }).code, "cap");
+  assert.deepEqual(whyNoAlert({ ...s, locAt: NOW - 9 * DAY }, NOW, c), { code: "old-loc", days: 9 }); assert.equal(whyNoAlert({ ...s, locAt: NOW - 9 * DAY, manual: true }, NOW, c), null, "a place chosen by hand doesn't age");
+  assert.equal(whyNoAlert({ ...s, quiet: true, zone: "Asia/Jerusalem" }, Date.parse("2026-12-22T22:30:00Z"), c).code, "quiet");
+});
+test("test push: fixed text, one user, at most once in 10 minutes", async () => {
+  const s = mem(), r = await upsert(s, subBody(), NOW, "ip"), id = r.id.slice(0, 8), sent = [];
+  const send = async (_t, p) => { sent.push(p); return 201; };
+  assert.deepEqual(await adminTest(s, id, send, NOW), { ok: true }); assert.equal(sent[0].tag, "admin-test"); assert.match(sent[0].title, /בדיקת התראות/);
+  assert.equal((await adminTest(s, id, send, NOW + 60000)).error, "too soon"); assert.deepEqual(await adminTest(s, id, send, NOW + 601000), { ok: true });
+  for (const bad of ["", "sub:", id + "0", "zzzzzzzz", null]) assert.ok((await adminTest(s, bad, send, NOW)).error);
+  assert.equal(sent.length, 2);
+});
+
+// ---------- תגובות והצעות ----------
+test("similar notes share one topic; short or different ones don't; fixed and open never mix", () => {
+  const n = (id, text, fixed) => ({ id, text, ...(fixed ? { fixed } : {}) });
+  const g = Object.fromEntries(groupNotes([n("1", "ההתראות לא מגיעות לטלפון"), n("2", "התראות לא מגיעות לטלפון שלי"), n("3", "אפשר להוסיף מצב כהה?"), n("4", "תודה"), n("5", "תודה"), n("6", "ההתראות לא מגיעות לטלפון", "2.40.0")]).map(x => [x.id, x.g]));
+  assert.deepEqual(g, { 1: "1", 2: "1", 3: "3", 4: "4", 5: "5", 6: "6" });
+});
+test("a note marked fixed can be reopened, and its writer no longer sees the news", async () => {
+  const s = mem(), id = await saveNote(s, "הכפתור לא עובד", "he", NOW);
+  await markFixed(s, id, "2.48.0", NOW); assert.deepEqual(await fixedOf(s, [id], NOW), { [id]: "2.48.0" });
+  assert.equal(await unmarkFixed(s, id), true); assert.deepEqual(await fixedOf(s, [id], NOW), {}); assert.equal((await listNotes(s))[0].fixed, undefined);
+  assert.equal(await unmarkFixed(s, "../x"), false);
+});
+test("handled hints stay away: 'done' returns only from a newer version, 'ignore' never", async () => {
+  const s = mem(), dead = v => addUsage(s, { c: { v }, e: Array.from({ length: 4 }, () => ({ k: "dead", t: "#x" })) }, NOW);
+  await dead("2.47.0"); const [it] = (await usageView(s, NOW)).today.items; assert.ok(it);
+  await hideHint(s, it.key, "done", "2.48.0", NOW); let v = await usageView(s, NOW); assert.equal(v.today.items.length, 0); assert.equal(v.today.hidden, 1);
+  await dead("2.49.0"); assert.equal((await usageView(s, NOW)).today.items.length, 1);
+  await hideHint(s, it.key, "ignore", null, NOW); assert.equal((await usageView(s, NOW)).today.items.length, 0);
+  assert.equal(await hideHint(s, it.key, "done", "latest"), false); assert.equal(await hideHint(s, "", "ignore"), false);
+});
+
+// ---------- טביעת אצבע: חתימות אמיתיות ----------
+const sha = async b => new Uint8Array(await wc.subtle.digest("SHA-256", b)), enc = t => new TextEncoder().encode(t);
+const toDer = raw => { const int = v => { let i = 0; while (i < v.length - 1 && v[i] === 0) i++; v = v.subarray(i); if (v[0] & 128) v = new Uint8Array([0, ...v]); return [2, v.length, ...v]; }; const b = [...int(raw.subarray(0, 32)), ...int(raw.subarray(32))]; return new Uint8Array([48, b.length, ...b]); };
+async function device() {
+  const k = await wc.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]), id = pb(wc.getRandomValues(new Uint8Array(16))); let n = 0;
+  const cd = (type, c, origin) => enc(JSON.stringify({ type, challenge: c, origin, crossOrigin: false }));
+  return { id, async create(c, origin = ORIGIN) { return { id, alg: -7, publicKey: pb(await wc.subtle.exportKey("spki", k.publicKey)), clientDataJSON: pb(cd("webauthn.create", c, origin)) }; },
+    async get(c, { origin = ORIGIN, flags = 5, rp = new URL(ORIGIN).hostname, count = ++n, type = "webauthn.get" } = {}) {
+      const raw = cd(type, c, origin), a = new Uint8Array(37); a.set(await sha(enc(rp))); a[32] = flags; new DataView(a.buffer).setUint32(33, count);
+      const sig = new Uint8Array(await wc.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k.privateKey, new Uint8Array([...a, ...await sha(raw)])));
+      return { id, clientDataJSON: pb(raw), authenticatorData: pb(a), signature: pb(toDer(sig)) };
+    } };
+}
+test("fingerprint: a real signature opens a session; replay, wrong site, no finger, stale counter and a new password don't", async () => {
+  const s = mem(), d = await device();
+  assert.deepEqual(await addPasskey(s, await d.create(challenge(s, "add", NOW)), ORIGIN, KEY, NOW), { ok: true, n: 1 });
+  assert.doesNotMatch(JSON.stringify([...s.map]), new RegExp(KEY), "the password is never stored");
+  const good = await d.get(challenge(s, "login", NOW)), tok = await loginPasskey(s, good, ORIGIN, KEY, NOW);
+  assert.match(tok, /^s\.[\w-]{43}$/); assert.equal(await sessionOk(s, tok, KEY, NOW), true); assert.ok(!JSON.stringify([...s.map]).includes(tok), "only a hash of the session is stored");
+  assert.equal(await loginPasskey(s, good, ORIGIN, KEY, NOW), null, "replay");
+  const c = () => challenge(s, "login", NOW), no = async (o, origin = ORIGIN, k = KEY, now = NOW) => assert.equal(await loginPasskey(s, o, origin, k, now), null);
+  await no(await d.get(c(), { origin: "https://evil.example" })); await no(await d.get(c(), { origin: "https://evil.example" }), "https://evil.example"); await no(await d.get(c(), { rp: "evil.example" })); await no(await d.get(c(), { flags: 1 }));
+  await no(await d.get(c(), { count: 1 })); await no(await d.get(challenge(s, "add", NOW))); await no(await d.get("made-up")); await no(await d.get(c(), { type: "webauthn.create" })); await no(await d.get(c()), ORIGIN, "new-password"); await no(await d.get(c()), ORIGIN, KEY, NOW + 200000);
+  await no(await (await device()).get(c())); const t = await d.get(c()); t.signature = pb(new Uint8Array(70)); await no(t); await no({}); await no(null);
+  assert.equal(await sessionOk(s, tok, "new-password", NOW), false); assert.equal(await sessionOk(s, tok, KEY, NOW + SESSION_MS), false); assert.equal(await sessionOk(s, "s.x", KEY, NOW), false);
+  await endSession(s, tok); assert.equal(await sessionOk(s, tok, KEY, NOW), false);
+  const t2 = await loginPasskey(s, await d.get(c()), ORIGIN, KEY, NOW); assert.ok(t2); await dropPasskeys(s); assert.equal(await sessionOk(s, t2, KEY, NOW), false); await no(await d.get(c()));
+  assert.throws(() => derToRaw(new Uint8Array([48, 2, 2, 0])));
+  assert.equal((await addPasskey(s, await d.create("made-up"), ORIGIN, KEY, NOW)).error, "expired"); assert.equal((await addPasskey(s, await d.create(challenge(s, "login", NOW)), ORIGIN, KEY, NOW)).error, "expired");
+});
+
+// ---------- ה-Worker עצמו ----------
+async function worker() {
+  let src = await read("worker/src/index.js");
+  src = src.replace('import { DurableObject } from "cloudflare:workers";', "class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }").replace('import Anthropic from "@anthropic-ai/sdk";', "class Anthropic {}").replace(/from "\.\.\/\.\.\/lib\//g, `from "${new URL("lib/", root).href}`);
+  const f = join(await mkdtemp(join(tmpdir(), "sky-248-")), "worker.mjs"); await writeFile(f, src);
+  const W = await import(pathToFileURL(f).href), s = mem(), env = { ADMIN_KEY: KEY }, hub = new W.Hub({ storage: s, blockConcurrencyWhile: fn => fn() }, env); env.HUB = { idFromName: () => "h", get: () => hub };
+  let ip = 10;
+  const go = (path, body, k = KEY, h = {}) => W.default.fetch(new Request(ORIGIN + path, { method: body === undefined ? "GET" : "POST", ...(body === undefined ? {} : { body: JSON.stringify(body) }), headers: { Origin: ORIGIN, "CF-Connecting-IP": "1.2.3." + (h.ip || ip++ % 200), ...(k ? { Authorization: "Bearer " + k } : {}), ...h } }), env, {});
+  return { W, s, env, hub, go };
+}
+test("worker: every admin route is closed without the password, and answers are never cached", async () => {
+  const { go } = await worker();
+  for (const [p, b] of [["overview"], ["users"], ["notes"], ["usage"], ["backup"], ["settings", {}], ["loc", {}], ["test-push", {}], ["hint", {}], ["unfixed", {}], ["backup/done", {}], ["passkey/add-start", {}], ["passkey/add", {}], ["passkey/drop", {}]]) {
+    assert.equal((await go("/admin/" + p, b, null)).status, 401, p); assert.equal((await go("/admin/" + p, b, "s." + "x".repeat(43))).status, 401, p + " with a made-up session");
+  }
+  const r = await go("/admin/overview"); assert.equal(r.status, 200); assert.equal(r.headers.get("cache-control"), "no-store");
+  assert.equal((await go("/admin/settings", { evil: 1 })).status, 400); assert.equal((await go("/admin/loc", { id: "nope" })).status, 404);
+});
+test("worker: a fingerprint session reads and changes, but can't back up, restore or add devices", async () => {
+  const { go, s } = await worker(), d = await device();
+  const { challenge: c1 } = await (await go("/admin/passkey/add-start", {})).json(); assert.equal((await go("/admin/passkey/add", await d.create(c1))).status, 200);
+  const { challenge: c2 } = await (await go("/admin/passkey/start", {}, null)).json(), { token } = await (await go("/admin/passkey/login", await d.get(c2), null)).json();
+  assert.equal((await go("/admin/overview", undefined, token)).status, 200); assert.equal((await go("/admin/settings", { aiCheck: false }, token)).status, 200);
+  for (const [p, b] of [["backup"], ["restore", {}], ["backup/done", {}], ["passkey/add-start", {}], ["passkey/drop", {}]]) assert.equal((await go("/admin/" + p, b, token)).status, 403, p);
+  await go("/admin/logout", {}, token); assert.equal((await go("/admin/overview", undefined, token)).status, 401);
+  assert.ok((await s.get("audit-users")).some(e => e.action === "switch:aiCheck:off"));
+  // ניחושי כניסה בטביעת אצבע ננעלים כמו סיסמה, ואסימון שפג לא נועל
+  for (let i = 0; i < 5; i++) assert.equal((await go("/admin/passkey/login", {}, null, { ip: 250 })).status, 401); assert.equal((await go("/admin/passkey/login", {}, null, { ip: 250 })).status, 429);
+  for (let i = 0; i < 8; i++) await go("/admin/overview", undefined, token, { ip: 251 }); assert.equal((await go("/admin/overview", undefined, KEY, { ip: 251 })).status, 200);
+});
+test("worker: switches work. Closed sign-up keeps existing users, closed box says so, cards off saves nothing but still deletes", async () => {
+  const { go, s, hub } = await worker(); hub.subscribe = async (b, w, m) => upsert(s, b, Date.now(), w, null, m, !(await opsSettings(s)).newSubs);
+  assert.equal((await go("/push/sub", subBody(), null)).status, 200);
+  await go("/visit", visit({ s: Date.now() }), null); assert.equal((await s.list({ prefix: "card:" })).size, 1);
+  await go("/admin/settings", { newSubs: false, feedbackOpen: false, cardsOn: false, pushOn: false });
+  assert.equal((await go("/push/sub", subBody({ lead: 5 }), null)).status, 200); assert.equal((await go("/push/sub", subBody({ sub: { endpoint: EP + "2", keys: { p256dh, auth } } }), null)).status, 503);
+  assert.equal((await go("/feedback", { text: "שלום לכם" }, null)).status, 503);
+  await go("/visit", visit({ id: "cd".repeat(16), s: Date.now() }), null); assert.equal((await s.list({ prefix: "card:" })).size, 1);
+  assert.equal((await go("/visit/forget", { id: ID }, null)).status, 200); assert.equal((await s.list({ prefix: "card:" })).size, 0);
+  hub.scan = async () => { throw new Error("must not scan while paused"); }; assert.deepEqual(await hub.check(), { paused: true });
+  const h = await go("/health", undefined, null); assert.equal(h.status, 200); assert.equal((await h.json()).pushState, "paused");
+});
+test("worker: a crash is written to the incident log, a bad request isn't", async () => {
+  const { hub, env, W } = await worker(), jobs = []; hub.busy = async () => { throw new RangeError("secret text"); };
+  const req = p => new Request(ORIGIN + p, { method: "POST", body: "{}", headers: { Origin: ORIGIN, "CF-Connecting-IP": "8.8.8.8" } });
+  assert.equal((await W.default.fetch(req("/push/busy"), env, { waitUntil: p => jobs.push(p) })).status, 500); await Promise.all(jobs);
+  const inc = [...(await hub.ctx.storage.list({ prefix: "inc:" })).values()]; assert.equal(inc.length, 1); assert.equal(inc[0].d, "RangeError"); assert.doesNotMatch(JSON.stringify(inc), /secret/);
+});
+
+// ---------- הצד של הטלפון ----------
+test("app: the card has its own consent, says what is kept, sends no location, and 'delete my data' covers it", async () => {
+  const [ins, usage, app, sw, priv, ui8, admin, html] = await Promise.all(["insights.js", "usage.js", "app.js", "sw.js", "privacy.js", "ui8.js", "admin.js", "admin.html"].map(read));
+  assert.match(ins, /const on = \(\) => st\(\)\.on === true && !DEMO/); assert.match(ins, /u\.asked && Date\.now\(\) - u\.asked > 12 \* 3600000/, "not in the same visit as the first question");
+  assert.doesNotMatch(ins, /S\.me\b|latitude|coords|meAt/); assert.match(ins, /g === "mil" \? ""/);
+  for (const t of ["90 יום", "בלי שם", "היסטוריית מיקומים", "העיר המשוערת", "90 days", "No name", "no location history", "approximate city"]) assert.ok(ins.includes(t), t);
+  assert.match(usage, /loadJs\("insights\.js"\)/); assert.match(sw, /"insights\.js"/); assert.match(ui8, /moveLine\("card-sw"/); assert.match(app, /await window\.skyCard\?\.forget\(\);\n  \} catch \{ note\(t\("deleteFail"\)/);
+  assert.match(priv, /כרטיס שימוש \(רק בהסכמה נפרדת\)/); assert.match(priv, /Usage card \(only if you agree separately\)/);
+  assert.doesNotMatch(admin, /innerHTML|insertAdjacentHTML|\bprompt\(|[^.\w]confirm\(/, "user text can't become HTML, and no browser pop-ups");
+  assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/);
+});
+test("admin kit has no HTML sinks", async () => assert.doesNotMatch(await read("adminkit.js"), /innerHTML|insertAdjacentHTML|outerHTML|document\.write/));

@@ -1346,6 +1346,7 @@ $("delete-data").addEventListener("click", async e => {
       if (!r.ok) throw new Error(r.status);
       await sub.unsubscribe();
     }
+    await window.skyCard?.forget();
   } catch { note(t("deleteFail"), false, "explain"); deleteArmed = 0; return; }
   try { await caches.delete("sky-recent"); await window.skyIdeas6?.leave(); } catch {}
   try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s).filter(k => k.startsWith("sky-"))) s.removeItem(k); } catch {}

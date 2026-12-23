@@ -50,6 +50,12 @@
   Cache-Control: no-cache
 /usage.js
   Cache-Control: no-cache
+/insights.js
+  Cache-Control: no-cache
+/adminkit.js
+  Cache-Control: no-cache
+/adminkit.css
+  Cache-Control: no-cache
 /voice.js
   Cache-Control: no-cache
 /ideas5.js
