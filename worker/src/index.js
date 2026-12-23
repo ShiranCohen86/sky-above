@@ -238,23 +238,25 @@ export class Hub extends DurableObject {
       // נמשך דרך ה-fallback (src=fi) בלי לגעת במכסת lol; מטמון תא של 25
       // שניות משותף ל-API של הלקוח, ופגיעת מטמון לא נספרת שוב.
       const data = await planesCached(la, lo, { sources: want.sources || ["adsb.fi"], fiGapMs: 1100,
-        key: env.ADSB_LOL_API_KEY || "", fallback: env.PLANES_API || "", fallbackKey: env.PLANES_API_KEY || "" });
+        key: env.ADSB_LOL_API_KEY || "", flyKey: env.FLYITALYADSB_API_KEY || "",
+        flyGate: () => this.spend([["fly-min", 1, 20, 60000], ["fly-day", 1, 8000, 86400000]]),
+        fallback: env.PLANES_API || "", fallbackKey: env.PLANES_API_KEY || "" });
       if (!data.sources.length || data.stale) { // התראות לעולם לא מנתון stale
         const err = new Error("no source: " + data.failed.join(","));
-        err.calls = data.calls || 0; err.fiCalls = data.fiCalls || 0; err.lolCalls = data.lolCalls || 0;
+        err.calls = data.calls || 0; err.fiCalls = data.fiCalls || 0; err.lolCalls = data.lolCalls || 0; err.flyCalls = data.flyCalls || 0;
         throw err;
       }
       // תשובה ממטמון התא (עד 25 שניות): הגיל נוסף למיקום, כדי שהחיזוי יתחיל מהזמן הנכון
       const age = Math.max(0, Math.min(180, Number(data.age) || 0)), ac = data.ac || [];
       const out = age ? ac.map(a => a && typeof a === "object" ? { ...a, seen_pos: (Number(a.seen_pos) || 0) + age } : a) : ac;
-      out.calls = data.calls || 0; out.fiCalls = data.fiCalls || 0; out.lolCalls = data.lolCalls || 0;
+      out.calls = data.calls || 0; out.fiCalls = data.fiCalls || 0; out.lolCalls = data.lolCalls || 0; out.flyCalls = data.flyCalls || 0;
       out.sources = data.sources; out.cached = !!data.cached;
       out.via = data.via || "direct"; // ל-health: חלק ה-fallback, בלי הכתובת/המפתח (ממצא 5)
       return out;
     }, async (...a) => (await opsSettings(this.ctx.storage)).pushOn ? sendPush(...a) : HELD, Date.now(), // מתג העצירה נבדק לפני כל שליחה, גם באמצע סריקה
      async call => {
       try { return await route(call); } catch { return null; } // מסלול הוא תוספת, כשל לא עוצר התראה
-    }, hex => photoFor(hex), budget, { ...opts, daily, fetchBoard: async (dir = "A") => {
+    }, hex => photoFor(hex), budget, { ...opts, daily, fly: !!env.FLYITALYADSB_API_KEY, fetchBoard: async (dir = "A") => {
       // "אוספים מהשדה" (נחיתות) והתראת המראה (המראות): לוח נתב"ג ישירות מ-data.gov.il
       return (await tlvBoard(dir === "D" ? "D" : "A")).flights;
     } });

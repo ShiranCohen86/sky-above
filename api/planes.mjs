@@ -21,8 +21,12 @@ export function sameKey(a, b) {
   return d === 0;
 }
 
-export const sourcesForSrc = src =>
-  src === "lol" ? ["adsb.lol"] : src === "both" ? ["adsb.fi", "adsb.lol"] : ["adsb.fi"];
+export const sourcesForSrc = src => {
+  if (src === "both") return ["adsb.fi", "adsb.lol"];
+  const map = { fi: "adsb.fi", lol: "adsb.lol", fly: "FlyItalyADSB" };
+  const list = String(src || "").split(",").map(x => map[x.trim()]).filter(Boolean);
+  return list.length ? [...new Set(list)] : ["adsb.fi"];
+};
 
 export async function GET(request) {
   // סוד משותף אופציונלי: כש-PLANES_API_KEY מוגדר כאן וב-Worker, רק ה-Worker
@@ -46,11 +50,13 @@ export async function GET(request) {
   // ומשתמשים קרובים חולקים את אותה תשובה במטמון. הרדיוס של 111 ק"מ מכסה את ההפרש
   const data = await planesCached(snapCell(la), snapCell(lo), {
     key: (globalThis.process?.env?.ADSB_LOL_API_KEY) || "",
+    flyKey: (globalThis.process?.env?.FLYITALYADSB_API_KEY) || "",
+    flyGate: async () => allow("fly:global", 20), // בלם isolate על מכסת FlyItaly החינמית (30/דקה)
     sources: sourcesForSrc(u.searchParams.get("src"))
   });
   // גם בכשל מחזירים ספירה כנה לפי מקור, כדי שה-Worker יספור lol שנשרף כאן
   if (!data.sources.length) return json(request, { error: "no source", failed: data.failed,
-    calls: data.calls, fiCalls: data.fiCalls, lolCalls: data.lolCalls }, 502);
+    calls: data.calls, fiCalls: data.fiCalls, lolCalls: data.lolCalls, flyCalls: data.flyCalls }, 502);
   // מטמון CDN של 30 שניות לתא מיקום+src, כדי לא להציף את המקורות
   // 2.47.1: המטמון בזיכרון (עד 25 שניות) ועוד 30 שניות CDN הגיעו לנתון בן כמעט דקה. ה-CDN שומר רק עד שהגיל הכולל מגיע ל-30 שניות
   return json(request, data, 200, { "Cache-Control": "public, max-age=10", "CDN-Cache-Control": `max-age=${Math.max(1, 30 - (Number(data.age) || 0))}` });
