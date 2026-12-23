@@ -2,7 +2,7 @@
 // הרשמה להתראות פוש, ובדיקה של השמיים כל דקה. הכול באותו Worker ובאותו origin.
 
 import { DurableObject } from "cloudflare:workers";
-import { vapid, upsert, remove, run, tidy, dropQueued, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, muteHex, adminTest, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, tidy, dropQueued, HELD, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, stats, welcome, muteHex, adminTest, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
 import { handleApi } from "../../lib/api.mjs";
 import { spendGlobal } from "../../lib/budget.mjs";
@@ -49,7 +49,8 @@ export class Hub extends DurableObject {
     return { ok: true, id };
   }
   async fixedOf(ids) { return fixedOf(this.ctx.storage, ids); }
-  async markFixed(id, ver, who) { const ok = await markFixed(this.ctx.storage, id, ver); if (ok) await auditLog(this.ctx.storage, who, true, "fixed"); return ok; }
+  // קבוצה שלמה = שורה אחת ביומן, כדי שסימון של הרבה תגובות לא ידחוק ראיות אחרות
+  async markFixed(ids, ver, who) { let n = 0; for (const id of ids) if (await markFixed(this.ctx.storage, id, ver)) n++; if (n) await auditUsersLog(this.ctx.storage, who, Date.now(), "fixed"); return n > 0 && n === ids.length; }
   async unmarkFixed(id, who) { const ok = await unmarkFixed(this.ctx.storage, id); if (ok) await auditUsersLog(this.ctx.storage, who, Date.now(), "unfixed"); return ok; }
   // כרטיס שימוש אישי, רק למי שאישר (2.49). כשהמנהל כיבה את האיסוף לא נשמר כלום, אבל מחיקה עובדת תמיד
   async visit(body, meta, who) { return (await opsSettings(this.ctx.storage)).cardsOn ? saveVisit(this.ctx.storage, body, meta, Date.now(), who) : { ok: true, off: true }; }
@@ -244,7 +245,7 @@ export class Hub extends DurableObject {
       out.sources = data.sources; out.cached = !!data.cached;
       out.via = data.via || "direct"; // ל-health: חלק ה-fallback, בלי הכתובת/המפתח (ממצא 5)
       return out;
-    }, async (...a) => (await opsSettings(this.ctx.storage)).pushOn ? sendPush(...a) : 0, Date.now(), // מתג העצירה נבדק לפני כל שליחה, גם באמצע סריקה
+    }, async (...a) => (await opsSettings(this.ctx.storage)).pushOn ? sendPush(...a) : HELD, Date.now(), // מתג העצירה נבדק לפני כל שליחה, גם באמצע סריקה
      async call => {
       try { return await route(call); } catch { return null; } // מסלול הוא תוספת, כשל לא עוצר התראה
     }, hex => photoFor(hex), budget, { ...opts, daily, fetchBoard: async (dir = "A") => {
@@ -410,8 +411,7 @@ export default {
       if (u.pathname === "/admin/fixed" && req.method === "POST") {
         // אפשר לסמן קבוצה של תגובות דומות בבת אחת (עד 100)
         const body = await readJson(req, 8000), ids = Array.isArray(body && body.ids) ? body.ids.slice(0, 100) : [body && body.id];
-        let ok = ids.length > 0; for (const id of ids) ok = await hub(env).markFixed(id, body && body.ver, who) && ok;
-        return json(req, { ok }, 200, { "Cache-Control": "no-store" });
+        return json(req, { ok: await hub(env).markFixed(ids, body && body.ver, who) }, 200, { "Cache-Control": "no-store" });
       }
       if (u.pathname === "/admin/delete" && req.method === "POST") {
         const body = await readJson(req);

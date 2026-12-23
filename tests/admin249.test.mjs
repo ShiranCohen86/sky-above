@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { webcrypto as wc } from "node:crypto";
-import { upsert, tidy, dropQueued, adminTest, sendAndNote, recordMetrics, metrics, DAILY_CAP } from "../lib/pushhub.mjs";
+import { HELD, upsert, tidy, dropQueued, adminTest, sendAndNote, recordMetrics, metrics, DAILY_CAP } from "../lib/pushhub.mjs";
 import { liveMetrics, opsSettings, saveOps, tellAdmin, eveningDigest, incident, pruneOps, overview, assess } from "../lib/adminops.mjs";
 import { challenge, addPasskey, loginPasskey, sessionOk, endSession, dropPasskeys, derToRaw, b64u as pb, SESSION_MS } from "../lib/passkey.mjs";
 import { dropCard, totals, MAX_CARDS, saveVisit, forgetCard, pruneCards, people, cardView, whyHere, nickOf, cardKey, CARD_DAYS } from "../lib/insights.mjs";
@@ -282,7 +282,14 @@ test("kill switch: queued stages and continued scans are dropped, tests stay, an
   assert.equal((await s.list({ prefix: "q:" })).size, 0); assert.equal(await s.get("scanMore"), undefined);
   await s.put("fb:hash", { n: 1, at: t - 5 * 3600000 }); await s.put("sub:old", { updated: t - 46 * DAY }); await hub.check();
   assert.equal(await s.get("fb:hash"), undefined, "ip hashes still go after an hour"); assert.equal(await s.get("sub:old"), undefined);
-  assert.match(await read("worker/src/index.js"), /pushOn \? sendPush\(\.\.\.a\) : 0/, "a scan already running stops sending");
+  assert.match(await read("worker/src/index.js"), /pushOn \? sendPush\(\.\.\.a\) : HELD/, "a scan already running stops sending");
+});
+test("a send held by the switch isn't a failure, and a whole group marked fixed is one line in the log", async () => {
+  const s = mem(); assert.equal(await sendAndNote(s, async () => HELD, { endpoint: EP }, { ctx: { cat: "over" } }, {}, 60, NOW), HELD); assert.equal(s.puts, 0);
+  const w = await worker(), ids = []; for (let i = 0; i < 60; i++) ids.push(await saveNote(w.s, "התראות לא מגיעות", "he", Date.now() - i));
+  await w.s.put("audit", [{ at: Date.now(), who: "x", ok: false, action: "login" }]);
+  assert.deepEqual(await (await w.go("/admin/fixed", { ids, ver: "2.49.0" })).json(), { ok: true });
+  assert.equal((await listUsersAudit(w.s)).filter(e => e.action === "fixed").length, 1); assert.equal((await w.s.get("audit"))[0].ok, false, "failed sign-ins stay");
 });
 test("turning alerts back on isn't a fault: age counts from the resume, and grows if the scan really died", async () => {
   const s = mem(); await recordMetrics(s, { subs: 1, live: 1, groups: 1, scanned: 1, fetchOk: 1, scanState: "ok", pushOk: 1 }, NOW - 3 * 3600000);
@@ -303,9 +310,9 @@ test("totals count everything, not only what one card shows", async () => {
 });
 test("cards: a stranger can't fill the store, and the admin can delete a card by its hash only", async () => {
   const s = mem(), id = i => i.toString(16).padStart(32, "0");
-  for (let i = 0; i < 3; i++) assert.ok((await saveVisit(s, visit({ id: id(i) }), null, NOW, "ip")).ok);
-  assert.equal((await saveVisit(s, visit({ id: id(9) }), null, NOW, "ip")).error, "full"); assert.ok((await saveVisit(s, visit({ id: id(1), d: 90 }), null, NOW, "ip")).ok, "an existing card isn't limited");
-  for (let i = 0; i < MAX_CARDS - 3; i++) await s.put("card:" + String(i).padStart(24, "a"), { created: NOW, at: NOW - 2 * DAY, s: i ? [[1, 1], [2, 2]] : [[1, 1]], w: {}, f: [] });
+  for (let i = 0; i < 10; i++) assert.ok((await saveVisit(s, visit({ id: id(i) }), null, NOW, "ip")).ok);
+  assert.equal((await saveVisit(s, visit({ id: id(19) }), null, NOW, "ip")).error, "full"); assert.ok((await saveVisit(s, visit({ id: id(1), d: 90 }), null, NOW, "ip")).ok, "an existing card isn't limited");
+  for (let i = 0; i < MAX_CARDS - 10; i++) await s.put("card:" + String(i).padStart(24, "a"), { created: NOW, at: NOW - 2 * DAY, s: i ? [[1, 1], [2, 2]] : [[1, 1]], w: {}, f: [] });
   assert.ok((await saveVisit(s, visit({ id: id(20) }), null, NOW)).ok, "the oldest one-visit card makes room"); assert.equal((await saveVisit(s, visit({ id: id(21) }), null, NOW)).error, "full");
   const k = (await cardKey(id(1))).slice(5); assert.equal(await dropCard(s, id(1)), false); assert.equal(await dropCard(s, k), true); assert.equal(await s.get("card:" + k), undefined);
 });

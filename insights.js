@@ -67,7 +67,7 @@
   const IDS = { "kids-btn": "kids", "noise-btn": "noise", "tlv-open": "tlv", "album-open2": "album", "nav-alerts": "alerts", "nav-closest": "near", "nav-settings": "settings" };
   document.addEventListener("click", e => {
     if (!on() || toolsBuf.length >= 40) return;
-    const b = e.target.closest?.("button[data-i2],button[data-i3],button[data-i4],button[data-i6],button[data-i7],button[data-u8],button[id],a[id]"); if (!b) return;
+    const b = e.target.closest?.("button[data-i2],button[data-i3],button[data-i4],button[data-i6],button[data-i7],button[data-u8],button[id],a[id]"); if (!b || (b.id === "noise-btn" && !e.isTrusted)) return; // הלחיצה שהקוד עושה בשביל המשתמש כבר נספרה
     const n = ["i2", "i3", "i4", "i6", "i7"].find(k => b.dataset[k]), u = n ? n + ":" + b.dataset[n] : DISC[b.dataset.u8] || IDS[b.id];
     if (u) toolsBuf.push(u);
   }, true);
