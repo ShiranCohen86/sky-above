@@ -135,7 +135,7 @@ test("all-direct-fail fallback asks for fly once more through the gate, counted 
 test("FlyItaly key pasted with whitespace is trimmed, and failure exposes only the HTTP code", async () => {
   let seenKey = null;
   const okFetcher = async (url, o) => { seenKey = o.headers["X-Api-Key"]; return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ ac: [] }) }; };
-  await planes(32, 34.8, { fetcher: okFetcher, sources: ["FlyItalyADSB"], flyKey: "  k123\n" });
+  await planes(32, 34.8, { fetcher: okFetcher, sources: ["FlyItalyADSB"], flyKey: "  \"k123\"\n" });
   assert.equal(seenKey, "k123");
   const badFetcher = async () => ({ ok: false, status: 401, headers: { get: () => null }, text: async () => "bad key secret-body" });
   const d = await planes(32, 34.8, { fetcher: badFetcher, sources: ["FlyItalyADSB"], flyKey: "k" });

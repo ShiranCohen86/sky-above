@@ -4,7 +4,7 @@
 // src קובע אילו מקורות מותר למשוך כאן: fi = רק adsb.fi (בלי לגעת במכסת
 // adsb.lol היומית), lol = רק adsb.lol, both = שניהם. בלי src = fi בלבד,
 // ברירת המחדל הבטוחה למכסה; העשרת lol חייבת לבקש אותה במפורש.
-import { planesCached, snapCell } from "../lib/flights.mjs";
+import { planesCached, snapCell, cleanKey } from "../lib/flights.mjs";
 
 import { allow, vercelIp, ipKey } from "../lib/ratelimit.mjs";
 import { corsHeaders } from "../lib/cors.mjs";
@@ -31,7 +31,7 @@ export const sourcesForSrc = src => {
 export async function GET(request) {
   // סוד משותף אופציונלי: כש-PLANES_API_KEY מוגדר כאן וב-Worker, רק ה-Worker
   // יכול להשתמש ביציאת הגיבוי. לא מוגדר = כמו קודם (הבעלים מגדיר בשני הצדדים).
-  const want = String(globalThis.process?.env?.PLANES_API_KEY || "").trim();
+  const want = cleanKey(globalThis.process?.env?.PLANES_API_KEY);
   const keyed = !!want && sameKey(request.headers.get("x-sky-key") || "", want);
   if (want && !keyed) return json(request, { error: "forbidden" }, 403);
   // ולידציה לפני הדליים: בקשה פגומה לא שורפת תקציב IP/גלובלי של בקשות תקינות
