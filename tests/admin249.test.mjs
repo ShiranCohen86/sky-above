@@ -199,9 +199,9 @@ const toDer = raw => { const int = v => { let i = 0; while (i < v.length - 1 && 
 async function device() {
   const k = await wc.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]), id = pb(wc.getRandomValues(new Uint8Array(16))); let n = 0;
   const cd = (type, c, origin) => enc(JSON.stringify({ type, challenge: c, origin, crossOrigin: false }));
-  return { id, async create(c, origin = ORIGIN) { return { id, alg: -7, publicKey: pb(await wc.subtle.exportKey("spki", k.publicKey)), clientDataJSON: pb(cd("webauthn.create", c, origin)) }; },
+  return { id, async create(c, origin = ORIGIN) { c = await c; return { id, alg: -7, publicKey: pb(await wc.subtle.exportKey("spki", k.publicKey)), clientDataJSON: pb(cd("webauthn.create", c, origin)) }; },
     async get(c, { origin = ORIGIN, flags = 5, rp = new URL(ORIGIN).hostname, count = ++n, type = "webauthn.get" } = {}) {
-      const raw = cd(type, c, origin), a = new Uint8Array(37); a.set(await sha(enc(rp))); a[32] = flags; new DataView(a.buffer).setUint32(33, count);
+      c = await c; const raw = cd(type, c, origin), a = new Uint8Array(37); a.set(await sha(enc(rp))); a[32] = flags; new DataView(a.buffer).setUint32(33, count);
       const sig = new Uint8Array(await wc.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k.privateKey, new Uint8Array([...a, ...await sha(raw)])));
       return { id, clientDataJSON: pb(raw), authenticatorData: pb(a), signature: pb(toDer(sig)) };
     } };
@@ -215,7 +215,7 @@ test("fingerprint: a real signature opens a session; replay, wrong site, no fing
   assert.equal(await loginPasskey(s, good, ORIGIN, KEY, NOW), null, "replay");
   const c = () => challenge(s, "login", NOW), no = async (o, origin = ORIGIN, k = KEY, now = NOW) => assert.equal(await loginPasskey(s, o, origin, k, now), null);
   await no(await d.get(c(), { origin: "https://evil.example" })); await no(await d.get(c(), { origin: "https://evil.example" }), "https://evil.example"); await no(await d.get(c(), { rp: "evil.example" })); await no(await d.get(c(), { flags: 1 }));
-  await no(await d.get(c(), { count: 1 })); await no(await d.get(challenge(s, "add", NOW))); await no(await d.get("made-up")); await no(await d.get(c(), { type: "webauthn.create" })); await no(await d.get(c()), ORIGIN, "new-password"); await no(await d.get(c()), ORIGIN, KEY, NOW + 200000);
+  await no(await d.get(c(), { count: 1 })); await no(await d.get(challenge(s, "add", NOW))); await no(await d.get("made-up")); await no(await d.get(c(), { type: "webauthn.create" })); await no(await d.get(c()), ORIGIN, "new-password"); assert.equal(await loginPasskey(s, await d.get(c()), ORIGIN, KEY, NOW + 200000), "expired");
   await no(await (await device()).get(c())); const t = await d.get(c()); t.signature = pb(new Uint8Array(70)); await no(t); await no({}); await no(null);
   assert.equal(await sessionOk(s, tok, "new-password", NOW), false); assert.equal(await sessionOk(s, tok, KEY, NOW + SESSION_MS), false); assert.equal(await sessionOk(s, "s.x", KEY, NOW), false);
   await endSession(s, tok); assert.equal(await sessionOk(s, tok, KEY, NOW), false);
@@ -266,6 +266,38 @@ test("worker: switches work. Closed sign-up keeps existing users, closed box say
   assert.equal((await go("/visit/forget", { id: ID }, null)).status, 200); assert.equal((await s.list({ prefix: "card:" })).size, 0);
   hub.scan = async () => { throw new Error("must not scan while paused"); }; assert.deepEqual(await hub.check(), { paused: true });
   const h = await go("/health", undefined, null); assert.equal(h.status, 200); assert.deepEqual(await h.json(), { ok: true, degraded: true, fault: false, service: "sky-above" }); assert.equal((await (await go("/admin/health")).json()).pushState, "paused");
+});
+test("fingerprint: a sign-in that was started stays valid for its 3 minutes, whatever else is started meanwhile", async () => {
+  const { go, s } = await worker(), d = await device(), start = async h => go("/admin/passkey/start", {}, null, h);
+  assert.equal((await go("/admin/passkey/add", await d.create((await (await go("/admin/passkey/add-start", {})).json()).challenge))).status, 200);
+  const c = (await (await start({ ip: 240 })).json()).challenge, add = (await (await go("/admin/passkey/add-start", {})).json()).challenge, before = s.map.size;
+  let ok = 0, many = 0; for (let i = 0; i < 1200; i++) { const r = await start({ "CF-Connecting-IP": `9.9.${i % 60}.7` }); r.status === 200 ? ok++ : many++; } assert.equal(ok, 1200);
+  assert.equal(s.map.size, before, "nothing is kept for an open sign-in"); assert.equal((await go("/admin/passkey/login", await d.get(c), null, { ip: 240 })).status, 200);
+  const e = await device(); assert.equal((await go("/admin/passkey/add", await e.create(add))).status, 200, "adding a device too");
+});
+test("fingerprint: starts are limited for each address, and another address is not affected", async () => {
+  const { go } = await worker(), st = []; for (let i = 0; i < 25; i++) st.push((await go("/admin/passkey/start", {}, null, { "CF-Connecting-IP": "9.8.7.6" })).status);
+  assert.deepEqual([st.filter(x => x === 200).length, st.filter(x => x === 429).length], [20, 5]); assert.equal((await go("/admin/passkey/start", {}, null, { "CF-Connecting-IP": "9.8.7.5" })).status, 200);
+});
+test("fingerprint: an expired sign-in is not a wrong attempt; a made-up one, a wrong signature and a wrong password still are", async t => {
+  const { go, hub, s } = await worker(), d = await device(), at = { "CF-Connecting-IP": "9.7.7.7" }, login = async o => (await go("/admin/passkey/login", o, null, at));
+  await go("/admin/passkey/add", await d.create((await (await go("/admin/passkey/add-start", {})).json()).challenge));
+  const old = await challenge(s, "login", Date.now() - 200000);
+  for (let i = 0; i < 8; i++) { const r = await login(await d.get(old)); assert.equal(r.status, 400); assert.equal((await r.json()).error, "expired"); }
+  assert.equal((await login(await d.get(await hub.challenge("login")))).status, 200, "not locked");
+  assert.equal((await go("/admin/overview", undefined, KEY, at)).status, 200);
+  for (const [n, bad] of [["9.7.7.1", async () => d.get("made-up")], ["9.7.7.2", async () => (await device()).get(await hub.challenge("login"))], ["9.7.7.3", async () => d.get(await hub.challenge("add"))], ["9.7.7.4", async () => { const x = await challenge(s, "login", Date.now() - 200000); return d.get(x.slice(0, 5) + (x[5] === "A" ? "B" : "A") + x.slice(6)); }]]) {
+    const ip = { "CF-Connecting-IP": n }; for (let i = 0; i < 5; i++) assert.equal((await go("/admin/passkey/login", await bad(), null, ip)).status, 401, n);
+    assert.equal((await go("/admin/passkey/login", await d.get(await hub.challenge("login")), null, ip)).status, 429, n + " is locked");
+  }
+  const p = { "CF-Connecting-IP": "9.7.7.9" }; for (let i = 0; i < 5; i++) assert.equal((await go("/admin/overview", undefined, "guess" + i, p)).status, 401); assert.equal((await go("/admin/overview", undefined, KEY, p)).status, 429);
+});
+test("fingerprint: open sign-ins survive a server restart, each opens one session, and the signing key is not in the backup", async () => {
+  const s = mem(), d = await device(); await addPasskey(s, await d.create(challenge(s, "add", NOW)), ORIGIN, KEY, NOW);
+  const a = await challenge(s, "login", NOW), b = await challenge(s, "login", NOW), again = Object.assign(mem(), { map: s.map, get: s.get, put: s.put, list: s.list }); // אותו אחסון, זיכרון חדש
+  assert.ok(await loginPasskey(again, await d.get(b), ORIGIN, KEY, NOW + 1000)); assert.ok(await loginPasskey(again, await d.get(a), ORIGIN, KEY, NOW + 2000), "the older of two open tabs");
+  for (const c of [a, b]) assert.equal(await loginPasskey(s, await d.get(c), ORIGIN, KEY, NOW + 3000), null, "used");
+  const { hub, s: w } = await worker(); await hub.challenge("login"); const key = await w.get("ops:passkey-seal"); assert.equal(key.length, 43); assert.ok(!JSON.stringify(await hub.backup("x")).includes(key));
 });
 // שגיאות דרך ה-Worker האמיתי: קריאות ל-Hub נספרות, והשעון של ההמתנה בידיים של הבדיקה
 async function storm(t) {

@@ -113,6 +113,7 @@ export class Hub extends DurableObject {
   async passkeyLogin(who, b, origin) {
     return this.ctx.blockConcurrencyWhile(async () => {
       const token = await loginPasskey(this.ctx.storage, b || {}, origin, this.env.ADMIN_KEY);
+      if (token === "expired") return { error: token }; // רק הזמן עבר: זה לא ניחוש
       const r = await adminAttempt(this.ctx.storage, who, !!token);
       if (r !== "ok" && token) await endSession(this.ctx.storage, token);
       return r === "ok" ? { ok: true, token } : { error: r };
@@ -373,10 +374,11 @@ export default {
       const who = await hashIp(req.headers.get("CF-Connecting-IP"), env.IP_HASH_SECRET);
       const nc = { "Cache-Control": "no-store" }, origin = req.headers.get("Origin") || "";
       // כניסה בטביעת אצבע: שתי הכתובות היחידות שלא דורשות סיסמה או אסימון
+      if (u.pathname === "/admin/passkey/start" && req.method === "POST" && !allow("pk:" + ipKey(clientIp(req)), 20, 300000)) return json(req, { error: "too many" }, 429, { ...nc, "Retry-After": "300" });
       if (u.pathname === "/admin/passkey/start" && req.method === "POST") return json(req, { challenge: await hub(env).challenge("login") }, 200, nc);
       if (u.pathname === "/admin/passkey/login" && req.method === "POST") {
         const r = await hub(env).passkeyLogin(who, await readJson(req, 8000), origin);
-        return json(req, r.ok ? { token: r.token } : { error: r.error === "blocked" ? "too many" : "wrong key" }, r.ok ? 200 : r.error === "blocked" ? 429 : 401, nc);
+        return json(req, r.ok ? { token: r.token } : { error: r.error === "blocked" ? "too many" : r.error === "expired" ? "expired" : "wrong key" }, r.ok ? 200 : r.error === "blocked" ? 429 : r.error === "expired" ? 400 : 401, nc);
       }
       const auth = await hub(env).adminAuth(who, key, env.ADMIN_KEY);
       if (auth === "blocked") return json(req, { error: "too many" }, 429);
