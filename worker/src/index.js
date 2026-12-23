@@ -13,7 +13,7 @@ import { groupNew, groupScore, groupView, groupLeave } from "../../lib/groups.mj
 import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, auditUsersLog, listUsersAudit, saveNote, listNotes, deleteNote, markFixed, unmarkFixed, groupNotes, fixedOf, hashIp, sameKey, VIEWS } from "../../lib/feedback.mjs";
 import { requestMeta, adminUsers, exactLoc } from "../../lib/adminusers.mjs";
 import { dropCard, saveVisit, forgetCard, pruneCards, people } from "../../lib/insights.mjs";
-import { opsSettings, saveOps, tellAdmin, eveningDigest, incident, pruneOps, overview, liveMetrics } from "../../lib/adminops.mjs";
+import { opsSettings, saveOps, tellAdmin, eveningDigest, incident, flushIncidents, pruneOps, overview, liveMetrics } from "../../lib/adminops.mjs";
 import { challenge, addPasskey, dropPasskeys, loginPasskey, isSession, sessionOk, endSession } from "../../lib/passkey.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
 import { allow, clientIp, ipKey } from "../../lib/ratelimit.mjs";
@@ -170,6 +170,7 @@ export class Hub extends DurableObject {
   // תקציב גלובלי לקריאות upstream יקרות (ממצאים 7/13/17)
   async spend(entries) { return spendGlobal(this.ctx.storage, entries); }
   async check() {
+    await flushIncidents(this.ctx.storage).catch(() => {}); // לפני הסריקה, כי היא יכולה לזרוק
     // המנהל עצר את ההתראות: לא סורקים ולא שולחים. שאר עבודת הדקה (דוחות, סיכום ערב) ממשיכה
     const res = (await opsSettings(this.ctx.storage)).pushOn ? await this.scan().catch(async e => { await incident(this.ctx.storage, "scan_failed", e?.name || "Error").catch(() => {}); throw e; }) : { paused: true };
     if (res.paused) { await dropQueued(this.ctx.storage); await tidy(this.ctx.storage).catch(() => null); } // הניקוי שהבטחנו בדף הפרטיות ממשיך גם בזמן עצירה
