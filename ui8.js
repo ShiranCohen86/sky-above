@@ -549,7 +549,7 @@
       let u = sh.querySelector(":scope > .u8-sky");
       if (sky && top) {
         const eta = p.cpaT > 0 && p.cpaT < 1800 ? t("eta", { t: mins(p.cpaT), d: p.cpaKm.toFixed(1) }) : p.km < 3 ? t("overNow") : "";
-        const txt = [eta, lookLine(p)].filter(Boolean).join(" · ");
+        const txt = p.stale && ageOf(p) > 0 ? tx("seen", { s: ago(ageOf(p)) }) : [eta, lookLine(p)].filter(Boolean).join(" · "); // מיקום ישן: לא שולחים להסתכל לשם
         if (!u) { u = document.createElement("p"); u.className = "skyline u8-sky"; }
         if (u.nextElementSibling !== top) sh.insertBefore(u, top);
         if (u.dataset.u8 !== txt) { u.dataset.u8 = txt; u.innerHTML = svg("eye") + `<span>${esc(txt)}</span>`; }

@@ -42,3 +42,10 @@ test("a plane kept only by a partial answer never alerts", () => {
   const go = partial => { const c = client(); c.ingest([ac("abc123", { lat: 32.085 + 0.25 })]); c.at(30); c.ingest(partial ? [] : [ac("abc123", { lat: 32.085 + 0.208 })], 0, true, partial); for (const p of c.planes.values()) c.enrich(p); c.checkAlerts(); return c.fired.length; };
   assert.equal(go(false), 1, "the same plane, reported again, does alert"); assert.equal(go(true), 0);
 });
+test("the card of an old plane says when it was last seen, and does not tell where to look", () => {
+  const p = { hex: "abc123", seen: Date.now() - 30000, ageS: 5, km: 11, cpaT: 60, cpaKm: 1, stale: true }, u = { className: "", dataset: {}, set innerHTML(v) { this.html = v; }, get innerHTML() { return this.html; } }, top = {};
+  const sh = { querySelector: q => q === ".live .skyline" ? {} : q === ":scope > .top" ? top : null, querySelectorAll: () => [], insertBefore() {} };
+  const sb = { planes: new Map([["abc123", p]]), picked: "abc123", solo: null, window: { skyUi8Debug: true }, console, Math, Number, Date, $: () => sh, document: { createElement: () => u }, t: k => k, mins: x => x, lookLine: () => "LOOK", svg: () => "", esc: x => x, tx: (k, v) => k + ":" + v.s, ago: x => x };
+  vm.createContext(sb); vm.runInContext("var drawSheet = () => {};\n" + read("ui8.js").match(/const ageOf = .*/)[0] + "\n" + seg(read("ui8.js"), "  const baseSheet = drawSheet;", "  const basePick = pick;"), sb);
+  sb.drawSheet(); assert.match(u.dataset.u8, /^seen:3[56]$/); p.stale = false; sb.drawSheet(); assert.match(u.dataset.u8, /LOOK/);
+});
