@@ -416,7 +416,7 @@
         lines.unshift(tx("dayRow", { f: row.flight, c: city || "" }), tx("dayTimes", { s: String(row.sched).slice(11, 16), e: String(row.est).slice(11, 16) })
           + (row.status ? " · " + (S.lang === "en" ? row.status.en : row.status.he || row.status.en) : "") + (row.terminal ? " · T" + row.terminal : ""));
         const ms = window.skyIdeas2?.ilMs ? window.skyIdeas2.ilMs(row.est) : Date.parse(row.est);
-        if (Number.isFinite(ms) && ms > Date.now()) {
+        if (Number.isFinite(ms) && ms > Date.now() && !(p && !p.gnd) && !/DEPARTED|CANCEL/i.test(String(row.status?.en || ""))) { // בוטלה או כבר באוויר: אין לאן לצאת
           // שעת היציאה כבר עברה: לא מציגים שעה מהעבר, אלא כמה זמן נשאר (DUET-08)
           const leave = ms - 180 * 60000 - d.m * 60000, min = Math.max(1, Math.floor((ms - Date.now()) / 60000));
           const left = min < 60 ? tx("dayM", { m: min }) : tx("dayH", { h: Math.floor(min / 60), m: String(min % 60).padStart(2, "0") });

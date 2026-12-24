@@ -61,7 +61,7 @@ test("DUET-03: collecting drops days older than a week from both stores", async 
 });
 
 // ---------- DUET-08: "יום הטיסה שלי" לא ממליץ לצאת בשעה שכבר עברה ----------
-async function myDayText(hoursToTakeoff, lang = "he", drive = 45) {
+async function myDayText(hoursToTakeoff, lang = "he", drive = 45, status = null) {
   const now = new Date(2026, 11, 24, 12, 0).getTime(), pad = n => String(n).padStart(2, "0");
   const d = new Date(now + hoursToTakeoff * 3600000);
   const est = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -76,7 +76,7 @@ async function myDayText(hoursToTakeoff, lang = "he", drive = 45) {
     location: { hash: "", search: "", pathname: "/", origin: "https://x", href: "https://x/" }, history: { replaceState() {}, state: null },
     addEventListener() {}, setInterval() {}, setTimeout() {}, URLSearchParams, URL, AbortSignal: { timeout: () => undefined },
     Date: class extends Date { constructor(...a) { if (a.length) super(...a); else super(now); } static now() { return now; } },
-    fetch: async () => ({ ok: true, json: async () => ({ flights: [{ flight: "LY001", sched: est, est, city: { he: "לונדון", en: "London" } }] }) }),
+    fetch: async () => ({ ok: true, json: async () => ({ flights: [{ flight: "LY001", sched: est, est, status, city: { he: "לונדון", en: "London" } }] }) }),
     skyIdeas2: { modal: () => ({ querySelector: s => s === ".i7-day-st" ? out : null, querySelectorAll: () => [], addEventListener() {} }) }
   };
   sb.window = sb; sb.self = sb; sb.globalThis = sb;
@@ -100,6 +100,7 @@ test("DUET-08: a leave time that already passed becomes \"leave now\" with the t
   // שעה לפני
   assert.match(await myDayText(1), /כדאי לצאת עכשיו.*1:00 שעות/);
   assert.match(await myDayText(0.5, "en"), /Leave now.*30 min/);
+  for (const en of ["CANCELED", "DEPARTED"]) for (const h of [5, 2]) assert.doesNotMatch(await myDayText(h, "en", 45, { en }), /Leave/, en);
 });
 
 // ---------- DUET-11: מסך הניהול רואה את כל מוני התקרה של היום ----------

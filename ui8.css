@@ -81,7 +81,7 @@ html.u8 #nearlist .i2-h,html.u8 #nearlist .i2-row,html.u8 #near-chips{display:no
 .u8-grab:focus-visible{outline:2px solid var(--acc)}
 .near-row small{font-variant-numeric:tabular-nums}
 .u8-num{unicode-bidi:isolate;white-space:nowrap}
-.near-ul li.u8-old .near-row{opacity:.6}
+.near-ul li.u8-old .gdot{opacity:.45}
 /* אמינות: רק החריגים בשורה. בנתונים ישנים יש כבר פס אחד למעלה, אז השורות לא חוזרות עליו (תיקון 6) */
 .near-row .rel-tag[data-k=adsb],.near-row .rel-tag[data-k=old],.near-row .rel-tag[data-k=stale]{display:none}
 

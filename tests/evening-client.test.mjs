@@ -54,3 +54,9 @@ test("the closest list gives no arrival time for an old plane", () => {
   vm.createContext(sb); vm.runInContext(js.match(/const ageOf = .*/)[0] + "\n" + js.match(/const num = s => .*/)[0] + "\n" + seg(js, "  function rowText(p) {", "  function renderRows("), sb);
   const p = { stale: true, seen: Date.now() - 30000, ageS: 0, km: 5, bearing: 0, motionKnown: true, cpaT: 196 }; assert.doesNotMatch(sb.rowText(p), /196/); assert.match(sb.rowText(p), /seen3/); assert.match(sb.rowText({ ...p, stale: false }), /in196/);
 });
+test("alert status and the test button explain a disrupted saved location, and go back to normal without one", () => {
+  const el = { textContent: "" }, on = [], S = { me: BEIRUT, meManual: false }, sb = { S, DEMO: false, store: { get: (k, d) => d }, zoneName: () => "Asia/Jerusalem", canNotify: () => true, Date, L8: () => ({ gpsAt: ["Beirut"] }), tx: (k, v) => k + ":" + v.p, $: id => id === "push-status" ? el : { addEventListener: (k, f, c) => on.push([f, c]) } };
+  sb.window = sb; vm.createContext(sb); vm.runInContext(app.match(/const gpsFake = .*/)[0].replace("const", "var") + '\nfunction pushStatus() { $("push-status").textContent = "on"; }\n' + seg(read("ui8.js"), "  const heldText =", "  // ---------- שיבוש GPS"), sb);
+  assert.equal(el.textContent, "gpsPush:Beirut"); let stopped = 0; const tap = () => on[0][0]({ stopImmediatePropagation: () => stopped++ }); assert.equal(on[0][1], true, "before the button's own handler"); tap(); assert.equal(stopped, 1);
+  S.meManual = true; sb.pushStatus(); assert.equal(el.textContent, "on"); tap(); assert.equal(stopped, 1);
+});
