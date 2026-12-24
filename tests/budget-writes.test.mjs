@@ -8,7 +8,7 @@ import { spendGlobal } from "../lib/budget.mjs";
 const store = () => { const m = new Map(), s = { puts: 0, m, get: async k => structuredClone(m.get(k)), put: async (k, v) => { s.puts++; m.set(k, structuredClone(v)); } }; return s; };
 const NOW = 1_800_000_000_000, DAY = 86400000;
 
-test("OPS-do-writes: an hour of one open app writes at most twice per upstream fetch", async t => {
+for (const [pace, max] of [[15, 240], [5, 288]]) test(`OPS-do-writes: an hour of one open app writes at most twice per upstream fetch, every ${pace}s`, async t => {
   t.mock.timers.enable({ apis: ["Date"], now: NOW });
   clearApiMemCache(); clearPlanesCache();
   const s = store(); let up = 0, fly = 0;
@@ -20,13 +20,13 @@ test("OPS-do-writes: an hour of one open app writes at most twice per upstream f
     fly++; return Response.json({ ac: [] });
   };
   const env = { PLANES_API: "https://fallback.example/api/planes", FLYITALYADSB_API_KEY: "k" };
-  for (let sec = 0; sec < 3600; sec += 15) {
-    t.mock.timers.tick(15000);
+  for (let sec = 0; sec < 3600; sec += pace) {
+    t.mock.timers.tick(pace * 1000);
     const r = await handleApi(new Request("https://x.dev/api/planes?lat=32.08&lon=34.78", { headers: { "cf-connecting-ip": "1.1.1.1" } }), env, { cache: null, fetcher, spend: e => spendGlobal(s, e) });
     assert.equal(r.status, 200);
   }
   assert.ok(up >= 100 && fly >= 100, `the test really fetched from both sources (${up}, ${fly})`);
-  assert.ok(s.puts <= up * 2, `${s.puts} writes for ${up} fetches`);
+  assert.ok(s.puts <= up * 2 && s.puts <= max, `${s.puts} writes for ${up} fetches`);
 });
 
 test("OPS-do-writes: one spend is one write, and a refused one writes nothing", async () => {
