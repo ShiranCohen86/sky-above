@@ -71,8 +71,8 @@ test("main info without scrolling: SOS, alert-why, route, sky sentence, 4 stats"
   assert.match(live, /seeLine\(p\)/); // אזהרת נראות בקצרה, רק כשמפריעה
   assert.match(ideas, /k && k !== "easy"/); // "קל לראות" לא חוזר על משפט השמיים
   const stats = live.slice(live.indexOf('<div class="stats">'));
-  assert.deepEqual([...stats.matchAll(/t\("(\w+)"\)/g)].map(m => m[1]).filter(k => ["dist", "heading", "alt", "speed"].includes(k)),
-    ["dist", "heading", "alt", "speed"]); // מרחק/כיוון/גובה/מהירות בשורה אחת
+  assert.deepEqual([...stats.matchAll(/t\("(\w+)"\)/g)].map(m => m[1]).filter(k => ["dist", "alt", "speed", "relLbl"].includes(k)),
+    ["dist", "alt", "speed", "relLbl"]); // שלב 2: מרחק/גובה/מהירות/אמינות ב-peek, כיוון מקופל
   assert.doesNotMatch(stats, /vspeed|reg/); // קצב טיפוס ורישום כפול יצאו מהראשי
   assert.match(css, /\.stats\{display:grid;grid-template-columns:repeat\(4,1fr\)/);
   assert.doesNotMatch(live, /class="tags"|trailkey|fact/); // צ'יפים/מקרא/עובדה לא דוחקים

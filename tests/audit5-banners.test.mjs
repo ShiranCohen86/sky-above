@@ -34,8 +34,8 @@ test("banner lane: below the counter, clear of the fab column, clicks pass throu
     "הערת אזור מתחת לכל הערימה");
   // בלי הזזת אלמנטים: HUD/תפריט/מקרא קבועים, אין topoff
   assert.match(css, /\.hud\{[^}]*top:calc\(12px \+ var\(--st\)\)\}/);
-  assert.match(css, /\.menu\{top:calc\(120px \+ var\(--st\)\)\}/);
-  assert.match(css, /\.legend\{top:calc\(172px \+ var\(--st\)\)\}/);
+  assert.match(css, /\.menu\{top:calc\(120px \+ var\(--st\)\);/);
+  assert.match(css, /\.legend\{top:calc\(172px \+ var\(--st\)\);/);
   assert.doesNotMatch(css, /topoff/);
   // חומרה בצבע נשמרת: רגיל/מעליך/SOS
   assert.match(css, /\.alert\{--k:#92400e/);

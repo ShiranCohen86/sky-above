@@ -123,7 +123,7 @@ test("settings and sheet wire the flight list, the watch button and the emergenc
   assert.match(app, /class="watch" aria-pressed="false"/);
   assert.match(app, /flights: S\.flights, hexes: S\.watchHex\.map\(w => w\.h\), lead: S\.lead/);
   assert.match(css, /\.ac\.sos svg\{animation:sos-pulse/);
-  assert.match(css, /prefers-reduced-motion:reduce\)\{\.ac\.sos svg\{animation:none\}/);
+  assert.match(css, /prefers-reduced-motion:reduce\)\{\.modal-card,\.ac\.sos svg\{animation:none\}/);
   assert.match(app, /class="sos-banner"/);
   for (const k of ["sos_general", "sosWhat_radio", "flightsHint", "watchBtn", "albumProg", "voiceHint", "shareHead"]) {
     assert.equal((app.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);

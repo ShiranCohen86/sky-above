@@ -443,7 +443,10 @@
         return;
       }
       if (!list.length || !body) { body?.querySelector(".u8-ul") && (body.dataset.k = ""); baseDrawNear(); return; }
-      try { $("nearlist-title").textContent = t(S.me || DEMO ? "nearest" : "areaPlanes"); } catch {}
+      try { $("nearlist-title").textContent = t(S.me || DEMO ? "nearest" : "areaPlanes");
+        let sub = $("near-sub");
+        if (!sub) { sub = document.createElement("p"); sub.className = "lsub"; sub.id = "near-sub"; $("nearlist-title").after(sub); }
+        if (sub.textContent !== $("status").textContent) sub.textContent = $("status").textContent; } catch {}
       renderRows(body, list);
     } catch (e) { if (window.skyUi8Debug) console.error(e); baseDrawNear(); }
     finally { inList = false; }
@@ -453,7 +456,8 @@
     const when = p.motionKnown && p.cpaT > 0 && p.cpaT < 1800 ? " · " + num(t("in", { t: mins(p.cpaT) })) : "";
     const age = ageOf(p);
     const seen = p.stale && age > 0 ? " · " + esc(tx("seen", { s: ago(age) })) : "";
-    return `<bdi>${esc(typeName(p))}</bdi> · ${num(p.km.toFixed(1) + " " + t("km"))} · ${esc(dir(p.bearing))}${when}${seen}`;
+    const alt = p.altM == null ? "" : " · " + num(fmt(p.altM) + " " + t("m"));
+    return `<bdi>${esc(typeName(p))}</bdi> · ${esc(dir(p.bearing))}${alt}${when}${seen}`;
   }
   function renderRows(body, list) {
     let ul = body.querySelector("ul.u8-ul");
@@ -468,7 +472,7 @@
       let li = byHex.get(p.hex);
       if (!li) {
         li = document.createElement("li"); li.dataset.hex = p.hex;
-        li.innerHTML = `<button class="near-row" data-hex="${esc(p.hex)}"><span class="gdot"></span><span class="near-main"><b><bdi></bdi></b><small><span class="u8-t"></span></small></span></button>`;
+        li.innerHTML = `<button class="near-row" data-hex="${esc(p.hex)}"><svg class="npl" viewBox="-10 -10 20 20" aria-hidden="true"></svg><span class="near-main"><b><bdi></bdi></b><small><span class="u8-t"></span></small></span><span class="near-km"><bdi></bdi><small></small></span></button>`;
       }
       patchRow(li, p);
       if (!busy && ul.children[i] !== li) ul.insertBefore(li, ul.children[i] || null);
@@ -479,10 +483,17 @@
   }
   $("nearlist-body")?.addEventListener("click", e => { if (e.target.closest("[data-u8clr]")) { flt.clear(); saveFlt(); drawChips(); try { tick(); drawNearList(); } catch {} ($("nearlist-body").querySelector(".near-row") || $("nearlist-x"))?.focus(); } });
   function patchRow(li, p) {
-    const g = planeGroup(p), dot = li.querySelector(".gdot"), name = li.querySelector("b bdi"), sm = li.querySelector(".u8-t");
-    const col = groupColor(g); if (dot.dataset.c !== col) { dot.dataset.c = col; dot.style.setProperty("--c", col); }
+    const g = planeGroup(p), row = li.querySelector(".near-row"), pl = li.querySelector(".npl"), name = li.querySelector("b bdi"), sm = li.querySelector(".u8-t");
+    const sel = typeof picked !== "undefined" && picked === p.hex;
+    const col = sel ? SELECTED_COLOR : groupColor(g); if (pl.dataset.c !== col) { pl.dataset.c = col; pl.style.setProperty("--c", col); }
+    const sh = planeShape(p); if (pl.dataset.s !== sh) { pl.dataset.s = sh; pl.innerHTML = sh; }
+    row.classList.toggle("sel", sel);
+    if (sel) row.setAttribute("aria-current", "true"); else row.removeAttribute("aria-current");
     const n = label(p); if (name.textContent !== n) name.textContent = n;
     const h = rowText(p); if (sm.dataset.k !== h) { sm.dataset.k = h; sm.innerHTML = h; }
+    const km = li.querySelector(".near-km bdi"), unit = li.querySelector(".near-km small");
+    const kv = p.km.toFixed(1); if (km.textContent !== kv) km.textContent = kv;
+    if (unit && unit.textContent !== t("km")) unit.textContent = t("km");
     li.classList.toggle("u8-old", !!p.stale);
   }
   // גובה הרשימה: שלושה מצבים, ידית וגרירה (שיפור 3)
@@ -554,6 +565,9 @@
         if (u.nextElementSibling !== top) sh.insertBefore(u, top);
         if (u.dataset.u8 !== txt) { u.dataset.u8 = txt; u.innerHTML = svg("eye") + `<span>${esc(txt)}</span>`; }
       } else u?.remove();
+      let dl = sh.querySelector(".live .dline");
+      if (!dl) { dl = document.createElement("p"); dl.className = "dline"; sh.querySelector(".live")?.appendChild(dl); }
+      if (dl && dl.textContent !== $("status").textContent) dl.textContent = $("status").textContent;
       for (const b of sh.querySelectorAll(".sheet-btns button, .smbox button")) { const s = deEmoji(b.textContent); if (s !== b.textContent) b.textContent = s; }
       // שתי התראות כמעט זהות: "התראה על הטיסה" בכפתור הראשי, ו"על המטוס הזה" רק כשאין מספר טיסה או כשכבר דלוקה
       const w = sh.querySelector(".watch"), pw = sh.querySelector(".pwatch"), hint = sh.querySelector(".smhint");
