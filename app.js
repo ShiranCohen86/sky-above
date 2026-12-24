@@ -1624,8 +1624,7 @@ if (welcomeShown) store.set("sky-seen-version", APP_VERSION);
 if (!welcomeShown && !DEMO && typeof APP_VERSION !== "undefined" && whatsNewEntries(store.get("sky-seen-version", null)).length) more().then(() => showWhatsNew()).catch(() => {});
 if (welcomeShown) { if (S.me && !S.meManual) locate(false); }
 else if (S.me && !S.meManual) locate(false);
-else if (S.me) { /* מיקום ידני: נשאר כמו שנבחר */ }
-else if (permAnswers().loc) { /* ענה: לא שואלים שוב, שינוי מהגדרות */ }
+else if (S.me || permAnswers().loc) {}
 else if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => p.state === "granted" ? locate(true) : showLocExplain()).catch(showLocExplain);
 else showLocExplain();
 pushSync();loadJs("back.js").catch(()=>{});
