@@ -147,7 +147,7 @@ test("service worker: the SHELL list matches the checker, lazy files and Leaflet
   assert.ok(!SHELL_FILES.includes("more.js"), "more.js is not part of the first load");
   const headers = await read("_headers");
   assert.doesNotMatch(headers, /unpkg/);
-  assert.match(headers, /script-src 'self' https:\/\/\*\.clarity\.ms;/);
+  assert.match(headers, /script-src 'self';/);
 });
 
 test("first load: album, history, share, feedback, demo and trail drawing load on demand", async () => {

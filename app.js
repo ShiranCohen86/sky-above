@@ -1324,9 +1324,10 @@ $("test-btn").addEventListener("click", async () => {
   } catch { el.textContent = t("testFail"); }
   setTimeout(() => { b.disabled = false; }, 20000);
 });
+const pushSub = async () => (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription();
 $("push-off").addEventListener("click", async () => {
   try {
-   const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+   const sub = await pushSub();
    if (sub) {
      const r = await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint, token: pushToken() }) });
      if (!r.ok) throw new Error(r.status);
@@ -1344,7 +1345,7 @@ $("delete-data").addEventListener("click", async e => {
    return;
   }
   try {
-   const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+   const sub = await pushSub();
    if (sub) {
      const r = await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint, token: pushToken() }) });
      if (!r.ok) throw new Error(r.status);

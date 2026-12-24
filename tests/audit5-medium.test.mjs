@@ -125,7 +125,7 @@ function makeBoot({ seed = {}, sessionSeed = {}, fetchImpl } = {}) {
         watchPosition: cb => { geo.watchCb = cb; geo.watchStarts++; return 7; },
         clearWatch: id => geo.cleared.push(id),
       },
-      serviceWorker: { register: async () => reg, ready: Promise.resolve(reg),
+      serviceWorker: { register: async () => reg, ready: Promise.resolve(reg), getRegistration: async () => reg,
         controller: null, addEventListener() {} } },
     localStorage: new Storage(seed), sessionStorage: new Storage(sessionSeed),
     location: { search: "", hash: "", href: "https://sky-above.shiranc86.workers.dev/",
