@@ -1,6 +1,6 @@
 name: Live check
 
-# ניטור חי של הייצור (ביקורת P1-OBS-1): פעם בשעה בודק שהאפליקציה עולה,
+# ניטור חי של הייצור (ביקורת P1-OBS-1): מתוזמן לכל שעה, ובפועל GitHub מריץ אותו כל 4 עד 9.5 שעות (24.12.2026). בודק שהאפליקציה עולה,
 # ש-/api/planes מחזיר נתונים ושה-/health תקין. ריצה שנכשלת = מייל מ-GitHub
 # לבעל המאגר (Settings → Notifications → Actions: "Send notifications for failed workflows only").
 # שים לב: GitHub מכבה ריצות מתוזמנות אחרי 60 יום בלי פעילות במאגר.

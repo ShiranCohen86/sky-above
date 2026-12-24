@@ -291,12 +291,13 @@ function moveMe(ll, fly) {
   drawWhere();
 }
 const gpsFake = ({latitude:a,longitude:o}) => !(store.get("sky-gps",0)>Date.now()) && /Jerusalem|Tel_Aviv/.test(zoneName()) && [[33.6,34.1,35.3,35.8],[29.7,30.4,30.9,31.8],[31.6,32.2,35.75,36.2]].some((b,i) => a>b[0]&&a<b[1]&&o>b[2]&&o<b[3]&&(window.gpsHeld=i+1,window.gpsNote?.(),1));
+const accOf=c=>c.accuracy>0?Math.round(c.accuracy):null;
 function locate(fly, done) {
   if (!navigator.geolocation) { done?.(false); return; }
   navigator.geolocation.getCurrentPosition(pos => {
    if (gpsFake(pos.coords)) { done?.(false); return; }
    if (pos.coords.accuracy > 1000 && S.me) { done?.(true); return; }
-   S.me = [pos.coords.latitude, pos.coords.longitude]; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; S.meManual = false; save(); recordPerm("loc", "granted"); moveMe(S.me, fly); load(true); pushSync(); startWatch(); drawInactive();
+   S.me = [pos.coords.latitude, pos.coords.longitude]; S.meAt = Date.now(); S.meAcc = accOf(pos.coords); S.meManual = false; save(); recordPerm("loc", "granted"); moveMe(S.me, fly); load(true); pushSync(); startWatch(); drawInactive();
    done?.(true);
   }, err => { if (fly && !done) note(t("gpsFail"), false, "explain"); done?.(false, err?.code); }, { timeout: 10000, maximumAge: 60000 });
 }
@@ -318,7 +319,7 @@ function startWatch() {
    if (movedKm(me, ll) < .05) return;
    if (movedKm(me, ll) > 10 && Date.now() - watchAt < 60000 && pos.coords.accuracy > 100) return;
    watchAt = Date.now();
-   S.me = ll; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; save(); moveMe(ll, false);
+   S.me = ll; S.meAt = Date.now(); S.meAcc = accOf(pos.coords); save(); moveMe(ll, false);
    const d = watchDecision(watchSyncedMe, watchLoadMe, ll, Date.now(), watchSyncAt);
    if (d.reload) { watchLoadMe = ll; load(); }
    if (d.sync) { watchSyncedMe = ll; watchSyncAt = Date.now(); pushSync(); }
@@ -380,7 +381,6 @@ async function fetchServer(la, lo, signal) {
 }
 async function fetchLive(signal) {
  if (typeof API_URL !== "string" || !API_URL) throw new Error("no api");
-
  const locs = alertLocs(), cells = [...new Set([...(S.me ? [] : [{ ll: me }]), ...locs].map(l => (Math.round(l.ll[0] * 20) / 20).toFixed(2) + "," + (Math.round(l.ll[1] * 20) / 20).toFixed(2)))];
  const rs = await Promise.allSettled(cells.map(c => fetchServer(...c.split(","), signal))), ok = rs.flatMap(r => r.status === "fulfilled" ? [r.value] : []);
  if (!ok.length) throw new Error("no data");
@@ -407,7 +407,7 @@ function sosSeen(a, now, fresh = true) {
 function dropOld(now, ms) {
   for (const [hex, p] of planes) if (now - p.seen > ms) { if (p.marker) map.removeLayer(p.marker); if (p.alerted || p.ls) ghost.set(hex, [now, p.alerted, p.alertStages, p.ls]); planes.delete(hex); sosFirst.delete(hex); if (hex !== picked) EXTRA.delete(hex); }
 }
-function ingest(list, extraAge = 0, fresh = true) {
+function ingest(list, extraAge = 0, fresh = true, partial) {
  const now = Date.now();
  for (const raw of Array.isArray(list) ? list : []) {
   try {
@@ -459,7 +459,8 @@ function ingest(list, extraAge = 0, fresh = true) {
   if (!last || Math.hypot((a.lat - last[0]) * kyAt(a.lat), dlon(a.lon, last[1]) * kxAt(a.lat)) > .3) { tr.push([a.lat, a.lon, p.altM]); if (tr.length > 400) { tr.shift(); if (tracked === a.hex) trailDirty = true; } else if (tracked === a.hex) trailGrew = true; }
   } catch (e) { ingest.e ||= (window.__skyErr ||= []).push({ m: "ingest " + e }) ?? 1; }
  }
- dropOld(now, 2e4);
+ if(partial)for(const p of planes.values())if(now-p.seen>2e4)p.stale=true;
+ dropOld(now, partial ? 9e4 : 2e4);
  for (const [hex, g] of ghost) if (now - g[0] > 72e5) ghost.delete(hex);
  extraSweep(now);
 }
@@ -473,7 +474,7 @@ async function load(force) {
  try {
   const res = DEMO ? { ac: (await more(), demoData()), now: Date.now(), partial: false } : await fetchLive(ctl.signal);
   if (seq !== loadSeq) return;
-  ingest(res.ac, res.age || 0, !res.stale);
+  ingest(res.ac, res.age || 0, !res.stale, !!res.partial);
   const hadFails = fails > 0;
   fails = 0; nextLoadAt = Date.now() + (picked || res.stale || [...planes.values()].some(p => p.approaching) ? 5000 : 15000); lastDataAt = Date.now() - (res.age || 0) * 1e3; dataPartial = !!res.partial; dataStale = !!res.stale;
   if (noteKind === "data") $("note").hidden = true;
@@ -484,7 +485,6 @@ async function load(force) {
   const delay = Math.min(2000 * 2 ** (fails - 1), 30000);
   nextLoadAt = Date.now() + delay;
   loadTimer = globalThis.setTimeout?.(() => { if (typeof document === "undefined" || !document.hidden) load(); }, delay);
-
   if (!lastDataAt || fails >= 3) note(t("noData"), true);
  } finally { if (seq === loadSeq) loadInFlight = false; }
 }
@@ -629,7 +629,6 @@ function tick() {
     if (cs.lastChild.textContent !== detail) cs.lastChild.textContent = detail;
     const lc = picked === p.hex ? SELECTED_COLOR : groupColor(g);
     if (cs.dataset.c !== lc) { cs.dataset.c = lc; cs.style.setProperty("--c", lc); }
-
     if (el.title !== name) el.title = name;
     const aria = `${name}, ${typeName(p)}, ${p.km < 10 ? p.km.toFixed(1) : Math.round(p.km)} ${t("km")}${p.sos ? ", " + t("sos_" + p.sos).replace(/^🆘\s*/, "") : ""}`;
     if (el.getAttribute("aria-label") !== aria) el.setAttribute("aria-label", aria);
@@ -645,7 +644,7 @@ function tick() {
  drawInactive();
  if ($("count").textContent !== countText) $("count").textContent = countText;
  const st = $("status"), age = lastDataAt ? Math.round((Date.now() - lastDataAt) / 1000) : null, old = age > (self.staleS || 30);
- const ago = age < 90 ? t("secs", { n: age }) : mins(age); // "לפני 3 דקות" ולא 180 שניות (167)
+ const ago = age < 90 ? t("secs", { n: age }) : mins(age);
  const stText = state === "demo" ? t("statusDemo") : state === "loading" ? t("statusWait") : state === "error" ? t("statusError")
   : !navigator.onLine ? t("statusOffline", { s: ago })
   : fails || dataStale ? t("statusReconnect", { s: ago })
@@ -866,7 +865,6 @@ function loadExtra(hex) {
   const redraw = () => { if (picked === hex) { drawExtra(); drawSheet(); trailDirty = true; drawTrackSoon(); } };
   const now = Date.now(), retryMs = 60000;
   loadPhoto(hex, redraw);
- 
   if (!x.track && now - x.trackAt > retryMs && typeof API_URL === "string" && API_URL && /^[0-9a-f]{6}$/.test(hex)) {
    x.trackAt = now;
    fetch(`${API_URL.replace(/\/$/, "")}/track?hex=${hex}`).then(r => r.ok ? r.json() : null)
@@ -1048,7 +1046,6 @@ function pumpVoice() {
 function sayText(text, preview, sos, lang = voiceLangOf(), alt = null, hex = null) {
   if (document.hidden || classOn()) return;
   const tower = !sos && S.voiceStyle === "tower";
-
   if (!tower && alt && lang !== alt.lang && voiceMissing(lang)) { text = alt.text; lang = alt.lang; alt = null; }
   const j = { text, pv: !!preview, sos: !!sos, tower, lang, alt, hex, i: 0,
    parts: tower ? text.match(/[^.!?]+[.!?]?/g).map(x => x.trim()).filter(Boolean) : [text],
@@ -1111,7 +1108,7 @@ function checkAlerts() {
  if (document.hidden && !canNotify()) return;
  const lead = S.lead * 60, now = Date.now();
  for (const p of planes.values()) {
-  if (!p.hot || p.suspect || p.gnd || now - p.t0 > 60000 || !alertableOf(p) && !p.sos && !p.followed) continue;
+  if (!p.hot || p.stale || p.suspect || p.gnd || now - p.t0 > 60000 || !alertableOf(p) && !p.sos && !p.followed) continue;
   const nk = nearFor(p), due = [];
   p.ls = p.ls || {};
   for (const loc of locs) {
@@ -1213,7 +1210,6 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
   if (!DEMO && !S.pushOff && swReg && canNotify() && !classOn()) {
    const photo = EXTRA.get(p.hex)?.photo?.src, credit = EXTRA.get(p.hex)?.photo?.by;
    const [h, o] = pushNote(p, cat, when, photo, credit, soon, g, loc); o.data.st = stage === "over" || stage === "t60" ? stage : "a";
-
    const go = () => swReg.showNotification(h, o);
    swReg.getNotifications({ tag: o.tag }).then(ns => { if (ns.some(n => n.data?.st === o.data.st && Date.now() - n.timestamp < 3e5)) { o.renotify = false; o.silent = true; delete o.vibrate; } return go(); }).catch(go);
   }
@@ -1288,7 +1284,7 @@ function pushSync(force) {
   }, 1500);
 }
 async function pushSend(force) {
-  if (DEMO || S.pushOff || !pushApi() || !S.me || !("PushManager" in window) || !canNotify()) return;
+  if (DEMO || S.pushOff || !pushApi() || !S.me || !("PushManager" in window) || !canNotify()||!S.meManual&&gpsFake({latitude:S.me[0],longitude:S.me[1]})) return;
   const sent = S.pushSent || {}, moved = !sent.at || movedKm(S.me, [sent.lat, sent.lon]) > .5;
   if (!force && !moved && Date.now() - sent.at < 6 * 3600000 && pushLive) return;
   const reg = await navigator.serviceWorker.ready;
@@ -1310,7 +1306,6 @@ async function pushSend(force) {
   }
   if (r.status === 503) { pushFull = true; pushStatus(); return; }
   if (!r.ok) throw new Error(r.status);
-
   await savePushSync(key);
   pushFull = false;
   S.pushSent = { at: Date.now(), lat: S.me[0], lon: S.me[1] }; save();
@@ -1330,9 +1325,10 @@ $("test-btn").addEventListener("click", async () => {
   } catch { el.textContent = t("testFail"); }
   setTimeout(() => { b.disabled = false; }, 20000);
 });
+const pushSub=async()=>(await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription();
 $("push-off").addEventListener("click", async () => {
   try {
-   const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+   const sub = await pushSub();
    if (sub) {
      const r = await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint, token: pushToken() }) });
      if (!r.ok) throw new Error(r.status);
@@ -1350,7 +1346,7 @@ $("delete-data").addEventListener("click", async e => {
    return;
   }
   try {
-   const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+   const sub = await pushSub();
    if (sub) {
      const r = await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint, token: pushToken() }) });
      if (!r.ok) throw new Error(r.status);
@@ -1605,14 +1601,13 @@ map.on("moveend", checkArea);
 $("area-back").addEventListener("click", () => map.setView(me, Math.max(map.getZoom(), 9)));
 function loadPhoto(hex, redraw) {
   if (DEMO || !/^[0-9a-f]{6}$/.test(hex)) return;
-  const x = extraGet(hex);
-  const now = Date.now();
+  const x = extraGet(hex), now = Date.now();
   if (x.photo || now - x.photoAt <= 5 * 60000) return;
   x.photoAt = now;
   fetch(`https://api.planespotters.net/pub/photos/hex/${hex}`, { referrerPolicy: "strict-origin-when-cross-origin" })
    .then(r => r.ok ? r.json() : null).then(j => {
      const ph = j?.photos?.[0], src = ph?.thumbnail_large?.src || ph?.thumbnail?.src;
-     const hostOk = u => { try { const h = new URL(u).hostname; return h.endsWith(".plnspttrs.net") || h.endsWith(".planespotters.net"); } catch { return false; } };
+     const hostOk = u => {try{const h=new URL(u).hostname;return h.endsWith(".plnspttrs.net") || h.endsWith(".planespotters.net"); } catch { return false; } };
      if (src && hostOk(src) && /^https:\/\/www\.planespotters\.net\//.test(ph.link || "")) { x.photo = { src, link: ph.link, by: ph.photographer || "" }; if (redraw) redraw(); }
    }).catch(() => {});
 }
@@ -1629,8 +1624,8 @@ if (welcomeShown) store.set("sky-seen-version", APP_VERSION);
 if (!welcomeShown && !DEMO && typeof APP_VERSION !== "undefined" && whatsNewEntries(store.get("sky-seen-version", null)).length) more().then(() => showWhatsNew()).catch(() => {});
 if (welcomeShown) { if (S.me && !S.meManual) locate(false); }
 else if (S.me && !S.meManual) locate(false);
-else if (S.me) { /* מיקום ידני: נשאר כמו שנבחר */ }
-else if (permAnswers().loc) { /* ענה: לא שואלים שוב, שינוי מהגדרות */ }
+else if (S.me) {}
+else if (permAnswers().loc) {}
 else if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => p.state === "granted" ? locate(true) : showLocExplain()).catch(showLocExplain);
 else showLocExplain();
 pushSync();loadJs("back.js").catch(()=>{});

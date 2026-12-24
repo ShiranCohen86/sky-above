@@ -17,7 +17,7 @@
       fOn: "מסנן פעיל: {n} מוצגים · ניקוי", fAllHidden: "המסנן מסתיר עכשיו את כל המטוסים הקרובים.", fClear: "לנקות את המסנן", fOnly: "רק הסוגים שלי · ניקוי", filterLbl: "סינון מטוסים במפה",
       legend: "מקרא", mapInfo: "על המפה והמקורות",
       grab: "גובה הרשימה", sheetMin: "למזער", sheetMax: "להרחיב", grabPeek: "הרשימה מוקטנת", grabHalf: "חצי מסך", grabFull: "מסך מלא",
-      gpsHeld: "ה-GPS מראה שאתה ב{p}. יש באזור שיבושי GPS, אז לא שינינו את המיקום שלך.", gpsSaved: "המיקום השמור שלך הוא {p}, וזה כנראה שיבוש GPS. אפשר לבחור עיר בהגדרות, או לחכות שה-GPS יחזור.", gpsReal: "אני באמת שם", gpsAt: ["ביירות", "קהיר", "עמאן"],
+      gpsHeld: "ה-GPS מראה שאתה ב{p}. יש באזור שיבושי GPS, אז לא שינינו את המיקום שלך.", gpsSaved: "המיקום השמור שלך הוא {p}, וזה כנראה שיבוש GPS. אפשר לבחור עיר בהגדרות, או לחכות שה-GPS יחזור.", gpsPush: "ההתראות לא מתעדכנות: המיקום השמור הוא {p}, כנראה בגלל שיבוש GPS. בחירת עיר בהגדרות מתקנת את זה.", gpsReal: "אני באמת שם", gpsAt: ["ביירות", "קהיר", "עמאן"],
       seen: "נראה לפני {s}", passed: "עבר לפני {t}", notComing: "כבר לא בדרך לכאן", noData: "אין עליו מידע עדכני",
       mute: "להשתיק את המטוס הזה ל-24 שעות", muted: "השתקתי את {n} ל-24 שעות. מצוקה עדיין תגיע.",
       solo: "רק המטוס הזה במפה", soloOff: "להציג את כל המטוסים",
@@ -49,7 +49,7 @@
       fOn: "Filter on: {n} shown · clear", fAllHidden: "The filter is hiding every nearby plane right now.", fClear: "Clear the filter", fOnly: "Only my types · clear", filterLbl: "Filter planes on the map",
       legend: "Legend", mapInfo: "About the map and sources",
       grab: "List height", sheetMin: "Minimize", sheetMax: "Expand", grabPeek: "List minimized", grabHalf: "Half screen", grabFull: "Full screen",
-      gpsHeld: "GPS shows you in {p}. GPS is disrupted in this region, so we kept your location as it was.", gpsSaved: "Your saved location is {p}, probably because GPS was disrupted. You can pick a city in settings, or wait for GPS to recover.", gpsReal: "I'm really there", gpsAt: ["Beirut", "Cairo", "Amman"],
+      gpsHeld: "GPS shows you in {p}. GPS is disrupted in this region, so we kept your location as it was.", gpsSaved: "Your saved location is {p}, probably because GPS was disrupted. You can pick a city in settings, or wait for GPS to recover.", gpsPush: "Alerts are not updating: your saved location is {p}, probably because GPS was disrupted. Pick a city in settings to fix it.", gpsReal: "I'm really there", gpsAt: ["Beirut", "Cairo", "Amman"],
       seen: "seen {s} ago", passed: "passed {t} ago", notComing: "no longer heading here", noData: "no current data",
       mute: "Mute this plane for 24 hours", muted: "Muted {n} for 24 hours. Emergencies still come through.",
       solo: "Only this plane on the map", soloOff: "Show all planes",
@@ -450,7 +450,7 @@
   };
   const num = s => `<bdi class="u8-num">${esc(s)}</bdi>`;
   function rowText(p) {
-    const when = p.motionKnown && p.cpaT > 0 && p.cpaT < 1800 ? " · " + num(t("in", { t: mins(p.cpaT) })) : "";
+    const when = !p.stale && p.motionKnown && p.cpaT > 0 && p.cpaT < 1800 ? " · " + num(t("in", { t: mins(p.cpaT) })) : "";
     const age = ageOf(p);
     const seen = p.stale && age > 0 ? " · " + esc(tx("seen", { s: ago(age) })) : "";
     return `<bdi>${esc(typeName(p))}</bdi> · ${num(p.km.toFixed(1) + " " + t("km"))} · ${esc(dir(p.bearing))}${when}${seen}`;
@@ -549,7 +549,7 @@
       let u = sh.querySelector(":scope > .u8-sky");
       if (sky && top) {
         const eta = p.cpaT > 0 && p.cpaT < 1800 ? t("eta", { t: mins(p.cpaT), d: p.cpaKm.toFixed(1) }) : p.km < 3 ? t("overNow") : "";
-        const txt = [eta, lookLine(p)].filter(Boolean).join(" · ");
+        const txt = p.stale && ageOf(p) > 0 ? tx("seen", { s: ago(ageOf(p)) }) : [eta, lookLine(p)].filter(Boolean).join(" · "); // מיקום ישן: לא שולחים להסתכל לשם
         if (!u) { u = document.createElement("p"); u.className = "skyline u8-sky"; }
         if (u.nextElementSibling !== top) sh.insertBefore(u, top);
         if (u.dataset.u8 !== txt) { u.dataset.u8 = txt; u.innerHTML = svg("eye") + `<span>${esc(txt)}</span>`; }
@@ -592,7 +592,7 @@
   });
   // המצב עכשיו. בלי דיווח מהדקה האחרונה, או כשהמיקום לא אושר, אין מיקום להראות (כמו ב-checkAlerts)
   function watch(l) {
-    const q = planes.get(l.p.hex); if (!q || q.suspect || q.gnd || Date.now() - q.t0 > 60000) return null;
+    const q = planes.get(l.p.hex); if (!q || q.stale || q.suspect || q.gnd || Date.now() - q.t0 > 60000) return null;
     enrich(q);
     const g = l.loc && l.loc.id !== "me" ? geom(q, l.loc.ll) : q, near = Math.max(l.near, nearFor(q));
     // gaps: זמנים שלא מדדנו בהם (מסך כבוי), ובמהירות שלו הוא היה מספיק להיכנס לרדיוס ולצאת
@@ -930,6 +930,13 @@
     };
   }
 
+  // ---------- מצב ההתראות כשהמיקום השמור משובש ----------
+  // pushSend לא שולח אז כלום לשרת: אומרים את זה במצב ההתראות ובכפתור הבדיקה, במקום "נסה שוב"
+  const heldText = () => !DEMO && !S.pushOff && canNotify() && S.me && !S.meManual && gpsFake({ latitude: S.me[0], longitude: S.me[1] }) ? tx("gpsPush", { p: L8().gpsAt[window.gpsHeld - 1] }) : "";
+  const status0 = pushStatus; pushStatus = function () { status0(); const x = heldText(); if (x) $("push-status").textContent = x; };
+  $("test-btn").addEventListener("click", e => { const x = heldText(); if (x) { e.stopImmediatePropagation(); $("push-status").textContent = x; } }, true);
+  pushStatus();
+
   // ---------- שיבוש GPS וסנכרון ----------
   // gpsFake ב-app.js: טלפון עם שעון ישראל שמראה ביירות, קהיר או עמאן, הוא כנראה בשיבוש GPS, והמיקום לא מתקבל; כאן מסבירים פעם אחת בכל פתיחה, ונותנים למי שבאמת שם לאשר ליממה
   let gpsTold = false;
@@ -939,9 +946,11 @@
     const at = window.gpsHeld, saved = S.me && !S.meManual && gpsFake({ latitude: S.me[0], longitude: S.me[1] }); window.gpsHeld = at;
     note(tx(saved ? "gpsSaved" : "gpsHeld", { p: L8().gpsAt[window.gpsHeld - 1] }), false, "explain");
     const b = document.createElement("button"); b.id = "gps-ok"; b.textContent = tx("gpsReal");
-    b.addEventListener("click", () => { store.set("sky-gps", Date.now() + 864e5); hideNote(); locate(true); });
+    b.addEventListener("click", () => { store.set("sky-gps", Date.now() + 864e5); hideNote(); pushSync(true); locate(true); });
     $("note").append(document.createElement("br"), b);
   });
+  // גם מיקום שמור מגרסה קודמת נבדק בפתיחה, ולא רק GPS חדש. pushSend לא שולח אותו לשרת
+  if (!DEMO && S.me && !S.meManual) gpsFake({ latitude: S.me[0], longitude: S.me[1] });
   window.gpsNote();
   // לחיצה על כפתור המיקום מסבירה שוב, ולא נשארת בלי תגובה
   const locate0 = locate; locate = function (fly, done) { if (fly) gpsTold = false; return locate0(fly, done); };

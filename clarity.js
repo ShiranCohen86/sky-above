@@ -5,7 +5,7 @@
 // no ad sharing) and sensitive areas are masked before Clarity starts.
 (function () {
   if (/(^|\/)(admin|privacy)(\.html)?$/.test(location.pathname)) return;
-  var MASK = "input,textarea,select,[contenteditable],#settings,#feedback-modal,#welcome,#alerts,#infobox,#sheet,#album-sheet";
+  var MASK = "input,textarea,select,[contenteditable],#settings,#feedback-modal,#welcome,#alerts,#infobox,#sheet,#album-sheet,#alerts-sheet,#nearlist,#note";
   function mask(root) {
     if (root.nodeType !== 1) return;
     if (root.matches && root.matches(MASK)) root.setAttribute("data-clarity-mask", "true");

@@ -14,7 +14,7 @@ test("2.47: the new layer is wired in: CSS in the head, Discover loads with idea
   assert.match(i5, /loadJs\("ui8\.js"\)/);
   assert.match(app, /loadJs\("back\.js"\)\.catch\(\(\)=>\{\}\);\nconst focus/, "Back handler loads at boot, before any data (fix 11)");
   assert.match(sw, /"ui8\.js", "back\.js", "sentry\.js", "clarity\.js"\]\);/);
-  assert.match(sw, /\.concat\("dark\.css", "ui8\.css", "lf\.js", /);
+  assert.match(sw, /const STYLES = \["dark\.css", "ui8\.css", "lf\.js"\]/);
   assert.match(back, /BACK_OVERLAYS = "[^"]*#discover[^"]*"/, "Back closes Discover too");
   assert.doesNotMatch(await read("ideas.js"), /addEventListener\("popstate"/, "only one Back handler");
 });

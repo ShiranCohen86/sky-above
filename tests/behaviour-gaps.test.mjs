@@ -62,7 +62,7 @@ test("a slow answer from the previous request doesn't replace the newer planes",
 });
 function pusher({ status = 200, off = false } = {}) {
   const calls = [], S = { me: ME, pushOff: off }, sub = { options: {}, toJSON: () => ({ endpoint: "e" }), unsubscribe: async () => {} };
-  const sb = { S, DEMO: false, pushApi: () => "https://api", window: { PushManager: 1 }, canNotify: () => true, movedKm: () => 0, Date, Math, JSON, Error, navigator: { serviceWorker: { ready: Promise.resolve({ pushManager: { getSubscription: async () => sub, subscribe: async () => sub } }) } }, keyBytes: () => [], syncBody: () => ({}), savePushSync: async () => {}, save() {}, pushStatus() {}, pushLive: false, pushFull: false,
+  const sb = { S, DEMO: false, pushApi: () => "https://api", window: { PushManager: 1 }, canNotify: () => true, gpsFake: () => false, movedKm: () => 0, Date, Math, JSON, Error, navigator: { serviceWorker: { ready: Promise.resolve({ pushManager: { getSubscription: async () => sub, subscribe: async () => sub } }) } }, keyBytes: () => [], syncBody: () => ({}), savePushSync: async () => {}, save() {}, pushStatus() {}, pushLive: false, pushFull: false,
     fetch: async (u, o) => { calls.push(u); return u.endsWith("/key") ? { json: async () => ({ key: "k" }) } : { status, ok: status < 300 }; } };
   vm.createContext(sb); vm.runInContext(seg("async function pushSend(", '$("push-btn").addEventListener') + "\nvar go = pushSend;", sb); return { sb, S, calls };
 }

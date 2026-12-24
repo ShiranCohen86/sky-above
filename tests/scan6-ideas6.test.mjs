@@ -7,7 +7,7 @@ import vm from "node:vm";
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
 const src = await read("ideas6.js");
 
-function load({ LS = {}, planes = [], extra = {}, lang = "he", sunAlt = null, now = Date.now() } = {}) {
+function load({ LS = {}, planes = [], extra = {}, lang = "he", sunAlt = null, now = Date.now(), today = null } = {}) {
   const cls = new Set(), notes = [], said = [], modals = [];
   const el = () => ({ classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, setAttribute() {}, insertAdjacentHTML() {}, remove() {} });
   const sb = {
@@ -24,6 +24,7 @@ function load({ LS = {}, planes = [], extra = {}, lang = "he", sunAlt = null, no
     window: { sunAlt: sunAlt || undefined, skyIdeas2: { modal: (title, body, onClick) => { const box = { title, body, onClick, inner: body, querySelector: s => s === ".i2-body" ? { set innerHTML(v) { box.inner = v; } } : el(), querySelectorAll: () => [], addEventListener() {} }; modals.push(box); return box; } } }
   };
   sb.window.window = sb.window;
+  if (today) sb.Date = class extends Date { constructor(...a) { if (a.length) super(...a); else super(today); } };
   vm.createContext(sb);
   vm.runInContext(src, sb);
   return { I: sb.window.skyIdeas6, LS, cls, notes, said, modals, sb };
@@ -32,11 +33,12 @@ const plane = over => ({ hex: "4x0001", call: "ELY001", km: 0.8, altM: 9000, lat
 
 test("18: the weekly summary names the whole busiest day, and leaves out countries when it doesn't know them", () => {
   const LS = { "sky-week": { "2026-12-20": { h: ["a", "b", "c", "d", "e", "f"], c: [] } } }; // 20.12.2026 = יום ראשון
-  const he = load({ LS });
+  const today = "2026-12-22T12:00"; // הסיכום סופר רק את 7 הימים האחרונים (DUET-03)
+  const he = load({ LS, today });
   he.I.weekly();
   assert.match(he.modals[0].body, /ראשון/);
   assert.doesNotMatch(he.modals[0].body, /0 מדינות|0 countries/);
-  const en = load({ LS, lang: "en" });
+  const en = load({ LS, lang: "en", today });
   en.I.weekly();
   assert.match(en.modals[0].body, /Sunday/);
 });

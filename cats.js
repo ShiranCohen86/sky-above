@@ -55,7 +55,7 @@ window.alertStageDue=(p,lead,near,done=[])=>{
   if (!p.motionKnown || p.cpaT <= 0 || p.cpaKm > near || !done.length && p.km <= near && p.cpaT > lead && p.kmh < 50) return !done.length && p.km <= near ? "over" : null;
   if (lead <= 60) return !done.length && (p.cpaT <= lead || p.km <= near) ? "once" : null;
   if (!done.length && p.cpaT > 60 && p.cpaT <= 90) return "t60";
-  if (!done.length && p.km <= near && p.cpaT > lead) return "t" + lead; // שלב ראשון
+  if (!done.length && p.km <= near && p.cpaT > lead) return "t" + lead;
   const due = [lead, 60].filter(t => p.cpaT <= t && !tDone(t));
   return due.length && !(done.length && p.kmh < 50) ? "t" + Math.min(...due) : null;
 };

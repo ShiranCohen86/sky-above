@@ -3,17 +3,19 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-519e7c6f92";
-const VERSION = "2.53.2"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-249988d32e";
+const VERSION = "2.53.3"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
-const NOTIF_ICONS = ["jet", "wide", "fighter", "prop", "heli"].flatMap(s => [`icons/n-${s}.png`, `icons/b-${s}.png`]).concat("dark.css", "ui8.css", "lf.js", "vendor/leaflet.js", "vendor/leaflet.css", "fonts/rubik.css", ...[400, 500, 700].flatMap(w => [`fonts/rubik-hebrew-${w}-normal.woff2`, `fonts/rubik-latin-${w}-normal.woff2`])); // גופן מקומי (81)
+const NOTIF_ICONS = ["jet", "wide", "fighter", "prop", "heli"].flatMap(s => [`icons/n-${s}.png`, `icons/b-${s}.png`]).concat("vendor/leaflet.js", "vendor/leaflet.css", "fonts/rubik.css", ...[400, 500, 700].flatMap(w => [`fonts/rubik-hebrew-${w}-normal.woff2`, `fonts/rubik-latin-${w}-normal.woff2`])); // גופן מקומי (81)
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
 // כדי שתגובות פרטיות או שגיאות לא יישמרו במכשיר.
-const SHELL_PATHS = new Set(SHELL.map(p => p === "./" ? "" : p));
+// עיצוב ומפה שנטענים בפתיחה: חלק מהגרסה כמו style.css, כדי ש-app.js חדש לא ירוץ עם עיצוב ישן
+const STYLES = ["dark.css", "ui8.css", "lf.js"];
+const SHELL_PATHS = new Set([...SHELL, ...STYLES].map(p => p === "./" ? "" : p));
 // ליבה אטומית, אייקונים בנפרד: כשל אייקון אחד לא מפיל את כל ההתקנה
-const CORE = SHELL.filter(p => !p.startsWith("icons/")), ICONS = [...SHELL.filter(p => p.startsWith("icons/")), ...NOTIF_ICONS];
+const CORE = [...SHELL.filter(p => !p.startsWith("icons/")), ...STYLES], ICONS = [...SHELL.filter(p => p.startsWith("icons/")), ...NOTIF_ICONS];
 // Cloudflare מפנה /index.html ו-/privacy.html ב-307. תשובה מופנית שנשמרה במטמון
 // והוגשה לניווט מפילה אותו ב-ERR_FAILED (שוחזר ב-Chrome: הפתיחה הקרה הראשונה
 // אחרי כל עדכון SW נכשלה). לכן שומרים ומגישים תמיד עותק נקי, לא מופנה.
@@ -174,6 +176,7 @@ self.addEventListener("push", e => {
   // גם כשסגרת אותו כבר (ממצא 60): סגירות מ-5 הדקות האחרונות נשמרות
   // כפתורים בהתראה על מטוס (160): הצגה במפה, והשתקת המטוס ל-24 שעות
   if (d.hex) o.actions = d.lang === "en" ? [{ action: "map", title: "Show on map" }, { action: "mute", title: "Mute this plane for 24 h" }] : [{ action: "map", title: "הצגה במפה" }, { action: "mute", title: "השתקת המטוס ל-24 שעות" }];
+  if (d.ctx?.cat === "sos" || d.ctx?.sos && d.ctx.cat === "flight") o.actions?.pop(); // מצוקה: השרת מתעלם מהשתקה, אז לא מציעים אותה
   const quiet = () => { o.renotify = false; o.silent = true; delete o.vibrate; };
   e.waitUntil(Promise.all([self.registration.getNotifications({ tag }).catch(() => []), closedRecently()]).then(([ns, closed]) => {
     if (st && (ns.some(n => n.data?.st === st && Date.now() - n.timestamp < 3e5) || Date.now() - (closed[tag + "|" + st] || 0) < 3e5)) quiet();

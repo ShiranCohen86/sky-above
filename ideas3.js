@@ -687,6 +687,8 @@ body:has(.kid) .alerts{display:none}
   addEventListener("hashchange", shortcut);
   sample();
   setInterval(() => { sample(); emptyCheck(); }, 60000);
+  // החלפת שפה: הכפתור מתעדכן מיד (לא בטיק הבא), והודעת קורא המסך הישנה נמחקת
+  addEventListener("skylang", () => { searchBtnLabel(); const d = $("data-live"); if (d) d.textContent = ""; });
   setInterval(() => { if (document.hidden) return; searchBtnLabel(); if (searchBox) { if (location.hash === "#settings") closeSearch(false); else drawSearch(); } }, 1000); // תוצאות חיות, בלי לגנוב פוקוס
   serverBusy();
   window.skyIdeas3 = { logCsv, logCard, busy, busyAvg, busyText, chartSvg, sample, localBusy, emptyCheck, myFlights, myStats, gcKm, gcPath, lookup, cleanAp, searchPlanes, openSearch, closeSearch, relTag, tagReliability, winOk, speakDir, classOn: () => !!classBox, speakDirText, openClass, closeClass, buildGroupB };
