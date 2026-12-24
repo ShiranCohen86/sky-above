@@ -142,12 +142,12 @@ test("service worker: the SHELL list matches the checker, lazy files and Leaflet
   const sw = await read("sw.js");
   const shell = JSON.parse(sw.match(/const SHELL = (\[[^\]]*\])/)[1]).filter(p => p !== "./" && !p.startsWith("icons/"));
   assert.deepEqual(shell, SHELL_FILES);
-  assert.match(sw, /const LAZY = new Set\(\["more\.js", "ideas\.js", "ideas2\.js", "ideas3\.js", "ideas4\.js", "usage\.js", "insights\.js", "privacy-card\.js", "ideas5\.js", "ideas6\.js", "ideas7\.js", "sat\.js", "pointer\.js", "board\.js", "voice\.js", "cats2\.js", "ui8\.js", "back\.js"\]\)/);
+  assert.match(sw, /const LAZY = new Set\(\["more\.js", "ideas\.js", "ideas2\.js", "ideas3\.js", "ideas4\.js", "usage\.js", "insights\.js", "privacy-card\.js", "ideas5\.js", "ideas6\.js", "ideas7\.js", "sat\.js", "pointer\.js", "board\.js", "voice\.js", "cats2\.js", "ui8\.js", "back\.js", "sentry\.js", "clarity\.js"\]\)/);
   assert.match(sw, /vendor\/leaflet\.js/); // PERF-03: local copy, no third party
   assert.ok(!SHELL_FILES.includes("more.js"), "more.js is not part of the first load");
   const headers = await read("_headers");
   assert.doesNotMatch(headers, /unpkg/);
-  assert.match(headers, /script-src 'self';/);
+  assert.match(headers, /script-src 'self' https:\/\/\*\.clarity\.ms;/);
 });
 
 test("first load: album, history, share, feedback, demo and trail drawing load on demand", async () => {

@@ -94,17 +94,43 @@ test("10 clouds: LCL base estimate and hidden/maybe/dim verdicts, no data means 
   assert.doesNotMatch(api.boardHtml({ total: 50, low: 50, mid: 0, high: 0, base: null }), /כ-0 מ/);
 });
 
-test("10 weather fetch: parses Open-Meteo, failure falls back to null without inventing sky", async () => {
+test("10 weather fetch: via /api/weather with 2-decimal location, failure falls back to null", async () => {
   const ok = await load({ fetch: async url => {
-    assert.match(url, /api\.open-meteo\.com/);
-    assert.match(url, /cloud_cover_low/);
-    assert.doesNotMatch(url, /32\.08/, "location rounded, not exact");
-    return { ok: true, json: async () => ({ current: { cloud_cover: 40, cloud_cover_low: 30, cloud_cover_mid: 10, cloud_cover_high: 5, temperature_2m: 18, dew_point_2m: 10 } }) };
+    assert.match(url, /^\/api\/weather\?lat=32\.08&lon=34\.78$/, "rounded to ~1 km on device, exact location stays home");
+    return { ok: true, json: async () => ({ ok: true, cloudCover: 40, cloudLow: 30, cloudMid: 10, cloudHigh: 5,
+      cloudBaseM: 1000, visibilityM: 18000, weatherCode: 2, isDay: true, precipitationMm: 0 }) };
   } });
   const w = await ok.api.weather();
-  assert.equal(w.total, 40); assert.equal(w.base, 1000);
+  assert.equal(w.total, 40); assert.equal(w.base, 1000); assert.equal(w.vis, 18000); assert.equal(w.day, true);
   const bad = await load();
   assert.equal(await bad.api.weather(), null);
+  const quiet = await load({ fetch: async () => ({ ok: true, json: async () => ({ ok: false }) }) });
+  assert.equal(await quiet.api.weather(), null, "server { ok: false } invents no sky");
+});
+
+test("10 go verdict: go now/wait and eye/map from low cloud, visibility, rain, night", async () => {
+  const { api, sb } = await load();
+  const base = { total: 20, low: 10, mid: 5, high: 5, base: null, vis: 25000, code: 1, day: true, precip: 0 };
+  assert.deepEqual({ ...api.goVerdict(base) }, { go: "now", see: "eye", why: "low" });
+  assert.deepEqual({ ...api.goVerdict({ ...base, low: 85, total: 90 }) }, { go: "wait", see: "map", why: "low" });
+  assert.deepEqual({ ...api.goVerdict({ ...base, low: 55 }) }, { go: "now", see: "maybe", why: "low" });
+  assert.deepEqual({ ...api.goVerdict({ ...base, code: 63, precip: 1.2 }) }, { go: "wait", see: "map", why: "rain" });
+  assert.deepEqual({ ...api.goVerdict({ ...base, code: null, precip: 0.6 }) }, { go: "wait", see: "map", why: "rain" });
+  assert.deepEqual({ ...api.goVerdict({ ...base, vis: 1200, code: 45 }) }, { go: "wait", see: "map", why: "vis" });
+  assert.deepEqual({ ...api.goVerdict({ ...base, vis: 4500 }) }, { go: "now", see: "maybe", why: "vis" });
+  assert.deepEqual({ ...api.goVerdict({ ...base, day: false }) }, { go: "now", see: "eye", why: "night" });
+  assert.deepEqual({ ...api.goVerdict({ ...base, precip: 0.6 }) }, { go: "now", see: "eye", why: "low" }, "rain in the last hour, clear code now: not raining now");
+  assert.equal(api.goVerdict(null), null);
+  assert.equal(api.goVerdict({ total: NaN }), null);
+  // שורת הציון בעברית ובאנגלית, עם סיבה קצרה ולא דיוק מומצא
+  assert.match(api.goLine(base), /צא עכשיו · כנראה נראה בעין — עננות נמוכה 10% · ראות 20\+ ק"מ/);
+  assert.match(api.goLine({ ...base, low: 85 }), /חכה · כנראה רק במפה/);
+  sb.S.lang = "en";
+  assert.match(api.goLine(base), /Go out now · probably visible to the eye — low cloud 10% · visibility 20\+ km/);
+  assert.match(api.goLine({ ...base, code: 95 }), /Wait · probably map-only — raining now/);
+  // הלוח מציג את הציון בראש מקטע העננות
+  sb.S.lang = "he";
+  assert.match(api.boardHtml(base), /i4-go[^<]*<\/p>|צא עכשיו/);
 });
 
 test("11 predicted noise: distance decay, class ordering, forecast window and bands", async () => {
@@ -209,6 +235,27 @@ test("modal background inert: refcounted for nested modals, restored to prior st
   assert.match(src, /if \(closed\) return; closed = true;/, "double close cannot splice another modal");
 });
 
+test("10 air quality: one AQ line HE+EN under clouds, US bands, absent means no line", async () => {
+  const { api, sb } = await load();
+  const base = { total: 20, low: 10, mid: 5, high: 5, base: null, vis: 25000, code: 1, day: true, precip: 0 };
+  const w = api.parseWx({ cloudCover: 20, aqiUs: 87, pm25: 21.4, pm10: 38, dust: 12 });
+  assert.equal(w.aqi, 87); assert.equal(w.pm25, 21.4);
+  assert.match(api.aqLine(w), /איכות אוויר: AQI 87 \(בינוני\) · PM2\.5 21 µg\/m³/);
+  const he = api.boardHtml({ ...base, aqi: 87, pm25: 21.4 });
+  assert.ok(he.indexOf("איכות אוויר") > he.indexOf("כיסוי עננים"), "AQ line under the cloud section");
+  assert.ok(he.indexOf("איכות אוויר") < he.indexOf("רעש חזוי"), "still inside cloud section, before noise");
+  sb.S.lang = "en";
+  assert.match(api.aqLine({ aqi: 42, pm25: 9.6 }), /Air quality: AQI 42 \(good\) · PM2\.5 10 µg\/m³/);
+  assert.match(api.boardHtml({ ...base, aqi: 42, pm25: 9.6 }), /Air quality: AQI 42 \(good\)/);
+  for (const [a, label] of [[50, "good"], [51, "moderate"], [101, "unhealthy for sensitive groups"],
+    [151, "unhealthy"], [201, "very unhealthy"], [301, "hazardous"]])
+    assert.ok(api.aqLine({ aqi: a, pm25: null }).includes(`(${label})`), a + " " + label);
+  assert.equal(api.aqLine({ ...base }), "", "no AQ data, no line");
+  assert.equal(api.aqLine(null), "");
+  assert.doesNotMatch(api.boardHtml(base), /Air quality|AQI/, "absent AQ invents nothing");
+  assert.match(api.aqLine({ aqi: null, pm25: 33 }), /PM2\.5 33/, "PM alone still shows");
+});
+
 test("seeLine cloud duplication: ideas.js skips its cloud line when ideas4 has a layered verdict", async () => {
   const [i1, i4] = await Promise.all([read("ideas.js"), read("ideas4.js")]);
   assert.match(i4, /window\.skyCloud4 = p => cloudVerdict\(p, wx\.v\)/);
@@ -230,4 +277,28 @@ test("future compass calibration: camOff.h shifts only the phone-compass reading
   const src = await read("ideas4.js");
   assert.match(src, /calHint/, "photo row can show the calibrated compass reading");
   assert.doesNotMatch(src, /setIS\("camOff"/, "board reads calibration, never writes it");
+});
+
+test("golden/blue hour and sunrise/sunset computed locally, sane for Tel Aviv winter", async () => {
+  const { api } = await load();
+  const noon = Date.UTC(2026, 11, 20, 10, 0); // 12:00 IST
+  const st = api.sunTimes(ME[0], ME[1], noon);
+  assert.ok(st.sunrise < noon && st.sunset > noon, "sunrise before, sunset after noon");
+  const dayH = (st.sunset - st.sunrise) / 3600000;
+  assert.ok(dayH > 9.5 && dayH < 10.5, "winter day length " + dayH);
+  assert.ok(st.golden && !st.golden.now && st.golden.start > noon && st.golden.end > st.golden.start);
+  assert.ok(api.sunPos(ME[0], ME[1], st.golden.start).alt > -4.2 && api.sunPos(ME[0], ME[1], st.golden.start).alt < 6.2);
+  // בתוך שעת זהב בערב: now=true והסוף אחרי ההתחלה
+  const eve = st.golden.start + 600000;
+  const st2 = api.sunTimes(ME[0], ME[1], eve);
+  assert.ok(st2.golden.now && st2.golden.end > eve);
+  const html = api.boardHtml(null);
+  assert.match(html, /שעת הזהב|שעת זהב|שעה כחולה/);
+});
+
+test("golden window end survives sun peak inside the band (Reykjavik winter)", async () => {
+  const { api } = await load();
+  const st = api.sunTimes(64.15, -21.94, Date.UTC(2026, 11, 21, 12, 0));
+  assert.ok(st.golden && st.golden.end != null && st.golden.end > st.golden.start,
+    JSON.stringify(st.golden));
 });

@@ -22,6 +22,8 @@ import { addUsage, flushUsage, dailyUsageReport, usageView, hideHint } from "../
 import { enqueue, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
 import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
+import { captureSentry, captureBrowser, workerCapOk, sentryOn } from "../../lib/sentry.mjs";
+import { clarityConfig } from "../../lib/clarity.mjs";
 
 const json = (req, body, status = 200, extra = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...corsHeaders(req), ...extra } });
@@ -238,23 +240,25 @@ export class Hub extends DurableObject {
       // נמשך דרך ה-fallback (src=fi) בלי לגעת במכסת lol; מטמון תא של 25
       // שניות משותף ל-API של הלקוח, ופגיעת מטמון לא נספרת שוב.
       const data = await planesCached(la, lo, { sources: want.sources || ["adsb.fi"], fiGapMs: 1100,
-        key: env.ADSB_LOL_API_KEY || "", fallback: env.PLANES_API || "", fallbackKey: env.PLANES_API_KEY || "" });
+        key: env.ADSB_LOL_API_KEY || "", flyKey: env.FLYITALYADSB_API_KEY || "",
+        flyGate: () => this.spend([["fly-min", 1, 20, 60000], ["fly-day", 1, 8000, 86400000]]),
+        fallback: env.PLANES_API || "", fallbackKey: env.PLANES_API_KEY || "" });
       if (!data.sources.length || data.stale) { // התראות לעולם לא מנתון stale
         const err = new Error("no source: " + data.failed.join(","));
-        err.calls = data.calls || 0; err.fiCalls = data.fiCalls || 0; err.lolCalls = data.lolCalls || 0;
+        err.calls = data.calls || 0; err.fiCalls = data.fiCalls || 0; err.lolCalls = data.lolCalls || 0; err.flyCalls = data.flyCalls || 0;
         throw err;
       }
       // תשובה ממטמון התא (עד 25 שניות): הגיל נוסף למיקום, כדי שהחיזוי יתחיל מהזמן הנכון
       const age = Math.max(0, Math.min(180, Number(data.age) || 0)), ac = data.ac || [];
       const out = age ? ac.map(a => a && typeof a === "object" ? { ...a, seen_pos: (Number(a.seen_pos) || 0) + age } : a) : ac;
-      out.calls = data.calls || 0; out.fiCalls = data.fiCalls || 0; out.lolCalls = data.lolCalls || 0;
+      out.calls = data.calls || 0; out.fiCalls = data.fiCalls || 0; out.lolCalls = data.lolCalls || 0; out.flyCalls = data.flyCalls || 0;
       out.sources = data.sources; out.cached = !!data.cached;
       out.via = data.via || "direct"; // ל-health: חלק ה-fallback, בלי הכתובת/המפתח (ממצא 5)
       return out;
     }, async (...a) => (await opsSettings(this.ctx.storage)).pushOn ? sendPush(...a) : HELD, Date.now(), // מתג העצירה נבדק לפני כל שליחה, גם באמצע סריקה
      async call => {
       try { return await route(call); } catch { return null; } // מסלול הוא תוספת, כשל לא עוצר התראה
-    }, hex => photoFor(hex), budget, { ...opts, daily, fetchBoard: async (dir = "A") => {
+    }, hex => photoFor(hex), budget, { ...opts, daily, fly: !!env.FLYITALYADSB_API_KEY, fetchBoard: async (dir = "A") => {
       // "אוספים מהשדה" (נחיתות) והתראת המראה (המראות): לוח נתב"ג ישירות מ-data.gov.il
       return (await tlvBoard(dir === "D" ? "D" : "A")).flights;
     } });
@@ -282,7 +286,8 @@ export default {
   async fetch(req, env, ctx) {
     try { return await this.route(req, env, ctx); }
     catch (e) {
-      console.log(JSON.stringify({ event: "fetch-error", error: String(e) }));
+      console.log(JSON.stringify({ event: "fetch-error", error: String(e?.name || "Error") }));
+      try { if (sentryOn(env) && workerCapOk("w:" + (e?.name || "Error"))) ctx?.waitUntil?.(captureSentry(env, e, { path: new URL(req.url).pathname })); } catch {}
       if (!(e instanceof TypeError)) try { reportError(e?.name, batch => hub(env).incidents("server_error", batch), p => ctx?.waitUntil?.(p)); } catch {} // יומן התקלות במסך הניהול
       return json(req, { error: e instanceof TypeError ? "bad request" : "server error" }, e instanceof TypeError ? 400 : 500); }
   },
@@ -433,6 +438,14 @@ export default {
       return json(req, { error: "not found" }, 404);
     }
     // נתוני טיסות: /api/planes, /api/route, /api/track, /api/tlv (lib/api.mjs)
+    if (u.pathname === "/api/clarity-config" && req.method === "GET") return json(req, clarityConfig(env), 200, { "Cache-Control": "no-store" });
+    if (u.pathname === "/api/sentry-config" && req.method === "GET") { const on = sentryOn(env); return json(req, { enabled: on, until: on ? Date.parse(env.SENTRY_UNTIL) : 0 }, 200, { "Cache-Control": "no-store" }); }
+    if (u.pathname === "/api/sentry-event" && req.method === "POST") {
+      if (!sentryOn(env)) return json(req, { ok: false, off: true }, 200);
+      if (!allow("sentry:" + ipKey(clientIp(req)), 10, 300000)) return json(req, { error: "too many" }, 429);
+      const b = await readJson(req, 4000); if (!b) return json(req, { error: "bad request" }, 400);
+      ctx?.waitUntil?.(captureBrowser(env, b)); return json(req, { ok: true }, 202);
+    }
     if (u.pathname.startsWith("/api/")) return handleApi(req, env, { spend: entries => hub(env).spend(entries) });
     if (u.pathname === "/health") {
       // SA-SEC-04: ציבורי = ok בלבד. מנויים/מכסות/זמנים לא נחשפים לתזמון שריפת מכסה;
@@ -451,6 +464,6 @@ export default {
     return json(req, { error: "not found" }, 404);
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(hub(env).check().then(r => console.log(JSON.stringify({ event: "check", ...r })), e => console.log(JSON.stringify({ event: "check-failed", error: String(e) }))));
+    ctx.waitUntil(hub(env).check().then(r => console.log(JSON.stringify({ event: "check", ...r })), e => { console.log(JSON.stringify({ event: "check-failed", error: String(e?.name || "Error") })); return captureSentry(env, e, { path: "/scheduled" }); }));
   }
 };

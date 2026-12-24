@@ -192,7 +192,7 @@ const noData = async () => ({ ok: false, status: 404, headers: { get: () => null
 test("boot: fresh user, shell+lazy execute in index.html order, honest no-data state (EN)", async () => {
   const srcs = shellOrder();
   assert.deepEqual(srcs,
-    ["lang.js", "vendor/leaflet.js", "lf.js", "data.js", "config.js", "cats.js", "changelog.js", "app.js"],
+    ["lang.js", "vendor/leaflet.js", "lf.js", "data.js", "config.js", "cats.js", "changelog.js", "sentry.js", "clarity.js", "app.js"],
     "סדר טעינת shell השתנה");
   assert.ok(srcs.indexOf("lf.js") === srcs.findIndex(s => s.includes("leaflet")) + 1, "2.47, fix 30: the map library fallback runs right after Leaflet");
   assert.ok(srcs.some(s => s.includes("leaflet")), "Leaflet חסר מה-shell");
@@ -465,8 +465,8 @@ test("39/41: single yellow is owner decision everywhere; help names only live so
   }
   const more = await read("more.js");
   assert.doesNotMatch(more, /helpText: "[^"]*OpenSky/);
-  assert.match(more, /helpText: "המטוסים מגיעים ממקורות ADS-B פתוחים \(adsb\.fi ו-adsb\.lol\)/);
-  assert.match(more, /helpText: "Planes come from open ADS-B sources \(adsb\.fi and adsb\.lol\)/);
+  assert.match(more, /helpText: "המטוסים מגיעים ממקורות ADS-B פתוחים \(adsb\.fi, adsb\.lol ו-FlyItalyADSB\)/);
+  assert.match(more, /helpText: "Planes come from open ADS-B sources \(adsb\.fi, adsb\.lol and FlyItalyADSB\)/);
 });
 
 test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, shell 169 bytes free", async () => {

@@ -242,7 +242,7 @@ test("review6: SOS suppressed for a close location also marks sos1 (server and c
   const sandbox = { planes: new Map([["abc123", p]]), alertLocs: () => [{ id: "me", name: "המיקום שלי", ll: TLV }, place],
     S: { quiet: false, lead: 3, alerts: ["sos"] }, DEMO: false, document: { hidden: false }, canNotify: () => true,
     nearFor: () => 30, geom: () => ({ km: 22, cpaKm: 0, cpaT: 100, bearing: 0 }), loadPhoto: () => {},
-    alertStageDue: () => "t180", alertCooldown: () => 0, movedKm: () => 4, CATS: [{ id: "sos" }], FLIGHT_CAT: { id: "flight" },
+    alertableOf: x => !x?.dis && x?.disputed !== 1 && !(x?.rel < 40), alertStageDue: () => "t180", alertCooldown: () => 0, movedKm: () => 4, CATS: [{ id: "sos" }], FLIGHT_CAT: { id: "flight" },
     store: { get: (k, d) => storeMap.get(k) ?? d, set: (k, v) => storeMap.set(k, v) }, SOS_ONCE_MS: 86400000,
     showAlert: (x, cat, when, soon, stage, g, loc) => shown.push(loc), t: k => k, mins: () => "x" };
   vm.runInNewContext(seg + "\ncheckAlerts();", sandbox);

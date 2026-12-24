@@ -1,7 +1,8 @@
 // השמיים מעלינו - רעיונות קבוצה C (20.12.2026): לוח צלם שמש/ירח, עננות שמסתירה,
 // רעש חזוי לפני מעבר, מסלול נדיר בנתב"ג, וייצוא טיסה ליומן (ICS).
 // נטען אחרי ideas3.js, ולא בפתיחה הראשונה. בלי מפתח ובלי עלות: חישוב מקומי +
-// Open-Meteo חינמי (כבר מאושר ב-CSP). כל מספר כאן הערכה, והניסוח אומר זאת.
+// Open-Meteo חינמי דרך /api/weather של השרת (מיקום מעוגל לכ-1 ק"מ, מטמון 15 דק׳).
+// כל מספר כאן הערכה, והניסוח אומר זאת.
 (function () {
   const TX = {
     he: {
@@ -14,11 +15,18 @@
       calHint: " · מצפן הטלפון עם הכיול שלך: כ-{c}°",
       sun: "שמש", moon: "ירח", sunNow: "השמש עכשיו {dir}, {el}° מעל האופק", moonNow: "הירח עכשיו {dir}, {el}° מעל האופק, מואר כ-{i}%",
       bodyDown: "השמש והירח לא זמינים לצילום כרגע (מתחת לאופק או ירח כמעט חשוך).",
+      goldenNow: "🌅 שעת זהב עכשיו, עד {t} — האור הכי יפה למטוסים.", goldenNext: "🌅 שעת הזהב הבאה {a}–{b}.",
+      blueNow: "🌆 שעה כחולה עכשיו, עד {t}.", sunTimes: "זריחה {r} · שקיעה {s}",
       cloud: "☁️ עננות", cloudNone: "אין כרגע נתוני עננות (אין חיבור למזג האוויר). ההתראות ממשיכות כרגיל.",
       cloudSum: "כיסוי עננים {t}% (נמוך {l}% · בינוני {m}% · גבוה {h}%). בסיס ענן נמוך מוערך כ-{b} מ׳.",
       cloudSumNoBase: "כיסוי עננים {t}% (נמוך {l}% · בינוני {m}% · גבוה {h}%).",
       cloudHiddenN: "כ-{n} מהמטוסים הקרובים כנראה מוסתרים מעל העננים — שווה לחכות או להסתכל על הנמוכים.",
       cloudClear: "השמיים פתוחים יחסית — מטוסים קרובים אמורים להיראות.",
+      aq: "🌫️ איכות אוויר: AQI {a} ({label}) · PM2.5 {p} µg/m³", aqNoPm: "🌫️ איכות אוויר: AQI {a} ({label})",
+      aqPmOnly: "🌫️ איכות אוויר: PM2.5 {p} µg/m³",
+      aqGood: "טוב", aqMod: "בינוני", aqSens: "לא בריא לרגישים", aqBad: "לא בריא", aqVery: "לא בריא מאוד", aqHaz: "מסוכן",
+      goNow: "🧭 צא עכשיו", goWait: "🧭 חכה", seeEye: "כנראה נראה בעין", seeMaybeEye: "אולי ייראה בעין", seeMap: "כנראה רק במפה",
+      rLow: "עננות נמוכה {l}%", rTotal: "עננות {t}%", rRain: "גשם עכשיו", rVis: "ראות {v} ק\"מ", rNight: "לילה — מחפשים אורות של מטוס",
       seeHiddenLow: "☁️ כנראה מעל העננים הנמוכים (בסיס מוערך כ-{b} מ׳) — אולי לא ייראה מהקרקע",
       seeMaybe: "☁️ עננות נמוכה חלקית — ייתכן שיוסתר לרגעים",
       seeHiddenMid: "☁️ כנראה מעל שכבת עננים בינונית — אולי לא ייראה מהקרקע",
@@ -50,11 +58,18 @@
       calHint: " · phone compass with your calibration: about {c}°",
       sun: "sun", moon: "moon", sunNow: "The sun is now {dir}, {el}° above the horizon", moonNow: "The moon is now {dir}, {el}° above the horizon, about {i}% lit",
       bodyDown: "The sun and moon are not available for a photo right now (below the horizon, or a nearly dark moon).",
+      goldenNow: "🌅 Golden hour now, until {t} — the best light for planes.", goldenNext: "🌅 Next golden hour {a}–{b}.",
+      blueNow: "🌆 Blue hour now, until {t}.", sunTimes: "Sunrise {r} · sunset {s}",
       cloud: "☁️ Clouds", cloudNone: "No cloud data right now (weather unreachable). Alerts keep working as usual.",
       cloudSum: "Cloud cover {t}% (low {l}% · mid {m}% · high {h}%). Estimated low cloud base about {b} m.",
       cloudSumNoBase: "Cloud cover {t}% (low {l}% · mid {m}% · high {h}%).",
       cloudHiddenN: "About {n} of the nearby planes are probably hidden above the clouds — wait, or watch the low ones.",
       cloudClear: "The sky is fairly open — nearby planes should be visible.",
+      aq: "🌫️ Air quality: AQI {a} ({label}) · PM2.5 {p} µg/m³", aqNoPm: "🌫️ Air quality: AQI {a} ({label})",
+      aqPmOnly: "🌫️ Air quality: PM2.5 {p} µg/m³",
+      aqGood: "good", aqMod: "moderate", aqSens: "unhealthy for sensitive groups", aqBad: "unhealthy", aqVery: "very unhealthy", aqHaz: "hazardous",
+      goNow: "🧭 Go out now", goWait: "🧭 Wait", seeEye: "probably visible to the eye", seeMaybeEye: "may be visible to the eye", seeMap: "probably map-only",
+      rLow: "low cloud {l}%", rTotal: "cloud cover {t}%", rRain: "raining now", rVis: "visibility {v} km", rNight: "night — look for plane lights",
       seeHiddenLow: "☁️ Probably above the low clouds (base estimated at {b} m) — may not be visible from the ground",
       seeMaybe: "☁️ Patchy low cloud — may be hidden at times",
       seeHiddenMid: "☁️ Probably above a mid cloud layer — may not be visible from the ground",
@@ -126,6 +141,44 @@
   }
   const sepDeg = (a, b) => Math.acos(Math.max(-1, Math.min(1,
     Math.sin(a.alt * R) * Math.sin(b.alt * R) + Math.cos(a.alt * R) * Math.cos(b.alt * R) * Math.cos((a.az - b.az) * R)))) / R;
+  // שעת זהב (שמש -4°..6°), שעה כחולה (-6°..-4°), זריחה/שקיעה (-0.833°):
+  // סריקה מקומית, בלי API. חלון נוכחי או הבא; null כשאין חצייה (קוטב).
+  function sunTimes(lat, lon, now = Date.now()) {
+    const alt = t => sunPos(lat, lon, t).alt, step = 300000;
+    const crossAfter = (level, rising, after) => {
+      let prev = alt(after);
+      for (let t = after + step; t <= after + 172800000; t += step) {
+        const a = alt(t);
+        if (rising ? prev < level && a >= level : prev >= level && a < level) {
+          let lo = t - step, hi = t;
+          for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2;
+            if ((alt(mid) >= level) === rising) hi = mid; else lo = mid; }
+          return hi;
+        }
+        prev = a;
+      }
+      return null;
+    };
+    // זריחה/שקיעה של אותו יום מקומי: חצייה בתוך היום, אחרת הבאה אחריו
+    const dayStart = new Date(now); dayStart.setHours(0, 0, 0, 0);
+    const today = (level, rising) => {
+      const t = crossAfter(level, rising, dayStart.getTime());
+      return t != null && t < dayStart.getTime() + 90000000 ? t : crossAfter(level, rising, now);
+    };
+    // סוף חלון = היציאה המוקדמת מבין שני הגבולות (שיא/שפל בתוך הרצועה לא שובר)
+    const winEnd = (lo, hi, from) => [crossAfter(hi, true, from), crossAfter(lo, false, from)]
+      .filter(t => t != null).sort((x, y) => x - y)[0] ?? null;
+    const win = (lo, hi) => {
+      const a = alt(now);
+      if (a >= lo && a <= hi) return { start: now, end: winEnd(lo, hi, now), now: true };
+      const starts = [crossAfter(lo, true, now), crossAfter(hi, false, now)]
+        .filter(t => t != null).sort((x, y) => x - y);
+      if (!starts.length) return null;
+      return { start: starts[0], end: winEnd(lo, hi, starts[0]), now: false };
+    };
+    return { sunrise: today(-0.833, true), sunset: today(-0.833, false),
+      golden: win(-4, 6), blue: win(-6, -4) };
+  }
   // מיקום מטוס חזוי בעוד t שניות (קו ישר במהירות הנוכחית) ככיוון וגובה בשמיים מהצופה
   function planeSky(p, ll, t) {
     const dist = (p.kmh || 0) / 3600 * t, tr = (p.track || 0) * R;
@@ -176,30 +229,74 @@
       best: out[0] && out[0].sep <= 15 ? out[0] : null };
   }
   // ---------- 10. עננות: כיסוי לפי שכבה + בסיס מוערך מטמפרטורה ונקודת טל ----------
-  let wx = { at: 0, v: null, key: "" };
+  let wx = { at: 0, v: null, key: "", ttl: 0 };
   function weather() {
     if (DEMO || !S.me) return Promise.resolve(null);
-    const la = me[0].toFixed(1), lo = me[1].toFixed(1), key = la + "," + lo;
-    if (key === wx.key && Date.now() - wx.at < 1800000) return wx.p || Promise.resolve(wx.v);
-    wx = { at: Date.now(), v: wx.key === key ? wx.v : null, key };
-    return wx.p = fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,temperature_2m,dew_point_2m`,
+    // מעוגל ל-2 ספרות (~1 ק"מ) כבר במכשיר: המיקום המדויק לא יוצא בשביל מזג אוויר
+    const la = me[0].toFixed(2), lo = me[1].toFixed(2), key = la + "," + lo;
+    if (key === wx.key && Date.now() - wx.at < wx.ttl) return wx.p || Promise.resolve(wx.v);
+    wx = { at: Date.now(), v: wx.key === key ? wx.v : null, key, ttl: 900000 };
+    return wx.p = fetch(`/api/weather?lat=${la}&lon=${lo}`,
       { signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined })
       .then(r => r.ok ? r.json() : null)
-      .then(j => { const c = j?.current; if (c && Number.isFinite(c.cloud_cover)) wx.v = parseWx(c); return wx.v; })
-      .catch(() => wx.v); // כשל = בלי נתונים, לא ממציאים שמיים
+      .then(j => { if (j?.ok) wx.v = parseWx(j); else wx.ttl = 60000; return wx.v; })
+      .catch(() => { wx.ttl = 60000; return wx.v; }); // כשל = בלי נתונים, לא ממציאים שמיים; ניסיון חוזר עוד דקה
   }
+  // מקבל את צורת /api/weather, וגם את צורת Open-Meteo הישירה (טסטים/גיבוי)
   const parseWx = c => ({
-    total: c.cloud_cover, low: c.cloud_cover_low ?? 0, mid: c.cloud_cover_mid ?? 0, high: c.cloud_cover_high ?? 0,
-    base: (c.cloud_cover_low ?? 0) >= 10 && Number.isFinite(c.temperature_2m) && Number.isFinite(c.dew_point_2m)
-      ? Math.round(Math.max(100, Math.min(4000, 125 * (c.temperature_2m - c.dew_point_2m)))) : null
+    total: c.cloudCover ?? c.cloud_cover, low: c.cloudLow ?? c.cloud_cover_low ?? null,
+    mid: c.cloudMid ?? c.cloud_cover_mid ?? null, high: c.cloudHigh ?? c.cloud_cover_high ?? null,
+    vis: c.visibilityM ?? null, code: c.weatherCode ?? null,
+    day: c.isDay ?? null, precip: c.precipitationMm ?? null,
+    aqi: c.aqiUs ?? c.us_aqi ?? null, pm25: c.pm25 ?? c.pm2_5 ?? null,
+    base: c.cloudBaseM ?? ((c.cloud_cover_low ?? 0) >= 10 && Number.isFinite(c.temperature_2m) && Number.isFinite(c.dew_point_2m)
+      ? Math.round(Math.max(100, Math.min(4000, 125 * (c.temperature_2m - c.dew_point_2m)))) : null)
   });
+  // ציון יציאה: go now/wait, see eye/maybe/map, why = הסיבה הקצרה שמוצגת.
+  // ספים גסים בכוונה: עננות היא תחזית אזורית, לא מדידה מעל הראש.
+  const RAIN_CODES = new Set([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99]);
+  function goVerdict(w) {
+    if (!w || !Number.isFinite(w.total)) return null;
+    // precip הוא סכום השעה האחרונה: בלי קוד גשם לא אומרים "גשם עכשיו"
+    if (RAIN_CODES.has(w.code) || (w.code == null && w.precip != null && w.precip >= 0.5)) return { go: "wait", see: "map", why: "rain" };
+    if (w.code === 45 || w.code === 48 || (w.vis != null && w.vis < 3000)) return { go: "wait", see: "map", why: "vis" };
+    if (w.low != null && w.low >= 70) return { go: "wait", see: "map", why: "low" };
+    if ((w.low != null && w.low >= 40) || (w.vis != null && w.vis < 6000) || w.total >= 85)
+      return { go: "now", see: "maybe", why: w.low != null && w.low >= 40 ? "low" : w.vis != null && w.vis < 6000 ? "vis" : "total" };
+    return { go: "now", see: "eye", why: w.day === false ? "night" : w.low != null ? "low" : "total" };
+  }
+  const visTxt = v => v >= 20000 ? "20+" : (S.lang === "en" ? "about " : "כ-") + Math.max(1, Math.round(v / 1000));
+  function goLine(w) {
+    const g = goVerdict(w);
+    if (!g) return "";
+    const parts = [];
+    if (g.why === "rain") parts.push(tx("rRain"));
+    else if (g.why === "night") parts.push(tx("rNight"));
+    else if (g.why === "vis" && w.vis != null) parts.push(tx("rVis", { v: visTxt(w.vis) }));
+    else parts.push(w.low != null ? tx("rLow", { l: w.low }) : tx("rTotal", { t: w.total }));
+    if (g.why !== "vis" && g.why !== "rain" && w.vis != null) parts.push(tx("rVis", { v: visTxt(w.vis) }));
+    return tx(g.go === "now" ? "goNow" : "goWait") + " · " +
+      tx(g.see === "eye" ? "seeEye" : g.see === "maybe" ? "seeMaybeEye" : "seeMap") + " — " + parts.join(" · ");
+  }
+  // שורת איכות אוויר אחת (US AQI bands); אין נתון = אין שורה, לא ממציאים.
+  const aqLabel = a => a <= 50 ? "aqGood" : a <= 100 ? "aqMod" : a <= 150 ? "aqSens"
+    : a <= 200 ? "aqBad" : a <= 300 ? "aqVery" : "aqHaz";
+  function aqLine(w) {
+    if (!w) return "";
+    const a = Number.isFinite(w.aqi) && w.aqi >= 0 ? Math.round(w.aqi) : null;
+    const p = Number.isFinite(w.pm25) && w.pm25 >= 0 ? Math.round(w.pm25) : null;
+    if (a == null && p == null) return "";
+    if (a == null) return tx("aqPmOnly", { p });
+    return p == null ? tx("aqNoPm", { a, label: tx(aqLabel(a)) })
+      : tx("aq", { a, label: tx(aqLabel(a)), p });
+  }
   // verdict: "" נראה, או מפתח הסתרה. בסיס LCL הוא קירוב לענן נמוך, לא מדידת תקרה.
   function cloudVerdict(p, w) {
     if (!w || !(p.altM > 0)) return "";
-    if (w.low >= 70 && w.base != null && p.altM > w.base + 200) return "seeHiddenLow";
-    if (w.mid >= 80 && p.altM > 2500) return "seeHiddenMid";
-    if (w.low >= 40 && w.base != null && p.altM > w.base + 500) return "seeMaybe";
-    if (w.high >= 90 && p.altM > 6000) return "seeDim";
+    if (w.low != null && w.low >= 70 && w.base != null && p.altM > w.base + 200) return "seeHiddenLow";
+    if (w.mid != null && w.mid >= 80 && p.altM > 2500) return "seeHiddenMid";
+    if (w.low != null && w.low >= 40 && w.base != null && p.altM > w.base + 500) return "seeMaybe";
+    if (w.high != null && w.high >= 90 && p.altM > 6000) return "seeDim";
     return "";
   }
 
@@ -353,18 +450,26 @@
     const photo = photoScan(list, ll);
     const bodies = photo.bodies.map(b => tx(b.k === "sun" ? "sunNow" : "moonNow",
       { dir: dirName(b.pos.az), el: Math.round(b.pos.alt), i: Math.round((b.pos.illum || 0) * 100) })).join(" · ");
+    const st = sunTimes(ll[0], ll[1]);
+    const hm = t => t == null ? "—" : new Date(t).toLocaleTimeString(S.lang === "en" ? "en-GB" : "he-IL", { hour: "2-digit", minute: "2-digit" });
+    const light = st.golden?.now ? tx("goldenNow", { t: hm(st.golden.end) })
+      : st.blue?.now ? tx("blueNow", { t: hm(st.blue.end) })
+      : st.golden ? tx("goldenNext", { a: hm(st.golden.start), b: hm(st.golden.end) }) : "";
     const photoHtml = `<h3 class="cat-h">${esc(tx("photo"))}</h3>`
       + (bodies ? `<p class="hint">${esc(bodies)}</p>` : `<p class="hint">${esc(tx("bodyDown"))}</p>`)
+      + (light ? `<p class="hint"><bdi>${esc(light)}</bdi> <bdi>${esc(tx("sunTimes", { r: hm(st.sunrise), s: hm(st.sunset) }))}</bdi></p>` : "")
       + (photo.hits.length ? photo.hits.map(h => row(h.p.hex, tx("photoRow", { n: nameOf(h.p), s: h.sep.toFixed(1), body: tx(h.body), m: Math.max(0, Math.round(h.t / 60)), dir: dirName(h.az), el: Math.round(h.el) }) + (calH() ? tx("calHint", { c: Math.round(compassAz(h.az)) % 360 }) : ""))).join("")
         : `<p class="hint">${esc(photo.best && photo.bodies.length
             ? tx("photoBest", { n: nameOf(photo.best.p), s: Math.round(photo.best.sep), body: tx(photo.best.body), m: Math.round(photo.best.t / 60) })
             : tx("photoNone"))}</p>`);
     const hidden = w ? list.filter(p => p.km <= 30 && cloudVerdict(p, w).startsWith("seeHidden")).length : 0;
     const cloudHtml = `<h3 class="cat-h">${esc(tx("cloud"))}</h3>` + (w
-      ? `<p class="hint">${esc(w.base != null && w.low >= 10
-          ? tx("cloudSum", { t: w.total, l: w.low, m: w.mid, h: w.high, b: fmt(w.base) })
-          : tx("cloudSumNoBase", { t: w.total, l: w.low, m: w.mid, h: w.high }))}</p>`
-        + `<p class="hint">${esc(hidden ? tx("cloudHiddenN", { n: hidden }) : tx("cloudClear"))}</p>`
+      ? `<p class="hint i4-go">${esc(goLine(w))}</p>`
+        + `<p class="hint">${esc(w.base != null && w.low != null && w.low >= 10
+          ? tx("cloudSum", { t: w.total, l: w.low ?? "?", m: w.mid ?? "?", h: w.high ?? "?", b: fmt(w.base) })
+          : tx("cloudSumNoBase", { t: w.total, l: w.low ?? "?", m: w.mid ?? "?", h: w.high ?? "?" }))}</p>`
+        + (hidden ? `<p class="hint">${esc(tx("cloudHiddenN", { n: hidden }))}</p>` : "")
+        + (aqLine(w) ? `<p class="hint"><bdi>${esc(aqLine(w))}</bdi></p>` : "")
       : `<p class="hint">${esc(tx("cloudNone"))}</p>`);
     const noise = noiseForecast(list);
     const noiseHtml = `<h3 class="cat-h">${esc(tx("noise"))}</h3>`
@@ -412,13 +517,13 @@
   addEventListener("skylang", () => { for (const b of document.querySelectorAll("[data-i4]")) b.innerHTML = lab(tx("sky")); });
   const css = document.createElement("style");
   css.textContent = `.i4-row{display:block;width:100%;text-align:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:6px 0;min-height:44px;font-weight:600;color:var(--ink)}
-.i4-rare{color:#b45309;font-weight:800}`;
+.i4-rare{color:#b45309;font-weight:800}.i4-go{font-weight:800;color:var(--ink)}`;
   document.head.appendChild(css);
 
   buildButtons();
   weather();
   setInterval(watchRunway, 60000);
   window.skyCloud4 = p => cloudVerdict(p, wx.v); // ideas.js מדלג על שורת הענן שלו כשזו קיימת
-  window.skyIdeas4 = { openSky, boardHtml, sunPos, moonPos, sepDeg, planeSky, photoScan, parseWx, cloudVerdict, weather,
-    dbAt, bandOf, calH, compassAz, noiseForecast, runwayCounts, rwyShare, rareRunways, watchRunway, buildIcs, icsEventFor, icsPicked };
+  window.skyIdeas4 = { openSky, boardHtml, sunPos, moonPos, sunTimes, sepDeg, planeSky, photoScan, parseWx, cloudVerdict, weather,
+    goVerdict, goLine, aqLine, dbAt, bandOf, calH, compassAz, noiseForecast, runwayCounts, rwyShare, rareRunways, watchRunway, buildIcs, icsEventFor, icsPicked };
 })();
