@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { scrubText, parseDsn, sentryOn, buildEvent, captureSentry } from "../lib/sentry.mjs";
+import { scrubText, parseDsn, sentryOn, buildEvent, captureSentry, captureBrowser } from "../lib/sentry.mjs";
 
 const DSN = "https://0123456789abcdef0123456789abcdef@o1.ingest.us.sentry.io/42";
 const UNTIL = new Date(Date.now() + 86400000).toISOString();
@@ -23,9 +23,23 @@ test("event carries no user, breadcrumbs or request", () => {
   assert.equal(ev.user, undefined); assert.equal(ev.breadcrumbs, undefined); assert.equal(ev.request, undefined);
 });
 test("capture sends envelope only when on", async () => {
-  let calls = 0; const fake = async () => { calls++; return { ok: true }; };
-  assert.equal(await captureSentry({}, new Error("x"), {}, fake), false); assert.equal(calls, 0);
-  assert.equal(await captureSentry({ SENTRY_DSN: DSN, SENTRY_UNTIL: UNTIL }, new Error("x"), {}, fake), true); assert.equal(calls, 1);
+  let calls = 0, seenBody = "";
+  const fake = async (url, opts) => { calls++; seenBody = opts.body; return { ok: true, status: 200 }; };
+  assert.deepEqual(await captureSentry({}, new Error("x"), {}, fake), { sent: false, code: 0 }); assert.equal(calls, 0);
+  assert.deepEqual(await captureSentry({ SENTRY_DSN: DSN, SENTRY_UNTIL: UNTIL }, new Error("x"), {}, fake), { sent: true, code: 200 }); assert.equal(calls, 1);
+  const [head, item] = seenBody.split("\n").map(l => JSON.parse(l));
+  assert.equal(head.dsn, DSN); assert.equal(item.type, "event"); assert.ok(item.length > 0);
+});
+test("failed send reports its code and is not deduped away", async () => {
+  const env = { SENTRY_DSN: DSN, SENTRY_UNTIL: UNTIL };
+  const body = { name: "RetryMe", frames: [{ filename: "app.js", lineno: 7, colno: 1 }] };
+  let calls = 0;
+  const fail = async () => { calls++; return { ok: false, status: 401 }; };
+  assert.deepEqual(await captureBrowser(env, body, fail), { sent: false, code: 401 });
+  const ok = async () => { calls++; return { ok: true, status: 200 }; };
+  assert.deepEqual(await captureBrowser(env, body, ok), { sent: true, code: 200 }); // retry after failure goes through
+  assert.deepEqual(await captureBrowser(env, body, ok), { sent: false, code: 0, deduped: true }); // success dedupes
+  assert.equal(calls, 2);
 });
 test("browser client scrubbed, capped, config-gated", async () => {
   const src = await readFile(new URL("../sentry.js", import.meta.url), "utf8");
