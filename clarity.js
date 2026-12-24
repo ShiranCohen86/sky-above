@@ -1,11 +1,7 @@
-// Microsoft Clarity trial, browser side: off unless the Worker says enabled.
-// The third-party script is only fetched then; with no trial configured this
-// file makes one same-origin config request and loads nothing external.
-// No consent is collected in the app, so consent is denied (cookieless,
-// no ad sharing) and sensitive areas are masked before Clarity starts.
+// Clarity trial: off unless Worker enables; consent denied, sensitive areas masked.
 (function () {
   if (/(^|\/)(admin|privacy)(\.html)?$/.test(location.pathname)) return;
-  var MASK = "input,textarea,select,[contenteditable],#settings,#feedback-modal,#welcome,#alerts,#infobox,#sheet,#album-sheet";
+  var MASK = "input,textarea,select,[contenteditable],#settings,#feedback-modal,#welcome,#alerts,#alerts-sheet,#nearlist,#note,#infobox,#sheet,#album-sheet";
   function mask(root) {
     if (root.nodeType !== 1) return;
     if (root.matches && root.matches(MASK)) root.setAttribute("data-clarity-mask", "true");
