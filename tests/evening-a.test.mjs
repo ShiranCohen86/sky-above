@@ -79,3 +79,16 @@ test("I18N-live-labels: a language switch updates the search button and clears t
   assert.equal(attrs["aria-label"], span.textContent);
   assert.equal(live.textContent, "");
 });
+
+test("PRIVACY-backup-groups: the privacy page lists group IDs among what the backup file holds", async () => {
+  for (const [lang, sentence, word] of [["he", /קובץ הגיבוי כולל[^.]*/, "קבוצות"], ["en", /The backup file includes[^.]*/, "group IDs"]]) {
+    const body = { innerHTML: "", append() {}, children: [] }, any = { textContent: "", innerHTML: "", hidden: false, addEventListener() {}, setAttribute() {}, append() {} };
+    const sb = { location: { search: "?lang=" + lang, hash: "" }, URLSearchParams, navigator: { language: lang },
+      localStorage: { getItem: () => JSON.stringify({ lang }), setItem() {} },
+      document: { documentElement: { lang }, title: "", head: { append() {}, appendChild() {} }, createElement: () => ({ ...any }), getElementById: id => id === "body" ? body : any, querySelector: () => any } };
+    sb.window = sb;
+    vm.createContext(sb);
+    vm.runInContext(await read("privacy.js"), sb);
+    assert.ok(body.innerHTML.match(sentence)?.[0].includes(word), lang);
+  }
+});
