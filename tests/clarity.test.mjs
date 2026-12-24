@@ -103,3 +103,14 @@ test("clarity never runs on the admin or privacy pages, and privacy text is hone
   assert.doesNotMatch(headers, /script-src[^;]*unsafe-inline/);
   assert.match(worker, /\/api\/clarity-config" && req\.method === "GET"\) return json\(req, clarityConfig\(env\), 200, \{ "Cache-Control": "no-store" \}\)/);
 });
+
+test("clarity masks every place/location area at runtime (MUSE-6)", async () => {
+  const src = await readFile(new URL("../clarity.js", import.meta.url), "utf8");
+  const mask = src.match(/var MASK = "([^"]+)"/)[1].split(",");
+  for (const sel of ["#settings","#alerts","#alerts-sheet","#nearlist","#note","#sheet","#welcome"])
+    assert.ok(mask.includes(sel), sel + " masked");
+  const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(index, /id="alerts-sheet"[^>]*>[\s\S]{0,200}id="recent"/);
+  const on = await runClient({ enabled: true, id: ID, until: Date.now() + DAY });
+  assert.ok(on.masked.length > 0, "mask applied before script load");
+});
