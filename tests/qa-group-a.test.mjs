@@ -62,7 +62,8 @@ test("7/13/17: spendGlobal caps across callers, atomically, per window", async (
   const s2 = mem();
   assert.equal(await spendGlobal(s2, [["a", 5, 5, 60000], ["b", 1, 1, 60000]], now), true);
   assert.equal(await spendGlobal(s2, [["a", 1, 5, 60000], ["b", 1, 1, 60000]], now), false);
-  assert.equal((await s2.get("gb:a")).n, 5, "a not charged on rejected request");
+  assert.equal(await spendGlobal(s2, [["d", 1, 5, 60000], ["b", 1, 1, 60000]], now), false);
+  assert.equal(await spendGlobal(s2, [["d", 5, 5, 60000]], now), true, "d not charged on rejected request");
   // מקביליות: 10 קריאות בו-זמנית, תקרה 3
   const s3 = mem();
   const rs = await Promise.all(Array.from({ length: 10 },
