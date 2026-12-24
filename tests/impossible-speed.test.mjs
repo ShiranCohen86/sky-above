@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { pick, CAT_IDS } from "../lib/alerts.mjs";
+import { jumpGuard } from "../lib/pushhub.mjs";
 import { planes, cleanRecord } from "../lib/flights.mjs";
 
 const ME = [32.45, 34.78], NOW = 1_800_000_000_000;
@@ -25,17 +26,36 @@ test("impossible speed: the plane still alerts when it is really overhead", asyn
 test("impossible speed: a real speed from the other source is used instead", async () => {
   const list = await fetchFrom(h => [h.includes("adsb.fi") ? ac() : ac({ gs: 105, seen_pos: 8 })]);
   assert.equal(list[0].gs, 105);
+  // גם כשהדיווח השגוי לא יודע את הדגם
+  const noType = await fetchFrom(h => [h.includes("adsb.fi") ? ac({ t: undefined }) : ac({ gs: 105, seen_pos: 8 })]);
+  assert.equal(noType[0].t, "C172"); assert.equal(noType[0].gs, 105);
+});
+
+test("impossible speed: a light jet in a strong tailwind alerts on every pass, minute by minute", async () => {
+  // מסלול מלא דרך הסינון של קפיצות מיקום: בלי מהירות, מטוס מהיר נראה כמו קפיצה ולא מתריע גם מעל הראש
+  let missed = 0;
+  for (let off = 0; off < 60; off += 5) {
+    const m = new Map(), st = { get: async k => m.get(k), put: async (k, v) => void m.set(k, v), delete: async k => m.delete(k), list: async () => new Map() };
+    let alerted = false;
+    for (let i = 0; i < 9; i++) {
+      const now = NOW + i * 60000, km = -70 + 560 * 1.852 / 3600 * (i * 60 + off);
+      const raw = ac({ hex: "abc123", t: "C25B", category: "A1", gs: 560, alt_baro: 38000, lat: ME[0] + km / 110.9, type: "adsb_icao" });
+      alerted ||= pick(sub, await jumpGuard(st, [cleanRecord(raw)], now), () => 0, now).length > 0;
+    }
+    if (!alerted) missed++;
+  }
+  assert.equal(missed, 0);
 });
 
 test("impossible speed: fast real traffic keeps its speed and its early alert", async () => {
   // רוח גב חזקה, מטוסי קרב, וצבאי בלי דגם מוכר
   for (const o of [{ t: "B77W", gs: 720 }, { t: "GLF6", gs: 690 }, { t: "DH8D", gs: 480 }, { t: "PC12", gs: 400 }, { t: "SR22", gs: 300 }, { t: "S76", gs: 210 }, { t: "F16", gs: 1150, dbFlags: 1 },
-    { t: "ZZZZ", gs: 1150, dbFlags: 1, category: "A1" }, { t: undefined, category: "A1", gs: 460 }, { t: undefined, category: "A6", gs: 1100 }, { t: undefined, gs: 1100 }])
+    { t: "ZZZZ", gs: 1150, dbFlags: 1, category: "A1" }, { t: "C25B", category: "A1", gs: 560 }, { t: undefined, category: "A7", gs: 340 }, { t: undefined, category: "A6", gs: 1100 }, { t: undefined, gs: 1100 }])
     assert.equal(cleanRecord(ac(o)).gs, o.gs, JSON.stringify(o));
   assert.equal(alertsFor(await fetchFrom(() => [ac({ t: "F16", gs: 1133, dbFlags: 1, alt_baro: 9000 })])), 1);
 });
 
 test("impossible speed: limits by model, and by category when the model isn't known", () => {
-  for (const o of [{ t: "C172", gs: 360 }, { t: "R44", gs: 320 }, { t: "AT76", gs: 700 }, { t: "B738", gs: 900 }, { t: "K35R", gs: 900, dbFlags: 1 }, { t: "TEXA", category: "A1", gs: 520 }, { t: undefined, category: "A7", gs: 320 }, { t: undefined, category: "A5", gs: 900 }, { t: "F16", gs: 1301 }])
+  for (const o of [{ t: "C172", gs: 360 }, { t: "R44", gs: 320 }, { t: "AT76", gs: 700 }, { t: "B738", gs: 900 }, { t: "K35R", gs: 900, dbFlags: 1 }, { t: "C177", gs: 1133 }, { t: "TEXA", category: "A1", gs: 520 }, { t: "ZZZZ", category: "A1", gs: 700 }, { t: undefined, category: "A7", gs: 420 }, { t: undefined, category: "A5", gs: 900 }, { t: "F16", gs: 1301 }])
     assert.equal(cleanRecord(ac(o)).gs, undefined, JSON.stringify(o));
 });
