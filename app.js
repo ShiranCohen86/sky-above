@@ -291,12 +291,13 @@ function moveMe(ll, fly) {
   drawWhere();
 }
 const gpsFake = ({latitude:a,longitude:o}) => !(store.get("sky-gps",0)>Date.now()) && /Jerusalem|Tel_Aviv/.test(zoneName()) && [[33.6,34.1,35.3,35.8],[29.7,30.4,30.9,31.8],[31.6,32.2,35.75,36.2]].some((b,i) => a>b[0]&&a<b[1]&&o>b[2]&&o<b[3]&&(window.gpsHeld=i+1,window.gpsNote?.(),1));
+const accOf=c=>c.accuracy>0?Math.round(c.accuracy):null;
 function locate(fly, done) {
   if (!navigator.geolocation) { done?.(false); return; }
   navigator.geolocation.getCurrentPosition(pos => {
    if (gpsFake(pos.coords)) { done?.(false); return; }
    if (pos.coords.accuracy > 1000 && S.me) { done?.(true); return; }
-   S.me = [pos.coords.latitude, pos.coords.longitude]; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; S.meManual = false; save(); recordPerm("loc", "granted"); moveMe(S.me, fly); load(true); pushSync(); startWatch(); drawInactive();
+   S.me = [pos.coords.latitude, pos.coords.longitude]; S.meAt = Date.now(); S.meAcc = accOf(pos.coords); S.meManual = false; save(); recordPerm("loc", "granted"); moveMe(S.me, fly); load(true); pushSync(); startWatch(); drawInactive();
    done?.(true);
   }, err => { if (fly && !done) note(t("gpsFail"), false, "explain"); done?.(false, err?.code); }, { timeout: 10000, maximumAge: 60000 });
 }
@@ -318,7 +319,7 @@ function startWatch() {
    if (movedKm(me, ll) < .05) return;
    if (movedKm(me, ll) > 10 && Date.now() - watchAt < 60000 && pos.coords.accuracy > 100) return;
    watchAt = Date.now();
-   S.me = ll; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; save(); moveMe(ll, false);
+   S.me = ll; S.meAt = Date.now(); S.meAcc = accOf(pos.coords); save(); moveMe(ll, false);
    const d = watchDecision(watchSyncedMe, watchLoadMe, ll, Date.now(), watchSyncAt);
    if (d.reload) { watchLoadMe = ll; load(); }
    if (d.sync) { watchSyncedMe = ll; watchSyncAt = Date.now(); pushSync(); }
@@ -406,7 +407,7 @@ function sosSeen(a, now, fresh = true) {
 function dropOld(now, ms) {
   for (const [hex, p] of planes) if (now - p.seen > ms) { if (p.marker) map.removeLayer(p.marker); if (p.alerted || p.ls) ghost.set(hex, [now, p.alerted, p.alertStages, p.ls]); planes.delete(hex); sosFirst.delete(hex); if (hex !== picked) EXTRA.delete(hex); }
 }
-function ingest(list, extraAge = 0, fresh = true, partial = false) {
+function ingest(list, extraAge = 0, fresh = true, partial) {
  const now = Date.now();
  for (const raw of Array.isArray(list) ? list : []) {
   try {
@@ -458,7 +459,7 @@ function ingest(list, extraAge = 0, fresh = true, partial = false) {
   if (!last || Math.hypot((a.lat - last[0]) * kyAt(a.lat), dlon(a.lon, last[1]) * kxAt(a.lat)) > .3) { tr.push([a.lat, a.lon, p.altM]); if (tr.length > 400) { tr.shift(); if (tracked === a.hex) trailDirty = true; } else if (tracked === a.hex) trailGrew = true; }
   } catch (e) { ingest.e ||= (window.__skyErr ||= []).push({ m: "ingest " + e }) ?? 1; }
  }
- if (partial) for (const p of planes.values()) if (now - p.seen > 2e4) p.stale = true;
+ if(partial)for(const p of planes.values())if(now-p.seen>2e4)p.stale=true;
  dropOld(now, partial ? 9e4 : 2e4);
  for (const [hex, g] of ghost) if (now - g[0] > 72e5) ghost.delete(hex);
  extraSweep(now);
@@ -1283,7 +1284,7 @@ function pushSync(force) {
   }, 1500);
 }
 async function pushSend(force) {
-  if (DEMO || S.pushOff || !pushApi() || !S.me || !("PushManager" in window) || !canNotify() || !S.meManual && gpsFake({latitude:S.me[0],longitude:S.me[1]})) return;
+  if (DEMO || S.pushOff || !pushApi() || !S.me || !("PushManager" in window) || !canNotify()||!S.meManual&&gpsFake({latitude:S.me[0],longitude:S.me[1]})) return;
   const sent = S.pushSent || {}, moved = !sent.at || movedKm(S.me, [sent.lat, sent.lon]) > .5;
   if (!force && !moved && Date.now() - sent.at < 6 * 3600000 && pushLive) return;
   const reg = await navigator.serviceWorker.ready;
@@ -1324,7 +1325,7 @@ $("test-btn").addEventListener("click", async () => {
   } catch { el.textContent = t("testFail"); }
   setTimeout(() => { b.disabled = false; }, 20000);
 });
-const pushSub = async () => (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription();
+const pushSub=async()=>(await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription();
 $("push-off").addEventListener("click", async () => {
   try {
    const sub = await pushSub();
@@ -1600,14 +1601,13 @@ map.on("moveend", checkArea);
 $("area-back").addEventListener("click", () => map.setView(me, Math.max(map.getZoom(), 9)));
 function loadPhoto(hex, redraw) {
   if (DEMO || !/^[0-9a-f]{6}$/.test(hex)) return;
-  const x = extraGet(hex);
-  const now = Date.now();
+  const x = extraGet(hex), now = Date.now();
   if (x.photo || now - x.photoAt <= 5 * 60000) return;
   x.photoAt = now;
   fetch(`https://api.planespotters.net/pub/photos/hex/${hex}`, { referrerPolicy: "strict-origin-when-cross-origin" })
    .then(r => r.ok ? r.json() : null).then(j => {
      const ph = j?.photos?.[0], src = ph?.thumbnail_large?.src || ph?.thumbnail?.src;
-     const hostOk = u => { try { const h = new URL(u).hostname; return h.endsWith(".plnspttrs.net") || h.endsWith(".planespotters.net"); } catch { return false; } };
+     const hostOk = u => {try{const h=new URL(u).hostname;return h.endsWith(".plnspttrs.net") || h.endsWith(".planespotters.net"); } catch { return false; } };
      if (src && hostOk(src) && /^https:\/\/www\.planespotters\.net\//.test(ph.link || "")) { x.photo = { src, link: ph.link, by: ph.photographer || "" }; if (redraw) redraw(); }
    }).catch(() => {});
 }
@@ -1624,7 +1624,8 @@ if (welcomeShown) store.set("sky-seen-version", APP_VERSION);
 if (!welcomeShown && !DEMO && typeof APP_VERSION !== "undefined" && whatsNewEntries(store.get("sky-seen-version", null)).length) more().then(() => showWhatsNew()).catch(() => {});
 if (welcomeShown) { if (S.me && !S.meManual) locate(false); }
 else if (S.me && !S.meManual) locate(false);
-else if (S.me || permAnswers().loc) {}
+else if (S.me) {}
+else if (permAnswers().loc) {}
 else if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => p.state === "granted" ? locate(true) : showLocExplain()).catch(showLocExplain);
 else showLocExplain();
 pushSync();loadJs("back.js").catch(()=>{});
