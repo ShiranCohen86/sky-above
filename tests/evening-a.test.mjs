@@ -99,3 +99,54 @@ test("CSP-clarity-scope: the policy allows nothing from Clarity or c.bing.com, a
   assert.doesNotMatch(csp, /clarity\.ms|c\.bing\.com/);
   assert.match(await read(".claude/OPS.md"), /## Clarity וה-CSP/);
 });
+
+// מריץ את המאזינים האמיתיים של "כיבוי התראות" ו"למחוק את הנתונים שלי" מתוך app.js
+async function pushButtons(serviceWorker) {
+  const app = await read("app.js");
+  const start = app.lastIndexOf("\n", app.indexOf('$("push-off").addEventListener') - 1);
+  const from = app.indexOf("const pushSub") >= 0 ? app.indexOf("const pushSub") : start;
+  const code = app.slice(from, app.indexOf('$("fb-open-settings")'));
+  const on = {}, posts = [], store = { "sky-settings": "{}", other: "1" };
+  const localStorage = new Proxy(store, { get: (o, k) => k === "removeItem" ? x => { delete o[x]; } : o[k] });
+  const sb = {
+    $: id => ({ addEventListener: (t, f) => { on[id] = f; }, textContent: "" }),
+    navigator: serviceWorker ? { serviceWorker } : {}, localStorage, sessionStorage: {}, location: { href: "" },
+    S: {}, TXT: { en: {} }, t: k => k, store: { get: () => undefined }, save() {}, pushStatus() {}, dropPushSync() {}, note() {},
+    caches: { delete: async () => true }, pushApi: () => "https://p", pushToken: () => "tok", pushLive: true,
+    fetch: async url => { posts.push(url); return { ok: true }; }, Date, setTimeout: () => 0
+  };
+  sb.window = sb;
+  vm.createContext(sb);
+  vm.runInContext(code, sb);
+  return { on, posts, store, sb };
+}
+const pressDelete = async b => {
+  const e = { currentTarget: {} };
+  await b.on["delete-data"](e); // לחיצה ראשונה: "בטוח?"
+  b.on["delete-data"](e);
+  await flush();
+};
+
+test("DUET-01: delete my data finishes with no service worker, with a ready that never settles, and unsubscribes a normal one", async () => {
+  for (const sw of [undefined, { ready: new Promise(() => {}), getRegistration: async () => undefined }]) {
+    const b = await pushButtons(sw);
+    await pressDelete(b);
+    assert.deepEqual(Object.keys(b.store), ["other"], sw ? "never-ready" : "no serviceWorker");
+    assert.equal(b.sb.location.href, "./");
+    assert.equal(b.posts.length, 0);
+  }
+  let unsubscribed = 0;
+  const reg = { pushManager: { getSubscription: async () => ({ endpoint: "e", unsubscribe: async () => { unsubscribed++; } }) } };
+  const b = await pushButtons({ ready: Promise.resolve(reg), getRegistration: async () => reg });
+  await pressDelete(b);
+  assert.deepEqual(b.posts, ["https://p/push/unsub"]);
+  assert.equal(unsubscribed, 1);
+  assert.deepEqual(Object.keys(b.store), ["other"]);
+});
+
+test("DUET-01: turning alerts off also finishes when ready never settles", async () => {
+  const b = await pushButtons({ ready: new Promise(() => {}), getRegistration: async () => undefined });
+  b.on["push-off"]();
+  await flush();
+  assert.equal(b.sb.S.pushOff, true);
+});
