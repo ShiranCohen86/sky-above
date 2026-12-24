@@ -58,7 +58,7 @@
 
 ### OPS-do-writes: יותר מדי כתיבות ל-Durable Object בכל משיכת מטוסים
 
-- **מצב:** פתוח
+- **מצב:** בעבודה (`fix/do-writes`)
 - **מקור:** סריקה 24.12
 - **מודל מומלץ:** `opus`
 - **איפה:** `lib/budget.mjs` (`spendGlobal`), `flyGate` ו-`fallbackGate` ב-`lib/api.mjs`, `.claude/OPS.md`
