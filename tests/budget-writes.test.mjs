@@ -8,8 +8,9 @@ import { spendGlobal } from "../lib/budget.mjs";
 const store = () => { const m = new Map(), s = { puts: 0, m, get: async k => structuredClone(m.get(k)), put: async (k, v) => { s.puts++; m.set(k, structuredClone(v)); } }; return s; };
 const NOW = 1_800_000_000_000, DAY = 86400000;
 
-for (const [pace, max] of [[15, 240], [5, 288]]) test(`OPS-do-writes: an hour of one open app writes at most twice per upstream fetch, every ${pace}s`, async t => {
-  t.mock.timers.enable({ apis: ["Date"], now: NOW });
+// כל קצב מתחיל ביום אחר: מגבלת הקצב לכתובת נשמרת בזיכרון, ושעון שחוזר אחורה היה חוסם את הריצה השנייה
+for (const [pace, max, start] of [[15, 240, NOW], [5, 288, NOW + DAY]]) test(`OPS-do-writes: an hour of one open app writes at most twice per upstream fetch, every ${pace}s`, async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: start });
   clearApiMemCache(); clearPlanesCache();
   const s = store(); let up = 0, fly = 0;
   // המצב בייצור: fi ישיר נחסם והמשיכה עוברת דרך יציאת הגיבוי, ו-FlyItaly פעיל
