@@ -49,3 +49,8 @@ test("the card of an old plane says when it was last seen, and does not tell whe
   vm.createContext(sb); vm.runInContext("var drawSheet = () => {};\n" + read("ui8.js").match(/const ageOf = .*/)[0] + "\n" + seg(read("ui8.js"), "  const baseSheet = drawSheet;", "  const basePick = pick;"), sb);
   sb.drawSheet(); assert.match(u.dataset.u8, /^seen:3[56]$/); p.stale = false; sb.drawSheet(); assert.match(u.dataset.u8, /LOOK/);
 });
+test("the closest list gives no arrival time for an old plane", () => {
+  const js = read("ui8.js"), sb = { t: (k, v) => k + (v?.t ?? ""), mins: x => x, esc: x => x, tx: (k, v) => k + v.s, ago: x => x, typeName: () => "T", dir: () => "N", Math, Number, Date };
+  vm.createContext(sb); vm.runInContext(js.match(/const ageOf = .*/)[0] + "\n" + js.match(/const num = s => .*/)[0] + "\n" + seg(js, "  function rowText(p) {", "  function renderRows("), sb);
+  const p = { stale: true, seen: Date.now() - 30000, ageS: 0, km: 5, bearing: 0, motionKnown: true, cpaT: 196 }; assert.doesNotMatch(sb.rowText(p), /196/); assert.match(sb.rowText(p), /seen3/); assert.match(sb.rowText({ ...p, stale: false }), /in196/);
+});

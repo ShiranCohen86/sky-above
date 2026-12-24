@@ -138,7 +138,7 @@ function ui({ me = [32.08, 34.78], welcome = false } = {}) {
 test("the GPS message: once, again after a tap on the location button, honest about a bad saved location, and approval lasts a day", () => {
   const u = ui(); assert.equal(u.fix(33.82, 35.49), true); u.fix(33.82, 35.49); assert.deepEqual(u.notes, ["gpsHeld:Beirut"]);
   u.sb.locate(true); assert.equal(u.located(), 1); u.fix(30.1, 31.4); assert.equal(u.notes[1], "gpsHeld:Cairo");
-  u.note.kids.at(-1).click(); assert.equal(u.located(), 2); assert.ok(u.kept.get("sky-gps") > Date.now() + 23 * 3600000 && u.kept.get("sky-gps") <= Date.now() + DAY); assert.equal(u.fix(30.1, 31.4), false);
+  u.note.kids.at(-1).click(); assert.equal(u.synced(), 1, "settings changed while the location was held go out"); assert.equal(u.located(), 2); assert.ok(u.kept.get("sky-gps") > Date.now() + 23 * 3600000 && u.kept.get("sky-gps") <= Date.now() + DAY); assert.equal(u.fix(30.1, 31.4), false);
   const bad = ui({ me: [33.82, 35.49] }); bad.fix(33.82, 35.49); assert.deepEqual(bad.notes, ["gpsSaved:Beirut"]);
   const w = ui({ me: null, welcome: true }); w.fix(33.82, 35.49); assert.equal(w.notes.length, 0, "the welcome screen explains by itself"); assert.equal(w.sb.gpsHeld, 1);
 });

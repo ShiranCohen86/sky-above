@@ -177,10 +177,10 @@ test("DUET-10: a distress notification has no mute button, a normal one keeps it
   const cache = { match: async () => undefined, put: async () => {}, delete: async () => {} };
   const self = { addEventListener: (n, f) => { handlers[n] = f; }, registration: { scope: "https://x/", getNotifications: async () => [], showNotification: async (t, o) => { shown.push(o); }, pushManager: { getSubscription: async () => null } }, clients: { matchAll: async () => [] } };
   vm.runInNewContext(code, { self, caches: { open: async () => cache, keys: async () => [], delete: async () => true }, location: { origin: "https://x" }, fetch: async () => ({ ok: false }), URL, console, Request, Response, AbortSignal });
-  for (const [lang, ctx] of [["he", { sos: "general", cat: "sos" }], ["en", { sos: "radio", cat: "flight" }], ["en", { cat: "fighter" }], ["he", undefined]]) {
+  for (const [lang, ctx] of [["he", { sos: "general", cat: "sos" }], ["en", { sos: "radio", cat: "flight" }], ["en", { cat: "fighter" }], ["he", { sos: "general", cat: "heli" }], ["he", undefined]]) {
     const ps = [];
     handlers.push({ data: { json: () => ({ title: "t", hex: "abc123", lang, ctx }) }, waitUntil: p => ps.push(p) });
     await Promise.all(ps);
   }
-  assert.deepEqual(shown.map(o => o.actions.map(a => a.action).join()), ["map", "map", "map,mute", "map,mute"]);
+  assert.deepEqual(shown.map(o => o.actions.map(a => a.action).join()), ["map", "map", "map,mute", "map,mute", "map,mute"]);
 });

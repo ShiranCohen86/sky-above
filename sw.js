@@ -3,7 +3,7 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-a07e7462ba";
+const CACHE = "sky-4b58fda4d9";
 const VERSION = "2.53.3"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
@@ -176,7 +176,7 @@ self.addEventListener("push", e => {
   // גם כשסגרת אותו כבר (ממצא 60): סגירות מ-5 הדקות האחרונות נשמרות
   // כפתורים בהתראה על מטוס (160): הצגה במפה, והשתקת המטוס ל-24 שעות
   if (d.hex) o.actions = d.lang === "en" ? [{ action: "map", title: "Show on map" }, { action: "mute", title: "Mute this plane for 24 h" }] : [{ action: "map", title: "הצגה במפה" }, { action: "mute", title: "השתקת המטוס ל-24 שעות" }];
-  if (d.ctx?.sos || d.ctx?.cat === "sos") o.actions?.pop(); // מצוקה: השרת מתעלם מהשתקה, אז לא מציעים אותה
+  if (d.ctx?.cat === "sos" || d.ctx?.sos && d.ctx.cat === "flight") o.actions?.pop(); // מצוקה: השרת מתעלם מהשתקה, אז לא מציעים אותה
   const quiet = () => { o.renotify = false; o.silent = true; delete o.vibrate; };
   e.waitUntil(Promise.all([self.registration.getNotifications({ tag }).catch(() => []), closedRecently()]).then(([ns, closed]) => {
     if (st && (ns.some(n => n.data?.st === st && Date.now() - n.timestamp < 3e5) || Date.now() - (closed[tag + "|" + st] || 0) < 3e5)) quiet();

@@ -450,7 +450,7 @@
   };
   const num = s => `<bdi class="u8-num">${esc(s)}</bdi>`;
   function rowText(p) {
-    const when = p.motionKnown && p.cpaT > 0 && p.cpaT < 1800 ? " · " + num(t("in", { t: mins(p.cpaT) })) : "";
+    const when = !p.stale && p.motionKnown && p.cpaT > 0 && p.cpaT < 1800 ? " · " + num(t("in", { t: mins(p.cpaT) })) : "";
     const age = ageOf(p);
     const seen = p.stale && age > 0 ? " · " + esc(tx("seen", { s: ago(age) })) : "";
     return `<bdi>${esc(typeName(p))}</bdi> · ${num(p.km.toFixed(1) + " " + t("km"))} · ${esc(dir(p.bearing))}${when}${seen}`;
@@ -939,7 +939,7 @@
     const at = window.gpsHeld, saved = S.me && !S.meManual && gpsFake({ latitude: S.me[0], longitude: S.me[1] }); window.gpsHeld = at;
     note(tx(saved ? "gpsSaved" : "gpsHeld", { p: L8().gpsAt[window.gpsHeld - 1] }), false, "explain");
     const b = document.createElement("button"); b.id = "gps-ok"; b.textContent = tx("gpsReal");
-    b.addEventListener("click", () => { store.set("sky-gps", Date.now() + 864e5); hideNote(); locate(true); });
+    b.addEventListener("click", () => { store.set("sky-gps", Date.now() + 864e5); hideNote(); pushSync(true); locate(true); });
     $("note").append(document.createElement("br"), b);
   });
   // גם מיקום שמור מגרסה קודמת נבדק בפתיחה, ולא רק GPS חדש. pushSend לא שולח אותו לשרת
