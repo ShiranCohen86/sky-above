@@ -150,3 +150,24 @@ test("DUET-01: turning alerts off also finishes when ready never settles", async
   await flush();
   assert.equal(b.sb.S.pushOff, true);
 });
+
+test("DUET-09: Back closes the replay bar (and the update reload sees it as open)", async () => {
+  const src = await read("back.js"), listeners = {}, keys = [], states = [null];
+  let observe, i = 0;
+  const bar = { hidden: false }, open = [];
+  const history = { get state() { return states[i]; }, pushState(s) { states[++i] = s; }, back() {} };
+  const window = {};
+  vm.runInNewContext(src, {
+    history, window, location: { href: "https://x/#home" },
+    document: { body: {}, querySelectorAll: sel => sel.split(",").includes(".i7-rp") ? open : [], dispatchEvent: e => keys.push(e.key) },
+    MutationObserver: class { constructor(f) { observe = f; } observe() {} },
+    KeyboardEvent: class { constructor(t, o) { this.key = o.key; } },
+    addEventListener: (t, f) => { listeners[t] = f; }
+  });
+  open.push(bar); observe();
+  assert.equal(window.skyBusy(), true);
+  assert.equal(history.state?.skyBack, 1);
+  i = 0; listeners.popstate({ state: null });
+  assert.deepEqual(keys, ["Escape"]);
+  assert.match(await read("ideas7.js"), /bar\.className = "i7-rp"/); // חוזה: זו המחלקה של הסרגל
+});
