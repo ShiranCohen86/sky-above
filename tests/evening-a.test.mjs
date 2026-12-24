@@ -92,3 +92,10 @@ test("PRIVACY-backup-groups: the privacy page lists group IDs among what the bac
     assert.ok(body.innerHTML.match(sentence)?.[0].includes(word), lang);
   }
 });
+
+test("CSP-clarity-scope: the policy allows nothing from Clarity or c.bing.com, and OPS says to restore it", async () => {
+  // חוזה על קובץ הכותרות: אין קוד להריץ
+  const csp = (await read("_headers")).match(/Content-Security-Policy: (.*)/)[1];
+  assert.doesNotMatch(csp, /clarity\.ms|c\.bing\.com/);
+  assert.match(await read(".claude/OPS.md"), /## Clarity וה-CSP/);
+});

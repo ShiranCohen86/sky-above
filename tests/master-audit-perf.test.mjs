@@ -11,7 +11,7 @@ test("PERF-03: Leaflet loads from the local vendor copy, no third party in the c
   assert.match(html, /href="vendor\/leaflet\.css"/);
   assert.doesNotMatch(html + headers + lf, /unpkg/);
   assert.doesNotMatch(lf, /document\.write/);
-  assert.match(headers, /script-src 'self' https:\/\/\*\.clarity\.ms;/);
+  assert.match(headers, /script-src 'self';/);
   assert.match(sw, /"vendor\/leaflet\.js", "vendor\/leaflet\.css"/, "vendor Leaflet cached for offline");
 });
 

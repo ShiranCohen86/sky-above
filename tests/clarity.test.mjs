@@ -96,10 +96,9 @@ test("clarity never runs on the admin or privacy pages, and privacy text is hone
   assert.match(privacy, /Microsoft Clarity \(trial only\)/);
   assert.match(privacy, /אזור המפה המוצג/);
   assert.match(privacy, /map area shown/);
-  // CSP lets Clarity work when enabled, without unsafe-inline scripts
-  assert.match(headers, /script-src 'self' https:\/\/\*\.clarity\.ms;/);
-  assert.match(headers, /connect-src[^;]*https:\/\/\*\.clarity\.ms https:\/\/c\.bing\.com/);
-  assert.match(headers, /img-src[^;]*https:\/\/\*\.clarity\.ms https:\/\/c\.bing\.com/);
+  // CSP-clarity-scope: Clarity is off, so its domains are not allowed (put them back before enabling, see OPS.md)
+  assert.match(headers, /script-src 'self';/);
+  assert.doesNotMatch(headers, /clarity\.ms|c\.bing\.com/);
   assert.doesNotMatch(headers, /script-src[^;]*unsafe-inline/);
   assert.match(worker, /\/api\/clarity-config" && req\.method === "GET"\) return json\(req, clarityConfig\(env\), 200, \{ "Cache-Control": "no-store" \}\)/);
 });
