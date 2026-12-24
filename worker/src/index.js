@@ -278,7 +278,8 @@ async function readJson(req, max = 4000) {
     chunks.push(value); }
   const buf = new Uint8Array(size); let o = 0;
   for (const c of chunks) { buf.set(c, o); o += c.length; }
-  try { return JSON.parse(new TextDecoder().decode(buf)); } catch { return null; }
+  // בלי toString ו-valueOf מהלקוח: ערך כזה זורק בהמרה לטקסט או למספר, ונראה כמו תקלה שלנו
+  try { return JSON.parse(new TextDecoder().decode(buf), (k, v) => k === "toString" || k === "valueOf" ? undefined : v); } catch { return null; }
 }
 
 export default {

@@ -64,8 +64,8 @@ const env = { SENTRY_DSN: "https://0123456789abcdef0123456789abcdef@o1.ingest.us
 test("sentry: a fault repeated by the scheduled run is sent once a day, and browser errors never silence the server", async () => {
   let n = 0; const ok = async () => { n++; return { ok: true, status: 200 }; }, now = Date.now(), at = { path: "/scheduled" };
   const down = async () => { n++; return { ok: false, status: 500 }; };
-  assert.equal((await captureWorker(env, new RangeError("x"), at, down, now)).sent, false); assert.equal(n, 1); n = 0;
-  for (let i = 0; i < 10; i++) await captureWorker(env, new RangeError("x"), at, ok, now + i * 60000);
+  assert.equal((await captureWorker(env, new RangeError("x"), at, down, now)).sent, false); for (let i = 1; i < 500; i++) await captureWorker(env, new RangeError("x"), at, down, now + i * 10); assert.equal(n, 1, "no storm while Sentry is down"); n = 0;
+  for (let i = 1; i <= 10; i++) await captureWorker(env, new RangeError("x"), at, ok, now + i * 60000);
   assert.equal(n, 1, "a failed delivery is tried again, a delivered one is not"); await captureWorker(env, new RangeError("x"), at, ok, now + SENT_RESET_MS + 60000); assert.equal(n, 2, "still broken a day later");
   for (let i = 0; i < 70; i++) await captureBrowser(env, { name: "E" + i, frames: [] }, ok); assert.equal(n, 62, "browser cap");
   assert.equal((await captureWorker(env, new SyntaxError("x"), { path: "/api/planes" }, ok, now + SENT_RESET_MS + 60000)).sent, true);
@@ -82,7 +82,8 @@ async function worker() {
 const O = "https://sky-above.shiranc86.workers.dev", post = (p, body, ip = "8.8.4.4") => new Request(O + p, { method: "POST", body, headers: { Origin: O, "CF-Connecting-IP": ip } });
 test("worker: our own TypeError is a 500 in the incident log; broken input is still a 400 and is not logged", () => quiet(async () => {
   const { W, s, hub, env: e } = await worker(), jobs = [], ctx = { waitUntil: p => jobs.push(p) };
-  for (const [i, b] of ["{", "null", "[]", "5", '{"sub":5}', '{"sub":{"endpoint":{}}}'].entries()) assert.equal((await W.default.fetch(post("/push/sub", b, "7.7.7." + i), e, ctx)).status, 400, b);
+  for (const [i, b] of ["{", "null", "[]", "5", '{"sub":5}', '{"sub":{"endpoint":{}}}', '{"lat":{"valueOf":1,"toString":1}}'].entries()) assert.equal((await W.default.fetch(post("/push/sub", b, "7.7.7." + i), e, ctx)).status, 400, b);
+  for (const [i, p] of ["/push/unsub", "/push/mute", "/push/shown", "/push/busy", "/push/test", "/group/score", "/group/view", "/group/leave"].entries()) { const v = '{"toString":1,"valueOf":1}', r = await W.default.fetch(post(p, `{"endpoint":${v},"token":${v},"code":${v},"id":${v},"n":${v},"score":${v},"hex":${v},"name":${v}}`, "7.7.8." + i), e, ctx); assert.ok(r.status < 500, p + r.status); }
   await Promise.all(jobs); assert.equal((await s.list({ prefix: "inc:" })).size, 0);
   hub.busy = async () => { throw new TypeError("secret text"); }; const r = await W.default.fetch(post("/push/busy", "{}"), e, ctx);
   assert.equal(r.status, 500); assert.deepEqual(await r.json(), { error: "server error" }); await Promise.all(jobs);
