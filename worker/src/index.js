@@ -22,7 +22,7 @@ import { addUsage, flushUsage, dailyUsageReport, usageView, hideHint } from "../
 import { enqueue, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
 import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
-import { captureSentry, captureBrowser, workerCapOk, sentryOn, sentryDiag } from "../../lib/sentry.mjs";
+import { captureWorker, captureBrowser, sentryOn, sentryDiag } from "../../lib/sentry.mjs";
 import { clarityConfig } from "../../lib/clarity.mjs";
 
 const json = (req, body, status = 200, extra = {}) =>
@@ -187,7 +187,7 @@ export class Hub extends DurableObject {
     if (res.live > 0 && res.scanState === "stopped") await incident(this.ctx.storage, "scan_stopped");
     if (res && res.authFault && Date.now() - ((await this.ctx.storage.get("authAlertAt")) || 0) > 3600000) {
       await this.ctx.storage.put("authAlertAt", Date.now());
-      await this.tell("fault", { hex: "", url: "admin.html", tag: "push-auth", title: "⚠️ שליחת ההתראות נכשלת", body: "שירות הפוש דחה את כל השליחות (מפתח/הרשאה). המנויים מושהים ל-10 דקות ואז ננסה שוב." }).catch(() => 0);
+      await this.tell("fault", { hex: "", url: "admin.html", tag: "push-auth", title: "⚠️ שליחת ההתראות נכשלת", body: "שירות הפוש דחה את כל השליחות (מפתח/הרשאה). המנויים מושהים, קודם ל-10 דקות ואז להפסקות ארוכות יותר, עד יממה." }).catch(() => 0);
     }
     if (res && res.failStreak === FAIL_ALERT_RUNS) {
       await this.tell("fault", { hex: "", url: "admin.html", tag: "src-down", title: "⚠️ השרת לא מצליח להביא מטוסים", body: "כבר 10 דקות כל המשיכות ממקורות הטיסות נכשלות, ולכן לא נשלחות התראות. כדאי לבדוק את מקורות הטיסות (adsb.fi / adsb.lol)." }).catch(() => 0);
@@ -282,14 +282,14 @@ async function readJson(req, max = 4000) {
 }
 
 export default {
-  // ערך מוזר בבקשה (סוג לא צפוי) מחזיר "בקשה שגויה" ולא שגיאת שרת כללית
+  // קלט פגום נדחה בכל נתיב לפני שמשתמשים בו (readJson והבדיקות ב-lib), ולכן כל מה שנזרק עד כאן, גם TypeError, הוא תקלה שלנו
   async fetch(req, env, ctx) {
     try { return await this.route(req, env, ctx); }
     catch (e) {
       console.log(JSON.stringify({ event: "fetch-error", error: String(e?.name || "Error") }));
-      try { if (sentryOn(env) && workerCapOk("w:" + (e?.name || "Error"))) ctx?.waitUntil?.(captureSentry(env, e, { path: new URL(req.url).pathname })); } catch {}
-      if (!(e instanceof TypeError)) try { reportError(e?.name, batch => hub(env).incidents("server_error", batch), p => ctx?.waitUntil?.(p)); } catch {} // יומן התקלות במסך הניהול
-      return json(req, { error: e instanceof TypeError ? "bad request" : "server error" }, e instanceof TypeError ? 400 : 500); }
+      try { if (sentryOn(env)) ctx?.waitUntil?.(captureWorker(env, e, { path: new URL(req.url).pathname })); } catch {}
+      try { reportError(e?.name, batch => hub(env).incidents("server_error", batch), p => ctx?.waitUntil?.(p)); } catch {} // יומן התקלות במסך הניהול
+      return json(req, { error: "server error" }, 500); }
   },
   async route(req, env, ctx) {
     if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders(req) });
@@ -468,6 +468,6 @@ export default {
     return json(req, { error: "not found" }, 404);
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(hub(env).check().then(r => console.log(JSON.stringify({ event: "check", ...r })), e => { console.log(JSON.stringify({ event: "check-failed", error: String(e?.name || "Error") })); return captureSentry(env, e, { path: "/scheduled" }); }));
+    ctx.waitUntil(hub(env).check().then(r => console.log(JSON.stringify({ event: "check", ...r })), e => { console.log(JSON.stringify({ event: "check-failed", error: String(e?.name || "Error") })); return captureWorker(env, e, { path: "/scheduled" }); }));
   }
 };

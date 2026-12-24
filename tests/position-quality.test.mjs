@@ -25,10 +25,10 @@ test("reports are counted for each day and shown to the admin for a week; the al
   const fleet = bad => i => [raw("abc123", { lat: 32.3 - i * 0.08, ...(bad ? { nic: 0 } : {}) }), raw("abc124", { lat: 33, track: 0 }), raw("abc125", { lat: i === 1 ? 34 : 32.9, track: 0, gs: 0 })];
   const t = [N, N + 60000, N + 120000], good = await go(fleet(false), t), bad = await go(fleet(true), t);
   assert.ok(good.sent.length > 0); assert.deepEqual(bad.sent, good.sent, "the same alerts"); assert.equal(bad.s.puts, good.s.puts, "no extra writes");
-  assert.deepEqual((await bad.s.get("metrics")).posq, { n: 9, est: 0, low: 3, jump: 1 }); assert.deepEqual((await good.s.get("metrics")).posq, { n: 9, est: 0, low: 0, jump: 1 });
+  assert.deepEqual((await bad.s.get("metrics")).posq, { n: 9, est: 0, low: 3, jump: 1, air: 9, nomo: 0 }); assert.deepEqual((await good.s.get("metrics")).posq, { n: 9, est: 0, low: 0, jump: 1, air: 9, nomo: 0 });
   await (async () => { const l = console.log; console.log = () => {}; try { await run(bad.s, async () => [cleanRecord(raw("abc126", { nac_p: 0 })), cleanRecord(raw("abc127", { type: "mlat", nic: 0 }))], async () => 201, N + DAY); } finally { console.log = l; } })();
-  const o = await overview(bad.s, { daily: 900, now: N + DAY }); assert.deepEqual(o.posq, { days: 2, n: 11, est: 1, low: 4, jump: 1 });
-  assert.deepEqual((await overview(mem(), { daily: 900, now: N })).posq, { days: 0, n: 0, est: 0, low: 0, jump: 0 });
+  const o = await overview(bad.s, { daily: 900, now: N + DAY }); assert.deepEqual(o.posq, { days: 2, n: 11, est: 1, low: 4, jump: 1, air: 11, nomo: 0 });
+  assert.deepEqual((await overview(mem(), { daily: 900, now: N })).posq, { days: 0, n: 0, est: 0, low: 0, jump: 0, air: 0, nomo: 0 });
   const q = { n: 10, est: 0, low: 1, jump: 0 }, s = mem(Object.fromEntries(Array.from({ length: 9 }, (_, i) => ["md:" + new Date(N - i * DAY).toISOString().slice(0, 10), { posq: q }])));
-  assert.deepEqual((await overview(s, { daily: 900, now: N })).posq, { days: 7, n: 70, est: 0, low: 7, jump: 0 }, "a week, not more");
+  assert.deepEqual((await overview(s, { daily: 900, now: N })).posq, { days: 7, n: 70, est: 0, low: 7, jump: 0, air: 0, nomo: 0 }, "a week, not more");
 });

@@ -133,7 +133,7 @@ const fnSrc = name => { const i = app.indexOf(`function ${name}(`); let d = 0, j
 
 test("P3-3: one removal rule keeps the alert memory (ghost) whether the plane goes in ingest or in tick", () => {
   assert.equal((app.match(/dropOld\(/g) || []).length, 3, "defined once, called from ingest and tick");
-  assert.match(app, /dropOld\(now, 2e4\)/);
+  assert.match(app, /dropOld\(now, partial \? 9e4 : 2e4\)/);
   assert.match(app, /dropOld\(Date\.now\(\), 9e4\)/);
   const removed = [];
   const ctx = { planes: new Map(), ghost: new Map(), sosFirst: new Map([["a1", 1]]), EXTRA: new Map([["a1", 1], ["b2", 1]]), picked: "b2",

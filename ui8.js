@@ -592,7 +592,7 @@
   });
   // המצב עכשיו. בלי דיווח מהדקה האחרונה, או כשהמיקום לא אושר, אין מיקום להראות (כמו ב-checkAlerts)
   function watch(l) {
-    const q = planes.get(l.p.hex); if (!q || q.suspect || q.gnd || Date.now() - q.t0 > 60000) return null;
+    const q = planes.get(l.p.hex); if (!q || q.stale || q.suspect || q.gnd || Date.now() - q.t0 > 60000) return null;
     enrich(q);
     const g = l.loc && l.loc.id !== "me" ? geom(q, l.loc.ll) : q, near = Math.max(l.near, nearFor(q));
     // gaps: זמנים שלא מדדנו בהם (מסך כבוי), ובמהירות שלו הוא היה מספיק להיכנס לרדיוס ולצאת
@@ -942,6 +942,8 @@
     b.addEventListener("click", () => { store.set("sky-gps", Date.now() + 864e5); hideNote(); locate(true); });
     $("note").append(document.createElement("br"), b);
   });
+  // גם מיקום שמור מגרסה קודמת נבדק בפתיחה, ולא רק GPS חדש. pushSend לא שולח אותו לשרת
+  if (!DEMO && S.me && !S.meManual) gpsFake({ latitude: S.me[0], longitude: S.me[1] });
   window.gpsNote();
   // לחיצה על כפתור המיקום מסבירה שוב, ולא נשארת בלי תגובה
   const locate0 = locate; locate = function (fly, done) { if (fly) gpsTold = false; return locate0(fly, done); };
