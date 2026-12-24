@@ -52,3 +52,30 @@ test("OPS-weather-budget: one fetch is counted as the 2 upstream calls; same fet
   assert.equal(await run(day, 3), 1, "the day cap stays 8000 calls");
   assert.equal(calls, 2);
 });
+
+test("I18N-live-labels: a language switch updates the search button and clears the screen-reader line at once", async () => {
+  const listeners = {}, span = { textContent: "" }, attrs = {};
+  const btn = { title: "", getAttribute: k => attrs[k], setAttribute: (k, v) => { attrs[k] = v; }, querySelector: () => span, addEventListener() {} };
+  const live = { textContent: "החיבור לנתוני הטיסות חזר" };
+  const el = () => ({ style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, setAttribute() {}, addEventListener() {}, appendChild() {}, append() {}, querySelector: () => null, insertAdjacentHTML() {}, remove() {} });
+  const sb = {
+    S: { lang: "he", alerts: [], flights: [], watchHex: [] }, DEMO: false, planes: new Map(), me: [32, 34.8], picked: null, console,
+    $: id => id === "search-btn" ? btn : id === "data-live" ? live : null,
+    store: { get: (k, d) => d, set() {} }, esc: String, t: k => k, note() {},
+    document: { hidden: false, body: el(), head: el(), documentElement: el(), createElement: el, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, getElementById: () => null },
+    location: { hash: "", search: "" }, navigator: {}, addEventListener: (t, f) => { (listeners[t] ||= []).push(f); },
+    setInterval: () => 0, setTimeout: () => 0, clearTimeout() {}, fetch: async () => { throw new Error("offline"); },
+    matchMedia: () => ({ matches: false, addEventListener() {} }), MutationObserver: class { observe() {} }, AbortSignal, URL, Date, Math, Intl
+  };
+  sb.window = sb; sb.self = sb;
+  vm.createContext(sb);
+  vm.runInContext(await read("ideas3.js"), sb);
+  const fire = () => (listeners.skylang || []).forEach(f => f({}));
+  fire();
+  const he = span.textContent;
+  sb.S.lang = "en"; live.textContent = "החיבור לנתוני הטיסות חזר";
+  fire();
+  assert.ok(he && span.textContent && span.textContent !== he, `button: ${he} -> ${span.textContent}`);
+  assert.equal(attrs["aria-label"], span.textContent);
+  assert.equal(live.textContent, "");
+});
