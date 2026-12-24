@@ -22,7 +22,7 @@ import { addUsage, flushUsage, dailyUsageReport, usageView, hideHint } from "../
 import { enqueue, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
 import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
-import { captureSentry, captureBrowser, workerCapOk, sentryOn } from "../../lib/sentry.mjs";
+import { captureSentry, captureBrowser, workerCapOk, sentryOn, sentryDiag } from "../../lib/sentry.mjs";
 import { clarityConfig } from "../../lib/clarity.mjs";
 
 const json = (req, body, status = 200, extra = {}) =>
@@ -439,7 +439,7 @@ export default {
     }
     // נתוני טיסות: /api/planes, /api/route, /api/track, /api/tlv (lib/api.mjs)
     if (u.pathname === "/api/clarity-config" && req.method === "GET") return json(req, clarityConfig(env), 200, { "Cache-Control": "no-store" });
-    if (u.pathname === "/api/sentry-config" && req.method === "GET") { const on = sentryOn(env); return json(req, { enabled: on, until: on ? Date.parse(env.SENTRY_UNTIL) : 0 }, 200, { "Cache-Control": "no-store" }); }
+    if (u.pathname === "/api/sentry-config" && req.method === "GET") { const on = sentryOn(env); return json(req, { enabled: on, until: on ? Date.parse(env.SENTRY_UNTIL) : 0, ...(on ? sentryDiag(env) : {}) }, 200, { "Cache-Control": "no-store" }); }
     if (u.pathname === "/api/sentry-event" && req.method === "POST") {
       if (!sentryOn(env)) return json(req, { ok: false, off: true }, 200);
       if (!allow("sentry:" + ipKey(clientIp(req)), 10, 300000)) return json(req, { error: "too many" }, 429);
@@ -448,7 +448,7 @@ export default {
       const r = await captureBrowser(env, b);
       const quiet = r.deduped || r.capped || r.off;
       if (!r.sent && !quiet) console.log(JSON.stringify({ event: "sentry-send-failed", code: r.code }));
-      return json(req, { ok: r.sent || !!quiet, sent: r.sent, code: r.code }, r.sent || quiet ? 202 : 502);
+      return json(req, { ok: r.sent || !!quiet, sent: r.sent, code: r.code, eventId: r.eventId || null, project: r.project || null }, r.sent || quiet ? 202 : 502);
     }
     if (u.pathname.startsWith("/api/")) return handleApi(req, env, { spend: entries => hub(env).spend(entries) });
     if (u.pathname === "/health") {
