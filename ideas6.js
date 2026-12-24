@@ -49,6 +49,8 @@
 
   // ---------- איסוף מקומי: מפת חום (181) וסיכום שבועי (190) ----------
   const HK = "sky-heat", WK = "sky-week";
+  // "השבוע" = 7 ימים בלוח כולל היום, ולא 7 הימים האחרונים שבהם נאספו נתונים (DUET-03)
+  const lastWeek = o => { const d = new Date(); d.setDate(d.getDate() - 6); const from = day(d); return Object.keys(o).filter(k => k >= from).sort(); };
   function collect() {
     if (!S.me || !fresh() || document.hidden) return;
     const today = day(), heat = store.get(HK, {}), week = store.get(WK, {});
@@ -59,12 +61,11 @@
       const r = route(p);
       if (p.km <= 15 && r) for (const cc of [r.from?.cc, r.to?.cc]) if (/^[A-Z]{2}$/.test(cc || "") && !w.c.includes(cc)) w.c.push(cc);
     }
-    const keep = Object.keys(heat).sort().slice(-7);
-    store.set(HK, Object.fromEntries(keep.map(k => [k, heat[k]])));
-    store.set(WK, Object.fromEntries(Object.keys(week).sort().slice(-8).map(k => [k, week[k]])));
+    store.set(HK, Object.fromEntries(lastWeek(heat).map(k => [k, heat[k]])));
+    store.set(WK, Object.fromEntries(lastWeek(week).map(k => [k, week[k]])));
   }
   function weekStats() {
-    const week = store.get(WK, {}), days = Object.keys(week).sort().slice(-7), hex = new Set(), cc = new Set();
+    const week = store.get(WK, {}), days = lastWeek(week), hex = new Set(), cc = new Set();
     let busy = null;
     for (const d of days) { for (const x of week[d].h || []) hex.add(x); for (const c of week[d].c || []) cc.add(c); if (!busy || (week[d].h || []).length > busy.n) busy = { d, n: (week[d].h || []).length }; }
     return { n: hex.size, c: cc.size, busy, days: days.length };
@@ -85,7 +86,7 @@
   let heatMap = null;
   function heatmap() {
     const heat = store.get(HK, {}), cells = {};
-    for (const d of Object.values(heat)) for (const [k, n] of Object.entries(d)) cells[k] = (cells[k] || 0) + n;
+    for (const d of lastWeek(heat)) for (const [k, n] of Object.entries(heat[d])) cells[k] = (cells[k] || 0) + n;
     const list = Object.entries(cells);
     // סריקה 6, 77: סולם בגוון אחד (ענבר בהיר עד כהה) במקום אדום/ירוק, מקרא בשלוש מדרגות ושורת טקסט על האזור העמוס
     const HC = ["#fcd34d", "#f59e0b", "#b45309"], top = list.slice().sort((a, b) => b[1] - a[1])[0];
