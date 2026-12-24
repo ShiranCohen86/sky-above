@@ -444,7 +444,11 @@ export default {
       if (!sentryOn(env)) return json(req, { ok: false, off: true }, 200);
       if (!allow("sentry:" + ipKey(clientIp(req)), 10, 300000)) return json(req, { error: "too many" }, 429);
       const b = await readJson(req, 4000); if (!b) return json(req, { error: "bad request" }, 400);
-      ctx?.waitUntil?.(captureBrowser(env, b)); return json(req, { ok: true }, 202);
+      // Await delivery: a 202 that only queued hid a dead Sentry path.
+      const r = await captureBrowser(env, b);
+      const quiet = r.deduped || r.capped || r.off;
+      if (!r.sent && !quiet) console.log(JSON.stringify({ event: "sentry-send-failed", code: r.code }));
+      return json(req, { ok: r.sent || !!quiet, sent: r.sent, code: r.code }, r.sent || quiet ? 202 : 502);
     }
     if (u.pathname.startsWith("/api/")) return handleApi(req, env, { spend: entries => hub(env).spend(entries) });
     if (u.pathname === "/health") {

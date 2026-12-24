@@ -1,5 +1,5 @@
 // Sentry trial, browser side: off unless the Worker says enabled.
-// Events go through our Worker (no DSN, IP or UA reaches Sentry directly).
+// Via our Worker; no DSN/IP/UA to Sentry.
 // No free message, location, tokens or user data; max 5 per session.
 (function () {
   var sent = 0, seen = {}, on = false, until = 0, queue = [];
