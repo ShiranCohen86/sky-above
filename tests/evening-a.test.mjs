@@ -171,3 +171,16 @@ test("DUET-09: Back closes the replay bar (and the update reload sees it as open
   assert.deepEqual(keys, ["Escape"]);
   assert.match(await read("ideas7.js"), /bar\.className = "i7-rp"/); // חוזה: זו המחלקה של הסרגל
 });
+
+test("DUET-10: a distress notification has no mute button, a normal one keeps it", async () => {
+  const code = await read("sw.js"), handlers = {}, shown = [];
+  const cache = { match: async () => undefined, put: async () => {}, delete: async () => {} };
+  const self = { addEventListener: (n, f) => { handlers[n] = f; }, registration: { scope: "https://x/", getNotifications: async () => [], showNotification: async (t, o) => { shown.push(o); }, pushManager: { getSubscription: async () => null } }, clients: { matchAll: async () => [] } };
+  vm.runInNewContext(code, { self, caches: { open: async () => cache, keys: async () => [], delete: async () => true }, location: { origin: "https://x" }, fetch: async () => ({ ok: false }), URL, console, Request, Response, AbortSignal });
+  for (const [lang, ctx] of [["he", { sos: "general", cat: "sos" }], ["en", { sos: "radio", cat: "flight" }], ["en", { cat: "fighter" }], ["he", undefined]]) {
+    const ps = [];
+    handlers.push({ data: { json: () => ({ title: "t", hex: "abc123", lang, ctx }) }, waitUntil: p => ps.push(p) });
+    await Promise.all(ps);
+  }
+  assert.deepEqual(shown.map(o => o.actions.map(a => a.action).join()), ["map", "map", "map,mute", "map,mute"]);
+});
