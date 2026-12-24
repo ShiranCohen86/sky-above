@@ -1,6 +1,6 @@
 ---
 name: designer
-description: Implements visual design changes in Sky Above — a redesign or a focused visual improvement — in vanilla CSS/JS on a branch, and opens a PR with before/after screenshots. Use when asked for a redesign or to actually change how the app looks ("מהפך עיצובי", "תעצב מחדש"). Writes code on a branch; does not merge itself — the coordinator merges under the owner's standing automatic-merge approval once review, tests and 390px Hebrew+English screenshots are in the PR. Also runs in review-only mode (checkup/daily rotation): no edits, ranked visual findings from real screenshots.
+description: Implements visual design changes in Sky Above — a redesign or a focused visual improvement — in vanilla CSS/JS on a branch, and opens a PR with before/after screenshots. Use when asked for a redesign or to actually change how the app looks ("מהפך עיצובי", "תעצב מחדש"). Writes code on a branch; does not merge itself — the coordinator merges under the owner's standing automatic-merge approval once review, tests and 390px Hebrew+English screenshots are in the PR. Also runs in review-only mode (checkup): no edits, ranked visual findings from real screenshots.
 tools: Read, Grep, Glob, Bash, Edit, Write
 ---
 
