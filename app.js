@@ -145,7 +145,7 @@ pushIos: "באייפון צריך קודם להוסיף את האפליקציה 
 myLoc: "המיקום שלי", whereSet: "המיקום שלך: {c}", whereNone: "עוד לא נקבע מיקום, אז מוצג אזור תל אביב.",
 gpsFail: "לא הצלחתי לקבל את המיקום שלך. אפשר לאשר מיקום בהגדרות הדפדפן.", noData: "אין כרגע חיבור לנתוני הטיסות. אנסה שוב בעוד רגע.", mapFail: "המפה לא נטענה. בדוק את החיבור ונסה לרענן את הדף.", demoBtn: "להציג מטוסים לדוגמה",
 left: "המטוס יצא מהאזור", eta: "הכי קרוב בעוד {t} ({d} ק\"מ)", overNow: "עובר מעליך עכשיו!",
-from: "יוצא מ", to: "נוחת ב", photoBy: "צילום: {n}", alt: "גובה", speed: "מהירות", dist: "מרחק ממך", heading: "טס לכיוון", m: "מ'", kmh: "קמ\"ש", km: "ק\"מ",
+from: "יוצא מ", to: "נוחת ב", photoBy: "צילום: {n}", alt: "גובה", speed: "מהירות", dist: "מרחק ממך", heading: "טס לכיוון", relLbl: "אמינות", m: "מ'", kmh: "קמ\"ש", km: "ק\"מ",
 dirs: ["צפון", "צפון-מזרח", "מזרח", "דרום-מזרח", "דרום", "דרום-מערב", "מערב", "צפון-מערב"],
 lt1: "פחות מדקה", m1: "דקה", mN: "{n} דקות", in: "בעוד {t}", now: "עכשיו",
 alertLine: "{name} יעבור מעליך <b>{when}</b>", alertNear: "{name} יעבור במרחק כ-{d} ק\"מ ממך <b>{when}</b>", pnOverIn: "{call} יעבור מעליך {when}", pnMayIn: "{call} עשוי לעבור לידך {when}", pnNearIn: "{call} יעבור כ-{d} ק\"מ ממך {when}", pnOverNow: "{call} מעליך ממש עכשיו", pnNearNow: "{call} עובר עכשיו כ-{d} ק\"מ ממך", pnDist: "עכשיו במרחק {km} ק\"מ", pnAlt: "גובה {m} מ' · {kmh} קמ\"ש", pnChose: "בחרת: {c}", pnRoute: "\u2068{a}\u2069 ← \u2068{b}\u2069", infoLabel: "מקורות הנתונים וקרדיט למפה", zoomIn: "הגדלת מפה", zoomOut: "הקטנת מפה", areaNote: "המפה מחוץ לאזור הנתונים שלך.", areaBack: "חזרה אליי", statusWait: "מחכה לנתוני טיסות…", statusDemo: "נתוני דוגמה", statusFresh: "עודכן לפני {s}", secs: "{n} שניות", statusOffline: "אין רשת · עודכן לפני {s}", statusStale: "הנתונים מלפני {s} — בודק שוב", statusReconnect: "מתחבר מחדש · עודכן לפני {s}", statusPartial: "חלק מהמקורות לא עונים", help: "איך זה עובד", recent: "התראות אחרונות", version: "גרסה {v}", share: "שיתוף המטוס", shareShort: "📤 שיתוף", catsTypes: "סוגי מטוסים", catsCond: "תנאים", catsOverlap: "מטוס אחד יכול להתאים לכמה סוגים — מספיק שסוג אחד שבחרת מתאים כדי להתריע.", pushFull: "ההתראות לטלפון מלאות כרגע (הגעת למכסת המנויים). ההתראות במפה ממשיכות לעבוד; נסה שוב בעוד כמה ימים.",
@@ -173,7 +173,7 @@ pushIos: "On iPhone, add the app to your Home Screen first.", pushNone: "This br
 myLoc: "My location", whereSet: "Your location: {c}", whereNone: "No location set yet, so the Tel Aviv area is shown.",
 gpsFail: "I couldn't get your location. You can allow location in your browser settings.", noData: "No connection to flight data right now. Trying again shortly.", mapFail: "The map failed to load. Check your connection and refresh the page.", demoBtn: "Show sample planes",
 left: "The plane left the area", eta: "Closest in {t} ({d} km)", overNow: "Passing over you now!",
-from: "From", to: "To", photoBy: "Photo: {n}", alt: "Altitude", speed: "Speed", dist: "Distance", heading: "Heading", m: "m", kmh: "km/h", km: "km",
+from: "From", to: "To", photoBy: "Photo: {n}", alt: "Altitude", speed: "Speed", dist: "Distance", heading: "Heading", relLbl: "Reliability", m: "m", kmh: "km/h", km: "km",
 dirs: ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
 lt1: "under a minute", m1: "1 minute", mN: "{n} minutes", in: "in {t}", now: "now",
 alertLine: "{name} passes over you <b>{when}</b>", alertNear: "{name} passes about {d} km from you <b>{when}</b>", pnOverIn: "{call} passes over you {when}", pnMayIn: "{call} may pass near you {when}", pnNearIn: "{call} passes about {d} km from you {when}", pnOverNow: "{call} is right above you now", pnNearNow: "{call} is passing about {d} km from you now", pnDist: "{km} km away now", pnAlt: "{m} m up · {kmh} km/h", pnChose: "You chose: {c}", pnRoute: "{a} → {b}", infoLabel: "Data sources and map credit", zoomIn: "Zoom in", zoomOut: "Zoom out", areaNote: "The map is outside your data area.", areaBack: "Back to me", statusWait: "Waiting for flight data…", statusDemo: "Demo data", statusFresh: "Updated {s} ago", secs: "{n}s", statusOffline: "Offline · updated {s} ago", statusStale: "Data is from {s} ago — retrying", statusReconnect: "Reconnecting · updated {s} ago", statusPartial: "Some sources are not answering", help: "How it works", recent: "Recent alerts", version: "Version {v}", share: "Share this plane", shareShort: "📤 Share", catsTypes: "Plane types", catsCond: "Conditions", catsOverlap: "One plane can match several types — one selected match is enough to alert.", pushFull: "Phone notifications are full right now (subscriber limit reached). In-app alerts keep working; try again in a few days.",
@@ -826,13 +826,13 @@ function drawSheet() {
   const liveHtml = `${sosHtml}${alertStatusHtml(p)}${routeHtml}${sky ? `<p class="skyline">👀 ${esc(sky)}</p>` : ""}${window.seeLine ? seeLine(p) : ""}${window.skyLine4?.(p)||""}
   <div class="stats">
    <div><span>${t("dist")}</span>${p.km.toFixed(1)} ${t("km")}</div>
-   <div><span>${t("heading")}</span>${p.trackKnown ? Math.round(p.track) + "°" : "—"}</div>
    <div><span>${t("alt")}</span>${altTxt}</div>
    <div><span>${t("speed")}</span>${p.gsKnown ? fmt(p.kmh) + " " + t("kmh") : "—"}</div>
+   <div><span>${t("relLbl")}</span>${p.rel ?? "—"}${p.rel == null ? "" : p.dis || p.rel < 40 ? " ⚠" : p.rel >= 70 ? " ✓" : ""}</div>
   </div>`;
   if (live.dataset.k !== liveHtml) { live.dataset.k = liveHtml; live.innerHTML = liveHtml; }
   const det = sh.querySelector(".sdet");
-  if (det) { const detHtml = `<p class="ssec">${t("vspeed")} ${vsTxt}${p.altM != null ? " · " + fmt(p.altM / .3048) + " " + t("ft") : ""}${p.trackKnown ? " · " + esc(dir(p.track)) : ""}</p><div class="tags">${tags}</div><div class="trailkey"><span>${t("lowAlt")}</span><div class="grad"></div><span>${t("highAlt")}</span><em>${esc(t(hist ? "trailHist" : "trailSession"))}</em></div>${fact}`;
+  if (det) { const detHtml = `<p class="ssec">${p.trackKnown ? Math.round(p.track) + "° · " : ""}${t("vspeed")} ${vsTxt}${p.altM != null ? " · " + fmt(p.altM / .3048) + " " + t("ft") : ""}${p.trackKnown ? " · " + esc(dir(p.track)) : ""}</p><div class="tags">${tags}</div><div class="trailkey"><span>${t("lowAlt")}</span><div class="grad"></div><span>${t("highAlt")}</span><em>${esc(t(hist ? "trailHist" : "trailSession"))}</em></div>${fact}`;
    if (det.dataset.k !== detHtml) { det.dataset.k = detHtml; det.innerHTML = detHtml; } }
 }
 let trailDirty = false, trailGrew = false, trackLayer = null, liveSeg = null, trackBuilt = null;
@@ -1489,7 +1489,8 @@ function drawNearList() {
   const html = list.length ? `<ul class="near-ul">${list.map(p => {
    const g = planeGroup(p);
    const when = p.motionKnown && p.cpaT > 0 && p.cpaT < 1800 ? " · " + esc(t("in", { t: mins(p.cpaT) })) : "";
-   return `<li><button class="near-row" data-hex="${esc(p.hex)}"><span class="gdot" style="--c:${groupColor(g)}"></span><span class="near-main"><b><bdi>${esc(label(p))}</bdi></b><small><bdi>${esc(typeName(p))}</bdi> · <bdi>${p.km.toFixed(1)} ${t("km")}</bdi> · ${esc(dir(p.bearing))}${when}</small></span></button></li>`;
+   const sel = picked === p.hex;
+   return `<li><button class="near-row${sel ? " sel" : ""}" data-hex="${esc(p.hex)}"${sel ? ' aria-current="true"' : ""}><svg class="npl" viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${sel ? SELECTED_COLOR : groupColor(g)}">${planeShape(p)}</svg><span class="near-main"><b><bdi>${esc(label(p))}</bdi></b><small><bdi>${esc(typeName(p))}</bdi> · ${esc(dir(p.bearing))}${p.altM == null ? "" : " · " + fmt(p.altM) + " " + t("m")}${when}</small></span><span class="near-km"><bdi>${p.km.toFixed(1)} ${t("km")}</bdi></span></button></li>`;
   }).join("")}</ul>` : dataState() === "loading" ? `<p class="hint">${esc(t("listLoading"))}</p>`
    : dataState() === "error" ? `<p class="hint">${esc(t("noData"))}</p><button class="wide" data-retry="1">${esc(t("retry"))}</button>`
    : `<p class="hint">${esc(t(S.only && planes.size ? "listOnly" : "listEmpty"))}</p>`;

@@ -176,3 +176,22 @@ html.u8 #update-bar button{flex:none;padding:4px 10px}
 @media(max-height:500px){html.u8 .alert{min-height:40px;padding:2px 2px 2px 8px}html.u8 .alert-txt{line-height:1.2}html.u8 .alert.sos .alert-txt>*{display:inline;margin-inline-end:8px}}
 /* מסך נמוך עם כרטיס ממוזער: אין מקום לשתי התראות בלי לכסות את הידית. השנייה מחכה עד שהראשונה נסגרת; מצוקה תמיד נראית, ולבד */
 @media(max-height:600px){body:has(.sheet.min:not([hidden])) :is(.alert:not(:first-child),.alerts:has(.sos) .alert):not(.sos){display:none}}
+
+/* --- Redesign stage 2 (2.54): Closest / Alerts / Plane card --- */
+/* גיל ומקור נתונים מתחת לכותרת/סטטיסטיקה, באותו טקסט כן כמו גלולת המצב במפה */
+.lsub,.dline{margin:2px 0 0;color:var(--muted);font-size:13px;font-weight:600}
+.dline{margin-top:8px}
+/* רשימה אחת מסונכרנת: שורות עם קו מפריד, צללית צהובה אחת, נבחר כתום-אדום, מרחק בקצה */
+.near-row.sel{background:#fff4ec;box-shadow:inset 3px 0 #f04e23}
+[dir=rtl] .near-row.sel{box-shadow:inset -3px 0 #f04e23}
+html.dark .near-row.sel{background:#3b2216}
+.npl{overflow:visible}
+.npl path,.npl .eng{stroke:#16233fd9;stroke-width:.8;stroke-linejoin:round;paint-order:stroke}
+.npl .rotor{fill:none;stroke:var(--c);stroke-width:1.1;stroke-linecap:round}
+.near-km{display:flex;flex-direction:column;align-items:center;min-width:46px;line-height:1.1;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.near-km small{color:var(--muted);font-size:11px;font-weight:600;white-space:nowrap}
+.near-main b{font-size:15.5px}
+.near-main small{line-height:1.35}
+/* כרטיס מטוס: למה-קיבלתי כפס חומרה כמו באנר, לא קופסה ורודה */
+#sheet .alert-status{border:0;border-inline-start:5px solid var(--hot);border-radius:12px}
+#sheet .stats div{font-size:17px}

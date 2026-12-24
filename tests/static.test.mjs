@@ -459,7 +459,7 @@ test("urgent fixes 2.10.3: alerts outside main, manual location kept, push-off r
   // באנר מציג עד שתי שורות (ממצא 6), וכפתור ה-i לא מוסתר מתחת לכפתור התגובות
   assert.match(css, /\.alert-txt\{[^}]*-webkit-line-clamp:4/);
   assert.doesNotMatch(css, /\.alert-txt\{[^}]*white-space:nowrap/);
-  assert.match(css, /\.info\{bottom:72px/);
+  assert.match(css, /\.info\{[^}]*bottom:72px/); // שלב 2: מוזג לכלל הבסיס (תקציב shell)
 });
 
 test("2.10.7: welcome language switch, language first, bigger targets, welcome still hides", async () => {

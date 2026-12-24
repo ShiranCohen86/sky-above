@@ -30,8 +30,8 @@ test("alert banners and toasts sit at the top, never the bottom", () => {
   // HUD/כפתורים/תפריטים לא זזים כשבאנר/טוסט מופיע, אין topoff שדוחף אותם
   assert.doesNotMatch(css, /topoff/, "nothing pushes the HUD down for an alert");
   assert.match(css, /\.hud\{[^}]*top:calc\(12px \+ var\(--st\)\)\}/, "HUD top is fixed");
-  assert.match(css, /\.menu\{top:calc\(120px \+ var\(--st\)\)\}/, "menu top is fixed");
-  assert.match(css, /\.legend\{top:calc\(172px \+ var\(--st\)\)\}/, "legend top is fixed");
+  assert.match(css, /\.menu\{top:calc\(120px \+ var\(--st\)\);/, "menu top is fixed");
+  assert.match(css, /\.legend\{top:calc\(172px \+ var\(--st\)\);/, "legend top is fixed");
   assert.match(css, /\.areanote\{[^}]*top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\) \+ var\(--updh,0px\)\);/, "area note below banner stack; HUD never moves");
   assert.match(css, /\.alerts\{position:fixed;z-index:1600/, "banner stack overlays the HUD");
   assert.match(css, /\.note\{--k:var\(--acc\);position:fixed;z-index:1590/, "toast overlays the HUD and settings (outside main)");
