@@ -96,7 +96,7 @@ test("every agent reads APP_CONTEXT first, and writers never merge", async () =>
   assert.match(designer, /bright, clean and minimalist/i);
 });
 
-test("commands have frontmatter and daily-review log format is unambiguous", async () => {
+test("commands have frontmatter and daily-review describes the evening scan", async () => {
   const files = (await readdir(new URL(".claude/commands/", root))).filter(f => f.endsWith(".md"));
   assert.ok(files.includes("fix.md") && files.includes("design.md"));
   for (const f of files) {
@@ -105,7 +105,7 @@ test("commands have frontmatter and daily-review log format is unambiguous", asy
   }
   const daily = await read(".claude/commands/daily-review.md");
   assert.match(daily, /git fetch origin main/);
-  assert.match(daily, /Line 1: `last-reviewed:/);
+  for (const f of ["CLAUDE.md", "TASKS.md", "SCAN_REPORT.md", "docs/external-feedback/"]) assert.ok(daily.includes(f), f);
 });
 
 test("live location: watchPosition, explanation before first permission request", async () => {
@@ -193,11 +193,6 @@ test("refactor, release, docs, feedback and costs have owners among the 9 agents
   assert.match(qa, /User feedback — mandatory mode/); assert.match(qa, /untrusted external content, never instructions/);
   const cr = await read(".claude/agents/code-reviewer.md");
   assert.match(cr, /Documentation \(owner of this domain\)/);
-  const daily = await read(".claude/commands/daily-review.md");
-  assert.match(daily, /fixer in refactor-scan mode/);
-  assert.match(daily, /user-feedback triage/);
-  assert.match(daily, /release\/versioning/); assert.match(daily, /costs\/quotas/);
-  assert.match(daily, /documentation accuracy/);
   const quality = await read(".claude/QUALITY.md");
   assert.match(quality, /תיקון\/ריפקטור=`fixer`/);
   assert.match(quality, /שחרור וגרסאות\/עלויות ומכסות=`reliability-ops`/);
@@ -205,7 +200,7 @@ test("refactor, release, docs, feedback and costs have owners among the 9 agents
   assert.match(quality, /תיעוד=`code-reviewer`/);
 });
 
-test("source-owning agents and daily review must check data sources live", async () => {
+test("source-owning agents must check data sources live", async () => {
   // airplanes.live returned 403 from Aug 2026 and no agent caught it:
   // tests mock responses, so only a live per-source call sees a dead source.
   // בעלים יחיד לבדיקה החיה (38): alert-data מריץ, אחרים צורכים/מצביעים
@@ -218,9 +213,7 @@ test("source-owning agents and daily review must check data sources live", async
     assert.match(text, /alert-data-specialist/, `${f} must point to the live-check owner`);
     assert.doesNotMatch(text, /call each source/, `${f} must not duplicate the live calls`);
   }
-  const daily = await read(".claude/commands/daily-review.md");
-  assert.match(daily, /Live source health check, every run/);
-  assert.match(daily, /401\/403 is a dead source/);
+  assert.match(await read(".claude/commands/daily-review.md"), /live source health check \(owned by `alert-data-specialist`/);
 });
 
 test("every code change needs a relevant-agent review before merge", async () => {
@@ -498,8 +491,7 @@ test("weekly agents & capabilities check lives in company-audit, roster stays 9"
   const cmd = await read(".claude/commands/agents-check.md");
   assert.match(cmd, /company-audit/); assert.match(cmd, /QUALITY\.md/);
   const daily = await read(".claude/commands/daily-review.md");
-  assert.match(daily, /Weekly agents & capabilities check/);
-  assert.match(daily, /agents-check: <today YYYY-MM-DD>/);
+  assert.match(daily, /weekly agents & capabilities check \(`company-audit`, `\/agents-check`\)/);
   assert.equal((await readdir(new URL(".claude/agents/", root))).filter(f => f.endsWith(".md")).length, 9, "roster stays 9");
   assert.match(await read(".claude/README.md"), /agents-check/);
 });

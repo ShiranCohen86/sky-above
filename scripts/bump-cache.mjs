@@ -10,4 +10,7 @@ const changelog = await readFile(new URL("../changelog.js", import.meta.url), "u
 const ver = changelog.match(/APP_VERSION = "([\d.]+)"/)[1];
 await writeFile(url, sw.replace(/const CACHE = "[^"]+"/, `const CACHE = "${want}"`)
   .replace(/const VERSION = "[\d.]+"/, `const VERSION = "${ver}"`));
+// רשימת הגרסאות שיצאו (DUET-06): מוסיפים בראש, ואף פעם לא מוחקים גרסה שכבר יצאה
+const listUrl = new URL("./shipped-versions.txt", import.meta.url), list = await readFile(listUrl, "utf8");
+if (!list.split(/\s+/).includes(ver)) await writeFile(listUrl, `${ver}\n${list}`);
 console.log("CACHE =", want, "VERSION =", ver);

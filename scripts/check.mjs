@@ -14,6 +14,19 @@ export async function shellHash() {
   return "sky-" + h.digest("hex").slice(0, 10);
 }
 
+// "מה חדש" בלי חורים (DUET-06): scripts/shipped-versions.txt היא רשימת הגרסאות שיצאו, ו-bump-cache מוסיף אליה
+// את APP_VERSION. כל גרסה ברשימה חייבת להיות ב-changelog.js או ב-OLD_NEWS. בלי היסטוריית git, כי ה-CI משכפל רדוד.
+// לא תופס: גרסה שיצאה בלי להיכנס לרשימה, או שורה שנמחקה ממנה ביד.
+export function newsProblems(changelog, more, list) {
+  const have = new Set([...`${changelog}\n${more.match(/window\.OLD_NEWS = (\[.*?\]);/)?.[1] || ""}`.matchAll(/"?version"?: "([\d.]+)"/g)].map(m => m[1]));
+  const shipped = new Set(list.split(/\s+/).filter(Boolean)), app = changelog.match(/APP_VERSION = "([\d.]+)"/)?.[1];
+  return [
+    ...[...shipped].filter(v => !have.has(v)).map(v => `what's new is missing shipped version ${v} (changelog.js or OLD_NEWS in more.js)`),
+    ...[...have].filter(v => v !== app && !shipped.has(v)).map(v => `version ${v} is not listed in scripts/shipped-versions.txt`),
+    ...(shipped.has(app) ? [] : [`version ${app} is not listed in scripts/shipped-versions.txt — run: node scripts/bump-cache.mjs`])
+  ];
+}
+
 async function main() {
   let failed = 0;
   const fail = msg => { console.error("✖ " + msg); failed++; };
@@ -35,6 +48,7 @@ async function main() {
   const first = changelog.match(/CHANGELOG = \[\s*\{ version: "([\d.]+)"/)?.[1];
   if (!first || first !== appVer) fail(`changelog.js first entry is ${first}, APP_VERSION is ${appVer}`);
   if (!/he: \[[^\]]+\], en: \[[^\]]+\]/.test(changelog)) fail("changelog.js current entry needs he+en");
+  for (const msg of newsProblems(changelog, await read("more.js"), await read("scripts/shipped-versions.txt"))) fail(msg);
   // 3) דפוסי סודות בקבצים שמתפרסמים
   const SECRET = [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bghp_[A-Za-z0-9]{30,}/, /\bgithub_pat_[A-Za-z0-9_]{30,}/, /\bAKIA[0-9A-Z]{16}\b/, /\bxox[baprs]-[A-Za-z0-9-]{10,}/];
   for (const f of [...SHELL_FILES, "admin.html", "admin.js", "adminkit.js", "insights.js"]) {
