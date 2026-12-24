@@ -114,3 +114,11 @@ test("update: a style or map file that fails to download keeps the whole old ver
   for (const f of ["ui8.css", "dark.css", "lf.js"]) { const w = await sw(f); assert.equal(w.failed, true, f); assert.equal(w.skipped(), false); assert.ok(w.stores.has("sky-old")); }
   const w = await sw(null); assert.equal(w.failed, false); for (const f of ["app.js", "ui8.css", "dark.css", "lf.js"]) assert.equal(await w.get(f), "new", f);
 });
+test("speech route: an odd language value is a 400, not a crash", async () => {
+  const { handleTts } = await import("../lib/tts.mjs");
+  const r = await handleTts(post("/api/tts", '{"text":"hi","lang":{"toString":1,"valueOf":1}}'), { AZURE_SPEECH_KEY: "k", AZURE_SPEECH_REGION: "westeurope" }, {}, "x"); assert.equal(r.status, 400);
+});
+test("worker: a body cut off in the middle is a 400, not a server error", () => quiet(async () => {
+  const { W, env: e } = await worker(), body = new ReadableStream({ pull(c) { c.error(new TypeError("cut")); } });
+  assert.equal((await W.default.fetch(new Request(O + "/push/sub", { method: "POST", body, duplex: "half", headers: { Origin: O, "CF-Connecting-IP": "7.7.9.1" } }), e, { waitUntil() {} })).status, 400);
+}));

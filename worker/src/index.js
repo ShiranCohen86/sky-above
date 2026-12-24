@@ -273,9 +273,9 @@ async function readJson(req, max = 4000) {
   if (Number(req.headers.get("content-length")) > max) return null;
   if (!req.body) return null;
   const reader = req.body.getReader(), chunks = []; let size = 0;
-  for (;;) { const { done, value } = await reader.read(); if (done) break;
+  try { for (;;) { const { done, value } = await reader.read(); if (done) break;
     size += value.length; if (size > max) { await reader.cancel().catch(() => {}); return null; }
-    chunks.push(value); }
+    chunks.push(value); } } catch { return null; } // החיבור נקטע באמצע הגוף: לא תקלה שלנו
   const buf = new Uint8Array(size); let o = 0;
   for (const c of chunks) { buf.set(c, o); o += c.length; }
   // בלי toString ו-valueOf מהלקוח: ערך כזה זורק בהמרה לטקסט או למספר, ונראה כמו תקלה שלנו
