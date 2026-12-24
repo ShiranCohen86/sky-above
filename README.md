@@ -79,11 +79,11 @@ Daily counts (`ug:` keys, 14 days) become a numbered report for the admin page a
 ## Architecture
 
 - Front end at the repo root, plain scripts, no build: `lang.js` (language/dir
-  before first paint), Leaflet (unpkg CDN, SRI), `data.js`, `config.js`,
-  `cats.js`, `changelog.js`, `app.js`, `style.css`, `sw.js`, `privacy.html`,
+  before first paint), Leaflet (vendored in `vendor/`), `lf.js`, `data.js`, `config.js`,
+  `cats.js`, `changelog.js`, `sentry.js`, `clarity.js`, `app.js`, `style.css`, `sw.js`, `privacy.html`,
   `admin.html` + `admin.js`. Lazy files load after first paint or on demand
-  (`more.js`, `ideas.js`–`ideas6.js`, `usage.js`, `insights.js`, `pointer.js`, `board.js`,
-  `voice.js`, `cats2.js`); the SW precaches only the first lazy files and caches the rest
+  (`more.js`, `ideas.js`–`ideas7.js`, `ui8.js`, `back.js`, `sat.js`, `usage.js`, `insights.js`,
+  `privacy-card.js`, `pointer.js`, `board.js`, `voice.js`, `cats2.js`); the SW precaches only the first lazy files and caches the rest
   after first use, so install does not download the whole lazy set.
 - `lib/*.mjs` — shared server code: flight sources and merging
   (`flights.mjs`), route lookup (`route.mjs`, adsbdb), alert decision

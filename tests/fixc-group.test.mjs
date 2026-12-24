@@ -61,7 +61,7 @@ test("38+39: one live-source owner, designer rotation, owners, auto-merge rule",
   assert.match(ctx, /approved everything automatic, including merging/);
   assert.doesNotMatch(quality, /לא מתמזג בלי אישור הבעלים על צילומים/);
   assert.match(checkup, /designer in review-only mode/);
-  assert.match(daily, /designer in review-only mode/);
+  assert.match(daily, /alert-data-specialist/);
   assert.match(uiux, /Arabic\/French\/Russian voice/);
   assert.match(qa, /Tests and coverage \(owner\)/);
   assert.match(ops, /CI and scale \(owner\)/);
