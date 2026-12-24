@@ -46,7 +46,7 @@ CI (`.github/workflows/ci.yml`) syntax-checks every JS/MJS file and runs the tes
 Workflows: `ci.yml` (syntax, tests, offline worker bundle, 10-minute timeout), `pr-review-gate.yml`
 (PR body must name an independent reviewer and the reviewed HEAD; `scripts/check-pr-body.mjs`),
 `user-sim.yml` (4 devices on every ready PR, all 10 daily on main), `explorer.yml` (twice a week on main),
-`live-check.yml` (production check once an hour, `scripts/live-check.mjs`). On a draft PR the jobs `simulate`, `test`
+`live-check.yml` (production check, `scripts/live-check.mjs`; scheduled hourly, but GitHub actually ran it only every 4 to 9.5 hours on 22-24.12.2026, so an outage can last hours before an email; an external `/health` monitor is an owner action, see `.claude/OPS.md`). On a draft PR the jobs `simulate`, `test`
 and `body` are skipped, and GitHub shows a skipped job as passed: a skipped run can also appear after a real one
 on the same commit. Before merging, ignore the skipped runs: for each of the three, the newest other run on that commit
 must be `success`. The light jobs run on `ubuntu-slim`.
