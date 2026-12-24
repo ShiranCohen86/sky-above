@@ -23,3 +23,32 @@ test("CLARITY-mask-sheets: every area that can show a saved place is masked", as
   await flush();
   for (const e of els) assert.equal(e.attrs["data-clarity-mask"], "true", "#" + e.id);
 });
+
+test("OPS-weather-budget: one fetch is counted as the 2 upstream calls; same fetches per minute, 8000 calls per day", async () => {
+  const mem = () => { const m = new Map(); return { get: async k => m.get(k), put: async (k, v) => { m.set(k, v); } }; };
+  let calls = 0, cell = 0; // תא חדש בכל בקשה: מטמון השרת משותף לכל הטסט
+  const fetcher = async () => { calls++; return { ok: true, json: async () => ({ current: { cloud_cover: 10 } }) }; };
+  const run = async (storage, n, env = {}) => {
+    let ok = 0;
+    for (let i = 0; i < n; i++) {
+      const r = await handleApi(new Request(`https://x/api/weather?lat=${(10 + ++cell / 10).toFixed(2)}&lon=34.78`, { headers: { "CF-Connecting-IP": "10.9." + (i % 250) + ".1" } }),
+        env, { cache: null, fetcher, spend: e => spendGlobal(storage, e) });
+      if ((await r.json()).ok) ok++;
+    }
+    return ok;
+  };
+  const one = mem();
+  await run(one, 1);
+  const gb = await one.get("gb");
+  assert.equal(calls, 2);
+  assert.equal(gb["weather-min"].n, calls);
+  assert.equal(gb["weather-day"].n, calls);
+  calls = 0;
+  assert.equal(await run(mem(), 25), 20, "20 fetches a minute, as before");
+  assert.equal(calls, 40);
+  calls = 0;
+  const day = mem();
+  await day.put("gb", { "weather-day": { n: 7998, at: Date.now() } });
+  assert.equal(await run(day, 3), 1, "the day cap stays 8000 calls");
+  assert.equal(calls, 2);
+});
