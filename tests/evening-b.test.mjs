@@ -97,3 +97,38 @@ test("DUET-08: a leave time that already passed becomes \"leave now\" with the t
   assert.match(await myDayText(1), /כדאי לצאת עכשיו.*1:00 שעות/);
   assert.match(await myDayText(0.5, "en"), /Leave now.*30 min/);
 });
+
+// ---------- DUET-11: מסך הניהול רואה את כל מוני התקרה של היום ----------
+test("DUET-11: the admin sees a daily cap reached at a saved place, and the lower overhead cap", async () => {
+  const { adminUsers } = await import("../lib/adminusers.mjs");
+  const { localTime, DAILY_CAP, TYPE_RESERVE } = await import("../lib/pushhub.mjs");
+  const NOW = Date.parse("2026-12-24T10:00:00Z");
+  const sub = over => ({ endpoint: "https://fcm.googleapis.com/fcm/send/u1", keys: { p256dh: "BPx", auth: "a" }, lat: 32.08, lon: 34.78, alerts: ["over"], lead: 3, near: 5, lang: "he", quiet: false, zone: "Asia/Jerusalem", updated: NOW, locAt: NOW, places: [{ id: "p1", n: "Grandma secret", lat: 31.7, lon: 35.2, on: true }], ...over });
+  const day = localTime(sub(), NOW).day;
+  const why = async (caps, over) => {
+    const m = new Map([["sub:abcdef0123456789", sub(over)], ...Object.entries(caps)]);
+    const st = { get: async k => m.get(k), list: async ({ prefix }) => new Map([...m].filter(([k]) => k.startsWith(prefix))) };
+    const [u] = (await adminUsers(st, NOW)).users;
+    assert.notEqual(u.state, "invalid");
+    assert.doesNotMatch(JSON.stringify(u.why), /Grandma|p1/, "the place is not named");
+    return u.why;
+  };
+  const live = `cap:abcdef0123456789:${day}`, saved = `cap:abcdef0123456789:p1:${day}`, lower = DAILY_CAP - TYPE_RESERVE;
+  assert.equal(await why({}), null);
+  assert.deepEqual(await why({ [live]: DAILY_CAP }), { code: "cap" });
+  assert.deepEqual(await why({ [saved]: DAILY_CAP }), { code: "cap", saved: true });
+  assert.deepEqual(await why({ [live]: lower }), { code: "cap-over" });
+  assert.deepEqual(await why({ [saved]: lower }), { code: "cap-over", saved: true });
+  assert.equal(await why({ [live]: lower }, { alerts: ["heli"] }), null, "the lower cap only limits overhead alerts");
+  assert.equal(await why({ [`cap:abcdef0123456789:p1:2020-01-01`]: DAILY_CAP }), null, "an old day doesn't count");
+  assert.equal(await why({ [`cap:abcdef0123456789:gone:${day}`]: DAILY_CAP }), null, "a removed place doesn't count");
+
+  // המשפט שהמנהל רואה, מתוך admin.js עצמו
+  const src = await read("admin.js");
+  const code = src.slice(src.indexOf("const NOALERT = {"), src.indexOf("const PROBLEM = {"));
+  const NOALERT = vm.runInNewContext(code + "\nNOALERT", { count: n => String(n), when: x => String(x) });
+  assert.match(NOALERT.cap({ code: "cap" }), /במיקום החי/);
+  assert.match(NOALERT.cap({ code: "cap", saved: true }), /מקום שמור/);
+  assert.match(NOALERT["cap-over"]({ code: "cap-over" }), /ממש מעל.*14/);
+  assert.match(NOALERT["cap-over"]({ code: "cap-over", saved: true }), /מקום שמור/);
+});
