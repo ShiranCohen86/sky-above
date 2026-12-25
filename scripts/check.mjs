@@ -10,7 +10,9 @@ export const SHELL_FILES = ["index.html", "lang.js", "style.css", "app.js", "dat
 export const LAZY_FILES = ["more.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "insights.js", "privacy-card.js", "ideas5.js", "ideas6.js", "ideas7.js", "sat.js", "pointer.js", "board.js", "voice.js", "cats2.js", "ui8.js", "back.js", "sentry.js", "clarity.js"];
 export async function shellHash() {
   const h = createHash("sha256");
-  for (const f of [...SHELL_FILES, ...LAZY_FILES, "dark.css", "ui8.css", "lf.js", "fonts/rubik.css", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"]) h.update(await read(f));
+  // lib/logo-icons.mjs במקום קבצי icons/*.png: האייקונים מוטמעים שם כ-base64
+  // (מגבלת העלאת בינארי דרך מחבר GitHub, ראו הקובץ), אז ה-hash עוקב אחריהם שם
+  for (const f of [...SHELL_FILES, ...LAZY_FILES, "dark.css", "ui8.css", "lf.js", "fonts/rubik.css", "lib/logo-icons.mjs"]) h.update(await read(f));
   return "sky-" + h.digest("hex").slice(0, 10);
 }
 

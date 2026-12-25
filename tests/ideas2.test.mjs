@@ -2,7 +2,7 @@
 // טיסות מיוחדות, מי ימריא מעליי, ותיאור יפה לשיתוף הקישור.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile, stat } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { pickups, cleanPickup, ilMs, clean, PICKUP_SOON_MIN, cleanDx, digests } from "../lib/pushhub.mjs";
 import { b64u } from "../lib/webpush.mjs";
@@ -169,9 +169,11 @@ test("wiring: lazy file, shortcuts, camera permission, share preview and privacy
   assert.match(html, /<meta property="og:image" content="https:\/\/sky-above\.shiranc86\.workers\.dev\/icons\/og\.png">/);
   assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
   assert.match(html, /<meta property="og:description" content="התראה לפני שמטוס עובר מעליך">/);
-  const png = await readFile(new URL("icons/og.png", root));
+  // og מוטמע כ-base64 ומוגש מה-Worker (מגבלת העלאת בינארי, lib/logo-icons.mjs)
+  const { logoIcon } = await import("../lib/logo-icons.mjs");
+  const png = Buffer.from(await logoIcon("/icons/og.png").arrayBuffer());
   assert.equal(png.readUInt32BE(16), 1200); assert.equal(png.readUInt32BE(20), 630);
-  assert.ok((await stat(new URL("icons/og.png", root))).size < 200000);
+  assert.ok(png.length < 200000);
   const privacy = await read("privacy.js");
   assert.match(privacy, /מצב מצלמה/); assert.match(privacy, /camera mode/);
   for (const k of ["noise", "records", "pickup", "camera", "challenge", "dpTitle", "pkPush", "dpHint"]) {

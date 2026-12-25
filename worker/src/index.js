@@ -24,6 +24,7 @@ import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
 import { captureSentry, captureBrowser, workerCapOk, sentryOn, sentryDiag } from "../../lib/sentry.mjs";
 import { clarityConfig } from "../../lib/clarity.mjs";
+import { logoIcon } from "../../lib/logo-icons.mjs";
 
 const json = (req, body, status = 200, extra = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...corsHeaders(req), ...extra } });
@@ -297,6 +298,10 @@ export default {
     // כתיבות רק מהאפליקציה הרשמית: preview או אתר זר לא כותבים ל-production
     if (req.method === "POST" && !writeAllowed(req)) return json(req, { error: "origin not allowed" }, 403);
     const u = new URL(req.url);
+    // אייקוני הלוגו מוטמעים כ-base64 ומוגשים כאן לפני ה-static assets
+    // (run_worker_first ב-wrangler.jsonc) — מגבלת העלאת בינארי, ראו lib/logo-icons.mjs
+    const icon = logoIcon(u.pathname, req.method, req.headers.get("if-none-match"));
+    if (icon) return icon;
     // מגבלת קצב לפני השרת המשותף (Durable Object): הצפה מכתובת אחת נעצרת כאן ולא עולה בקריאות ובכתיבות שלו
     if (/^\/(push|admin|feedback|usage|visit)\b/.test(u.pathname) && !allow("hub:" + ipKey(clientIp(req)), 40)) return json(req, { error: "too many" }, 429);
     if (u.pathname === "/push/key" && req.method === "GET") return json(req, { key: await hub(env).key() });

@@ -1,5 +1,7 @@
 // 2.55.4: לוגו צללית מטוס ברורה (צהוב #eda100, מתאר #16233f, רקע בהיר, בלי עיגול)
 // ותיאור אחד: "התראה לפני שמטוס עובר מעליך" / "An alert before a plane passes over you".
+// האייקונים מוטמעים כ-base64 ב-lib/logo-icons.mjs ומוגשים מה-Worker (מגבלת
+// העלאת PNG בינארי דרך מחבר GitHub) — הטסט מפענח אותם, לא את קבצי icons/.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -9,25 +11,31 @@ const root = new URL("../", import.meta.url);
 const read = f => readFile(new URL(f, root), "utf8");
 const HE = "התראה לפני שמטוס עובר מעליך", EN = "An alert before a plane passes over you";
 
-// פענוח PNG RGB8 מינימלי (כך Chromium מייצא את האייקונים), כדי לבדוק פיקסלים ולא רק ממדים
+// פענוח PNG מינימלי (RGB8 ל-og, palette-256 לאייקונים), כדי לבדוק פיקסלים ולא רק ממדים
 function decodePng(buf) {
   assert.deepEqual([...buf.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], "PNG signature");
-  const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);
-  assert.equal(buf[24], 8, "bit depth"); assert.equal(buf[25], 2, "RGB");
-  const idat = [];
-  for (let o = 8; o < buf.length;) { const len = buf.readUInt32BE(o), type = buf.toString("ascii", o + 4, o + 8); if (type === "IDAT") idat.push(buf.subarray(o + 8, o + 8 + len)); o += 12 + len; }
-  const raw = inflateSync(Buffer.concat(idat)), stride = w * 3, px = Buffer.alloc(h * stride);
+  const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20), type = buf[25];
+  assert.equal(buf[24], 8, "bit depth"); assert.ok(type === 2 || type === 3, "RGB or palette");
+  const bpp = type === 2 ? 3 : 1, idat = []; let plte = null;
+  for (let o = 8; o < buf.length;) { const len = buf.readUInt32BE(o), t = buf.toString("ascii", o + 4, o + 8);
+    if (t === "IDAT") idat.push(buf.subarray(o + 8, o + 8 + len));
+    if (t === "PLTE") plte = buf.subarray(o + 8, o + 8 + len);
+    o += 12 + len; }
+  const raw = inflateSync(Buffer.concat(idat)), stride = w * bpp, px = Buffer.alloc(h * stride);
   for (let y = 0; y < h; y++) {
     const f = raw[y * (stride + 1)], row = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)), out = px.subarray(y * stride, (y + 1) * stride), up = y ? px.subarray((y - 1) * stride, y * stride) : null;
     for (let x = 0; x < stride; x++) {
-      const a = x >= 3 ? out[x - 3] : 0, b = up ? up[x] : 0, c = up && x >= 3 ? up[x - 3] : 0;
+      const a = x >= bpp ? out[x - bpp] : 0, b = up ? up[x] : 0, c = up && x >= bpp ? up[x - bpp] : 0;
       let v = row[x];
       if (f === 1) v += a; else if (f === 2) v += b; else if (f === 3) v += (a + b) >> 1;
       else if (f === 4) { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
       out[x] = v & 255;
     }
   }
-  return { w, h, at: (x, y) => [px[(y * w + x) * 3], px[(y * w + x) * 3 + 1], px[(y * w + x) * 3 + 2]] };
+  const at = type === 2
+    ? (x, y) => [px[(y * w + x) * 3], px[(y * w + x) * 3 + 1], px[(y * w + x) * 3 + 2]]
+    : (x, y) => { const i = px[y * w + x] * 3; return [plte[i], plte[i + 1], plte[i + 2]]; };
+  return { w, h, at };
 }
 const BG = [0xf2, 0xf7, 0xfb], YELLOW = [0xed, 0xa1, 0x00], INK = [0x16, 0x23, 0x3f];
 const near = (p, q, tol = 2) => p.every((v, i) => Math.abs(v - q[i]) <= tol);
@@ -53,8 +61,9 @@ test("description in app: welcome + about tagline + share text, both languages",
 });
 
 test("icons: light bg, yellow silhouette, dark outline, maskable inside safe zone", async () => {
-  for (const [f, size] of [["icons/icon-192.png", 192], ["icons/icon-512.png", 512], ["icons/apple-touch-icon.png", 180], ["icons/icon-maskable-512.png", 512]]) {
-    const img = decodePng(await readFile(new URL(f, root)));
+  const { logoIcon } = await import("../lib/logo-icons.mjs");
+  for (const [f, size] of [["/icons/icon-192.png", 192], ["/icons/icon-512.png", 512], ["/icons/apple-touch-icon.png", 180], ["/icons/icon-maskable-512.png", 512]]) {
+    const img = decodePng(Buffer.from(await logoIcon(f).arrayBuffer()));
     assert.equal(img.w, size, f); assert.equal(img.h, size, f);
     assert.ok(near(img.at(2, 2), BG), `${f} corner is clean light bg`);
     let yellow = 0, ink = 0, maxR = 0;
@@ -69,7 +78,36 @@ test("icons: light bg, yellow silhouette, dark outline, maskable inside safe zon
     if (f.includes("maskable")) assert.ok(maxR <= size * 0.40, `maskable plane inside 80% safe circle (maxR ${Math.round(maxR)} <= ${size * 0.4})`);
     else assert.ok(maxR < size * 0.48, `${f} plane does not touch edges (maxR ${Math.round(maxR)})`);
   }
-  const og = decodePng(await readFile(new URL("icons/og.png", root)));
+  const og = decodePng(Buffer.from(await logoIcon("/icons/og.png").arrayBuffer()));
   assert.equal(og.w, 1200); assert.equal(og.h, 630);
   assert.ok(near(og.at(4, 4), BG), "og light bg");
+});
+
+test("logo route: worker serves embedded PNGs before static assets", async () => {
+  const { logoIcon, LOGO_ICON_PATHS } = await import("../lib/logo-icons.mjs");
+  const want = ["/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png", "/icons/apple-touch-icon.png", "/icons/og.png"];
+  assert.deepEqual([...LOGO_ICON_PATHS].sort(), [...want].sort());
+  for (const path of want) {
+    const r = logoIcon(path);
+    assert.equal(r.status, 200, path);
+    assert.equal(r.headers.get("content-type"), "image/png", path);
+    assert.match(r.headers.get("cache-control"), /public, max-age=31536000, immutable/, path);
+    assert.equal(r.headers.get("x-content-type-options"), "nosniff", path);
+    const body = Buffer.from(await r.arrayBuffer());
+    assert.equal(Number(r.headers.get("content-length")), body.length, path);
+    decodePng(body); // תקין כ-PNG, לא הקובץ הפגום/הישן שעל הענף
+    const head = logoIcon(path, "HEAD");
+    assert.equal(head.status, 200); assert.equal((await head.arrayBuffer()).byteLength, 0);
+    assert.equal(logoIcon(path, "GET", r.headers.get("etag")).status, 304, path);
+    assert.equal(logoIcon(path, "POST").status, 405, path);
+  }
+  assert.equal(logoIcon("/icons/n-jet.png"), null, "other icons stay static");
+  assert.equal(logoIcon("/index.html"), null);
+  // ה-route מחובר ב-Worker, ו-wrangler מריץ אותו לפני ה-assets בדיוק בנתיבים האלה
+  const worker = await read("worker/src/index.js");
+  assert.match(worker, /import \{ logoIcon \} from "..\/..\/lib\/logo-icons\.mjs"/);
+  assert.match(worker, /const icon = logoIcon\(u\.pathname, req\.method/);
+  const { parseJsonc } = await import("../scripts/wrangler-check.mjs");
+  const cfg = parseJsonc(await read("wrangler.jsonc"));
+  assert.deepEqual([...cfg.assets.run_worker_first].sort(), [...want].sort());
 });
