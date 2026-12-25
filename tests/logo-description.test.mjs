@@ -129,3 +129,12 @@ test("installed icon updates: every logo URL is versioned, none bare immutable",
   assert.match(sw, /"icons\/icon-512\.png\?v=2\.55\.5"/);
   assert.match(sw, /ICONS\.find\(p => p\.split\("\?"\)\[0\] === rel\)/, "SW matches versioned icon by pathname");
 });
+
+test("installed icon updates: SW serves manifest network-first, never stale cache-first", async () => {
+  const sw = await read("sw.js");
+  const manifestBranch = sw.indexOf('rel === "manifest.webmanifest"');
+  const shellBranch = sw.indexOf("SHELL_PATHS.has(rel)");
+  assert.ok(manifestBranch > -1 && manifestBranch < shellBranch, "manifest handled before shell cache-first");
+  assert.match(sw, /fetch\(new Request\(e\.request, \{ cache: "no-cache" \}\)\)/);
+  assert.match(sw, /rel \+ u\.search !== iconKey/, "new-version icon URL goes to network, not stale cache");
+});

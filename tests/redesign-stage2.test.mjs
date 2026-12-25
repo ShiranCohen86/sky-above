@@ -54,7 +54,7 @@ test("alerts history: divider rows, severity strip, why-you-got-it inline", () =
 });
 
 test("version 2.55.5 with HE/EN changelog, older entries in lazy OLD_NEWS", () => {
-  assert.match(changelog, /APP_VERSION = "2\.55\.5"/);
-  assert.match(changelog, /version: "2\.55\.5"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.55\.4"/);
+  assert.match(changelog, /APP_VERSION = "2\.55\.6"/);
+  assert.match(changelog, /version: "2\.55\.6"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.55\.5"/);
 });
