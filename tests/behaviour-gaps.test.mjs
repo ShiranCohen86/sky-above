@@ -72,9 +72,9 @@ test("alerts: a full server is told apart from a failure, and a user who turned 
   await assert.rejects(pusher({ status: 500 }).sb.go(true)); const off = pusher({ off: true }); await off.sb.go(true); assert.deepEqual(off.calls, []);
 });
 // התראה כשהאפליקציה סגורה: מריצים את sw.js עצמו
-function worker({ shown = [], closed = {} } = {}) {
+function worker({ shown = [], closed = {}, visible = false } = {}) {
   const on = {}, posts = [], notes = [], opened = [], N = Date.UTC(2026, 11, 24, 12), store = new Map([["closed", JSON.stringify(closed)], ["push-sync", JSON.stringify({ url: "https://x.test/push/sub", body: { token: "tok" } })]]), sw = read("sw.js");
-  const self = { addEventListener: (k, f) => { on[k] = f; }, clients: { matchAll: async () => [], openWindow: async u => { opened.push(u); } }, registration: { scope: "https://x.test/", getNotifications: async ({ tag }) => shown.filter(n => n.tag === tag), showNotification: async (title, o) => { notes.push({ title, ...o }); }, pushManager: { getSubscription: async () => ({ endpoint: "https://fcm.googleapis.com/e" }) } } };
+  const self = { addEventListener: (k, f) => { on[k] = f; }, clients: { matchAll: async () => visible ? [{ visibilityState: "visible" }] : [], openWindow: async u => { opened.push(u); } }, registration: { scope: "https://x.test/", getNotifications: async ({ tag }) => shown.filter(n => n.tag === tag), showNotification: async (title, o) => { notes.push({ title, ...o }); }, pushManager: { getSubscription: async () => ({ endpoint: "https://fcm.googleapis.com/e" }) } } };
   const sb = { self, URL, Response, JSON, Math, Object, String, RegExp, Promise, AbortSignal, VIB: {}, RECENT: "r", Date: class extends Date { static now() { return N; } }, fetch: async (u, o) => { posts.push([u, JSON.parse(o.body)]); return { ok: true }; },
     caches: { open: async () => ({ match: async k => store.has(k) ? new Response(store.get(k)) : undefined, put: async (k, r) => { store.set(k, await r.text()); } }) } };
   vm.createContext(sb); vm.runInContext(sw.slice(sw.indexOf('self.addEventListener("push"')), sb);
@@ -86,8 +86,8 @@ test("closed app: the mute button on an alert mutes that plane on the phone and 
   assert.deepEqual(w.posts, [["https://x.test/push/mute", { endpoint: "https://fcm.googleapis.com/e", token: "tok", hex: "abc123" }]]); assert.equal(JSON.parse(w.store.get("mute")).abc123, w.N + 864e5); assert.deepEqual(w.opened, []);
   const open = worker(); await open.click("map", { hex: "abc123" }); assert.deepEqual(open.opened, ["./?focus=abc123"]); assert.equal(open.posts.length, 0);
 });
-test("closed app: the same stage that is on the screen or was just dismissed is replaced silently; a new stage makes a sound", async () => {
+test("minimized/closed: same stage pops; visible app or just dismissed is replaced silently; a new stage makes a sound", async () => {
   const d = { title: "t", hex: "abc123", tag: "abc123", st: "t60" }, N = worker().N, silent = async o => { const w = worker(o); await w.push(d); return !!w.notes[0].silent; };
-  assert.equal(await silent(), false); assert.equal(await silent({ shown: [{ tag: "abc123", data: { st: "t60" }, timestamp: N - 60000 }] }), true); assert.equal(await silent({ closed: { "abc123|t60": N - 60000 } }), true);
+  assert.equal(await silent(), false); assert.equal(await silent({ shown: [{ tag: "abc123", data: { st: "t60" }, timestamp: N - 60000 }] }), false, "minimized: must pop"); assert.equal(await silent({ visible: true, shown: [{ tag: "abc123", data: { st: "t60" }, timestamp: N - 60000 }] }), true, "visible: silent"); assert.equal(await silent({ closed: { "abc123|t60": N - 60000 } }), true);
   assert.equal(await silent({ shown: [{ tag: "abc123", data: { st: "t180" }, timestamp: N - 60000 }] }), false, "another stage"); assert.equal(await silent({ closed: { "abc123|t60": N - 6 * 60000 } }), false, "long ago");
 });

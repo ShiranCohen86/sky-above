@@ -3,8 +3,8 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-9f10fcb402";
-const VERSION = "2.55.1"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-a860fe2cc5";
+const VERSION = "2.55.2"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
@@ -175,8 +175,12 @@ self.addEventListener("push", e => {
   // כפתורים בהתראה על מטוס (160): הצגה במפה, והשתקת המטוס ל-24 שעות
   if (d.hex) o.actions = d.lang === "en" ? [{ action: "map", title: "Show on map" }, { action: "mute", title: "Mute this plane for 24 h" }] : [{ action: "map", title: "הצגה במפה" }, { action: "mute", title: "השתקת המטוס ל-24 שעות" }];
   const quiet = () => { o.renotify = false; o.silent = true; delete o.vibrate; };
-  e.waitUntil(Promise.all([self.registration.getNotifications({ tag }).catch(() => []), closedRecently()]).then(([ns, closed]) => {
-    if (st && (ns.some(n => n.data?.st === st && Date.now() - n.timestamp < 3e5) || Date.now() - (closed[tag + "|" + st] || 0) < 3e5)) quiet();
+  // השתקה רק כשהאפליקציה גלויה וראתה את השלב. ממוזער/סגור: הפוש חייב לקפוץ,
+  // גם אם התראה מאותו שלב כבר בשורת ההתראות מהזמן שהאפליקציה הייתה פתוחה.
+  e.waitUntil(Promise.all([self.registration.getNotifications({ tag }).catch(() => []), closedRecently(),
+    (self.clients?.matchAll({ type: "window", includeUncontrolled: true }) || Promise.resolve([])).catch(() => [])]).then(([ns, closed, cs]) => {
+    const visible = cs.some(c => c.visibilityState === "visible" && !/\/admin\.html/.test(c.url || ""));
+    if (st && ((visible && ns.some(n => n.data?.st === st && Date.now() - n.timestamp < 3e5)) || Date.now() - (closed[tag + "|" + st] || 0) < 3e5)) quiet();
   }).catch(() => {}).then(() => self.registration.showNotification(d.title || "מטוס מתקרב", o)).then(() => d.hex && noteShown()));
 });
 // כמה התראות על מטוסים הוצגו. נספר במכשיר ונשלח לכל היותר פעם ב-20 שעות (כישלון: ניסיון נוסף אחרי שעה)
