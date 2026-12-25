@@ -8,7 +8,7 @@
   // run_worker_first רק לאייקוני הלוגו: הם מוטמעים כ-base64 ב-lib/logo-icons.mjs
   // (מגבלת העלאת PNG בינארי דרך מחבר GitHub), וה-Worker חייב לגבור על קבצי
   // icons/ הישנים/הפגום שעל הענף. כל שאר הקבצים נשארים asset-first בלי Worker.
-  "assets": { "directory": "./", "binding": "ASSETS", "run_worker_first": ["/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png", "/icons/apple-touch-icon.png", "/icons/og.png"] },
+  "assets": { "directory": "./", "binding": "ASSETS", "run_worker_first": ["/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png", "/icons/apple-touch-icon.png", "/icons/og.png", "/icons/n-jet.png", "/icons/n-wide.png", "/icons/n-fighter.png", "/icons/n-prop.png", "/icons/n-heli.png"] },
   // גיבוי יציאה בלבד: המקורות חוסמים את יציאת Cloudflare ברוב הבקשות, אז כששני המקורות
   // נכשלים ה-Worker מושך דרך הכתובת הישנה. הלקוח לא פונה לשם. למחיקה כשהמקורות יאפשרו.
   "vars": { "PLANES_API": "https://sky-above-phi.vercel.app/api/planes" },

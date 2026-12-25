@@ -1162,7 +1162,7 @@ function pushNote(p, cat, when, photo, credit, soon, g = p, loc = null) {
    credit ? t("photoBy", { n: credit }) : ""
   ].filter(Boolean).map(dirLine).join("\n");
   const k = alertShape(p);
-  return [dirLine(head), { body, tag: p.hex + (loc && loc.id !== "me" ? "|" + loc.id : ""), renotify: true, vibrate: globalThis.skyVib?.[p.sos ? "sos" : cat.id] || [300, 150, 300], dir: S.lang === "en" ? "ltr" : "rtl", lang: S.lang === "en" ? "en" : "he", icon: `icons/n-${k}.png`, ...(photo ? { image: photo } : {}), badge: `icons/b-${k}.png`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
+  return [dirLine(head), { body, tag: p.hex + (loc && loc.id !== "me" ? "|" + loc.id : ""), renotify: true, vibrate: globalThis.skyVib?.[p.sos ? "sos" : cat.id] || [300, 150, 300], dir: S.lang === "en" ? "ltr" : "rtl", lang: S.lang === "en" ? "en" : "he", icon: `icons/n-${k}.png?v=2.55.7`, ...(photo ? { image: photo } : {}), badge: `icons/b-${k}.png?v=2.55.7`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
 }
 function armTop(el,ms,cap,close){
  const st=el.__top={born:Date.now(),last:Date.now(),remain:ms,cap:Date.now()+cap,held:0,was:1},on=(ev,fn)=>el.addEventListener(ev,fn);
