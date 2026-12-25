@@ -16,7 +16,7 @@ test("saved places reorder by touch drag with a non-drag fallback", () => {
   assert.match(js, /ArrowUp/, "keyboard fallback");
   assert.match(js, /placeMoved/, "move is announced");
   assert.match(js, /\.place-grab\{touch-action:none/, "handle drag does not scroll the page");
-  assert.match(js, /min-width:44px;min-height:44px/, "44px touch targets");
+  assert.match(js, /min-width:48px;min-height:48px/, "44px touch targets");
 });
 
 test("every sheet minimizes/expands by handle tap and swipe, state kept", () => {
@@ -30,7 +30,7 @@ test("every sheet minimizes/expands by handle tap and swipe, state kept", () => 
   assert.match(js, /c\.inert = min/, "minimized sheet content is not tabbable");
   assert.match(js, /setPointerCapture/, "mouse/pen drags keep tracking");
   assert.match(js, /dy < -40 \|\| \(dy < -24 && flick < -0\.5\)/, "swipe up expands");
-  assert.match(css, /\.u8-grab2\{[^}]*height:44px/, "44px handle target");
+  assert.match(css, /\.u8-grab2\{[^}]*height:48px/, "44px handle target");
   assert.match(css, /\.u8-grab2\{[^}]*touch-action:none/, "handle drag does not scroll");
 });
 

@@ -63,8 +63,14 @@
     $("set-search").addEventListener("input", filterSettings);
   }
   const norm = s => String(s || "").toLowerCase().replace(/["'״׳]/g, "");
+  // החיפוש פותח קבוצות ותת-קבוצות בעצמו, והמשתמש יכול לפתוח/לסגור תוך כדי: שום דבר מזה לא
+  // הופך למצב שלו. בתחילת החיפוש מצלמים את מצב הפתיחה, ובניקוי (גם ביציאה מההגדרות,
+  // שמנקה וקוראת לכאן) משחזרים אותו בדיוק. ui8 לא שומר setOpen מ-toggle בזמן חיפוש.
+  let preSearchOpen = null;
   function filterSettings() {
     const q = norm($("set-search").value.trim()), body = document.querySelector("#settings .setbody");
+    if (q && !preSearchOpen) preSearchOpen = [...body.querySelectorAll(":scope > .group, details.sub")].map(el => [el, !!el.open]);
+    if (!q && preSearchOpen) { for (const [el, open] of preSearchOpen) el.open = open; preSearchOpen = null; }
     let any = false;
     for (const g of body.querySelectorAll(":scope > .group")) {
       const items = [...g.querySelectorAll(".line, .wide, details.sub, .hint:not(#set-none)")].filter(el => !el.closest(".set-search"));
@@ -110,7 +116,7 @@
   function applyTheme() {
     const dark = theme() === "dark" || theme() === "auto" && mq.matches || document.documentElement.classList.contains("night"); // צפייה לילית מדליקה גם כהה (סריקה 6, 25)
     document.documentElement.classList.toggle("dark", dark);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0f172a" : "#f4f7fb");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0f172a" : "#f2f7fb");
   }
   mq.addEventListener?.("change", applyTheme);
   function buildTheme() {
@@ -174,11 +180,11 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) store.set("sky-last-visit", Date.now()); });
 
   document.head.appendChild(Object.assign(document.createElement("style"), { textContent:
-    ".near-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.near-chips .chip{min-height:44px}" +
-    ".chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--solid);color:var(--ink);font:inherit;font-size:14px}" +
-    ".chip .gdot{width:12px;height:12px}.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}" +
+    ".near-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.near-chips .chip{min-height:48px}" +
+    ".chip{display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--solid);color:var(--ink);font:inherit;font-size:var(--fs-3)}" +
+    ".chip .gdot{width:12px;height:12px}.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}" +
     ".set-search{position:sticky;top:calc(64px + var(--st));z-index:1;background:var(--bg);padding:6px 0 4px}" +
-    ".set-search input{width:100%;min-height:46px;padding:8px 14px;border:1px solid #8a9ab5;border-radius:var(--r-sm);background:var(--solid);color:var(--ink);font:inherit}" +
+    ".set-search input{width:100%;min-height:48px;padding:8px 14px;border:1px solid var(--field-line);border-radius:var(--r-sm);background:var(--solid);color:var(--ink);font:inherit}" +
     ".srch-hide,.set-off{display:none!important}"
   }));
 

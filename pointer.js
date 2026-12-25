@@ -112,30 +112,30 @@
     el.setAttribute("aria-modal", "true");
     el.setAttribute("aria-label", tx.title);
     el.dir = opts.lang === "he" ? "rtl" : "ltr";
-    el.style.cssText = "position:fixed;inset:0;z-index:1006;background:rgba(10,18,32,.96);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px 24px;text-align:center;font-size:18px;overflow:auto";
+    el.style.cssText = "position:fixed;inset:0;z-index:1006;background:var(--ov-96);color:var(--on-strong);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px 24px;text-align:center;font-size:var(--fs-5);overflow:auto";
     // Compass rose (cardinals) rotates against the phone heading; the yellow
     // arrow points at the plane relative to where the phone faces. No ring
     // is drawn around any plane — this is a dial, the arrow is the target.
     const rose = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"].map((c, i) => {
       const a = i * 45 * Math.PI / 180, x = (Math.sin(a) * 42).toFixed(1), y = (-Math.cos(a) * 42).toFixed(1);
-      return `<text x="${x}" y="${y}" fill="${i === 0 ? "#f04e23" : "rgba(255,255,255,.75)"}" font-size="${i % 2 ? 9 : 13}" font-weight="700" text-anchor="middle" dominant-baseline="middle">${c}</text>`;
+      return `<text x="${x}" y="${y}" style="fill:${i === 0 ? "var(--sel)" : "var(--wall-dim)"}" font-size="${i % 2 ? 9 : 13}" font-weight="700" text-anchor="middle" dominant-baseline="middle">${c}</text>`;
     }).join("");
-    el.innerHTML = '<div class="sp-name" dir="ltr" style="font-weight:700;font-size:20px"></div>'
+    el.innerHTML = '<div class="sp-name" dir="ltr" style="font-weight:700;font-size:var(--fs-5)"></div>'
       + `<svg viewBox="-60 -60 120 120" width="208" height="208" role="img" aria-label="${tx.title}"><g class="sp-rose">${rose}</g>`
-      + '<path d="M0-58 5-48H-5z" fill="#fff"/>'
-      + '<g class="sp-arrow"><path d="M0-38 11-14H4V30H-4V-14H-11z" fill="#eda100"/></g></svg>'
-      + '<div class="sp-turn" style="font-size:22px;font-weight:800"></div><div class="sp-live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>'
-      + '<div class="sp-sub" style="opacity:.85;font-size:16px"></div><div class="sp-up" style="font-size:17px;white-space:pre-line"></div>'
-      + '<div class="sp-note" style="opacity:.8;font-size:15px;max-width:340px"></div>'
-      + '<div class="sp-cal" aria-live="polite" style="opacity:.9;font-size:15px;max-width:340px"></div>'
-      + '<div class="sp-calbar" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width:min(300px,80vw);height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden"><div class="sp-calfill" style="height:100%;width:0;background:#eda100"></div></div>'
+      + '<path d="M0-58 5-48H-5z" style="fill:var(--on-strong)"/>'
+      + '<g class="sp-arrow"><path d="M0-38 11-14H4V30H-4V-14H-11z" style="fill:var(--plane)"/></g></svg>'
+      + '<div class="sp-turn" style="font-size:var(--fs-6);font-weight:800"></div><div class="sp-live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>'
+      + '<div class="sp-sub" style="opacity:.85;font-size:var(--fs-4)"></div><div class="sp-up" style="font-size:var(--fs-4);white-space:pre-line"></div>'
+      + '<div class="sp-note" style="opacity:.8;font-size:var(--fs-4);max-width:340px"></div>'
+      + '<div class="sp-cal" aria-live="polite" style="opacity:.9;font-size:var(--fs-4);max-width:340px"></div>'
+      + '<div class="sp-calbar" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width:min(300px,80vw);height:8px;border-radius:4px;background:var(--wall-faint);overflow:hidden"><div class="sp-calfill" style="height:100%;width:0;background:var(--plane)"></div></div>'
       + '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">'
-      + '<button class="sp-retry" hidden style="min-height:48px;min-width:140px;border-radius:24px;border:0;font-size:17px;font-weight:700;background:#eda100;color:#10203a"></button>'
-      + '<button class="sp-cal-btn" hidden style="min-height:48px;border-radius:24px;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;padding:0 18px;font-size:16px;font-weight:700"></button>'
-      + '<button class="sp-cal-start" hidden style="min-height:48px;min-width:120px;border-radius:24px;border:0;font-size:17px;font-weight:700;background:#eda100;color:#10203a"></button>'
-      + '<button class="sp-cal-cancel" hidden style="min-height:48px;min-width:120px;border-radius:24px;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;font-size:16px;font-weight:700"></button>'
-      + '<button class="sp-cal-reset" hidden style="min-height:48px;border-radius:24px;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;padding:0 18px;font-size:16px;font-weight:700"></button>'
-      + '<button class="sp-x" style="min-height:48px;min-width:140px;border-radius:24px;border:0;font-size:17px;font-weight:700"></button></div>';
+      + '<button class="sp-retry" hidden style="min-height:48px;min-width:140px;border-radius:24px;border:0;font-size:var(--fs-4);font-weight:700;background:var(--plane);color:var(--on-plane)"></button>'
+      + '<button class="sp-cal-btn" hidden style="min-height:48px;border-radius:24px;border:1px solid var(--wall-line);background:transparent;color:var(--on-strong);padding:0 18px;font-size:var(--fs-4);font-weight:700"></button>'
+      + '<button class="sp-cal-start" hidden style="min-height:48px;min-width:120px;border-radius:24px;border:0;font-size:var(--fs-4);font-weight:700;background:var(--plane);color:var(--on-plane)"></button>'
+      + '<button class="sp-cal-cancel" hidden style="min-height:48px;min-width:120px;border-radius:24px;border:1px solid var(--wall-line);background:transparent;color:var(--on-strong);font-size:var(--fs-4);font-weight:700"></button>'
+      + '<button class="sp-cal-reset" hidden style="min-height:48px;border-radius:24px;border:1px solid var(--wall-line);background:transparent;color:var(--on-strong);padding:0 18px;font-size:var(--fs-4);font-weight:700"></button>'
+      + '<button class="sp-x" style="min-height:48px;min-width:140px;border-radius:24px;border:0;font-size:var(--fs-4);font-weight:700"></button></div>';
     el.querySelector(".sp-x").textContent = tx.close;
     el.querySelector(".sp-retry").textContent = tx.retry;
     el.querySelector(".sp-retry").hidden = true;
@@ -261,7 +261,7 @@
         arrow.setAttribute("transform", `rotate(${diff.toFixed(1)})`);
         roseG.setAttribute("transform", `rotate(${(-faced).toFixed(1)})`);
         letters.forEach((t, i) => { const a = i * 45 * Math.PI / 180; t.setAttribute("transform", `rotate(${faced.toFixed(1)} ${(Math.sin(a) * 42).toFixed(1)} ${(-Math.cos(a) * 42).toFixed(1)})`); }); // letters stay upright
-        arrow.firstChild.setAttribute("fill", Math.abs(diff) <= 12 ? "#3f9e4d" : "#eda100");
+        arrow.firstChild.style.fill = Math.abs(diff) <= 12 ? "var(--aligned)" : "var(--plane)";
         // רטט כשמכוונים אל המטוס (173). סריקה 6, ממצא 32: נדרך מחדש רק אחרי 20° ולא יותר מפעם ב-2 שניות, כדי שרעד המצפן ליד 12° לא ירטיט שוב ושוב
         if (Math.abs(diff) <= 12 && !onIt && Date.now() - buzzAt > 2000) { buzzAt = Date.now(); try { navigator.vibrate && navigator.vibrate(90); } catch {} }
         if (Math.abs(diff) <= 12) onIt = true; else if (Math.abs(diff) > 20) onIt = false;
@@ -271,7 +271,7 @@
       } else { // static / waiting: north-up, honest about not tracking
         arrow.setAttribute("transform", `rotate(${b})`);
         roseG.removeAttribute("transform"); letters.forEach(t => t.removeAttribute("transform"));
-        arrow.firstChild.setAttribute("fill", "#eda100");
+        arrow.firstChild.style.fill = "var(--plane)";
         say = fill(tx.lookTo, { dir: dirName(b), d: b });
         put(sub, fill(tx.plane, { dir: dirName(b), d: b }));
         put(note, mode === "wait" ? tx.waiting : mode === "denied" ? tx.denied : tx.statik);

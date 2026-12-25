@@ -7,14 +7,14 @@ const [css, app, i5] = await Promise.all(["ui8.css", "app.js", "ideas5.js"].map(
 
 test("A11Y-01/02: no giant programmatic focus rectangle; darker thicker plane outline", () => {
   assert.match(css, /\[tabindex="-1"\]:focus\{outline:none\}/);
-  assert.match(css, /\.ac svg path,\.ac svg \.eng\{stroke:#16233f;stroke-width:1\.6\}/);
+  assert.match(css, /\.ac svg path,\.ac svg \.eng\{stroke:var\(--outline\);stroke-width:1\.6\}/);
 });
 
 test("UX-03/06/21/22: chips fade, compact demo bar, alerts capped at 520, compact landscape alert", () => {
   assert.match(css, /\.u8-chips\{-webkit-mask-image:linear-gradient/);
   assert.match(css, /\.alerts\{max-width:520px\}/);
   assert.match(css, /\.demobar\{bottom:calc\(var\(--navh\) \+ 10px\)/);
-  assert.match(css, /@media\(max-height:500px\)\{html\.u8 \.alert\{min-height:40px/);
+  assert.match(css, /@media\(max-height:500px\)\{html\.u8 \.alert\{min-height:48px/);
 });
 
 test("UX-07/15: bidi-isolated distance in Closest; settings search has a label", () => {

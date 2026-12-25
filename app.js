@@ -265,13 +265,13 @@ function setLayer(id) {
   $("layer").value = id;
   drawInfo();
 }
-function drawInfo() { $("credit").textContent = LAYERS[S.layer].attr + (srcList.length ? " · " + srcList.map(s => s.credit || s.name).join(" · ") : ""); $("infobox").innerHTML = `${esc(LAYERS[S.layer].attr)}${(srcList.length ? srcList : SOURCES).map(s => ` · <a href="${s.home}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join("")}`; }
+function drawInfo() { const lk = a => a.map(s => ` · <a href="${s.home}" target="_blank" rel="noopener">${esc(s.credit || s.name)}</a>`).join(""), at = esc(LAYERS[S.layer].attr); $("credit").innerHTML = at + lk(srcList); $("infobox").innerHTML = at + lk(srcList.length ? srcList : SOURCES); }
 const PANELS = [["layers", "layers-btn"], ["legend", "legend-btn"], ["infobox", "info-btn"]];
 const shutPanels = keep => { for (const [p, b] of PANELS) if (p !== keep) { $(p).hidden = true; $(b).setAttribute("aria-expanded", false); } };
 const togglePanel = p => e => { e.stopPropagation(); shutPanels(p); const h = !$(p).hidden; $(p).hidden = h; e.currentTarget.setAttribute("aria-expanded", !h); if (!h) $(p).focus({ preventScroll: true }); };
 $("info-btn").addEventListener("click", togglePanel("infobox"));
 const meMarker = L.marker(me, { icon: L.divIcon({ className: "", html: '<div class="me"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false, keyboard: false, zIndexOffset: -100 }).addTo(map);
-const ring = L.circle(me, { radius: S.near * 1000, color: "#ff5d73", weight: 1.5, fill: false, dashArray: "5 7", interactive: false }).addTo(map);
+const ring = L.circle(me, { radius: S.near * 1000, color: "#f43f5e", weight: 1.5, fill: false, dashArray: "5 7", interactive: false }).addTo(map);
 function drawInactive() {
   const el = $("inactive"); if (!el) return;
   const msg = DEMO ? "" : !alertLocs().length ? t("inactiveLoc") : !S.alerts.length && !S.flights.length && !S.watchHex.length ? t("inactiveCats") : "";
@@ -539,16 +539,16 @@ const airline = p => AIRLINES_EN[p.pre] || (p.mil ? t("mil") : p.owner) || "";
 const code = p => p.call || p.reg || p.hex.toUpperCase();
 const label = p => airline(p) || EXTRA.get(p.hex)?.route?.airline || code(p);
 const GROUPS = {
-  narrow:  { color: "#e99a12", he: "מטוס נוסעים", en: "Airliner" },
-  wide:    { color: "#e86a17", he: "רחב גוף / ענק", en: "Wide-body / giant" },
+  narrow:  { color: "#b96a00", he: "מטוס נוסעים", en: "Airliner" },
+  wide:    { color: "#d35400", he: "רחב גוף / ענק", en: "Wide-body / giant" },
   cargo:   { color: "#b45309", he: "מטען", en: "Cargo" },
   mil:     { color: "#c026d3", he: "קרב / צבאי", en: "Fighter / military" },
   heli:    { color: "#0f766e", he: "מסוק", en: "Helicopter" },
-  small:   { color: "#3f9e4d", he: "קטן / מדחף", en: "Small / propeller" },
+  small:   { color: "#2f8f3e", he: "קטן / מדחף", en: "Small / propeller" },
   biz:     { color: "#2f7fc4", he: "מטוס מנהלים", en: "Business jet" },
   unknown: { color: "#7a8794", he: "לא ידוע", en: "Unknown" }
 };
-const PLANE_YELLOW = "#eda100", SELECTED_COLOR = "#f04e23", SOS_COLOR = "#dc2626";
+const PLANE_YELLOW = "#b96a00", SELECTED_COLOR = "#d63a12", SOS_COLOR = "#dc2626";
 const groupColor = g => S.colorByType ? GROUPS[g].color : PLANE_YELLOW;
 function planeGroup(p) {
   const c = p.info.c;
@@ -1191,6 +1191,7 @@ function armTop(el,ms,cap,close){
 function topTap(el,e){const q=el.__top;if(!q||!e.detail)return true;
  if(Date.now()-q.born<500||!q.down||q.down.at<q.born||q.down.bad)return false;
  return Date.now()>=(q.sup||0)||!!e.target.closest(".alert-x,button:not(.alert-main)");}
+let alertOver = 0, alertSos = 0; // +N נדחקות; badge יחיד מסונכרן ב-ui8.js
 function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
   const b = document.createElement("div");
   b.className = "alert" + (p.sos ? " sos" : stage === "over" ? " over" : ""); b.dataset.hex = p.hex;
@@ -1199,7 +1200,13 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
   const ctx = ctxOf(p, cat, g, loc); alertCtxByHex.delete(p.hex); alertCtxByHex.set(p.hex, ctx); if (alertCtxByHex.size > 50) alertCtxByHex.delete(alertCtxByHex.keys().next().value);
   if (DEMO) (globalThis.__demoRecent ??= []).unshift({ ...ctx, cat: cat.id, at: Date.now() }); else saveRecent(p, cat, ctx);
   $("alerts").prepend(b);
-  while ($("alerts").children.length > 2) dismissAlert($("alerts").lastChild);
+  // SOS לא נדחקת מפני רגילה: הקורבן הישן ביותר שאינו מצוקה.
+  while ($("alerts").children.length > 2) {
+    const k = [...$("alerts").children], v = [...k].reverse().find(x => !x.classList?.contains("sos")) || k[k.length - 1];
+    alertOver++; if (v.classList?.contains("sos")) alertSos++;
+    dismissAlert(v);
+  }
+  globalThis.syncAlertMore?.();
   armTop(b, 15000, 60000, () => dismissAlert(b));
   if (hush) return;
   const t0 = Date.now(), sound = () => { if (DEMO || document.hidden || b.isConnected === false) return;
@@ -1220,12 +1227,12 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
 }
 // פוקוס חוזר בסגירה
 function dropTop(el,hide){const f=el.contains(document.activeElement);hide();if(f)($("alerts").firstChild?.querySelector(".alert-main")||($("main").hidden?$("nav-settings"):$("count"))).focus()}
-const dismissAlert=b=>dropTop(b,()=>b.remove()), hideNote=()=>dropTop($("note"),()=>$("note").hidden=true);
+const dismissAlert=b=>dropTop(b,()=>{b.remove();globalThis.syncAlertMore?.();}), hideNote=()=>dropTop($("note"),()=>$("note").hidden=true);
 $("alerts").addEventListener("click", e => {
   const b = e.target.closest(".alert"); if (!b || !topTap(b, e)) return;
   if (e.target.closest(".alert-x")) { stopAlertSound(true, b.dataset.hex); dismissAlert(b); return; }
   if (location.hash === "#settings") location.hash = "#home";
-  pick(b.dataset.hex, alertCtxByHex.get(b.dataset.hex)); b.remove();
+  pick(b.dataset.hex, alertCtxByHex.get(b.dataset.hex)); b.remove(); globalThis.syncAlertMore?.();
 });
 let noteKind = "", noteTimer = 0;
 function note(text, retry, kind = "data") {

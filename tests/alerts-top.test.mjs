@@ -6,8 +6,9 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
-const [app, css, html, more, ideas, ideas2] = await Promise.all(
-  ["app.js", "style.css", "index.html", "more.js", "ideas.js", "ideas2.js"].map(read));
+const [app, css, html, more, ideas, ideas2, darkCss] = await Promise.all(
+  ["app.js", "style.css", "index.html", "more.js", "ideas.js", "ideas2.js", "dark.css"].map(read));
+const TOK = {}; for (const m of darkCss.matchAll(/(--[a-z0-9-]+):(#[0-9a-f]{6})/g)) TOK[m[1]] ??= m[2]; // light defs first
 
 const lum = h => {
   const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
@@ -21,18 +22,19 @@ const contrast = (a, b) => {
 const bgOf = re => css.match(re)[1];
 
 test("alert banners and toasts sit at the top, never the bottom", () => {
-  assert.match(css, /\.alerts\{[^}]*top:calc\(160px \+ var\(--st\)\);inset-inline:10px 70px/);
+  assert.match(css, /\.alerts\{[^}]*top:calc\(8px \+ var\(--st\)\);inset-inline:10px 70px/);
   assert.doesNotMatch(css, /176px/, "banners no longer hide under the button column");
-  assert.match(css, /\.note\{[^}]*top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\)\)/);
+  assert.match(css, /\.note\{[^}]*top:calc\(8px \+ var\(--st\) \+ var\(--alerth,0px\)\)/);
   assert.doesNotMatch(css, /\.note\{[^}]*bottom:/, "toast is not at the bottom");
-  assert.match(css, /\.updatebar\{position:fixed;top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\)\);bottom:auto;inset-inline-start:10px;max-width:calc\(100vw - 122px\)/);
+  assert.match(css, /\.updatebar\{position:fixed;top:calc\(8px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\)\);bottom:auto;inset-inline-start:10px;max-width:calc\(100vw - 122px\)/);
   // 2.22.4 (משוב שירן): overlay קבוע למעלה בלי layout shift —
   // HUD/כפתורים/תפריטים לא זזים כשבאנר/טוסט מופיע, אין topoff שדוחף אותם
   assert.doesNotMatch(css, /topoff/, "nothing pushes the HUD down for an alert");
   assert.match(css, /\.hud\{[^}]*top:calc\(12px \+ var\(--st\)\)\}/, "HUD top is fixed");
   assert.match(css, /\.menu\{top:calc\(120px \+ var\(--st\)\);/, "menu top is fixed");
   assert.match(css, /\.legend\{top:calc\(172px \+ var\(--st\)\);/, "legend top is fixed");
-  assert.match(css, /\.areanote\{[^}]*top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\) \+ var\(--updh,0px\)\);/, "area note below banner stack; HUD never moves");
+  assert.match(css, /\.areanote\{[^}]*top:calc\(168px \+ var\(--st\)\);/, "area note is a fixed overlay below the HUD; it never moves when an alert appears");
+  assert.doesNotMatch(css, /\.areanote\{[^}]*--(?:alerth|noteh|updh)/, "area note position ignores banner/note/update heights");
   assert.match(css, /\.alerts\{position:fixed;z-index:1600/, "banner stack overlays the HUD");
   assert.match(css, /\.note\{--k:var\(--acc\);position:fixed;z-index:1590/, "toast overlays the HUD and settings (outside main)");
   // הסתרה מעל כרטיס/הגדרות נשמרת, SOS תמיד נראה
@@ -48,17 +50,17 @@ test("soft severity surfaces pass AA contrast; SOS stays the one bold block", ()
   const mix = (hex, pct) => "#" + [1, 3, 5].map(i =>
     Math.round(parseInt(hex.slice(i, i + 2), 16) * pct / 100 + 255 * (1 - pct / 100))
       .toString(16).padStart(2, "0")).join("");
-  const kOf = re => bgOf(re);
-  const soonK = kOf(/\.alert\{--k:(#[0-9a-f]{6})/), overK = kOf(/\.alert\.over\{--k:(#[0-9a-f]{6})/);
-  const explK = "#0a6cb8", dataK = kOf(/\.note\[data-kind=data\]\{--k:(#[0-9a-f]{6})/),
-    winK = kOf(/\.note\[data-kind=win\]\{--k:(#[0-9a-f]{6})/);
-  assert.match(css, /\.alert\{[^}]*background:color-mix\(in srgb,var\(--k\) 8%,#fff\)/);
-  assert.match(css, /\.note\{[^}]*background:color-mix\(in srgb,var\(--k\) 7%,#fff\)/);
+  const kOf = re => TOK[bgOf(re)];
+  const soonK = kOf(/\.alert\{--k:var\((--[a-z-]+)\)/), overK = kOf(/\.alert\.over\{--k:var\((--[a-z-]+)\)\}/);
+  const explK = "#0a6cb8", dataK = kOf(/\.note\[data-kind=data\]\{--k:var\((--[a-z-]+)\)\}/),
+    winK = kOf(/\.note\[data-kind=win\]\{--k:var\((--[a-z-]+)\)\}/);
+  assert.match(css, /\.alert\{[^}]*background:color-mix\(in srgb,var\(--k\) 8%,var\(--solid\)\)/);
+  assert.match(css, /\.note\{[^}]*background:color-mix\(in srgb,var\(--k\) 7%,var\(--solid\)\)/);
   const cases = [
     ["plane soon text", mix(soonK, 8), INK], ["plane soon accent", mix(soonK, 8), soonK],
     ["plane overhead text", mix(overK, 8), INK], ["plane overhead accent", mix(overK, 8), overK],
-    ["SOS", bgOf(/\.alert\.sos\{[^}]*background:(#[0-9a-f]{6})/), "#ffffff"],
-    ["SOS label", bgOf(/\.alert\.sos\{[^}]*background:(#[0-9a-f]{6})/), bgOf(/\.alert \.alert-sos\{[^}]*color:(#[0-9a-f]{6})/)],
+    ["SOS", TOK["--sos"], "#ffffff"],
+    ["SOS label", TOK["--sos"], TOK["--on-sos"]],
     ["note explain text", mix(explK, 7), INK], ["note explain accent", mix(explK, 7), explK],
     ["note data text", mix(dataK, 7), INK], ["note data accent", mix(dataK, 7), dataK],
     ["note win text", mix(winK, 7), INK], ["note win accent", mix(winK, 7), winK],
@@ -76,7 +78,7 @@ test("soft severity surfaces pass AA contrast; SOS stays the one bold block", ()
   assert.match(css, /\.note\{[^}]*border-radius:var\(--r\)[^}]*box-shadow:var\(--shadow\);animation:in \.18s/);
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{[^}]*\.alert,\.note[^}]*animation:none/);
   // אייקון בצ'יפ רך בבאנר, אייקון לפי סוג בטוסט
-  assert.match(css, /\.alert-main>span:first-child\{[^}]*border-radius:50%;background:color-mix\(in srgb,var\(--k\) 16%,#fff\)/);
+  assert.match(css, /\.alert-main>span:first-child\{[^}]*border-radius:50%;background:color-mix\(in srgb,var\(--k\) 16%,var\(--solid\)\)/);
   assert.match(css, /\.note::before\{content:"ℹ ";color:var\(--k\);font-weight:800\}/);
   assert.match(css, /\.note\[data-kind=win\]::before\{content:"✓ "\}/);
   assert.match(css, /\.note\[data-kind=data\]::before\{content:"⚠ "\}/);
@@ -95,7 +97,7 @@ test("showAlert tags severity class and SOS announces assertively", () => {
       saveRecent: () => {}, beep: () => {}, speak: () => {}, armTop: () => 0,
       DEMO: true, S: {}, setTimeout: () => 0
     };
-    const start = app.indexOf("function showAlert(");
+    const start = app.indexOf("let alertOver");
     const fn = vm.runInNewContext(app.slice(start, app.indexOf("\n}\n", start) + 3) + "\nshowAlert;", sandbox);
     return { el, fn };
   };
@@ -259,8 +261,8 @@ test("2.22.4: watchAdded/pwatchAdded are soft green 'win' toasts, never blue exp
   assert.match(app, /note\(t\("pwatchAdded", \{ f: n \}\), false, "win"\)/);
   assert.doesNotMatch(app, /note\(t\("p?watchAdded"[^)]*\), false, "explain"\)/);
   // win = ירוק רך עם פס/אייקון ירוקים בולטים למעלה (לא למטה/חיוור כמו ב-2.22.2, לא בלוק מלא)
-  assert.match(css, /\.note\[data-kind=win\]\{--k:#166534\}/);
-  assert.match(css, /\.note\{[^}]*top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\)\)/);
+  assert.match(css, /\.note\[data-kind=win\]\{--k:var\(--ok-tx\)\}/);
+  assert.match(css, /\.note\{[^}]*top:calc\(8px \+ var\(--st\) \+ var\(--alerth,0px\)\)/);
   // עצירת צליל מפורשת ראשונה בכל מסלול, לפני כל return מוקדם
   assert.match(app, /function toggleWatch\(p\) \{\n  stopAlertSound\(\);/);
   assert.match(app, /function togglePlaneWatch\(p\) \{\n  stopAlertSound\(\);/);
@@ -320,5 +322,5 @@ test("2.22.4: Alert tap stops sound on every path, even full list / short callsi
 test("redesign stage 1 tokens: ink, sky, radius, sheet", async () => {
   assert.match(css, /--ink:#14202b/); assert.match(css, /--acc:#0a6cb8;--acc-soft:#e8f4fc/);
   assert.match(css, /--r:18px/); assert.match(css, /\.sheet\{[^}]*border-radius:26px 26px 0 0/);
-  assert.match(css, /\.sheet h2\{[^}]*font-size:19px/);
+  assert.match(css, /\.sheet h2\{[^}]*font-size:var\(--fs-5\)/);
 });

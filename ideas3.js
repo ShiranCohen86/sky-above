@@ -121,12 +121,12 @@
     const bars = avg.map((v, h) => {
       const ht = v == null ? 2 : Math.max(2, Math.round(v / max * 100));
       // שעה בלי נתונים: מסגרת מקווקות שנראית, לא פס אפור כמעט שקוף
-      const look = v == null ? `fill="none" stroke="currentColor" stroke-dasharray="2 2" stroke-width="1"` : `fill="${h === now ? "#eda100" : "var(--acc, #3b82f6)"}"`;
+      const look = v == null ? `fill="none" stroke="currentColor" stroke-dasharray="2 2" stroke-width="1"` : `style="fill:${h === now ? "var(--plane)" : "var(--acc)"}"`;
       return `<rect x="${h * 12 + 1}" y="${110 - ht}" width="10" height="${v == null ? 8 : ht}" rx="2" ${look}><title>${hh(h)}: ${v == null ? esc(tx("busyNoData")) : fmt(v)}</title></rect>`;
     }).join("");
-    const lbl = [0, 6, 12, 18].map(h => `<text x="${h * 12 + 6}" y="126" font-size="11" text-anchor="middle" fill="currentColor">${hh(h)}</text>`).join("");
+    const lbl = [0, 6, 12, 18].map(h => `<text x="${h * 12 + 6}" y="126" font-size="12" text-anchor="middle" fill="currentColor">${hh(h)}</text>`).join("");
     // השעה הנוכחית מסומנת גם במילה, לא רק בצבע
-    const nowLbl = `<text x="${now * 12 + 6}" y="10" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor">${esc(tx("busyNowLbl"))}</text>`;
+    const nowLbl = `<text x="${now * 12 + 6}" y="10" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor">${esc(tx("busyNowLbl"))}</text>`;
     const have = avg.map((v, h) => [v, h]).filter(([v]) => v != null), top = have.length ? have.reduce((a, b) => b[0] > a[0] ? b : a) : null;
     const sum = tx("busyTitle") + (top ? ". " + tx("busySum", { h: hh(top[1]), n: fmt(top[0]) }) : "");
     return `<svg class="i3-chart" viewBox="0 0 ${W} 130" role="img" aria-label="${esc(sum)}" dir="ltr">${bars}${lbl}${nowLbl}</svg>`;
@@ -213,7 +213,7 @@
     const l = (typeof LAYERS === "object" && (LAYERS[S.layer] || LAYERS.terrain)) || null;
     if (l) L.tileLayer(l.url, { maxZoom: 8, attribution: l.attr || "" }).addTo(mapObj);
     const all = [];
-    for (const x of list) { const pts = gcPath(x.from, x.to); all.push(...pts); L.polyline(pts, { color: "#eda100", weight: 3, opacity: .9 }).addTo(mapObj); for (const a of [x.from, x.to]) L.circleMarker([a.lat, a.lon], { radius: 4, color: "#1e3a8a", fillOpacity: 1 }).addTo(mapObj).bindTooltip(a.iata || place(a)); }
+    for (const x of list) { const pts = gcPath(x.from, x.to); all.push(...pts); L.polyline(pts, { color: "#b96a00", weight: 3, opacity: .9 }).addTo(mapObj); for (const a of [x.from, x.to]) L.circleMarker([a.lat, a.lon], { radius: 4, color: "#1e3a8a", fillOpacity: 1 }).addTo(mapObj).bindTooltip(a.iata || place(a)); }
     if (all.length) mapObj.fitBounds(all, { padding: [16, 16], maxZoom: 6 }); else mapObj.setView([32, 34.8], 3);
   }
   // ייצוא היומן (163): קובץ CSV שנפתח באקסל, ותמונה לשיתוף ב-WhatsApp
@@ -379,7 +379,7 @@
   const SRCH_MAX = 12;
   function searchRow(p) {
     const sel = typeof picked !== "undefined" && picked === p.hex;
-    const color = sel ? "#f04e23" : typeof groupColor === "function" && typeof planeGroup === "function" ? groupColor(planeGroup(p)) : "#eda100"; // צהוב אחד, נבחר אחר, בלי עיגול
+    const color = sel ? "#d63a12" : typeof groupColor === "function" && typeof planeGroup === "function" ? groupColor(planeGroup(p)) : "#b96a00"; // צהוב אחד, נבחר אחר, בלי עיגול
     const shape = typeof planeShape === "function" ? planeShape(p) : typeof shapeFor === "function" ? shapeFor(planeGroup(p)) : "";
     const name = typeof label === "function" ? label(p) : p.call || p.reg || p.hex;
     const type = p.info && typeof typeName === "function" ? typeName(p) : (globalThis.ACINFO || {})[p.t]?.en || p.t || "";
@@ -614,17 +614,17 @@
   addEventListener("skylang", () => { relabelB(); if (classBox) { const h = $("gb-class-h"); if (h) h.textContent = tx("classTitle"); drawClass(); } });
   const gbCss = document.createElement("style");
   gbCss.textContent = `body:has(.sheet:not([hidden])) .note{display:none}
-.alert-main>span:first-child svg{fill:var(--k);stroke:rgba(22,35,63,.8);stroke-width:.8;stroke-linejoin:round}
-.alert.sos .alert-main>span:first-child svg{fill:#fff}
+.alert-main>span:first-child svg{fill:var(--k);stroke:var(--ol-a80);stroke-width:.8;stroke-linejoin:round}
+.alert.sos .alert-main>span:first-child svg{fill:var(--on-strong)}
 .demobar{white-space:normal;border-radius:18px;text-align:center}.demobar span{overflow:visible;text-overflow:clip}
-.rel-tag{font-weight:700;white-space:nowrap}.rel-tag[data-k=adsb]{color:#166534}.rel-tag[data-k=mlat],.rel-tag[data-k=old]{color:#92400e}.rel-tag[data-k=stale]{color:#be123c}
-#sheet .rel-tag[data-k=adsb]{background:#dcfce7}#sheet .rel-tag[data-k=mlat],#sheet .rel-tag[data-k=old]{background:#fef3c7}#sheet .rel-tag[data-k=stale]{background:#ffe4e6}
+.rel-tag{font-weight:700;white-space:nowrap}.rel-tag[data-k=adsb]{color:var(--ok-tx)}.rel-tag[data-k=mlat],.rel-tag[data-k=old]{color:var(--warn-tx)}.rel-tag[data-k=stale]{color:var(--err-tx)}
+#sheet .rel-tag[data-k=adsb]{background:var(--ok-soft)}#sheet .rel-tag[data-k=mlat],#sheet .rel-tag[data-k=old]{background:var(--warn-soft)}#sheet .rel-tag[data-k=stale]{background:var(--err-soft)}
 .gb-class{position:fixed;inset:0;z-index:1700;background:var(--bg);display:flex;flex-direction:column;gap:16px;padding:calc(20px + var(--st)) 24px calc(20px + var(--sb));overflow-y:auto}
-.gb-class-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.gb-class-head h2{margin:0;font-size:30px;font-weight:800}.gb-class-x{min-height:52px;padding:0 20px;border-radius:999px;font-weight:800}
+.gb-class-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.gb-class-head h2{margin:0;font-size:var(--fs-lead);font-weight:800}.gb-class-x{min-height:52px;padding:0 20px;border-radius:999px;font-weight:800}
 .gb-class-main{background:var(--solid);border:2px solid var(--line);border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:8px;text-align:center}
-.gb-class-main small{font-size:19px;color:var(--muted);font-weight:700}.gb-class-main b{font-size:clamp(40px,9vw,76px);line-height:1.05}.gb-class-main span{font-size:clamp(20px,4.5vw,32px);font-weight:700}
+.gb-class-main small{font-size:var(--fs-5);color:var(--muted);font-weight:700}.gb-class-main b{font-size:clamp(40px,9vw,76px);line-height:1.05}.gb-class-main span{font-size:clamp(20px,4.5vw,32px);font-weight:700}
 .gb-class-row{font-size:clamp(18px,4vw,26px);font-weight:600;margin:0;padding:14px 20px;background:var(--solid);border:1px solid var(--line);border-radius:18px}
-.gb-class-none{font-size:26px;text-align:center;margin:60px 0}
+.gb-class-none{font-size:var(--fs-lead);text-align:center;margin:60px 0}
 body.gb-class-on .alerts,body.gb-class-on .note{display:none}
 #gb-set .wide{display:block;width:calc(100% - 36px)}
 body:has(.kid) .alerts{display:none}
@@ -657,28 +657,28 @@ body:has(.kid) .alerts{display:none}
   }
   const css = document.createElement("style");
   css.textContent = `.i3-chart{width:100%;height:auto;color:var(--muted);margin:6px 0}.i3-muted{color:var(--muted)}
-.i3-form{display:flex;gap:8px;flex-wrap:wrap}.i3-form input{flex:1 1 120px;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 10px;font-size:16px;background:var(--bg);color:inherit}.i3-form button,#i3-add{min-height:44px;border-radius:12px;font-weight:700;padding:0 14px}
+.i3-form{display:flex;gap:8px;flex-wrap:wrap}.i3-form input{flex:1 1 120px;min-height:48px;border-radius:12px;border:1px solid var(--line);padding:0 10px;font-size:var(--fs-4);background:var(--bg);color:inherit}.i3-form button,#i3-add{min-height:48px;border-radius:12px;font-weight:700;padding:0 14px}
 .i3-map{height:220px;border-radius:16px;overflow:hidden;margin:8px 0;border:1px solid var(--line)}
-.i3-row{flex-direction:row!important;justify-content:space-between;align-items:center}.i3-del{min-width:44px;min-height:44px;border-radius:50%}
-.srch-btn{display:flex;align-items:center;gap:7px;min-height:44px;font-weight:800}
+.i3-row{flex-direction:row!important;justify-content:space-between;align-items:center}.i3-del{min-width:48px;min-height:48px;border-radius:50%}
+.srch-btn{display:flex;align-items:center;gap:7px;min-height:48px;font-weight:800}
 .srch-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .srch-btn[aria-expanded="true"]{background:var(--acc-soft);color:var(--acc);border-color:var(--acc)}
 .srch{position:fixed;z-index:1550;inset-inline-start:12px;width:min(430px,calc(100vw - 24px));display:flex;flex-direction:column;background:var(--solid);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow-lg);padding:12px;animation:in .18s}
 .srch-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.srch-head h2{margin:0;font-size:20px;font-weight:800}
-.srch-x{width:44px;min-height:44px;padding:0;border-radius:50%;background:var(--acc-soft);border:0;flex:none}
-#srch-in{width:100%;min-height:48px;margin-top:8px;border:1.5px solid var(--line);border-radius:14px;padding:0 14px;font-size:16px;background:var(--bg);color:var(--ink)}
-.srch-status{margin:8px 2px 0;color:var(--muted);font-size:13.5px;font-weight:600}
+.srch-head h2{margin:0;font-size:var(--fs-5);font-weight:800}
+.srch-x{width:48px;min-height:48px;padding:0;border-radius:50%;background:var(--acc-soft);border:0;flex:none}
+#srch-in{width:100%;min-height:48px;margin-top:8px;border:1.5px solid var(--line);border-radius:14px;padding:0 14px;font-size:var(--fs-4);background:var(--bg);color:var(--ink)}
+.srch-status{margin:8px 2px 0;color:var(--muted);font-size:var(--fs-3);font-weight:600}
 #srch-results{overflow-y:auto;min-height:0}
-.srch-hint{color:var(--muted);font-size:14px;line-height:1.5;margin:8px 2px 4px}
+.srch-hint{color:var(--muted);font-size:var(--fs-3);line-height:1.5;margin:8px 2px 4px}
 .srch-ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
 .srch-row{width:100%;display:flex;align-items:center;gap:11px;text-align:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:9px 12px;min-height:54px}
 .srch-row svg{width:27px;height:27px;flex:none;overflow:visible}
-.srch-row svg path,.srch-row svg .eng{fill:var(--c);stroke:rgba(22,35,63,.55);stroke-width:.55;stroke-linejoin:round}
+.srch-row svg path,.srch-row svg .eng{fill:var(--c);stroke:var(--ol-a55);stroke-width:.55;stroke-linejoin:round}
 .srch-row svg .rotor{fill:none;stroke:var(--c);stroke-width:1.1;stroke-linecap:round}
 .srch-main{flex:1;display:flex;flex-direction:column;line-height:1.25;min-width:0}
-.srch-main b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.srch-main small{color:var(--muted);font-size:12.5px;line-height:1.35}`;
+.srch-main b{font-size:var(--fs-4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srch-main small{color:var(--muted);font-size:var(--fs-2);line-height:1.35}`;
   document.head.appendChild(css);
 
   buildButtons();

@@ -7,12 +7,12 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
-const [app, css, cl, more] = await Promise.all(["app.js", "style.css", "changelog.js", "more.js"].map(read));
+const [app, css, cl, more, ui8js] = await Promise.all(["app.js", "style.css", "changelog.js", "more.js", "ui8.js"].map(read));
 const rule = sel => css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\{([^}]*)\\}"))?.[1] || "";
 
-test("banner lane: below the counter, clear of the fab column, clicks pass through gaps", () => {
+test("banner lane: pinned to the top edge, clear of the fab column, clicks pass through gaps", () => {
   const alerts = rule(".alerts");
-  assert.match(alerts, /top:calc\(160px \+ var\(--st\)\)/, "מתחת למונה, עדיין למעלה");
+  assert.match(alerts, /top:calc\(8px \+ var\(--st\)\)/, "מתחת למונה, עדיין למעלה");
   assert.match(alerts, /inset-inline:10px 70px/, "לא על עמודת layers/legend/locate/noise/kids");
   assert.match(alerts, /pointer-events:none/, "רווחים בין באנרים לא חוסמים מפה");
   assert.match(rule(".alert"), /pointer-events:auto/, "הבאנר עצמו לחיץ");
@@ -21,26 +21,27 @@ test("banner lane: below the counter, clear of the fab column, clicks pass throu
   // SOS: תווית החירום היא שורה בפני עצמה וגולשת בנתיב הצר — clamp 4 כדי שמקום+מטוס ייראו
   assert.match(css, /\.alert\.sos \.alert-txt\{-webkit-line-clamp:4;max-height:5\.4em\}/);
   // שם מקום ארוך נחתך חזותית ולא בולע את פרטי המטוס (הטקסט המלא נשאר לקורא מסך)
-  assert.match(css, /\.alert-txt bdi\{display:inline-block;max-width:10em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap\}/);
+  assert.match(css, /\.alert-txt bdi\{overflow-wrap:anywhere\}/);
   // פס עדכון מתקפל לשתי שורות במקום לחתוך את הטקסט
   assert.match(css, /\.updatebar\{[^}]*flex-wrap:wrap/);
   assert.match(css, /\.updatebar span\{flex:1 1 100%\}/);
   const note = rule(".note");
-  assert.match(note, /top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\)\)/, "טוסט מתחת לערימת הבאנרים");
+  assert.match(note, /top:calc\(8px \+ var\(--st\) \+ var\(--alerth,0px\)\)/, "טוסט מתחת לערימת הבאנרים");
   assert.match(note, /inset-inline:10px 70px/, "טוסט באותו נתיב, לא על הכפתורים");
-  assert.match(css, /\.updatebar\{position:fixed;top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\)\);bottom:auto;inset-inline-start:10px;max-width:calc\(100vw - 122px\)/,
+  assert.match(css, /\.updatebar\{position:fixed;top:calc\(8px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\)\);bottom:auto;inset-inline-start:10px;max-width:calc\(100vw - 122px\)/,
     "פס עדכון מתחת לבאנרים+טוסט ולא נכנס לעמודת הכפתורים");
-  assert.match(css, /\.areanote\{[^}]*top:calc\(160px \+ var\(--st\) \+ var\(--alerth,0px\) \+ var\(--noteh,0px\) \+ var\(--updh,0px\)\)/,
-    "הערת אזור מתחת לכל הערימה");
+  assert.match(css, /\.areanote\{[^}]*top:calc\(168px \+ var\(--st\)\)/,
+    "הערת אזור קבועה מתחת ל-HUD ולא זזה כשהתראה מופיעה");
+  assert.doesNotMatch(css, /\.areanote\{[^}]*--(?:alerth|noteh|updh)/, "הערת אזור לא תלויה בגובה הערימה");
   // בלי הזזת אלמנטים: HUD/תפריט/מקרא קבועים, אין topoff
   assert.match(css, /\.hud\{[^}]*top:calc\(12px \+ var\(--st\)\)\}/);
   assert.match(css, /\.menu\{top:calc\(120px \+ var\(--st\)\);/);
   assert.match(css, /\.legend\{top:calc\(172px \+ var\(--st\)\);/);
   assert.doesNotMatch(css, /topoff/);
   // חומרה בצבע נשמרת: רגיל/מעליך/SOS
-  assert.match(css, /\.alert\{--k:#92400e/);
-  assert.match(css, /\.alert\.over\{--k:#be123c\}/);
-  assert.match(css, /\.alert\.sos\{--k:#7f1d1d;background:#991b1b;color:#fff\}/);
+  assert.match(css, /\.alert\{--k:var\(--warn-tx\)/);
+  assert.match(css, /\.alert\.over\{--k:var\(--err-tx\)\}/);
+  assert.match(css, /\.alert\.sos\{--k:var\(--sos-deep\);background:var\(--sos\);color:var\(--on-strong\)\}/);
 });
 
 // DOM מזויף מינימלי להרצת עוזרי הסגירה וה-handler האמיתי מהקוד
@@ -160,11 +161,13 @@ test("note and update bar return focus to the counter only when they held it", (
 test("showAlert keeps the (long) place name and SOS label in the clamped banner; trim refocuses", () => {
   const dismissed = [];
   const mk = () => {
-    const el = { className: "", dataset: {}, innerHTML: "", attrs: {}, contains: () => false,
-      remove() {}, setAttribute(k, v) { this.attrs[k] = v; } };
+    const el = { className: "", dataset: {}, innerHTML: "", attrs: {}, badge: "", contains: () => false,
+      remove() {}, setAttribute(k, v) { this.attrs[k] = v; }, insertAdjacentHTML(pos, html) { this.badge = html; } };
     const old1 = { id: "old1" }, old2 = { id: "old2" };
     const box = { children: [old1, old2], prepend() { this.children.unshift(el); },
-      get lastChild() { return this.children.at(-1); } };
+      get lastChild() { return this.children.at(-1); },
+      get firstElementChild() { return this.children[0] || null; },
+      querySelectorAll: () => [] };
     const sandbox = {
       document: { hidden: false, createElement: () => el },
       $: () => box, esc: s => s, t: k => k,
@@ -172,10 +175,12 @@ test("showAlert keeps the (long) place name and SOS label in the clamped banner;
       ctxOf: () => ({}), alertCtxByHex: new Map(),
       saveRecent: () => {}, beep: () => {}, speak: () => {},
       dismissAlert: b => { dismissed.push(b.id); box.children.pop(); }, armTop: () => 0,
-      DEMO: true, S: {}, setTimeout: () => 0,
+      DEMO: true, S: {}, setTimeout: () => 0, tx: (k, v) => k + " " + v.n,
     };
-    const start = app.indexOf("function showAlert(");
-    const fn = vm.runInNewContext(app.slice(start, app.indexOf("\n}\n", start) + 3) + "\nshowAlert;", sandbox);
+    sandbox.window = sandbox;
+    const start = app.indexOf("let alertOver");
+    const syncSeg = ui8js.slice(ui8js.indexOf("window.syncAlertMore"), ui8js.indexOf("const reveal"));
+    const fn = vm.runInNewContext(app.slice(start, app.indexOf("\n}\n", start) + 3) + syncSeg + "\nshowAlert;", sandbox);
     return { el, fn, box };
   };
   const { el, fn } = mk();
@@ -187,6 +192,7 @@ test("showAlert keeps the (long) place name and SOS label in the clamped banner;
   assert.ok(el.innerHTML.includes(longPlace), "שם מקום ארוך בבאנר (רב-מיקומים)");
   assert.match(el.innerHTML, /class="alert-txt"/, "טקסט בתוך clamp של 2 שורות");
   assert.deepEqual(dismissed, ["old2"], "באנר שלישי דוחק את הישן דרך dismissAlert (פוקוס לא נופל)");
+  assert.match(el.badge, /alert-more" role="status" aria-label="[^"]*">\+1</, "הנדחק נספר ב-+1 עם role=status, לא נעלם בשקט");
 });
 
 test("2.31.2 changelog entry moved to head of lazy OLD_NEWS (2.31.3)", () => {

@@ -13,9 +13,9 @@ export function setup({ voice = false } = {}) {
   let now = Date.UTC(2026, 11, 23, 12), hidden = false, observers = [], timers = [];
   class FakeDate extends Date { constructor(...a) { a.length ? super(...a) : super(now); } static now() { return now; } }
   const c = makeClient({ Date: FakeDate }), sb = c.sb;
-  const box = { children: [], prepend(b) { this.children.unshift(b); }, get firstElementChild() { return this.children[0]; }, addEventListener() {} };
+  const box = { children: [], prepend(b) { this.children.unshift(b); }, get firstElementChild() { return this.children[0]; }, get firstChild() { return this.children[0]; }, querySelectorAll: () => [], addEventListener() {} };
   const mk = p => { const txt = { innerHTML: "" }, cls = new Set(); return { dataset: { hex: p.hex }, setAttribute() {}, txt, cls, classList: { toggle: (k, v) => v ? cls.add(k) : cls.delete(k) },
-    querySelector: q => q === ".alert-txt" ? txt : q === ".u8-mute" ? {} : null }; };
+    insertAdjacentHTML() {}, querySelector: q => q === ".alert-txt" ? txt : q === ".u8-mute" ? {} : null }; };
   Object.assign(sb, {
     $: id => id === "alerts" ? box : null, esc: s => String(s), num: s => String(s), fmt: n => String(Math.round(n)), svg: () => "", typeName: p => p.info?.en || p.t || "aircraft",
     dir: b => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(b / 45) % 8], safe: f => f, U: () => ({}),
@@ -30,7 +30,7 @@ export function setup({ voice = false } = {}) {
       dismissAlert: b => { box.children.splice(box.children.indexOf(b), 1); b.isConnected = false; }, alertWording: () => "", swReg: null, classOn: () => false, voiceLangOf: () => "en", sayTpl: () => null,
       beep: k => said.push({ beep: k }) });
     sb.S.lang = "en"; sb.S.pushOff = true; sb.document.createElement = () => mk({}); sb.t = (k, v) => k === "in" ? "in " + v.t : k + (v ? JSON.stringify(v) : "");
-    vm.runInContext(seg(app, "function spokenAlert(", "const sampleSay") + seg(app, "function lookLine(", "function checkAlerts(") + seg(app, "function showAlert(", "// פוקוס חוזר בסגירה")
+    vm.runInContext(seg(app, "function spokenAlert(", "const sampleSay") + seg(app, "function lookLine(", "function checkAlerts(") + seg(app, "let alertOver", "// פוקוס חוזר בסגירה")
       + "function speak(p, when, soon, g, loc) { said.push({ when, soon, km: g?.km, text: spokenAlert(p, when, soon, g, loc, 'en') }); }", sb);
   }
   sb.document.addEventListener = (ev, f) => observers.push(f); sb.document.body = { classList: { contains: () => false } };

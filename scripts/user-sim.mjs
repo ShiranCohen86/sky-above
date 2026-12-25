@@ -157,6 +157,7 @@ async function clearOverlays(page) {
     const n = document.getElementById("note"); if (n && !n.hidden && n.dataset.kind !== "data") n.hidden = true;
   }).catch(() => {});
 }
+const openGroup = (page, sel) => page.evaluate(s => { const d = document.querySelector(s)?.closest("details"); if (d && !d.open) d.querySelector("summary")?.click(); }, sel);
 const visible = (page, sel) => page.locator(sel).first().isVisible().catch(() => false);
 const waitVisible = (page, sel, ms = 6000) => page.locator(sel).first().waitFor({ state: "visible", timeout: ms });
 const waitHidden = (page, sel, ms = 6000) => page.locator(sel).first().waitFor({ state: "hidden", timeout: ms });
@@ -267,7 +268,7 @@ const SCENARIOS = {
       await a.press("#nav-settings");
       await waitVisible(page, "#settings");
       const screens = await page.evaluate(() => { const r = document.getElementById("lang").getBoundingClientRect(); const s = document.querySelector("#settings .setbody") || document.scrollingElement; return Math.round((r.top + (s.scrollTop || 0)) / innerHeight * 10) / 10; });
-      await a.choose("#lang", "he");
+      await openGroup(page, "#lang"); await a.choose("#lang", "he");
       await page.waitForFunction(() => document.documentElement.dir === "rtl", null, { timeout: 5000 });
       if (screens > 2) warn(`בחירת השפה נמצאת בערך ${screens} מסכים למטה בהגדרות, קשה למצוא אותה`);
     }],
@@ -332,7 +333,7 @@ const SCENARIOS = {
       await a.press("#nav-settings"); await waitVisible(page, "#settings");
       const opts = await page.locator("#lead option").evaluateAll(o => o.map(x => x.value));
       const want = opts[opts.length - 1];
-      await a.choose("#lead", want);
+      await openGroup(page, "#lead"); await a.choose("#lead", want);
       await page.reload({ waitUntil: "domcontentloaded" });
       await page.waitForTimeout(1500);
       if (!(await visible(page, "#settings"))) { await a.press("#nav-settings"); await waitVisible(page, "#settings"); }
@@ -340,7 +341,7 @@ const SCENARIOS = {
       if (got !== want) throw new Error(`ההגדרה לא נשמרה אחרי רענון (${got} במקום ${want})`);
     }],
     ["lang-roundtrip", "מחליף לעברית ובחזרה לאנגלית", async (page, a) => {
-      await a.choose("#lang", "he");
+      await openGroup(page, "#lang"); await a.choose("#lang", "he");
       await page.waitForFunction(() => document.documentElement.dir === "rtl", null, { timeout: 5000 });
       await a.choose("#lang", "en");
       await page.waitForFunction(() => document.documentElement.dir === "ltr", null, { timeout: 5000 });
