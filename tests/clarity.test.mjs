@@ -36,24 +36,24 @@ test("clarity config hands out the id only while enabled", () => {
 });
 
 // Run clarity.js the way the browser would, with a fake config answer.
-async function runClient(config, pathname = "/") {
-  const appended = [], masked = [], fetches = [];
+async function runClient(config, pathname = "/", search = "") {
+  const appended = [], masked = [], fetches = [], timers = []; let reloads = 0;
   const el = () => ({ nodeType: 1, attrs: {}, matches: () => false,
     setAttribute(k, v) { this.attrs[k] = v; masked.push([k, v]); },
     querySelectorAll: () => [{ setAttribute: (k, v) => masked.push([k, v]) }] });
   const sandbox = {
-    location: { pathname, reload() {} },
+    location: { pathname, search, reload() { reloads++; } },
     fetch: async url => { fetches.push(url); return { json: async () => config }; },
     document: { documentElement: el(), hidden: false, head: { appendChild: s => appended.push(s) },
       createElement: () => ({}), addEventListener() {} },
     MutationObserver: class { observe() {} },
-    setTimeout: () => 0, Date, console,
+    setTimeout: (fn, ms) => { timers.push([fn, ms]); return timers.length; }, Date, console,
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(await readFile(new URL("../clarity.js", import.meta.url), "utf8"), sandbox);
   for (let i = 0; i < 10; i++) await Promise.resolve();
-  return { appended, masked, fetches, sandbox };
+  return { appended, masked, fetches, sandbox, timers, reloads: () => reloads };
 }
 
 test("clarity client loads the Microsoft script only when the config enables it", async () => {
@@ -94,8 +94,10 @@ test("clarity never runs on the admin or privacy pages, and privacy text is hone
   assert.ok(!admin.includes("clarity") && !privacyHtml.includes("clarity"));
   assert.match(privacy, /Microsoft Clarity \(ניסוי בלבד\)/);
   assert.match(privacy, /Microsoft Clarity \(trial only\)/);
-  assert.match(privacy, /אזור המפה המוצג/);
-  assert.match(privacy, /map area shown/);
+  assert.match(privacy, /המפה עצמה ממוסכת/);
+  assert.match(privacy, /map itself is masked/);
+  assert.match(privacy, /חיפוש, גלו והאוסף, מרכז הילדים/);
+  assert.match(privacy, /search, Discover and your collection, the kids center/);
   // CSP lets Clarity work when enabled, without unsafe-inline scripts
   assert.match(headers, /script-src 'self' https:\/\/\*\.clarity\.ms;/);
   assert.match(headers, /connect-src[^;]*https:\/\/\*\.clarity\.ms https:\/\/c\.bing\.com/);
@@ -107,10 +109,31 @@ test("clarity never runs on the admin or privacy pages, and privacy text is hone
 test("clarity masks every place/location area at runtime (MUSE-6)", async () => {
   const src = await readFile(new URL("../clarity.js", import.meta.url), "utf8");
   const mask = src.match(/var MASK = "([^"]+)"/)[1].split(",");
-  for (const sel of ["#settings","#alerts","#alerts-sheet","#nearlist","#note","#sheet","#welcome"])
+  for (const sel of ["input","textarea","select","[contenteditable]","#settings","#feedback-modal","#welcome",
+    "#alerts","#alerts-sheet","#nearlist","#note","#infobox","#sheet","#album-sheet",
+    "#discover","#search-panel","#kids-panel",".kid",".tlvboard",".modal-backdrop","[role=dialog]",
+    "#whatsnew","#map","#status","#count","#i2-pkbar",".nomap","#u8-chips","#inactive"])
     assert.ok(mask.includes(sel), sel + " masked");
   const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(index, /id="alerts-sheet"[^>]*>[\s\S]{0,200}id="recent"/);
   const on = await runClient({ enabled: true, id: ID, until: Date.now() + DAY });
   assert.ok(on.masked.length > 0, "mask applied before script load");
+});
+
+test("clarity hard-stops at trial end even on a visible page (MUSE-19)", async () => {
+  const on = await runClient({ enabled: true, id: ID, until: Date.now() + DAY });
+  assert.equal(on.timers.length, 1);
+  assert.ok(on.timers[0][1] > 0 && on.timers[0][1] <= DAY);
+  on.timers[0][0](); // trial end fires while the page is visible (hidden=false in the harness)
+  assert.equal(on.reloads(), 1, "visible page reloads at trial end, recording cannot continue");
+});
+
+test("clarity does not record a session opened from a personal shared link", async () => {
+  for (const search of ["?group=abc1234567", "?f=LY315", "?x=1&group=abc1234567"]) {
+    const r = await runClient({ enabled: true, id: ID, until: Date.now() + DAY }, "/", search);
+    assert.equal(r.fetches.length, 0, search);
+    assert.equal(r.appended.length, 0, search);
+  }
+  const plain = await runClient({ enabled: true, id: ID, until: Date.now() + DAY }, "/", "?demo=1");
+  assert.equal(plain.appended.length, 1, "ordinary sessions still record");
 });

@@ -107,7 +107,7 @@ test("journey: entry on old version, server flips, new SW takes over, offline sh
     waitUntil: p => ps.push(p) });
   await settle(ps);
   assert.equal(newSw.notes.length, 1, "push shows a notification after the update");
-  assert.equal(newSw.notes[0][1].icon, "icons/n-wide.png?v=2.55.7");
+  assert.equal(newSw.notes[0][1].icon, "icons/n-wide.png?v=2.55.8");
   const recent = await stores.get("sky-recent").get("recent").json();
   assert.equal(recent[0].hex, "abc123", "push history written by the new SW");
 });

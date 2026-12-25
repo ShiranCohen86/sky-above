@@ -48,8 +48,8 @@ test("description: manifest EN, meta/og/twitter HE exact, name unchanged", async
   for (const re of [new RegExp(`<meta name="description" content="${HE}">`),
     new RegExp(`<meta property="og:description" content="${HE}">`),
     new RegExp(`<meta name="twitter:description" content="${HE}">`)]) assert.match(html, re);
-  assert.match(html, /<img class="welcome-logo" src="icons\/icon-192\.png\?v=2\.55\.7"/, "logo on onboarding");
-  assert.match(html, /property="og:image" content="https:\/\/sky-above\.shiranc86\.workers\.dev\/icons\/og\.png\?v=2\.55\.7"/, "og cache-bust");
+  assert.match(html, /<img class="welcome-logo" src="icons\/icon-192\.png\?v=2\.55\.8"/, "logo on onboarding");
+  assert.match(html, /property="og:image" content="https:\/\/sky-above\.shiranc86\.workers\.dev\/icons\/og\.png\?v=2\.55\.8"/, "og cache-bust");
   // פינות מעוגלות מה-shell (style.css), לא רק מה-lazy של more.js — מהציור הראשון
   assert.match(await read("style.css"), /\.welcome-logo\{border-radius:18px\}/, "welcome logo radius in shell css");
   assert.match(html, /data-i18n="tagline"/, "tagline in About");
@@ -120,13 +120,13 @@ test("installed icon updates: every logo URL is versioned, none bare immutable",
   const m = JSON.parse(man);
   const urls = [...m.icons.map(i=>i.src), ...m.shortcuts.flatMap(s=>s.icons.map(i=>i.src))];
   assert.ok(urls.length >= 7);
-  for (const u of urls) assert.match(u, /^icons\/(icon-192|icon-512|icon-maskable-512)\.png\?v=2\.55\.7$/, u);
+  for (const u of urls) assert.match(u, /^icons\/(icon-192|icon-512|icon-maskable-512)\.png\?v=2\.55\.8$/, u);
   for (const [name, text] of [["index",html],["admin",admin],["sw",sw]]) {
     assert.doesNotMatch(text, /icons\/(icon-192|icon-512|icon-maskable-512|apple-touch-icon)\.png"/, `${name}: bare icon URL would stay cached a year`);
   }
-  assert.match(html, /rel="icon" href="icons\/icon-192\.png\?v=2\.55\.7"/);
-  assert.match(html, /rel="apple-touch-icon" href="icons\/apple-touch-icon\.png\?v=2\.55\.7"/);
-  assert.match(sw, /"icons\/icon-512\.png\?v=2\.55\.7"/);
+  assert.match(html, /rel="icon" href="icons\/icon-192\.png\?v=2\.55\.8"/);
+  assert.match(html, /rel="apple-touch-icon" href="icons\/apple-touch-icon\.png\?v=2\.55\.8"/);
+  assert.match(sw, /"icons\/icon-512\.png\?v=2\.55\.8"/);
   assert.match(sw, /ICONS\.find\(p => p\.split\("\?"\)\[0\] === rel\)/, "SW matches versioned icon by pathname");
 });
 
