@@ -49,6 +49,9 @@ test("description: manifest EN, meta/og/twitter HE exact, name unchanged", async
     new RegExp(`<meta property="og:description" content="${HE}">`),
     new RegExp(`<meta name="twitter:description" content="${HE}">`)]) assert.match(html, re);
   assert.match(html, /<img class="welcome-logo" src="icons\/icon-192\.png"/, "logo on onboarding");
+  assert.match(html, /property="og:image" content="https:\/\/sky-above\.shiranc86\.workers\.dev\/icons\/og\.png\?v=2\.55\.4"/, "og cache-bust");
+  // פינות מעוגלות מה-shell (style.css), לא רק מה-lazy של more.js — מהציור הראשון
+  assert.match(await read("style.css"), /\.welcome-logo\{border-radius:18px\}/, "welcome logo radius in shell css");
   assert.match(html, /data-i18n="tagline"/, "tagline in About");
 });
 

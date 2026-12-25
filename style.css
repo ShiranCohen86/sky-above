@@ -139,7 +139,7 @@ input.sw:checked::after{inset-inline-start:27px}
 .follow[aria-pressed=true]{background:var(--ink);border-color:var(--ink)}
 .apt.from{border-color:var(--from);color:var(--from-tx)}
 .apt.to{border-color:var(--outline);background:var(--outline);color:var(--on-strong)}
-.welcome{z-index:1005;display:flex;flex-direction:column;overflow:hidden}
+.welcome{z-index:1005;display:flex;flex-direction:column;overflow:hidden}.welcome-logo{border-radius:18px}
 .welcome-go,.welcome-skip{flex:none}
 .welcome-lang{position:absolute;top:14px;inset-inline-end:14px;min-height:48px;padding:0 14px;border-radius:999px;background:var(--acc-soft);border:0;color:var(--acc);font-weight:700}
 .welcome h2{padding-inline-end:96px}
