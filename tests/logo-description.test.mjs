@@ -48,8 +48,8 @@ test("description: manifest EN, meta/og/twitter HE exact, name unchanged", async
   for (const re of [new RegExp(`<meta name="description" content="${HE}">`),
     new RegExp(`<meta property="og:description" content="${HE}">`),
     new RegExp(`<meta name="twitter:description" content="${HE}">`)]) assert.match(html, re);
-  assert.match(html, /<img class="welcome-logo" src="icons\/icon-192\.png\?v=2\.55\.5"/, "logo on onboarding");
-  assert.match(html, /property="og:image" content="https:\/\/sky-above\.shiranc86\.workers\.dev\/icons\/og\.png\?v=2\.55\.5"/, "og cache-bust");
+  assert.match(html, /<img class="welcome-logo" src="icons\/icon-192\.png\?v=2\.55\.7"/, "logo on onboarding");
+  assert.match(html, /property="og:image" content="https:\/\/sky-above\.shiranc86\.workers\.dev\/icons\/og\.png\?v=2\.55\.7"/, "og cache-bust");
   // פינות מעוגלות מה-shell (style.css), לא רק מה-lazy של more.js — מהציור הראשון
   assert.match(await read("style.css"), /\.welcome-logo\{border-radius:18px\}/, "welcome logo radius in shell css");
   assert.match(html, /data-i18n="tagline"/, "tagline in About");
@@ -88,7 +88,7 @@ test("icons: light bg, yellow silhouette, dark outline, maskable inside safe zon
 
 test("logo route: worker serves embedded PNGs before static assets", async () => {
   const { logoIcon, LOGO_ICON_PATHS } = await import("../lib/logo-icons.mjs");
-  const want = ["/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png", "/icons/apple-touch-icon.png", "/icons/og.png"];
+  const want = ["/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png", "/icons/apple-touch-icon.png", "/icons/og.png", "/icons/n-jet.png", "/icons/n-wide.png", "/icons/n-fighter.png", "/icons/n-prop.png", "/icons/n-heli.png"];
   assert.deepEqual([...LOGO_ICON_PATHS].sort(), [...want].sort());
   for (const path of want) {
     const r = logoIcon(path);
@@ -104,7 +104,7 @@ test("logo route: worker serves embedded PNGs before static assets", async () =>
     assert.equal(logoIcon(path, "GET", r.headers.get("etag")).status, 304, path);
     assert.equal(logoIcon(path, "POST").status, 405, path);
   }
-  assert.equal(logoIcon("/icons/n-jet.png"), null, "other icons stay static");
+  assert.ok(logoIcon("/icons/n-jet.png"), "notification icons served new style");
   assert.equal(logoIcon("/index.html"), null);
   // ה-route מחובר ב-Worker, ו-wrangler מריץ אותו לפני ה-assets בדיוק בנתיבים האלה
   const worker = await read("worker/src/index.js");
@@ -120,13 +120,13 @@ test("installed icon updates: every logo URL is versioned, none bare immutable",
   const m = JSON.parse(man);
   const urls = [...m.icons.map(i=>i.src), ...m.shortcuts.flatMap(s=>s.icons.map(i=>i.src))];
   assert.ok(urls.length >= 7);
-  for (const u of urls) assert.match(u, /^icons\/(icon-192|icon-512|icon-maskable-512)\.png\?v=2\.55\.5$/, u);
+  for (const u of urls) assert.match(u, /^icons\/(icon-192|icon-512|icon-maskable-512)\.png\?v=2\.55\.7$/, u);
   for (const [name, text] of [["index",html],["admin",admin],["sw",sw]]) {
     assert.doesNotMatch(text, /icons\/(icon-192|icon-512|icon-maskable-512|apple-touch-icon)\.png"/, `${name}: bare icon URL would stay cached a year`);
   }
-  assert.match(html, /rel="icon" href="icons\/icon-192\.png\?v=2\.55\.5"/);
-  assert.match(html, /rel="apple-touch-icon" href="icons\/apple-touch-icon\.png\?v=2\.55\.5"/);
-  assert.match(sw, /"icons\/icon-512\.png\?v=2\.55\.5"/);
+  assert.match(html, /rel="icon" href="icons\/icon-192\.png\?v=2\.55\.7"/);
+  assert.match(html, /rel="apple-touch-icon" href="icons\/apple-touch-icon\.png\?v=2\.55\.7"/);
+  assert.match(sw, /"icons\/icon-512\.png\?v=2\.55\.7"/);
   assert.match(sw, /ICONS\.find\(p => p\.split\("\?"\)\[0\] === rel\)/, "SW matches versioned icon by pathname");
 });
 

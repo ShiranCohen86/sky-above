@@ -3,12 +3,12 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-49c7823414";
-const VERSION = "2.55.6"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-14819abe44";
+const VERSION = "2.55.7"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
-const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png?v=2.55.5", "icons/icon-512.png?v=2.55.5", "icons/icon-maskable-512.png?v=2.55.5", "icons/apple-touch-icon.png?v=2.55.5"];
+const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png?v=2.55.7", "icons/icon-512.png?v=2.55.7", "icons/icon-maskable-512.png?v=2.55.7", "icons/apple-touch-icon.png?v=2.55.7"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
-const NOTIF_ICONS = ["jet", "wide", "fighter", "prop", "heli"].flatMap(s => [`icons/n-${s}.png`, `icons/b-${s}.png`]).concat("dark.css", "ui8.css", "lf.js", "vendor/leaflet.js", "vendor/leaflet.css", "fonts/rubik.css", ...[400, 500, 700].flatMap(w => [`fonts/rubik-hebrew-${w}-normal.woff2`, `fonts/rubik-latin-${w}-normal.woff2`])); // גופן מקומי (81)
+const NOTIF_ICONS = ["jet", "wide", "fighter", "prop", "heli"].flatMap(s => [`icons/n-${s}.png?v=2.55.7`, `icons/b-${s}.png?v=2.55.7`]).concat("dark.css", "ui8.css", "lf.js", "vendor/leaflet.js", "vendor/leaflet.css", "fonts/rubik.css", ...[400, 500, 700].flatMap(w => [`fonts/rubik-hebrew-${w}-normal.woff2`, `fonts/rubik-latin-${w}-normal.woff2`])); // גופן מקומי (81)
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
 // כדי שתגובות פרטיות או שגיאות לא יישמרו במכשיר.
 const SHELL_PATHS = new Set(SHELL.map(p => p === "./" ? "" : p));
@@ -181,8 +181,8 @@ self.addEventListener("push", e => {
   // אנדרואיד מצייר את סמל שורת המצב בצבע אחד, ולכן אייקון מלא נראה שם כריבוע לבן.
   // האייקון הראשי הוא תמיד צללית סוג כלי הטיס (מסוק/קרב/רחב/מדחף/סילון), לעולם לא לוגו האפליקציה ולא תמונה מבחוץ.
   // תמונת המטוס עצמו (Planespotters) נשארת image גדול בלבד, ורק מה-CDN שלהם.
-  const icon = /^icons\/n-(jet|wide|fighter|prop|heli)\.png$/.test(d.icon || "") ? d.icon : "icons/n-jet.png";
-  const badge = /^icons\/b-(jet|wide|fighter|prop|heli)\.png$/.test(d.badge || "") ? d.badge : "icons/b-jet.png";
+  const icon = (/^icons\/n-(jet|wide|fighter|prop|heli)\.png(\?v=[\d.]+)?$/.test(d.icon || "") ? d.icon : "icons/n-jet.png").split("?")[0] + "?v=2.55.7";
+  const badge = (/^icons\/b-(jet|wide|fighter|prop|heli)\.png(\?v=[\d.]+)?$/.test(d.badge || "") ? d.badge : "icons/b-jet.png").split("?")[0] + "?v=2.55.7";
   const imgOk = u => { try { const h = new URL(u).hostname; return u.startsWith("https://") && (h.endsWith(".plnspttrs.net") || h.endsWith(".planespotters.net")); } catch { return false; } };
   const tag = d.tag || d.hex || "test", st = typeof d.st === "string" ? d.st : "";
   // כיוון מפורש מהשרת; מטען ישן בלי dir נגזר מהשפה, ורק בלי שניהם auto
