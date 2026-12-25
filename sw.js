@@ -3,10 +3,10 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-0040c82fc8";
-const VERSION = "2.55.4"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-32b2b78cdd";
+const VERSION = "2.55.5"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
-const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
+const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png?v=2.55.5", "icons/icon-512.png?v=2.55.5", "icons/icon-maskable-512.png?v=2.55.5", "icons/apple-touch-icon.png?v=2.55.5"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
 const NOTIF_ICONS = ["jet", "wide", "fighter", "prop", "heli"].flatMap(s => [`icons/n-${s}.png`, `icons/b-${s}.png`]).concat("dark.css", "ui8.css", "lf.js", "vendor/leaflet.js", "vendor/leaflet.css", "fonts/rubik.css", ...[400, 500, 700].flatMap(w => [`fonts/rubik-hebrew-${w}-normal.woff2`, `fonts/rubik-latin-${w}-normal.woff2`])); // גופן מקומי (81)
 // רק קבצי ה-shell נשמרים במטמון. כל השאר (מנהל, פוש, תגובות, API) עובר לרשת בלי מטמון,
@@ -43,7 +43,7 @@ async function migrateStatic(st) {
     const old = await caches.open(name);
     for (const req of await old.keys()) {
       const url = typeof req === "string" ? req : req.url, rel = relOf(url);
-      const key = LEAFLET.test(url) ? url : LAZY.has(rel) || ICONS.includes(rel) ? rel : null;
+      const key = LEAFLET.test(url) ? url : LAZY.has(rel) || (ICONS.includes(rel) && !rel.includes("icon-") && !rel.includes("apple-touch")) ? rel : null;
       if (!key || await st.match(key)) continue;
       const hit = await old.match(req);
       if (hit) await st.put(key, hit);
@@ -99,6 +99,8 @@ self.addEventListener("activate", e => { e.waitUntil((async () => {
   // שלמה במטמון הגרסה, וקובץ ישן לא יוגש במקום קובץ חסר של החדשה (25).
   const st = await caches.open(STATIC);
   await Promise.all(CORE.map(p => st.delete(p).catch(() => {})));
+  for (const req of await st.keys()) { const rel = relOf(typeof req === "string" ? req : req.url);
+    if (/^icons\/(icon-|apple-touch)/.test(rel) && !ICONS.includes(rel + new URL(typeof req === "string" ? req : req.url, location.href).search)) await st.delete(req).catch(() => {}); }
   await self.clients.claim();
 })()); });
 // clone לפני כל await: אחרת הדף עלול לצרוך את הגוף וה-clone ייכשל
@@ -112,11 +114,12 @@ self.addEventListener("fetch", e => {
   }
   if (u.origin !== location.origin) return;
   const rel = relOf(u.href);
-  if (LAZY.has(rel) || ICONS.includes(rel)) {
+  const iconKey = ICONS.find(p => p.split("?")[0] === rel);
+  if (LAZY.has(rel) || iconKey) {
     // lazy: קודם העותק של הגרסה הזו (אותה גרסה כמו app.js), אחר כך רשת, ובלי רשת STATIC. אייקון: קודם מטמון.
     e.respondWith(LAZY.has(rel)
       ? caches.open(CACHE).then(c => c.match(rel)).then(own => own || fetch(e.request).then(r => r.ok ? keep(rel, r) : r).catch(() => caches.open(STATIC).then(c => c.match(rel)).then(hit => hit || Response.error())))
-      : caches.open(STATIC).then(c => c.match(rel)).then(hit => hit || fetch(e.request).then(r => keep(rel, r))));
+      : caches.open(STATIC).then(c => c.match(iconKey)).then(hit => hit || fetch(e.request).then(r => keep(iconKey, r))));
     return;
   }
   const page = rel === "" || rel === "index.html";
