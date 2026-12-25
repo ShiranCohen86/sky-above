@@ -1216,7 +1216,7 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
    const photo = EXTRA.get(p.hex)?.photo?.src, credit = EXTRA.get(p.hex)?.photo?.by;
    const [h, o] = pushNote(p, cat, when, photo, credit, soon, g, loc); o.data.st = stage === "over" || stage === "t60" ? stage : "a";
    const go = () => swReg.showNotification(h, o);
-   swReg.getNotifications({ tag: o.tag }).then(ns => { if (ns.some(n => n.data?.st === o.data.st && Date.now() - n.timestamp < 3e5)) { o.renotify = false; o.silent = true; delete o.vibrate; } return go(); }).catch(go);
+   swReg.getNotifications({ tag: o.tag }).then(ns => { if (ns.some(n => n.data?.st === o.data.st && Date.now() - n.timestamp < 3e5 && (!document.hidden || !n.silent))) { o.renotify = false; o.silent = true; delete o.vibrate; } return go(); }).catch(go);
   }
 }
 // פוקוס חוזר בסגירה
