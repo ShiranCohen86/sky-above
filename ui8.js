@@ -682,7 +682,7 @@
     if (nav?.querySelector && nav.appendChild) {
       let badge = nav.querySelector(".nav-alert-badge");
       if (hiddenN && !badge) { badge = document.createElement("span"); badge.className = "nav-alert-badge"; badge.setAttribute("aria-hidden", "true"); nav.appendChild(badge); }
-      if (badge) { badge.hidden = !hiddenN; if (hiddenN && badge.textContent !== String(hiddenN)) badge.textContent = hiddenN; }
+      if (badge) { if (badge.hidden !== !hiddenN) badge.hidden = !hiddenN; if (hiddenN && badge.textContent !== String(hiddenN)) badge.textContent = hiddenN; } // רק בשינוי: כתיבת hidden זהה מפעילה את ה-MutationObserver של reveal בלולאה
       const lbl = hiddenN ? tx("waitingAlerts", { n: hiddenN }) : null;
       if (lbl) nav.setAttribute("aria-label", lbl); else nav.removeAttribute("aria-label");
     }

@@ -226,3 +226,9 @@ test("review round: admin 48px, note-x padding, --line never a fill, credit clea
   assert.match(css, /\.areanote\{[^}]*top:calc\(168px \+ var\(--st\)\);/);
   assert.doesNotMatch(css, /\.areanote\{[^}]*--(?:alerth|noteh|updh)/);
 });
+
+test("reveal does not rewrite badge.hidden unchanged (MutationObserver loop froze the page)", async () => {
+  const ui8 = await read("ui8.js");
+  assert.match(ui8, /if \(badge\.hidden !== !hiddenN\) badge\.hidden = !hiddenN/);
+  assert.doesNotMatch(ui8, /\{ badge\.hidden = !hiddenN;/);
+});
