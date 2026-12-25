@@ -121,7 +121,7 @@
     const bars = avg.map((v, h) => {
       const ht = v == null ? 2 : Math.max(2, Math.round(v / max * 100));
       // שעה בלי נתונים: מסגרת מקווקות שנראית, לא פס אפור כמעט שקוף
-      const look = v == null ? `fill="none" stroke="currentColor" stroke-dasharray="2 2" stroke-width="1"` : `style="fill:${h === now ? "var(--plane)" : "var(--acc)"}"`;
+      const look = v == null ? `fill="none" stroke="currentColor" stroke-dasharray="2 2" stroke-width="1"` : `style="fill:${h === now ? "var(--plane-deep)" : "var(--acc)"}"`;
       return `<rect x="${h * 12 + 1}" y="${110 - ht}" width="10" height="${v == null ? 8 : ht}" rx="2" ${look}><title>${hh(h)}: ${v == null ? esc(tx("busyNoData")) : fmt(v)}</title></rect>`;
     }).join("");
     const lbl = [0, 6, 12, 18].map(h => `<text x="${h * 12 + 6}" y="126" font-size="12" text-anchor="middle" fill="currentColor">${hh(h)}</text>`).join("");
@@ -379,7 +379,7 @@
   const SRCH_MAX = 12;
   function searchRow(p) {
     const sel = typeof picked !== "undefined" && picked === p.hex;
-    const color = sel ? "#d63a12" : typeof groupColor === "function" && typeof planeGroup === "function" ? groupColor(planeGroup(p)) : "#b96a00"; // צהוב אחד, נבחר אחר, בלי עיגול
+    const color = sel ? "#d63a12" : typeof groupColor === "function" && typeof planeGroup === "function" ? groupColor(planeGroup(p)) : "#eda100"; // צהוב אחד, נבחר אחר, בלי עיגול
     const shape = typeof planeShape === "function" ? planeShape(p) : typeof shapeFor === "function" ? shapeFor(planeGroup(p)) : "";
     const name = typeof label === "function" ? label(p) : p.call || p.reg || p.hex;
     const type = p.info && typeof typeName === "function" ? typeName(p) : (globalThis.ACINFO || {})[p.t]?.en || p.t || "";
@@ -674,8 +674,8 @@ body:has(.kid) .alerts{display:none}
 .srch-ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
 .srch-row{width:100%;display:flex;align-items:center;gap:11px;text-align:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:9px 12px;min-height:54px}
 .srch-row svg{width:27px;height:27px;flex:none;overflow:visible}
-.srch-row svg path,.srch-row svg .eng{fill:var(--c);stroke:var(--ol-a55);stroke-width:.55;stroke-linejoin:round}
-.srch-row svg .rotor{fill:none;stroke:var(--c);stroke-width:1.1;stroke-linecap:round}
+.srch-row svg path,.srch-row svg .eng{fill:var(--c);stroke:var(--outline);stroke-width:1;stroke-linejoin:round;paint-order:stroke}
+.srch-row svg .rotor{fill:none;stroke:var(--outline);stroke-width:1.3;stroke-linecap:round}
 .srch-main{flex:1;display:flex;flex-direction:column;line-height:1.25;min-width:0}
 .srch-main b{font-size:var(--fs-4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .srch-main small{color:var(--muted);font-size:var(--fs-2);line-height:1.35}`;

@@ -539,7 +539,7 @@ const airline = p => AIRLINES_EN[p.pre] || (p.mil ? t("mil") : p.owner) || "";
 const code = p => p.call || p.reg || p.hex.toUpperCase();
 const label = p => airline(p) || EXTRA.get(p.hex)?.route?.airline || code(p);
 const GROUPS = {
-  narrow:  { color: "#b96a00", he: "מטוס נוסעים", en: "Airliner" },
+  narrow:  { color: "#eda100", he: "מטוס נוסעים", en: "Airliner" },
   wide:    { color: "#d35400", he: "רחב גוף / ענק", en: "Wide-body / giant" },
   cargo:   { color: "#b45309", he: "מטען", en: "Cargo" },
   mil:     { color: "#c026d3", he: "קרב / צבאי", en: "Fighter / military" },
@@ -548,7 +548,7 @@ const GROUPS = {
   biz:     { color: "#2f7fc4", he: "מטוס מנהלים", en: "Business jet" },
   unknown: { color: "#7a8794", he: "לא ידוע", en: "Unknown" }
 };
-const PLANE_YELLOW = "#b96a00", SELECTED_COLOR = "#d63a12", SOS_COLOR = "#dc2626";
+const PLANE_YELLOW = "#eda100", SELECTED_COLOR = "#d63a12", SOS_COLOR = "#dc2626";
 const groupColor = g => S.colorByType ? GROUPS[g].color : PLANE_YELLOW;
 function planeGroup(p) {
   const c = p.info.c;
