@@ -58,7 +58,7 @@ async function load() {
     dataState: () => "ready",
     label: p => sb.AIRLINES_EN[p.pre] || p.call || p.reg,
     typeName: p => p.info.en || sb.ACINFO[p.t]?.en || p.t,
-    dir: () => "צפון", planeGroup: () => "narrow", groupColor: () => "#b96a00",
+    dir: () => "צפון", planeGroup: () => "narrow", groupColor: () => "#eda100",
     shapeFor: () => '<path d="M0-9.8z"/>',
     pick: hex => calls.pick.push(hex), centerAbove: ll => calls.center.push(ll),
     closeLists() {}, shutPanels() {}, unpick() {}
@@ -129,7 +129,7 @@ test("panel: toggle, focus, live results, honest empty, selection picks and cent
   assert.match(status.textContent, /7 מטוסים חיים/, "live count, stale not counted");
   input.value = "ELY001"; input.handlers.input();
   assert.match(results.innerHTML, /El Al/); assert.match(results.innerHTML, /ELY001/);
-  assert.match(results.innerHTML, /#b96a00/, "one yellow for planes");
+  assert.match(results.innerHTML, /#eda100/, "one yellow for planes");
   assert.doesNotMatch(results.innerHTML, /<circle/, "no circle around the plane");
   assert.equal(status.textContent, "תוצאה אחת · מתעדכן חי");
   // בחירה: כמו בחירה רגילה — כרטיס נפתח והמטוס ממוקד מעליו
@@ -164,7 +164,7 @@ test("selected plane in results is the selected color, others stay yellow", asyn
   const panel = calls.panel, input = panel.children["#srch-in"], results = panel.children["#srch-results"];
   input.value = "ely"; input.handlers.input();
   assert.match(results.innerHTML, /#d63a12/, "selected color");
-  assert.match(results.innerHTML, /#b96a00/, "others stay the one yellow");
+  assert.match(results.innerHTML, /#eda100/, "others stay the one yellow");
 });
 
 test("wiring: clear entry on the map, lazy code, version and changelog HE/EN", async () => {

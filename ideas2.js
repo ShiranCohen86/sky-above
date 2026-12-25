@@ -486,7 +486,7 @@ body:has(.sheet.min:not([hidden])) .note{bottom:calc(88px + var(--sb))}
 .i2-cam{position:fixed;inset:0;z-index:1600;background:black;color:var(--on-strong);overflow:hidden}.i2-cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .i2-cam-l{position:absolute;inset:0;pointer-events:none}.i2-tag{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;background:var(--ov-72);border:1px solid var(--wall-line);border-radius:12px;padding:4px 8px;white-space:nowrap}.i2-tag small{opacity:.85}
 .i2-cam-h{position:absolute;inset-inline:16px;top:calc(16px + var(--st));margin:0;text-align:center;font-weight:700;background:var(--ov-60);border-radius:12px;padding:8px}
-.i2-tag.sel{border-color:var(--plane);box-shadow:0 0 0 3px var(--plane)}
+.i2-tag.sel{border-color:var(--sel);box-shadow:0 0 0 3px var(--sel)}
 .i2-cam-b{position:absolute;left:0;right:0;bottom:calc(20px + var(--sb));display:flex;justify-content:center;gap:10px}.i2-cam-b button{min-height:52px;min-width:130px;border-radius:26px;font-size:var(--fs-4);font-weight:800}`;
   document.head.appendChild(css);
 

@@ -2,7 +2,7 @@
    ההגדרות כאן כי הקובץ נטען תמיד בראש הדף (גם בפרטיות) ולא נספר בתקציב ה-shell הגולמי;
    הטוקנים הבסיסיים הוותיקים נשארים ב-:root של style.css. ערכי כהה ב-html.dark למטה. */
 :root{--fs-1:12px;--fs-2:13px;--fs-3:14px;--fs-4:16px;--fs-5:20px;--fs-6:24px;--fs-lead:28px;--fs-hero:34px;
-  --plane:#b96a00;--plane-hi:#f59e0b;--sel:#d63a12;--sel-soft:#fff4ec;--sel-ink:#431407;--outline:#16233f;
+  --plane:#eda100;--plane-deep:#b96a00;--plane-hi:#f59e0b;--sel:#d63a12;--sel-soft:#fff4ec;--sel-ink:#431407;--outline:#16233f;
   --on-acc:#fff;--on-strong:#fff;--on-plane:#000;--me:#1d4ed8;--aligned:#2f8f3e;--res:#0d9488;--rec:#ef4444;--cam-cur:#fde047;
   --ok:#166534;--ok-tx:#166534;--ok-soft:#dcfce7;--warn:#92400e;--warn-tx:#92400e;--warn-soft:#fef3c7;
   --err:#be123c;--err-tx:#be123c;--err-soft:#ffe4e6;--err-mid:#fda4af;--tag-hot-tx:#20060b;

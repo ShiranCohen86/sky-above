@@ -128,7 +128,7 @@
     }
   }
   const momentSvg = m => `<svg class="i6-mom" viewBox="-16 -16 32 32" aria-hidden="true"><circle r="15" fill="none" stroke="currentColor" opacity=".25"/><circle r="5" fill="none" stroke="currentColor" opacity=".25"/>`
-    + (m.near || []).map(([x, y, me]) => `<circle cx="${x}" cy="${-y}" r="${me ? 1.6 : .9}" style="fill:${me ? "var(--sel)" : "var(--plane)"}"/>`).join("") + `<circle r="1.2" style="fill:var(--me)"/></svg>`;
+    + (m.near || []).map(([x, y, me]) => `<circle cx="${x}" cy="${-y}" r="${me ? 1.6 : .9}" style="fill:${me ? "var(--sel)" : "var(--plane)"};stroke:var(--outline);stroke-width:.35"/>`).join("") + `<circle r="1.2" style="fill:var(--me)"/></svg>`;
   function momentsView() {
     const draw = () => { const l = moments(); return `<p class="i3-muted">${esc(tx("momHint"))}</p>` + (l.length ? l.map((m, i) => `<div class="i2-rec i6-momrow">${momentSvg(m)}<span><b><bdi>${esc(m.n)}</bdi></b> · ${esc(m.t)}<br>${esc(new Date(m.at).toLocaleString(S.lang === "en" ? "en-GB" : "he-IL", { dateStyle: "short", timeStyle: "short" }))} · ${m.alt.toLocaleString("en-US")} ${S.lang === "en" ? "m" : "מ'"}${m.from && m.to ? `<br><bdi dir="ltr">${esc(m.from)} → ${esc(m.to)}</bdi>` : ""}</span><button data-mdel="${i}" aria-label="${esc(tx("momDel"))}">🗑️</button></div>`).join("") : `<p>${esc(tx("momNone"))}</p>`); };
     M()(tx("momT"), draw(), (e, b) => { const d = e.target.closest("[data-mdel]"); if (!d) return; const l = moments(); l.splice(+d.dataset.mdel, 1); store.set(MK, l); b.querySelector(".i2-body").innerHTML = draw(); });

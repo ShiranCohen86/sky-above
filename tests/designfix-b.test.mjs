@@ -84,10 +84,11 @@ test("token contrast gates: text 4.5, graphics 3, light and dark", async () => {
   assert.ok(cr(light["--on-strong"], light["--ok"]) >= 4.5, "white on ok quiz");
   assert.ok(cr(light["--on-sos"], light["--sos"]) >= 4.5, "sos label on sos");
   assert.ok(cr(light["--on-plane"], light["--plane"]) >= 4.5, "pointer button text on plane amber");
+  assert.equal(light["--plane"], "#eda100", "bright plane fill is the owner-chosen Flightradar yellow");
   for (const tile of ["#e8eef5", "#ffffff", "#f5f1e8", "#eef3e6", "#dbe9f6"]) {
-    assert.ok(cr(light["--plane"], tile) >= 3, `plane on ${tile}`);
+    assert.ok(cr(light["--plane-deep"], tile) >= 3, `deep amber for non-plane graphics on ${tile}`);
     assert.ok(cr(light["--sel"], tile) >= 3, `selected on ${tile}`);
-    assert.ok(cr(light["--outline"], tile) >= 3, `outline on ${tile}`);
+    assert.ok(cr(light["--outline"], tile) >= 3, `dark plane outline carries visibility on ${tile}`);
   }
 });
 
@@ -103,12 +104,12 @@ test("JS color constants mirror the tokens; theme-color mirrors --bg", async () 
   assert.match(ideas5, new RegExp(`dark \\? "${tokens(darkCss, true)["--bg"]}" : "${t["--bg"]}"`));
 });
 
-test("version 2.55.0, changelog HE/EN, 2.54.2 at head of lazy OLD_NEWS, shell keeps 90+ bytes free", async () => {
+test("version 2.55.1, changelog HE/EN, 2.55.0 at head of lazy OLD_NEWS, shell keeps 90+ bytes free", async () => {
   const [cl, more, sw] = await Promise.all(["changelog.js", "more.js", "sw.js"].map(read));
-  assert.match(cl, /APP_VERSION = "2\.55\.0"/);
-  assert.match(cl, /version: "2\.55\.0"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.54\.2"/);
-  assert.match(sw, /const VERSION = "2\.55\.0"/);
+  assert.match(cl, /APP_VERSION = "2\.55\.1"/);
+  assert.match(cl, /version: "2\.55\.1"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.55\.0"/);
+  assert.match(sw, /const VERSION = "2\.55\.1"/);
   const { SHELL_FILES } = await import("../scripts/check.mjs");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL("../" + f, import.meta.url))).size;

@@ -31,19 +31,23 @@ test("touch targets are 48px: buttons, FAB, zoom, close, handle, plane hit area,
   }
 });
 
-test("plane fill and outline pass 3:1 on light tiles; one amber, selected different, no circles", async () => {
+test("bright Flightradar plane fill, dark outline passes 3:1 on light tiles; selected different, no circles", async () => {
   const app = await read("app.js");
   const [, yellow, selected] = app.match(/PLANE_YELLOW = "(#[0-9a-f]{6})", SELECTED_COLOR = "(#[0-9a-f]{6})"/);
+  assert.equal(yellow, "#eda100", "owner chose the familiar bright Flightradar yellow");
   for (const tile of ["#e8eef5", "#ffffff", "#f5f1e8", "#eef3e6", "#dbe9f6"]) {
-    assert.ok(cr(yellow, tile) >= 3, `${yellow} on ${tile} is ${cr(yellow, tile).toFixed(2)}`);
     assert.ok(cr(selected, tile) >= 3, `${selected} on ${tile} is ${cr(selected, tile).toFixed(2)}`);
-    assert.ok(cr("#16233f", tile) >= 3, "dark outline on " + tile);
+    assert.ok(cr("#16233f", tile) >= 3, "dark outline carries visibility on " + tile);
   }
   assert.notEqual(yellow, selected);
-  const ui8 = await read("ui8.css");
-  assert.match(ui8, /\.ac svg path,\.ac svg \.eng\{stroke:var\(--outline\);stroke-width:1\.6\}/);
+  const [ui8, ideas3, more] = await Promise.all(["ui8.css", "ideas3.js", "more.js"].map(read));
+  assert.match(ui8, /\.ac svg path,\.ac svg \.eng\{stroke:var\(--outline\);stroke-width:1\.6\}/, "map outline");
+  assert.match(ui8, /\.npl path,\.npl \.eng\{stroke:var\(--outline\);stroke-width:1;/, "Closest outline");
+  assert.match(ideas3, /\.srch-row svg path,\.srch-row svg \.eng\{fill:var\(--c\);stroke:var\(--outline\);stroke-width:1;/, "search outline");
+  assert.match(more, /\.lg-shape path,\.lg-shape \.eng\{fill:var\(--c\);stroke:var\(--outline\);stroke-width:1;/, "legend outline");
+  assert.match(ui8, /\.npl \.rotor\{fill:none;stroke:var\(--outline\);stroke-width:1\.3;/, "helicopter rotor stays visible in bright yellow");
   for (const m of app.matchAll(/color: "(#[0-9a-f]{6})"/g))
-    assert.ok(cr(m[1], "#e8eef5") >= 3, `group color ${m[1]} is ${cr(m[1], "#e8eef5").toFixed(2)} on a light tile`);
+    if (m[1] !== yellow) assert.ok(cr(m[1], "#e8eef5") >= 3, `group color ${m[1]} is ${cr(m[1], "#e8eef5").toFixed(2)} on a light tile`);
 });
 
 test("status and airline names wrap, never ellipsis", async () => {
@@ -212,8 +216,8 @@ test("review round: admin 48px, note-x padding, --line never a fill, credit clea
   assert.match(more, /\.welcome-dots i\{[^}]*background:var\(--soft\);border:var\(--bd\)/);
   assert.match(css, /\.modal-actions \.primary:disabled,\.share:disabled\{background:var\(--soft\);color:var\(--ink\)/);
   assert.ok(cr("#b96a00", "#d7e3ee") >= 3, "album fill on light track");
-  assert.match(more, /html\.dark \.album-bar div\{background:var\(--plane-hi\)\}/);
-  assert.ok(cr("#f59e0b", "#33425e") >= 3, "album fill on dark track");
+  assert.match(more, /\.album-bar div\{height:100%;background:var\(--plane-deep\)\}html\.dark \.album-bar div\{background:var\(--plane\)\}/);
+  assert.ok(cr("#eda100", "#33425e") >= 3, "album fill on dark track");
   assert.ok(cr("#14202b", "#d7e3ee") >= 4.5 && cr("#e6edf8", "#33425e") >= 4.5, "disabled text on --soft, both themes");
   // credit reserves the zoom column: 48px button + 12px inset + 10px gap = 70px
   for (const [name, s] of [["style.css", css], ["ui8.css", ui8]]) {

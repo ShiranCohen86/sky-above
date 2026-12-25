@@ -342,7 +342,7 @@ test("palette: single Flightradar yellow default, color-by-type is an opt-in tog
   assert.match(html, /id="colorByType"/, "settings toggle exists");
   assert.match(html, /data-i18n="colorByType"/);
   // צהוב אחד בלבד לכל הסוגים בברירת מחדל, כולל קטן/צבאי/מסוק/מתקרב
-  assert.match(app, /const PLANE_YELLOW = "#b96a00", SELECTED_COLOR = "#d63a12"/);
+  assert.match(app, /const PLANE_YELLOW = "#eda100", SELECTED_COLOR = "#d63a12"/);
   assert.match(app, /const groupColor = g => S\.colorByType \? GROUPS\[g\]\.color : PLANE_YELLOW;/);
   assert.doesNotMatch(app, /SIMPLE\.|#c2a15c|#5b7a99/, "no per-group default colors");
   // מקרא ברירת מחדל: מטוס צהוב + נבחר בלבד; מלא רק במצב צבע־לפי־סוג
