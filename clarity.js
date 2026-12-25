@@ -1,7 +1,14 @@
 // Clarity trial: off unless Worker enables; consent denied, sensitive areas masked.
 (function () {
   if (/(^|\/)(admin|privacy)(\.html)?$/.test(location.pathname)) return;
-  var MASK = "input,textarea,select,[contenteditable],#settings,#feedback-modal,#welcome,#alerts,#alerts-sheet,#nearlist,#note,#infobox,#sheet,#album-sheet";
+  // A shared link can carry a group join code or a followed flight in the
+  // URL, stripped only when lazy code loads. Recording must not race that:
+  // such a session is simply not recorded.
+  if (/[?&](group|f)=/.test(location.search || "")) return;
+  // Every area that can show personal content: fields, settings/feedback/welcome,
+  // alerts and saved places, Discover/collection, search, kids, the TLV board,
+  // any dialog, and the map itself (it shows the user's area). MUSE-19/20.
+  var MASK = "input,textarea,select,[contenteditable],#settings,#feedback-modal,#welcome,#alerts,#alerts-sheet,#nearlist,#note,#infobox,#sheet,#album-sheet,#discover,#search-panel,#kids-panel,.kid,.tlvboard,.modal-backdrop,[role=dialog],#whatsnew,#map,#status,#count,#i2-pkbar,.nomap,#u8-chips,#inactive";
   function mask(root) {
     if (root.nodeType !== 1) return;
     if (root.matches && root.matches(MASK)) root.setAttribute("data-clarity-mask", "true");
@@ -22,12 +29,10 @@
     var s = document.createElement("script");
     s.async = true; s.src = "https://www.clarity.ms/tag/" + c.id;
     document.head.appendChild(s);
-    // A page left open past the trial end must not keep recording: reload
-    // once the trial ends (when hidden, so nobody is interrupted mid-use);
-    // the fresh config then answers disabled and nothing loads.
-    setTimeout(function () {
-      if (document.hidden) location.reload();
-      else document.addEventListener("visibilitychange", function () { if (document.hidden) location.reload(); });
-    }, until - now);
+    // Hard stop at the trial end, even on a visible page: reload so the
+    // fresh config answers disabled and recording cannot continue past
+    // the promised end. One reload at a known end time beats recording
+    // past it. (MUSE-19)
+    setTimeout(function () { location.reload(); }, until - now);
   }).catch(function () {});
 })();
