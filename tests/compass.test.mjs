@@ -21,7 +21,7 @@ function harness({ doe, storeData = {} } = {}) {
   class El {
     constructor() {
       this.style = {}; this.attrs = {}; this.kids = {}; this.handlers = {};
-      this.hidden = false; this.textContent = ""; this.firstChild = { attrs:{}, setAttribute(k,v){this.attrs[k]=v;} };
+      this.hidden = false; this.textContent = ""; this.firstChild = { attrs:{}, style:{}, setAttribute(k,v){this.attrs[k]=v;} };
     }
     setAttribute(k, v) { this.attrs[k] = v; }
     getAttribute(k) { return this.attrs[k]; }

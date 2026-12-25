@@ -50,14 +50,14 @@ const ownKey = (o, k) => typeof k === "string" && Object.prototype.hasOwnPropert
 window.sosOf = a => (a && (ownKey(SOS, a.squawk) || ownKey(SOS_EMERG, a.emergency))) || "";
 window.alertCooldownMin = (kmh, motionKnown) => !motionKnown || kmh < 200 ? 120 : 20;
 window.alertStageDue=(p,lead,near,done=[])=>{
-  if (done.includes("over") || done.includes("once")) return null; const tDone = t => done.some(d => d[0] === "t" && +d.slice(1) <= t);
-  if (lead > 60 && p.km <= 3 && p.cpaKm <= near && (!done.length || p.motionKnown && p.kmh >= 50)) return "over";
-  if (!p.motionKnown || p.cpaT <= 0 || p.cpaKm > near || !done.length && p.km <= near && p.cpaT > lead && p.kmh < 50) return !done.length && p.km <= near ? "over" : null;
-  if (lead <= 60) return !done.length && (p.cpaT <= lead || p.km <= near) ? "once" : null;
-  if (!done.length && p.cpaT > 60 && p.cpaT <= 90) return "t60";
-  if (!done.length && p.km <= near && p.cpaT > lead) return "t" + lead; // שלב ראשון
-  const due = [lead, 60].filter(t => p.cpaT <= t && !tDone(t));
-  return due.length && !(done.length && p.kmh < 50) ? "t" + Math.min(...due) : null;
+if (done.includes("over") || done.includes("once")) return null; const tDone = t => done.some(d => d[0] === "t" && +d.slice(1) <= t);
+if (lead > 60 && p.km <= 3 && p.cpaKm <= near && (!done.length || p.motionKnown && p.kmh >= 50)) return "over";
+if (!p.motionKnown || p.cpaT <= 0 || p.cpaKm > near || !done.length && p.km <= near && p.cpaT > lead && p.kmh < 50) return !done.length && p.km <= near ? "over" : null;
+if (lead <= 60) return !done.length && (p.cpaT <= lead || p.km <= near) ? "once" : null;
+if (!done.length && p.cpaT > 60 && p.cpaT <= 90) return "t60";
+if (!done.length && p.km <= near && p.cpaT > lead) return "t" + lead; // שלב ראשון
+const due = [lead, 60].filter(t => p.cpaT <= t && !tDone(t));
+return due.length && !(done.length && p.kmh < 50) ? "t" + Math.min(...due) : null;
 };
 window.PREDICT_MAX_S=60;
 window.alertableOf=x=>!x?.dis&&x?.disputed!==1&&!(x?.rel<40);
@@ -71,9 +71,9 @@ const d=Math.hypot(x+px,y+py);if(d<best[1])best=[t+2,d];if(t>180&&d>prev)break;p
 if(best[0]>=898){const h=(tr+r/.061875)*Math.PI/180,ux=v*Math.sin(h),uy=v*Math.cos(h),s=-((x+px)*ux+(y+py)*uy)/(v*v);
 if(s>0)return[900+s,Math.hypot(x+px+ux*s,y+py+uy*s)];}return best;};
 window.lookUpOf = (altM, km) => {
-  if (!(altM > 0) || !(km > 0)) return "";
-  const deg = Math.atan2(altM, km * 1000) * 180 / Math.PI;
-  return deg < 15 ? "low" : deg < 50 ? "mid" : "high";
+if (!(altM > 0) || !(km > 0)) return "";
+const deg = Math.atan2(altM, km * 1000) * 180 / Math.PI;
+return deg < 15 ? "low" : deg < 50 ? "mid" : "high";
 };
 window.SOS_KM = 30;
 window.phaseOf = p => p && p.altM > 0 && p.altM < 3000 && p.vs != null ? p.vs < -2.5 ? "land" : p.vs > 2.5 ? "up" : "" : "";
@@ -81,85 +81,85 @@ window.SOS_CONFIRM_MS = 20000;
 window.OVER_KM = 3;
 window.onGround = a => a.alt_baro === "ground" || a.gs < 40 && a.alt_baro < 2000 && a.category !== "A7" && ACINFO[a.t]?.c !== "heli";
 window.alertShape = p => { const c = p?.info?.c;
-  return c === "heli" ? "heli" : c === "wide" || c === "giant" || p?.info?.cargo || CARGO.has(p?.pre) ? "wide" : c === "small" || c === "prop" ? "prop" : c === "fighter" || !c && (p?.mil || p?.info?.mil) ? "fighter" : "jet"; };
+return c === "heli" ? "heli" : c === "wide" || c === "giant" || p?.info?.cargo || CARGO.has(p?.pre) ? "wide" : c === "small" || c === "prop" ? "prop" : c === "fighter" || !c && (p?.mil || p?.info?.mil) ? "fighter" : "jet"; };
 window.SOS_ONCE_MS = 24 * 3600000;
 window.FIRE = new Set(["AT8T","AT6T","CL2T","CL4T","DC3","C47","B17","P51","SPIT","AN2","JU52","B25","T6","L749","CONI"]);
 let flyC = [-1, false];
 window.flyoverDay = (ms = Date.now()) => { const k = Math.floor(ms / 36e5); if (flyC[0] !== k) { const o = {}; try { for (const x of new Intl.DateTimeFormat("en-u-ca-hebrew", { timeZone: "Asia/Jerusalem", month: "long", day: "numeric", weekday: "short" }).formatToParts(ms)) o[x.type] = x.value; } catch {} const d = +o.day, w = o.weekday;
-  flyC = [k, o.month === "Iyar" && (d === 5 ? !/Mon|Fri|Sat/.test(w) : (d === 3 || d === 4) && w === "Thu" || d === 6 && w === "Tue")]; } return flyC[1]; };
+flyC = [k, o.month === "Iyar" && (d === 5 ? !/Mon|Fri|Sat/.test(w) : (d === 3 || d === 4) && w === "Thu" || d === 6 && w === "Tue")]; } return flyC[1]; };
 window.CATS = [
-  {id:"sos", icon:"🆘", en:"Plane in an emergency (squawk 7700/7600/7500)", name:"מטוס במצוקה (קוד חירום)", t:p => !!p.sos},
-  {id:"fighter", icon:"⚡", en:"Fighter jets", name:"מטוסי קרב", t:p => p.info.c === "fighter"},
-  {id:"mil", icon:"🎖️", en:"Military aircraft", name:"מטוסים צבאיים", t:p => !!(p.mil || p.info.mil)},
-  {id:"four", icon:"✳️", en:"4+ engines", name:"4 מנועים ויותר", t:p => p.info.e >= 4},
-  {id:"giant", icon:"🐋", en:"Giants (Jumbo, A380 and more)", name:"ענקים (ג'מבו, A380 ועוד)", t:p => p.info.c === "giant"},
-  {id:"wide", icon:"🛫", en:"Large planes (wide-body)", name:"מטוסים גדולים (רחבי גוף)", t:p => p.info.c === "wide" || p.info.c === "giant"},
-  {id:"narrow", icon:"✈️", en:"Regular airliners", name:"מטוסי נוסעים רגילים", t:p => p.info.c === "narrow"},
-  {id:"cargo", icon:"📦", en:"Cargo planes", name:"מטוסי מטען", t:p => !!p.info.cargo || CARGO.has(p.pre)},
-  {id:"prop", icon:"🌀", en:"Propeller planes", name:"מטוסי מדחף", t:p => !!p.info.prop},
-  {id:"small", icon:"🛩️", en:"Small planes", name:"מטוסים קטנים", t:p => p.info.c === "small"},
-  {id:"biz", icon:"💼", en:"Business jets", name:"מטוסי מנהלים", t:p => p.info.c === "biz"},
-  {id:"heli", icon:"🚁", en:"Helicopters", name:"מסוקים", t:p => p.info.c === "heli"},
-  {id:"il", icon:"🇮🇱", en:"Israeli airlines", name:"חברות ישראליות", t:p => ISRAELI.has(p.pre) && p.pre !== "IAF" && !p.mil},
-  {id:"low", icon:"⬇️", en:"Flying low (under 1,000 m)", name:"טסים נמוך (מתחת ל-1,000 מ')", t:p => p.altM != null && p.altM < 1000},
-  {id:"over", icon:"🎯", en:"Right over me (within 3 km)", name:"עוברים ממש מעליי (עד 3 ק\"מ)", t:p => p.km <= 3 || p.motionKnown && p.cpaT > 0 && p.cpaT <= 480 && p.cpaKm <= 3},
-  {id:"land", icon:"🛬", en:"Landing soon", name:"נוחת בקרוב", t:p => phaseOf(p) === "land"},
-  {id:"up", icon:"↗️", en:"Taking off", name:"ממריא", t:p => phaseOf(p) === "up"},
-  {id:"special", icon:"🚒", en:"Special flights (firefighting, rescue, flypast, VIP, vintage)", name:"טיסות מיוחדות (כיבוי, חילוץ, מטס, נשיאותי, היסטורי)", t:p => FIRE.has(p.t) || /^(SAM|RRR|GAF|CTM|ASY|IAM|SPAR)\d/.test(p.call) || !!(p.mil || p.info.mil) && (p.info.c === "heli" && p.altM != null && p.altM < 1000 || flyoverDay())},
-  {id:"rare", icon:"🦄", en:"Rare visitor (type or airline not seen for 30 days)", name:"אורח נדיר (דגם או חברה שלא נראו 30 יום)", t:p => !!p.rare || !!(globalThis.rareOf && rareOf(p))}
+{id:"sos", icon:"🆘", en:"Plane in an emergency (squawk 7700/7600/7500)", name:"מטוס במצוקה (קוד חירום)", t:p => !!p.sos},
+{id:"fighter", icon:"⚡", en:"Fighter jets", name:"מטוסי קרב", t:p => p.info.c === "fighter"},
+{id:"mil", icon:"🎖️", en:"Military aircraft", name:"מטוסים צבאיים", t:p => !!(p.mil || p.info.mil)},
+{id:"four", icon:"✳️", en:"4+ engines", name:"4 מנועים ויותר", t:p => p.info.e >= 4},
+{id:"giant", icon:"🐋", en:"Giants (Jumbo, A380 and more)", name:"ענקים (ג'מבו, A380 ועוד)", t:p => p.info.c === "giant"},
+{id:"wide", icon:"🛫", en:"Large planes (wide-body)", name:"מטוסים גדולים (רחבי גוף)", t:p => p.info.c === "wide" || p.info.c === "giant"},
+{id:"narrow", icon:"✈️", en:"Regular airliners", name:"מטוסי נוסעים רגילים", t:p => p.info.c === "narrow"},
+{id:"cargo", icon:"📦", en:"Cargo planes", name:"מטוסי מטען", t:p => !!p.info.cargo || CARGO.has(p.pre)},
+{id:"prop", icon:"🌀", en:"Propeller planes", name:"מטוסי מדחף", t:p => !!p.info.prop},
+{id:"small", icon:"🛩️", en:"Small planes", name:"מטוסים קטנים", t:p => p.info.c === "small"},
+{id:"biz", icon:"💼", en:"Business jets", name:"מטוסי מנהלים", t:p => p.info.c === "biz"},
+{id:"heli", icon:"🚁", en:"Helicopters", name:"מסוקים", t:p => p.info.c === "heli"},
+{id:"il", icon:"🇮🇱", en:"Israeli airlines", name:"חברות ישראליות", t:p => ISRAELI.has(p.pre) && p.pre !== "IAF" && !p.mil},
+{id:"low", icon:"⬇️", en:"Flying low (under 1,000 m)", name:"טסים נמוך (מתחת ל-1,000 מ')", t:p => p.altM != null && p.altM < 1000},
+{id:"over", icon:"🎯", en:"Right over me (within 3 km)", name:"עוברים ממש מעליי (עד 3 ק\"מ)", t:p => p.km <= 3 || p.motionKnown && p.cpaT > 0 && p.cpaT <= 480 && p.cpaKm <= 3},
+{id:"land", icon:"🛬", en:"Landing soon", name:"נוחת בקרוב", t:p => phaseOf(p) === "land"},
+{id:"up", icon:"↗️", en:"Taking off", name:"ממריא", t:p => phaseOf(p) === "up"},
+{id:"special", icon:"🚒", en:"Special flights (firefighting, rescue, flypast, VIP, vintage)", name:"טיסות מיוחדות (כיבוי, חילוץ, מטס, נשיאותי, היסטורי)", t:p => FIRE.has(p.t) || /^(SAM|RRR|GAF|CTM|ASY|IAM|SPAR)\d/.test(p.call) || !!(p.mil || p.info.mil) && (p.info.c === "heli" && p.altM != null && p.altM < 1000 || flyoverDay())},
+{id:"rare", icon:"🦄", en:"Rare visitor (type or airline not seen for 30 days)", name:"אורח נדיר (דגם או חברה שלא נראו 30 יום)", t:p => !!p.rare || !!(globalThis.rareOf && rareOf(p))}
 ];
 window.flightNorm = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const FLT_RE = /^([A-Z]{3}|[A-Z][0-9]|[0-9][A-Z]|[A-Z]{2})(\d{1,4})([A-Z]{0,2})$/;
 function fltParts(s) {
-  const m = FLT_RE.exec(s);
-  if (!m) return null;
-  const map = window.IATA_ICAO || {};
-  const pre = m[1].length === 3 ? [m[1]] : [].concat(map[m[1]] || []);
-  return { pre, n: +m[2], suf: m[3] };
+const m = FLT_RE.exec(s);
+if (!m) return null;
+const map = window.IATA_ICAO || {};
+const pre = m[1].length === 3 ? [m[1]] : [].concat(map[m[1]] || []);
+return { pre, n: +m[2], suf: m[3] };
 }
 const fltCache = new WeakMap();
 const fltList = list => { let v = fltCache.get(list); if (!v) { v = list.map(raw => { const f = flightNorm(raw); return [f, f && fltParts(f)]; }).filter(x => x[0]); fltCache.set(list, v); } return v; };
 window.matchFlight = (call, list) => {
-  const c = flightNorm(call);
-  if (!c || !Array.isArray(list)) return "";
-  const cp = fltParts(c);
-  for (const [f, fp] of fltList(list)) {
-    if (f === c) return f;
-    if (cp && fp && cp.n === fp.n && cp.suf === fp.suf && fp.pre.some(x => cp.pre.includes(x))) return f;
-  }
-  return "";
+const c = flightNorm(call);
+if (!c || !Array.isArray(list)) return "";
+const cp = fltParts(c);
+for (const [f, fp] of fltList(list)) {
+if (f === c) return f;
+if (cp && fp && cp.n === fp.n && cp.suf === fp.suf && fp.pre.some(x => cp.pre.includes(x))) return f;
+}
+return "";
 };
 window.FLIGHT_CAT = {id:"flight", icon:"🔔", en:"A flight you follow", name:"טיסה שעקבת אחריה"};
 window.FLIGHTS_MAX = 10;
 window.HEX_MAX = 10;
 window.cleanHexes = v => Array.isArray(v) ? [...new Set(v.map(x => String(x || "").toLowerCase()).filter(x => /^[0-9a-f]{6}$/.test(x)))].slice(0, HEX_MAX) : [];
 window.KIDFACT_EN = {
-  fighter:"A fighter jet can fly faster than sound, over 1,200 km/h!",
-  giant:"Giant planes like this are as long as 7 buses in a row.",
-  wide:"A wide-body plane has two aisles, and sometimes more than 300 passengers.",
-  narrow:"A plane like this has one aisle in the middle and dozens to about 180 passengers.",
-  prop:"This plane has propellers that spin very fast, like a giant fan.",
-  small:"A small plane like this carries only 2 to 6 people, and pilots often learn to fly in one.",
-  biz:"A business jet is like a private taxi in the sky, for just a few passengers.",
-  heli:"A helicopter can hover in one place and land almost anywhere."
+fighter:"A fighter jet can fly faster than sound, over 1,200 km/h!",
+giant:"Giant planes like this are as long as 7 buses in a row.",
+wide:"A wide-body plane has two aisles, and sometimes more than 300 passengers.",
+narrow:"A plane like this has one aisle in the middle and dozens to about 180 passengers.",
+prop:"This plane has propellers that spin very fast, like a giant fan.",
+small:"A small plane like this carries only 2 to 6 people, and pilots often learn to fly in one.",
+biz:"A business jet is like a private taxi in the sky, for just a few passengers.",
+heli:"A helicopter can hover in one place and land almost anywhere."
 };
 window.KIDFACT = {
-  fighter:"מטוס קרב יכול לטוס מהר יותר מהקול, יותר מ-1,200 קמ\"ש!",
-  giant:"מטוסי ענק כאלה ארוכים כמו 7 אוטובוסים אחד אחרי השני.",
-  wide:"במטוס רחב גוף יש שני מעברים בין הכיסאות, ולפעמים יותר מ-300 נוסעים.",
-  narrow:"במטוס כזה יש מעבר אחד באמצע, ועשרות עד כ-180 נוסעים.",
-  prop:"למטוס הזה יש מדחפים שמסתובבים מהר מאוד, כמו מאוורר ענק.",
-  small:"מטוס קטן כזה לוקח רק 2 עד 6 אנשים, ולפעמים טייסים לומדים לטוס עליו.",
-  biz:"מטוס מנהלים הוא כמו מונית פרטית בשמיים, לכמה נוסעים בלבד.",
-  heli:"מסוק יכול לעמוד באוויר במקום אחד ולנחות כמעט בכל מקום."
+fighter:"מטוס קרב יכול לטוס מהר יותר מהקול, יותר מ-1,200 קמ\"ש!",
+giant:"מטוסי ענק כאלה ארוכים כמו 7 אוטובוסים אחד אחרי השני.",
+wide:"במטוס רחב גוף יש שני מעברים בין הכיסאות, ולפעמים יותר מ-300 נוסעים.",
+narrow:"במטוס כזה יש מעבר אחד באמצע, ועשרות עד כ-180 נוסעים.",
+prop:"למטוס הזה יש מדחפים שמסתובבים מהר מאוד, כמו מאוורר ענק.",
+small:"מטוס קטן כזה לוקח רק 2 עד 6 אנשים, ולפעמים טייסים לומדים לטוס עליו.",
+biz:"מטוס מנהלים הוא כמו מונית פרטית בשמיים, לכמה נוסעים בלבד.",
+heli:"מסוק יכול לעמוד באוויר במקום אחד ולנחות כמעט בכל מקום."
 };
 window.KIDFACT_TYPE = {
-  M346: "זה מטוס אימון: בו טייסי קרב לומדים לטוס, והוא לא עובר את מהירות הקול.",
-  C130: "ההרקולס יכול לנחות גם על מסלול עפר קצר, ולפתוח דלת מאחור כדי להצניח ציוד."
+M346: "זה מטוס אימון: בו טייסי קרב לומדים לטוס, והוא לא עובר את מהירות הקול.",
+C130: "ההרקולס יכול לנחות גם על מסלול עפר קצר, ולפתוח דלת מאחור כדי להצניח ציוד."
 };
 window.KIDFACT_TYPE_EN = {
-  M346: "This is a trainer jet: fighter pilots learn to fly in it, and it does not break the sound barrier.",
-  C130: "A Hercules can land on a short dirt strip and open its rear door to drop supplies by parachute."
+M346: "This is a trainer jet: fighter pilots learn to fly in it, and it does not break the sound barrier.",
+C130: "A Hercules can land on a short dirt strip and open its rear door to drop supplies by parachute."
 };
 
 window.placeActiveHour=(a,b,h)=>!Number.isInteger(a)||!Number.isInteger(b)||a===b||(a<b?h>=a&&h<b:h>=a||h<b);

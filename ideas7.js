@@ -674,12 +674,12 @@
 
   const css = document.createElement("style");
   css.textContent = `.i7-ul{margin:6px 0;padding-inline-start:20px}.i7-ul li{margin:4px 0}.i7-day input[type=number]{width:5.5em}
-.i7-wall{position:fixed;inset:0;z-index:1750;background:#020814;color:#e8f1ff;display:flex;flex-direction:column;padding:24px;gap:16px}
-.i7-wall-top{display:flex;align-items:center;gap:20px}.i7-wall-clock{font-size:min(14vw,96px);font-weight:800;font-variant-numeric:tabular-nums}.i7-wall-n{flex:1;font-size:24px;opacity:.85}
-.i7-wall-x{min-height:44px;min-width:88px;font-size:18px}.i7-wall-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
-.i7-wall-list li{background:#0d1f3a;border-radius:18px;padding:16px 20px;display:flex;flex-direction:column;gap:6px}.i7-wall-list b{font-size:30px}.i7-wall-list span{font-size:20px;opacity:.9}
-.i7-rp{position:fixed;inset-inline:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:1600;background:var(--solid);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;box-shadow:0 4px 18px #0003}
-.i7-rp-r{flex:1 1 200px;min-height:44px}.i7-rp button{min-height:44px}.i7-replaying .ac{opacity:.2}`;
+.i7-wall{position:fixed;inset:0;z-index:1750;background:var(--wall-bg);color:var(--wall-tx);display:flex;flex-direction:column;padding:24px;gap:16px}
+.i7-wall-top{display:flex;align-items:center;gap:20px}.i7-wall-clock{font-size:min(14vw,96px);font-weight:800;font-variant-numeric:tabular-nums}.i7-wall-n{flex:1;font-size:var(--fs-6);opacity:.85}
+.i7-wall-x{min-height:48px;min-width:88px;font-size:var(--fs-5)}.i7-wall-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.i7-wall-list li{background:var(--wall-card);border-radius:18px;padding:16px 20px;display:flex;flex-direction:column;gap:6px}.i7-wall-list b{font-size:var(--fs-lead)}.i7-wall-list span{font-size:var(--fs-5);opacity:.9}
+.i7-rp{position:fixed;inset-inline:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:1600;background:var(--solid);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.2)}
+.i7-rp-r{flex:1 1 200px;min-height:48px}.i7-rp button{min-height:48px}.i7-replaying .ac{opacity:.2}`;
   document.head.appendChild(css);
 
   buildButtons(); buildSettings(); linkOpen(); shortcut(); refreshWx(); saverNote();

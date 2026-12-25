@@ -7,9 +7,10 @@ import vm from "node:vm";
 
 const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 const extractFn = (name, sandbox) => {
-  const start = app.indexOf(`function ${name}(`);
+  const start = name === "showAlert" ? app.indexOf("let alertOver") : app.indexOf(`function ${name}(`);
   assert.notEqual(start, -1, `${name} not found`);
-  return vm.runInNewContext(`${app.slice(start, app.indexOf("\n}\n", start) + 3)}\n${name};`, sandbox);
+  const end = name === "showAlert" ? app.indexOf("// פוקוס חוזר", start) : app.indexOf("\n}\n", start) + 3;
+  return vm.runInNewContext(`${app.slice(start, end)}\n${name};`, sandbox);
 };
 
 test("visible app: real alert also fires a device notification, not only a banner", async () => {

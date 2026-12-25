@@ -19,9 +19,20 @@
       grab: "גובה הרשימה", sheetMin: "למזער", sheetMax: "להרחיב", grabPeek: "הרשימה מוקטנת", grabHalf: "חצי מסך", grabFull: "מסך מלא",
       gpsHeld: "ה-GPS מראה שאתה ב{p}. יש באזור שיבושי GPS, אז לא שינינו את המיקום שלך.", gpsSaved: "המיקום השמור שלך הוא {p}, וזה כנראה שיבוש GPS. אפשר לבחור עיר בהגדרות, או לחכות שה-GPS יחזור.", gpsReal: "אני באמת שם", gpsAt: ["ביירות", "קהיר", "עמאן"],
       seen: "נראה לפני {s}", passed: "עבר לפני {t}", notComing: "כבר לא בדרך לכאן", noData: "אין עליו מידע עדכני",
-      mute: "להשתיק את המטוס הזה ל-24 שעות", muted: "השתקתי את {n} ל-24 שעות. מצוקה עדיין תגיע.",
+      mute: "להשתיק את המטוס הזה ל-24 שעות", waitingAlerts: "{n} התראות מחכות", moreAlerts: "עוד {n} התראות הופיעו", moreAlertsSos: "עוד {n} התראות הופיעו, כולל מצוקה", moreAlert1: "עוד התראה אחת הופיעה", moreAlertSos1: "עוד התראת מצוקה אחת הופיעה", muted: "השתקתי את {n} ל-24 שעות. מצוקה עדיין תגיע.",
       solo: "רק המטוס הזה במפה", soloOff: "להציג את כל המטוסים",
-      gAlerts: "התראות", gMap: "מפה", gLoc: "מיקום", gKids: "ילדים וכיתה", gApp: "אפליקציה ופרטיות",
+      gAlerts: "התראות מעליי", gVoice: "קול ושקט", gMap: "מפה ומקומות", gLoc: "מיקום ומקומות שמורים", gKids: "ילדים וכיתה", gApp: "אפליקציה ופרטיות",
+      subAlerts: "{n} סוגים · עד {km} ק\"מ · {lead} דק׳ לפני", subAlertsNone: "לא נבחרו סוגים · עד {km} ק\"מ",
+      subVoice: "קול {style}", subVoiceOff: "קול כבוי", voiceTower: "מגדל", voiceReg: "רגיל",
+      subQuiet: "שקט {from}–{to}", subQuietOff: "בלי שעות שקט",
+      subPlaces: "{n} מקומות שמורים", subPlacesNone: "אין מקומות שמורים",
+      subApp: "גרסה {v} · עברית",
+      insNow: "מה קורה עכשיו מעליך", insGo: "חלון טוב לצאת", insNight: "לילה שקט",
+      insNowSub: "{n} מטוסים עד 30 ק\"מ · הכי קרוב {name}, {km} ק\"מ", insNow1: "מטוס אחד עד 30 ק\"מ · {name}, {km} ק\"מ",
+      insNowNone: "אין מטוסים קרובים כרגע", insNoLoc: "בחרו מיקום כדי לראות מה מעליכם",
+      insStale: "אין נתון עדכני", insDemo: "מצב דוגמה — אין נתון אמיתי",
+      insGoSub: "{name} יעבור בעוד {t}, {km} ק\"מ ממך", insGoNone: "אין מעבר קרוב ב־15 הדקות הבאות",
+      insNightSub: "שקט {from}–{to} · מצוקה עדיין מגיעה", insNightOff: "שעות השקט כבויות · אפשר להדליק בהגדרות",
       kidMode: "מצב ילד", kidModeHint: "מוסיף למפה כפתור למרכז הילדים. כבוי: כלי הילדים נמצאים רק ב\"גלו\" ובמקטע הזה.",
       labsSw: "להציג את המעבדה", labsSwHint: "כלים ניסיוניים במסך \"גלו\". נפתח לבד אחרי כמה ימים של שימוש.",
       quietMap: "מפה שקטה", quietMapHint: "מפת רקע בצבעים רכים, כדי שהמטוסים יבלטו.",
@@ -51,9 +62,20 @@
       grab: "List height", sheetMin: "Minimize", sheetMax: "Expand", grabPeek: "List minimized", grabHalf: "Half screen", grabFull: "Full screen",
       gpsHeld: "GPS shows you in {p}. GPS is disrupted in this region, so we kept your location as it was.", gpsSaved: "Your saved location is {p}, probably because GPS was disrupted. You can pick a city in settings, or wait for GPS to recover.", gpsReal: "I'm really there", gpsAt: ["Beirut", "Cairo", "Amman"],
       seen: "seen {s} ago", passed: "passed {t} ago", notComing: "no longer heading here", noData: "no current data",
-      mute: "Mute this plane for 24 hours", muted: "Muted {n} for 24 hours. Emergencies still come through.",
+      mute: "Mute this plane for 24 hours", waitingAlerts: "{n} alerts waiting", moreAlerts: "{n} more alerts appeared", moreAlertsSos: "{n} more alerts appeared, including an emergency", moreAlert1: "1 more alert appeared", moreAlertSos1: "1 more emergency alert appeared", muted: "Muted {n} for 24 hours. Emergencies still come through.",
       solo: "Only this plane on the map", soloOff: "Show all planes",
-      gAlerts: "Alerts", gMap: "Map", gLoc: "Location", gKids: "Kids and classroom", gApp: "App and privacy",
+      gAlerts: "Overhead alerts", gVoice: "Voice & quiet", gMap: "Map & places", gLoc: "Location & saved places", gKids: "Kids and classroom", gApp: "App and privacy",
+      subAlerts: "{n} types · within {km} km · {lead} min before", subAlertsNone: "No types picked · within {km} km",
+      subVoice: "{style} voice", subVoiceOff: "Voice off", voiceTower: "Tower", voiceReg: "Normal",
+      subQuiet: "Quiet {from}–{to}", subQuietOff: "No quiet hours",
+      subPlaces: "{n} saved places", subPlacesNone: "No saved places",
+      subApp: "Version {v} · English",
+      insNow: "Above you now", insGo: "A good window to step out", insNight: "A quiet night",
+      insNowSub: "{n} planes within 30 km · closest {name}, {km} km", insNow1: "1 plane within 30 km · {name}, {km} km",
+      insNowNone: "No planes nearby right now", insNoLoc: "Pick a location to see what's above you",
+      insStale: "No up-to-date data", insDemo: "Demo mode — no real data",
+      insGoSub: "{name} passes in {t}, {km} km from you", insGoNone: "No close pass in the next 15 minutes",
+      insNightSub: "Quiet {from}–{to} · emergencies still come through", insNightOff: "Quiet hours are off · turn them on in settings",
       kidMode: "Kid mode", kidModeHint: "Adds a kids center button to the map. Off: the kids tools are only in Discover and in this section.",
       labsSw: "Show Labs", labsSwHint: "Experimental tools in Discover. Turns on by itself after a few days of use.",
       quietMap: "Quiet map", quietMapHint: "A softer base map, so the planes stand out.",
@@ -173,12 +195,39 @@
     setTimeout(() => clearInterval(backWatch), 600000);
   }
 
+  // 2.55: שלושה כרטיסי תובנה קודם (מה מעליך / חלון טוב / לילה שקט), שאר הכלים רשימה שקטה מתחת.
+  // הכרטיסים הם קיצורים לאותם כלים קיימים (say/go/sky7); שורת הכלי ברשימה מוסתרת רק כשהכרטיס שלו נראה.
+  const INSIGHTS = [["say", "insNow", "plane"], ["go", "insGo", "walk"], ["sky7", "insNight", "timer"]];
+  const hh = h => String(h).padStart(2, "0") + ":00";
+  // תובנה היא טענה על השמיים של המשתמש, אז אותו שומר לשלושת הכרטיסים (say/go/sky7):
+  // בדמו הנתון מומצא, בלי מיקום אין "ממך", ונתון ישן/מנותק (כמו fresh() ב-ideas6) לא מנבא מעבר.
+  // בכל אלה מצב ריק כן במקום מספר. drawDisc רץ כל 2 שניות כשהמסך פתוח, אז המעבר לישן נראה מיד.
+  const insFresh = () => !DEMO && typeof lastDataAt !== "undefined" && Date.now() - lastDataAt < 120000;
+  function insightSub(k) {
+    if (DEMO) return tx("insDemo");
+    if (!S.me) return tx("insNoLoc");
+    if (!insFresh()) return tx("insStale");
+    if (k === "say") {
+      const near = [...planes.values()].filter(p => !p.stale && p.km <= 30).sort((a, b) => a.km - b.km);
+      if (!near.length) return tx("insNowNone");
+      const p = near[0], v = { n: near.length, name: label(p), km: p.km.toFixed(1) };
+      return tx(near.length === 1 ? "insNow1" : "insNowSub", v);
+    }
+    if (k === "go") {
+      const c = [...planes.values()].filter(p => !p.stale && p.motionKnown && p.cpaT > 0 && p.cpaT <= 900 && p.cpaKm <= Math.max(S.near || 3, 3))
+        .sort((a, b) => a.cpaT - b.cpaT)[0];
+      return c ? tx("insGoSub", { name: label(c), t: mins(c.cpaT), km: Math.max(1, Math.round(c.cpaKm)) }) : tx("insGoNone");
+    }
+    return S.quiet ? tx("insNightSub", { from: hh(S.quietFrom), to: hh(S.quietTo) }) : tx("insNightOff");
+  }
   function buildDisc() {
     if (disc) return disc;
     disc = document.createElement("section");
     disc.id = "discover"; disc.className = "u8-disc"; disc.hidden = true;
     disc.setAttribute("role", "dialog"); disc.setAttribute("aria-modal", "false"); disc.setAttribute("aria-labelledby", "u8-dh");
     disc.innerHTML = `<header class="u8-dhead"><h1 id="u8-dh" tabindex="-1"></h1><button class="x u8-dx"><span aria-hidden="true">✕</span></button></header>`
+      + `<div class="u8-insights">` + INSIGHTS.map(([k, , ic]) =>
+        `<button class="u8-insight" data-ins="${k}" hidden>${svg(ic)}<span class="u8-ins-tx"><span class="u8-ins-t"></span><span class="u8-ins-s"></span></span><span class="u8-chev" aria-hidden="true">›</span></button>`).join("") + `</div>`
       + SECS.map(([s]) => `<section class="u8-sec" data-sec="${s}" aria-labelledby="u8-s-${s}"><h2 id="u8-s-${s}"></h2><div class="u8-grid"></div></section>`).join("")
       + `<details class="u8-sec u8-labs" data-sec="labs"><summary><h2 id="u8-s-labs"></h2></summary><p class="hint u8-labs-h"></p><div class="u8-grid"></div></details>`
       + `<div class="u8-foot"><button class="u8-all" aria-pressed="false"></button><button class="wide u8-fb">${svg("chat")}<span></span></button></div>`;
@@ -191,6 +240,7 @@
       if (e.target.closest(".u8-dx")) { closeDisc(true); return; }
       if (e.target.closest(".u8-all")) { showAllCtx = !showAllCtx; drawDisc(); return; }
       if (e.target.closest(".u8-fb")) { closeDisc(false); watchFocusBack(); $("fb-open-settings")?.click(); return; }
+      const ins = e.target.closest("[data-ins]"); if (ins) { runItem(ins.dataset.ins); return; }
       const b = e.target.closest("[data-u8]"); if (!b) return;
       runItem(b.dataset.u8);
     }));
@@ -223,6 +273,18 @@
       const sp = b.querySelector("span"); if (sp.textContent !== lab) sp.textContent = lab;
       if (!rel) b.setAttribute("aria-description", tx("ctxOff")); else b.removeAttribute("aria-description");
     }
+    // כרטיס תובנה נראה רק כשהכלי שלו קיים; אז שורתו ברשימה מוסתרת (לא כפילות, ולא איבוד יכולת)
+    for (const [k, tk] of INSIGHTS) {
+      const card = disc.querySelector(`[data-ins="${k}"]`), row = disc.querySelector(`[data-u8="${k}"]`);
+      const have = row && !row.hidden;
+      card.hidden = !have;
+      if (have) {
+        card.querySelector(".u8-ins-t").textContent = tx(tk);
+        const sub = insightSub(k), el = card.querySelector(".u8-ins-s");
+        if (el.textContent !== sub) el.textContent = sub;
+        row.hidden = true;
+      }
+    }
     for (const sec of disc.querySelectorAll(".u8-sec")) sec.hidden = ![...sec.querySelectorAll(".u8-it")].some(b => !b.hidden);
     const labs = disc.querySelector(".u8-labs");
     if (!labsOn()) labs.hidden = true;
@@ -251,8 +313,9 @@
     drawDisc();
     disc.hidden = false;
     document.body.classList.add("u8-disc-open");
-    // אינרטי על הילדים של #main ולא על #main עצמו: חלונות ideas2 סופרים inert על ילדי body, ולא נוגעים באותו אלמנט
-    discInert = [...($("main")?.children || [])].filter(el => !el.inert); for (const el of discInert) el.inert = true;
+    // אינרטי על הילדים של #main ולא על #main עצמו: חלונות ideas2 סופרים inert על ילדי body, ולא נוגעים באותו אלמנט.
+    // פס הדמו לא אינרטי ולא מוסתר: סימון "המטוסים לא אמיתיים" וכפתור היציאה נשארים נראים ולחיצים גם ב"גלו"
+    discInert = [...($("main")?.children || [])].filter(el => !el.inert && el.id !== "demo-bar"); for (const el of discInert) el.inert = true;
     for (const n of document.querySelectorAll(".bottomnav [aria-current]")) n.removeAttribute("aria-current");
     for (const id of ["nav-closest", "nav-alerts", "nav-settings"]) $(id)?.setAttribute("aria-expanded", "false");
     const b = $("nav-disc"); b?.setAttribute("aria-current", "page"); b?.setAttribute("aria-expanded", "true");
@@ -597,7 +660,32 @@
     return r;
   };
   // התראה שחיכתה מאחורי חלון, או כשהאפליקציה הייתה ברקע, מתעדכנת ברגע שהיא נראית: עד אז הטקסט שלה כבר ישן
+  // +N יחיד על ההתראה העליונה, מתעדכן בכל שינוי רשימה (סגירה/בחירה/פקיעה/הופעה).
+  // הנדחקות נמחקות, לא מחכות: "הופיעו". ירידה להתראה אחת מאפסת את המונה, לא רק ריקון מלא.
+  // אידמפוטנטי: reveal רץ גם בטיימר, ו-badge נכון לא נכתב מחדש (קורא מסך לא שומע שוב).
+  window.syncAlertMore = () => { try {
+    const box = $("alerts"); if (!box) return;
+    if (box.children.length <= 1) alertOver = alertSos = 0;
+    const top = box.firstElementChild, cur = [...box.querySelectorAll(".alert-more")];
+    if (!alertOver || !top) { cur.forEach(m => m.remove()); return; }
+    const want = "+" + alertOver, lbl = tx(alertOver === 1 ? (alertSos ? "moreAlertSos1" : "moreAlert1") : (alertSos ? "moreAlertsSos" : "moreAlerts"), { n: alertOver });
+    if (cur.length === 1 && cur[0].parentElement === top && cur[0].textContent === want
+      && cur[0].getAttribute("aria-label") === lbl && cur[0].classList.contains("sos") === !!alertSos) return;
+    cur.forEach(m => m.remove());
+    top.insertAdjacentHTML("beforeend", `<span class="alert-more${alertSos ? " sos" : ""}" role="status" aria-label="${esc(lbl)}">${want}</span>`);
+  } catch (e) { if (window.skyUi8Debug) console.error(e); } };
   const reveal = safe(() => {
+    window.syncAlertMore();
+    // התראה שמוסתרת מאחורי חלון/גיליון לא נעלמת בשקט: מספר על כפתור ההתראות בניווט
+    const hiddenN = [...($("alerts")?.children || [])].filter(b => getComputedStyle(b).display === "none").length;
+    const nav = $("nav-alerts");
+    if (nav?.querySelector && nav.appendChild) {
+      let badge = nav.querySelector(".nav-alert-badge");
+      if (hiddenN && !badge) { badge = document.createElement("span"); badge.className = "nav-alert-badge"; badge.setAttribute("aria-hidden", "true"); nav.appendChild(badge); }
+      if (badge) { badge.hidden = !hiddenN; if (hiddenN && badge.textContent !== String(hiddenN)) badge.textContent = hiddenN; }
+      const lbl = hiddenN ? tx("waitingAlerts", { n: hiddenN }) : null;
+      if (lbl) nav.setAttribute("aria-label", lbl); else nav.removeAttribute("aria-label");
+    }
     for (const b of [...($("alerts")?.children || [])]) {
       const l = b.__live; if (!l) continue;
       if (document.hidden || getComputedStyle(b).display === "none") { l.waited = true; watch(l); }
@@ -670,7 +758,7 @@
     globalThis.skyMute[hex] = Date.now() + 864e5;
     try { navigator.serviceWorker?.ready.then(r => r.active?.postMessage({ muteHex: hex })).catch(() => {}); } catch {}
     try { stopAlertSound(true, hex); } catch {}
-    const p = planes.get(hex); try { dismissAlert(b); } catch { b.remove(); }
+    const p = planes.get(hex); try { dismissAlert(b); } catch { b.remove(); try { syncAlertMore(); } catch {} }
     note(tx("muted", { n: p ? label(p) : hex.toUpperCase() }), false, "win");
   }), true);
   // תיקון 21: בהתראה לטלפון, השורה "המיקום שלי" רק כשיש יותר ממקום אחד
@@ -693,7 +781,9 @@
     note(tips[i], false, "promo");
   }
 
-  // ---------- הגדרות ב-5 מקטעים (שיפור 14, תיקונים 12, 13, 25) ----------
+  // ---------- הגדרות ב-4 שורות מקובצות (2.55, שלב C; לפני כן 5 מקטעים, שיפור 14) ----------
+  // מידע לפני כפתורים: כל שורה היא כותרת + שורת מצב חיה, וכל פקד קיים נשאר נגיש בתוך הקבוצה שלו.
+  // הצמתים עצמם עוברים מקום (לא נבנים מחדש), כך שכל מזהה, מאזין ולוגיקה ממשיכים לעבוד.
   const lineOf = id => $(id)?.closest(".line");
   function moveLine(id, target, before) {
     const ln = lineOf(id); if (!ln || !target || ln.parentNode === target) return;
@@ -701,44 +791,98 @@
     if (before && before.parentNode === target) { target.insertBefore(ln, before); if (hint) target.insertBefore(hint, before); }
     else { target.appendChild(ln); if (hint) target.appendChild(hint); }
   }
-  function group(key, h2, after) {
-    let g = document.querySelector(`#settings details.group[data-u8g="${key}"]`);
-    if (!g) { after.insertAdjacentHTML("afterend", `<details class="group" data-u8g="${key}"><summary><h2></h2></summary></details>`); g = after.nextElementSibling; }
-    g.querySelector("summary h2").textContent = h2;
+  const G4 = [["alerts", "gAlerts"], ["voice", "gVoice"], ["map", "gMap"], ["app", "gApp"]];
+  let setOpenApplied = false;
+  // חיפוש בהגדרות פותח קבוצות בעצמו (ideas5): toggle בזמן חיפוש לא נשמר ל-setOpen,
+  // אחרת החיפוש מזהם את מצב הפתיחה של המשתמש. ניקוי/יציאה משחזרים את המצב שלפני החיפוש (ideas5),
+  // וה-toggle של השחזור עצמו כבר אחרי הניקוי, אז הוא שומר בדיוק את המצב המשוחזר.
+  const searchingSettings = () => !!$("set-search")?.value.trim();
+  function group4(body, key) {
+    let g = body.querySelector(`:scope > details.group[data-u8g2="${key}"]`);
+    if (!g) {
+      g = document.createElement("details");
+      g.className = "group u8-g4"; g.dataset.u8g2 = key;
+      g.innerHTML = `<summary><span class="u8-gt"><h2></h2><span class="u8-gsub"></span></span></summary>`;
+      body.appendChild(g);
+      // מצב פתוח/סגור נשמר במעבר מסך ובמזעור; הקשה שנייה על השורה סוגרת (details מובנה)
+      g.addEventListener("toggle", () => {
+        if (!setOpenApplied || searchingSettings()) return;
+        const open = G4.map(([k]) => k).filter(k => body.querySelector(`[data-u8g2="${k}"]`)?.open);
+        setU("setOpen", open);
+      });
+    }
     return g;
+  }
+  const moveKids = (src, dst) => { if (src && src !== dst) for (const el of [...src.children]) if (el.tagName !== "SUMMARY") dst.appendChild(el); };
+  const subHead = (dst, key, before) => {
+    let h = dst.querySelector(`:scope > h3[data-u8h="${key}"]`);
+    if (!h) { h = document.createElement("h3"); h.className = "cat-h"; h.dataset.u8h = key; dst.insertBefore(h, before || null); }
+    h.textContent = tx(key);
+    return h;
+  };
+  function groupSubs() {
+    const body = document.querySelector("#settings .setbody"); if (!body) return;
+    const set = (key, text) => { const el = body.querySelector(`[data-u8g2="${key}"] .u8-gsub`); if (el && el.textContent !== text) el.textContent = text; };
+    const n = Array.isArray(S.alerts) ? S.alerts.length : 0;
+    set("alerts", n ? tx("subAlerts", { n, km: S.near, lead: S.lead }) : tx("subAlertsNone", { km: S.near }));
+    set("voice", (S.voice ? tx("subVoice", { style: tx(S.voiceStyle === "tower" ? "voiceTower" : "voiceReg") }) : tx("subVoiceOff"))
+      + " · " + (S.quiet ? tx("subQuiet", { from: hh(S.quietFrom), to: hh(S.quietTo) }) : tx("subQuietOff")));
+    const layer = $("layer")?.selectedOptions?.[0]?.textContent?.trim();
+    const places = document.querySelectorAll("#places .place-item").length;
+    set("map", [layer, places ? tx("subPlaces", { n: places }) : tx("subPlacesNone")].filter(Boolean).join(" · "));
+    set("app", tx("subApp", { v: typeof APP_VERSION === "string" ? APP_VERSION : "" }));
   }
   const regroup = safe(() => {
     const body = document.querySelector("#settings .setbody"); if (!body) return;
-    const alertsG = $("push-btn")?.closest("details.group"), mapG = $("layer")?.closest("details.group"), locG = $("where")?.closest("details.group"), appG = $("delete-data")?.closest("details.group");
-    if (!alertsG || !mapG || !locG || !appG) return;
-    for (const [g, k] of [[alertsG, "gAlerts"], [mapG, "gMap"], [locG, "gLoc"], [appG, "gApp"]]) { const h = g.querySelector(":scope > summary h2"); if (h && h.textContent !== tx(k)) h.textContent = tx(k); }
-    // ילדים וכיתה: מקטע אחד, אחרי המיקום
-    const kidsG = group("kids", tx("gKids"), locG);
+    const srcOf = id => { const g = $(id)?.closest("details.group"); return g && !g.dataset.u8g2 ? g : null; };
+    const [alertsG, voiceG, mapG, appG] = G4.map(([k]) => group4(body, k));
+    for (const [k, tk] of G4) body.querySelector(`[data-u8g2="${k}"] summary h2`).textContent = tx(tk);
+    // סדר קבוע אחרי החיפוש, בלי לגעת ב-DOM כשהסדר כבר נכון (פוקוס וגלילה לא אובדים)
+    const order = [body.querySelector(":scope > .set-search"), alertsG, voiceG, mapG, appG].filter(Boolean);
+    if (order.some((el, i) => i && order[i - 1].nextElementSibling !== el))
+      for (const el of order) body.appendChild(el);
+    // מעבר חד-פעמי מהקבוצות הישנות; קבוצה זרה מאוחרת מתרוקנת לאפליקציה, שום פקד לא אובד
+    const srcAlerts = srcOf("push-btn"), srcMap = srcOf("layer"), srcLoc = srcOf("where"), srcApp = srcOf("delete-data");
+    if (srcAlerts) {
+      const snd = $("quiet")?.closest("details.sub");
+      if (snd && srcAlerts.contains(snd)) { moveKids(snd, voiceG); snd.remove(); }
+      moveKids(srcAlerts, alertsG);
+    }
+    if (srcMap) moveKids(srcMap, mapG);
+    if (srcLoc) { subHead(mapG, "gLoc"); moveKids(srcLoc, mapG); }
+    const langLine = lineOf("lang");
+    if (langLine && langLine.parentNode !== appG) appG.prepend(langLine);
+    const kidsHead = subHead(appG, "gKids", appG.querySelector(":scope > .hint, :scope > .wide"));
     if (!$("u8-kid")) {
-      kidsG.insertAdjacentHTML("beforeend", `<label class="line"><span id="u8-kid-l"></span><input type="checkbox" class="sw" id="u8-kid"></label><p class="hint" id="u8-kid-h"></p>`);
+      kidsHead.insertAdjacentHTML("afterend", `<label class="line"><span id="u8-kid-l"></span><input type="checkbox" class="sw" id="u8-kid"></label><p class="hint" id="u8-kid-h"></p>`);
       $("u8-kid").addEventListener("change", e => { setU("kid", e.target.checked); applyModes(); });
     }
     $("u8-kid").checked = kidMode(); $("u8-kid-l").textContent = tx("kidMode"); $("u8-kid-h").textContent = tx("kidModeHint");
+    if (srcApp) moveKids(srcApp, appG);
     const gb = $("gb-set");
     if (gb) {
-      // חלון והקראת כיוון שייכים להתראות; כיתה וילד מצביע לילדים
-      const snd = $("quiet")?.closest("details.sub") || alertsG;
+      // חלון שייך להתראות, הקראת כיוון לקול, כיתה וילד לאפליקציה
       moveLine("gb-win", alertsG, $("diag-box"));
-      moveLine("gb-voice", snd);
-      for (const id of ["gb-voice-now", "gb-live"]) { const el = $(id); if (el && el.parentNode !== snd) snd.appendChild(el); }
-      for (const id of ["gb-class-btn", "gb-kid-btn"]) { const el = $(id); if (el && el.parentNode !== kidsG) kidsG.appendChild(el); }
-      if (!gb.querySelector(".line,.wide,.hint")) gb.hidden = true;
+      moveLine("gb-voice", voiceG);
+      for (const id of ["gb-voice-now", "gb-live"]) { const el = $(id); if (el && el.parentNode !== voiceG) voiceG.appendChild(el); }
+      for (const id of ["gb-class-btn", "gb-kid-btn"]) { const el = $(id); if (el && el.parentNode !== appG) appG.appendChild(el); }
     }
     // "עוד בשמיים": סיכום הערב הוא התראה
-    const ideas = $("ideas-set");
-    if (ideas) { moveLine("digest-sw", alertsG, $("diag-box")); if (!ideas.querySelector(".line")) ideas.hidden = true; }
-    // תיקון 12: שלוש ההגדרות של 2.46 למקום הנכון
-    moveLine("i7-vis", alertsG, $("diag-box"));
-    moveLine("i6-watch", alertsG, $("diag-box"));
+    if ($("ideas-set")) moveLine("digest-sw", alertsG, $("diag-box"));
+    // אבחון שנבנה מאוחר לתוך קבוצת הקול (qt) חוזר להתראות
+    const diag = $("diag-box");
+    if (diag && diag.parentNode !== alertsG) alertsG.appendChild(diag);
+    moveLine("i7-vis", alertsG, diag);
+    moveLine("i6-watch", alertsG, diag);
     moveLine("i7-flip", mapG);
     moveLine("i7-save", appG, appG.querySelector(".about-help") || $("version"));
     moveLine("usage-sw", appG, appG.querySelector(".about-help") || $("version"));
     moveLine("card-sw", appG, appG.querySelector(".about-help") || $("version"));
+    // כל קבוצה ישנה/זרה שנשארה: התוכן עובר לאפליקציה והיא מוסתרת ריקה
+    for (const g of body.querySelectorAll(":scope > .group:not([data-u8g2])")) {
+      if (!g.classList.contains("lang-group")) moveKids(g, appG);
+      g.hidden = true;
+    }
     // מפה שקטה ומעבדה
     if (!$("u8-quiet")) {
       mapG.insertAdjacentHTML("beforeend", `<label class="line"><span id="u8-quiet-l"></span><input type="checkbox" class="sw" id="u8-quiet"></label><p class="hint" id="u8-quiet-h"></p>`);
@@ -748,6 +892,13 @@
     }
     $("u8-quiet").checked = U().quiet !== false; $("u8-quiet-l").textContent = tx("quietMap"); $("u8-quiet-h").textContent = tx("quietMapHint");
     if ($("u8-labs")) { $("u8-labs").checked = labsOn(); $("u8-labs-l").textContent = tx("labsSw"); $("u8-labs-h").textContent = tx("labsSwHint"); }
+    // שחזור מצב פתוח פעם אחת בטעינה; ברירת מחדל: ארבע שורות סגורות, מידע קודם
+    if (!setOpenApplied) {
+      const open = Array.isArray(U().setOpen) ? U().setOpen : [];
+      for (const [k] of G4) body.querySelector(`[data-u8g2="${k}"]`).open = open.includes(k);
+      setOpenApplied = true;
+    }
+    groupSubs();
     // אחרי הסידור: אימוג'י מתחילת תוויות (חוץ מסוגי המטוסים ומכלי הילדים)
     for (const el of document.querySelectorAll("#settings summary h2, #settings .line > span, #settings button.wide, #settings details.sub > summary")) {
       if (el.closest("#cats,.kid,#kids-panel")) continue;
@@ -757,6 +908,7 @@
   });
   let regroupT = 0;
   const regroupSoon = () => { clearTimeout(regroupT); regroupT = setTimeout(regroup, 60); };
+  document.querySelector("#settings .setbody")?.addEventListener("change", () => setTimeout(groupSubs, 0));
   function applyModes() {
     const h = document.documentElement.classList;
     h.add("u8");
@@ -918,7 +1070,7 @@
       if (!d || e.pointerId !== d.id) return;
       const { b, dx } = d; d = null;
       b.style.transition = ""; b.style.transform = ""; b.style.opacity = "";
-      if (Math.abs(dx) > 70) { try { stopAlertSound(true, b.dataset.hex); dismissAlert(b); } catch { b.remove(); } }
+      if (Math.abs(dx) > 70) { try { stopAlertSound(true, b.dataset.hex); dismissAlert(b); } catch { b.remove(); try { syncAlertMore(); } catch {} } }
     };
     box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
   }
@@ -975,10 +1127,10 @@
   const setBody = document.querySelector("#settings .setbody");
   if (setBody) new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && !n.closest?.("[data-u8g]") && !(n.id || "").startsWith("u8-")))) regroupSoon(); }).observe(setBody, { childList: true, subtree: true });
   regroupSoon();
-  setInterval(safe(() => { if (document.hidden) return; drawChips(); stateClasses(); if (disc && !disc.hidden) drawDisc(); airportPin(); }), 2000);
+  setInterval(safe(() => { if (document.hidden) return; drawChips(); stateClasses(); if (disc && !disc.hidden) drawDisc(); if (!$("settings").hidden) groupSubs(); airportPin(); }), 2000);
   setTimeout(safe(dailyHint), 45000);
   // הקבצים הבאים (ideas2-7) עוד נטענים: מחכים לכפתורים שלהם ומעדכנים את "גלו"
   setTimeout(boot, 4000); setTimeout(boot, 12000);
 
-  window.skyUi8 = { TX, ITEMS, SECS, openDisc, closeDisc, drawDisc, noiseHub, regroup, deEmoji, passes, flt, drawChips, renderRows, single, glance, U, setU, labsOn, ageDays, kidMode, applyModes };
+  window.skyUi8 = { TX, ITEMS, SECS, INSIGHTS, G4, openDisc, closeDisc, drawDisc, noiseHub, regroup, groupSubs, insightSub, deEmoji, passes, flt, drawChips, renderRows, single, glance, U, setU, labsOn, ageDays, kidMode, applyModes };
 })();

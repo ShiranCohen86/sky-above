@@ -34,7 +34,7 @@ test("primary row is one compact row: center / in-the-sky / flight alert / share
   for (const [short, full] of [["ptrShort", "ptrBtn"], ["watchShort", "watchBtn"], ["shareShort", "share"]])
     assert.match(app, new RegExp(`t\\("${short}"\\), t\\("${full}"\\)`)); // תווית קצרה + שם נגיש מלא
   assert.match(css, /\.sheet-btns\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(0,1fr\)\)/);
-  assert.match(css, /\.sheet-btns button\{min-height:46px/);
+  assert.match(css, /\.sheet-btns button\{min-height:48px/);
   // מצפן: pressed בזמן פתיחה, מתאפס בסגירה/כשל
   assert.match(app, /btn\("\.skyptr-btn", t\("ptrShort"\), t\("ptrBtn"\), ptrOpen,/);
   assert.match(app, /ptrOpen = true; drawSheet\(\);/);
@@ -57,8 +57,8 @@ test("secondary actions and details folded behind aria-expanded, closed per plan
   assert.match(app, /closest\("\.smore"\)\) \{ smOpen = !smOpen; drawSheet\(\); return; \}/);
   assert.match(app, /mb\.setAttribute\("aria-expanded", smOpen\)/);
   assert.match(app, /mbox\.hidden = !p \|\| !smOpen/);
-  assert.match(css, /\.smore\{width:100%/); // min-height:44px מהכלל הכללי של button
-  assert.match(css, /\.smbox\[hidden\]\{display:none\}/);
+  assert.match(css, /\.smore\{width:100%/); // min-height:48px מהכלל הכללי של button
+  assert.match(css, /\[hidden\]\{display:none!important\}/); // global hidden rule covers .smbox
 });
 
 test("main info without scrolling: SOS, alert-why, route, sky sentence, 4 stats", () => {
@@ -95,7 +95,7 @@ test("center button is a full toggle: second tap returns the map to my location"
 test("photo credit readable and photo link never hijacks drag/minimized tap", async () => {
   const { readFile } = await import("node:fs/promises");
   const css = await readFile(new URL("../style.css", import.meta.url), "utf8");
-  assert.match(css, /\.photo figcaption\{color:var\(--muted\);font-size:11px/);
+  assert.match(css, /\.photo figcaption\{color:var\(--muted\);font-size:var\(--fs-1\)/);
   assert.doesNotMatch(css, /\.photo figcaption\{[^}]*ellipsis/);
   assert.match(app, /closest\("\.x,\.photo a"\)/);
   assert.match(app, /classList\.contains\("min"\)[^}]*e\.preventDefault\(\)/);

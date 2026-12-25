@@ -55,8 +55,8 @@ test("2: location banner has accessible X, never in demo, hidden over sheets", (
   assert.match(app, /armTop\(\$\("note"\), 864e5, 864e5/);
 });
 
-test("3: alert banner below HUD/search, 4 lines, look line separate, silhouette not emoji", () => {
-  assert.match(css, /\.alerts\{[^}]*top:calc\(160px \+ var\(--st\)\);inset-inline:10px 70px/);
+test("3: alert banner at the top edge, 4 lines, look line separate, silhouette not emoji", () => {
+  assert.match(css, /\.alerts\{[^}]*top:calc\(8px \+ var\(--st\)\);inset-inline:10px 70px/);
   assert.match(css, /\.alert-txt\{[^}]*-webkit-line-clamp:4;[^}]*max-height:5\.4em/);
   assert.match(app, /const planeShape = p => SHAPES\[alertShape\(p\)\]/);
   assert.doesNotMatch(app, /<bdi>📍/);
@@ -85,7 +85,7 @@ test("21: demo strip wraps, demo history in memory only, no emoji/yellow-dot con
   assert.match(more, /let list = DEMO \? \[\.\.\.\(window\.__demoRecent \|\| \[\]\)\]/);
   assert.match(more, /recentDemoEmpty/);
   assert.doesNotMatch(more, /📍 " \+ esc\(r\.place\)/);
-  assert.match(css, /\.gdot\{[^}]*border:2px solid #16233fb3/);
+  assert.match(css, /\.gdot\{[^}]*border:2px solid var\(--ol-a70\)/);
   assert.match(css, /\.ac svg path,\.ac svg \.eng\{[^}]*stroke-width:1\.05/);
 });
 
@@ -197,7 +197,7 @@ test("blocker B: app beep/speak/sayText/showNotification gated by classroom clas
     const code = seg("const beepNodes", "// הקראה קולית") + seg("function sayText(", "// soon") +
       seg("function spokenAlert(", 'if ("speechSynthesis" in window) try') +
       seg('if ("speechSynthesis" in window) try', "const canNotify") +
-      seg("function showAlert(", "// פוקוס חוזר") +
+      seg("let alertOver", "// פוקוס חוזר") +
       "\n({ beep, speak, sayText, showAlert, classOn });";
     vm.createContext(sb);
     return { rec, api: vm.runInContext(code, sb) };

@@ -96,11 +96,12 @@ test("PERF-03: map library is the local vendor copy; missing library shows a lis
   assert.equal(c2.SKY_NOMAP, undefined, "Leaflet loaded: nothing to do");
 });
 
-test("2.47, settings: five sections; the three 2.46 switches in the right place; delete looks dangerous", () => {
-  for (const k of ["gAlerts", "gMap", "gLoc", "gKids", "gApp"]) assert.match(ui8, new RegExp(`\\b${k}: "`));
+test("2.55, settings: four grouped rows; the three 2.46 switches in the right place; delete looks dangerous", () => {
+  for (const k of ["gAlerts", "gVoice", "gMap", "gLoc", "gKids", "gApp"]) assert.match(ui8, new RegExp(`\\b${k}: "`));
+  assert.match(ui8, /const G4 = \[\["alerts", "gAlerts"\], \["voice", "gVoice"\], \["map", "gMap"\], \["app", "gApp"\]\]/);
   assert.match(ui8, /moveLine\("i7-vis", alertsG/); assert.match(ui8, /moveLine\("i7-flip", mapG\)/); assert.match(ui8, /moveLine\("i7-save", appG/);
   assert.match(ui8, /ln\.parentNode === target\) return;/, "moving is idempotent, so the observer doesn't loop");
-  assert.match(css, /#delete-data\{color:#b91c1c/);
+  assert.match(css, /#delete-data\{color:var\(--err-tx\);border-color:var\(--del-line\);background:var\(--del-bg\)/);
   assert.match(ui8, /store\.set\("sky-bak-247"/, "improvement 20: a copy of all settings before the new layout");
 });
 

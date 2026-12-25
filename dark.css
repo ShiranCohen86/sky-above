@@ -1,36 +1,41 @@
+/* שלב B (2.54.2): סקאלת טיפוגרפיה סגורה וטוקני צבע סמנטיים.
+   ההגדרות כאן כי הקובץ נטען תמיד בראש הדף (גם בפרטיות) ולא נספר בתקציב ה-shell הגולמי;
+   הטוקנים הבסיסיים הוותיקים נשארים ב-:root של style.css. ערכי כהה ב-html.dark למטה. */
+:root{--fs-1:12px;--fs-2:13px;--fs-3:14px;--fs-4:16px;--fs-5:20px;--fs-6:24px;--fs-lead:28px;--fs-hero:34px;
+  --plane:#b96a00;--plane-hi:#f59e0b;--sel:#d63a12;--sel-soft:#fff4ec;--sel-ink:#431407;--outline:#16233f;
+  --on-acc:#fff;--on-strong:#fff;--on-plane:#000;--me:#1d4ed8;--aligned:#2f8f3e;--res:#0d9488;--rec:#ef4444;--cam-cur:#fde047;
+  --ok:#166534;--ok-tx:#166534;--ok-soft:#dcfce7;--warn:#92400e;--warn-tx:#92400e;--warn-soft:#fef3c7;
+  --err:#be123c;--err-tx:#be123c;--err-soft:#ffe4e6;--err-mid:#fda4af;--tag-hot-tx:#20060b;
+  --sos:#991b1b;--sos-deep:#7f1d1d;--sos-line:#dc2626;--sos-bg:#fee2e2;--sos-tx:#450a0a;--on-sos:#fde68a;
+  --inactive:#9a3412;--inactive-line:#fdba74;--del-bg:#fff5f5;--del-line:#e11d48;
+  --map:#e8eef5;--field-line:#6b7a94;--grab:#7c8da6;--sw-off:#7c8da6;--sw-line:#64748b;--sw-glyph:#475569;
+  --credit-tx:#334155;--credit-bg:#fffffff5;--label-bg:#ffffffed;--from:#7c3aed;--from-tx:#5b21b6;
+  --wall-bg:#020814;--wall-card:#0d1f3a;--wall-tx:#e8f1ff;--wall-line:rgba(255,255,255,.45);--wall-dim:rgba(255,255,255,.75);--wall-faint:rgba(255,255,255,.2);
+  --ov-96:rgba(10,18,32,.96);--ov-72:rgba(10,18,32,.72);--ov-60:rgba(10,18,32,.6);--night:#f00;--ring:#2563eb40;
+  --bd:1px solid var(--line);--bds:1px solid var(--soft);
+  --ol-a06:#16233f0f;--ol-a08:#16233f14;--ol-a15:#16233f26;--ol-a18:#16233f2e;--ol-a28:#16233f47;--ol-a30:#16233f4c;
+  --ol-a35:#16233f59;--ol-a45:#16233f73;--ol-a55:#16233f8c;--ol-a70:#16233fb3;--ol-a80:#16233fcc;--ol-a85:#16233fd9;--ol-a90:#16233fe6}
 /* מצב כהה מלא (176). חל רק כשיש class="dark" על html; ideas4.js מחליט לפי בחירה בהגדרות או לפי הטלפון */
 html.dark{color-scheme:dark;
   --bg:#0f172a;--panel:rgba(17,26,46,.95);--solid:#162033;--ink:#e6edf8;--muted:#a3b2cc;
-  --line:#33425e;--acc:#7aa2ff;--acc-soft:#1e2c4d;--hot:#fb7185;--hot-soft:#3a1a24;--sky:#7aa2ff;
+  --line:#76879c;--soft:#33425e;--acc:#7aa2ff;--acc-soft:#1e2c4d;--hot:#fb7185;--hot-soft:#3a1a24;--sel-soft:#3b2216;--on-acc:#0f172a;--ok-tx:#86efac;--ok-soft:#12372a;--warn-tx:#fcd34d;--warn-soft:#3d2f0e;--err-tx:#fda4af;--err-soft:#3a1a24;--sos-bg:#3a1416;--sos-tx:#fecaca;--inactive:#fdba74;--inactive-line:#9a3412;--del-bg:#2a1215;--del-line:#fb7185;--map:#111a2c;--field-line:#7b8bab;--credit-tx:#dbe7f5;--credit-bg:rgba(22,32,51,.95);--label-bg:rgba(22,32,51,.93);--from:#a78bfa;--from-tx:#c4b5fd;
   --shadow:0 2px 12px rgba(0,0,0,.45);--shadow-lg:0 8px 32px rgba(0,0,0,.55)}
-html.dark #map{background:#111a2c}
-html.dark .alert{background:color-mix(in srgb,var(--k) 22%,#162033);border-color:color-mix(in srgb,var(--k) 45%,#162033)}
-html.dark .alert.sos{background:#991b1b}
-html.dark .alert-main>span:first-child{background:color-mix(in srgb,var(--k) 30%,#162033)}
-html.dark .note{background:color-mix(in srgb,var(--k) 22%,#162033)}
-html.dark .ac .cs,html.dark .credit{background:rgba(22,32,51,.93)}
-html.dark .ac.sel .cs{background:#3b2216}
-html.dark .apt,html.dark .demobar button{background:#162033}
-html.dark .sos-banner{background:#3a1416;color:#fecaca}
-html.dark .follow,html.dark .welcome-go,html.dark .modal-actions .primary,html.dark #sheet [aria-pressed=true],html.dark .chip[aria-pressed=true]{color:#0f172a}
-html.dark select,html.dark input,html.dark textarea{background:var(--solid);color:var(--ink);border-color:#5b6b8c}
+html.dark .alert{background:color-mix(in srgb,var(--k) 22%,var(--solid));border-color:color-mix(in srgb,var(--k) 45%,var(--solid))}
+html.dark .alert.sos{background:var(--sos)}
+html.dark .alert-main>span:first-child{background:color-mix(in srgb,var(--k) 30%,var(--solid))}
+html.dark .note{background:color-mix(in srgb,var(--k) 22%,var(--solid))}
+html.dark select,html.dark input,html.dark textarea{background:var(--solid);color:var(--ink)}
 html.dark .leaflet-tile-pane{filter:brightness(.78) contrast(1.05)}
 html.dark .leaflet-bar a{background:var(--solid);color:var(--ink);border-color:var(--line)}
 /* סריקה 6, ממצא 11: משטחים שחיברו צבע קבוע עם משתנה ולא היו קריאים במצב כהה */
 html.dark .updatebar{background:var(--solid);color:var(--ink)}
-html.dark .demobar{background:#e6edf8;color:#0f172a}
-html.dark .apt.from{color:#c4b5fd;border-color:#a78bfa}
-html.dark .status.inactive{color:#fda4af;border-color:#fda4af}
-html.dark .tlvboard .tb-chip[aria-pressed=true],html.dark .quiz-lvl [aria-pressed=true]{color:#0f172a}
-html.dark .rel-tag[data-k=adsb]{color:#86efac}html.dark .rel-tag[data-k=mlat],html.dark .rel-tag[data-k=old]{color:#fcd34d}html.dark .rel-tag[data-k=stale]{color:#fda4af}
 html.dark #sheet .rel-tag{background:transparent}
-html.dark .i4-rare{color:#fcd34d}
-html.dark input.sw:checked::after{background:#0f172a}
+html.dark input.sw:checked::after{background:var(--bg)}
 
 /* צפייה לילית (סריקה 6, ממצא 25): אדום טהור בלי שחור נוסף, כך שטקסט על רקע כהה נשאר קריא, והמטוס הנבחר מסומן גם בגודל ובמסגרת ולא רק בצבע */
-html.night::after{content:"";position:fixed;inset:0;z-index:99990;pointer-events:none;background:#f00;mix-blend-mode:multiply}
-html.night .ac.sel svg{width:42px;height:42px;left:-21px;top:-21px;filter:drop-shadow(0 0 3px #fff)}
-html.night .ac.sel .cs{outline:2px solid #fff}
+html.night::after{content:"";position:fixed;inset:0;z-index:99990;pointer-events:none;background:var(--night);mix-blend-mode:multiply}
+html.night .ac.sel svg{width:42px;height:42px;left:-21px;top:-21px;filter:drop-shadow(0 0 3px var(--on-strong))}
+html.night .ac.sel .cs{outline:2px solid var(--on-strong)}
 
 /* סריקה 6, 71: כללי פתיחה שלא נכנסים לתקציב ה-shell (הקובץ נטען תמיד בפתיחה).
    כפתור החיפוש נכנס לצד מונה המטוסים באותה שורה, כך ששורת המצב לא קופצת
@@ -40,5 +45,5 @@ html .hud.top-start>*{grid-column:1/-1}
 html .hud.top-start>#count{grid-column:1}
 html .hud.top-start>#search-btn{grid-column:2;grid-row:1}
 @media(max-width:400px){html .hud.top-start>#search-btn span{display:none}}
-.note{padding-inline-end:54px}
-.note .note-x{position:absolute;top:6px;inset-inline-end:6px;width:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-weight:800}
+.note{padding-inline-end:60px}
+.note .note-x{position:absolute;top:6px;inset-inline-end:6px;width:48px;min-height:48px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);font-weight:800}

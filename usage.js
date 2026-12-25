@@ -139,7 +139,7 @@
   }
   if (typeof addEventListener === "function") addEventListener("skylang", () => { if ($("usage-lbl")) { $("usage-lbl").textContent = tx("sw"); $("usage-hint").textContent = tx("swHint"); } });
   const css = document.createElement("style");
-  css.textContent = ".u-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.u-row button{flex:1 1 140px;min-height:44px;border-radius:12px;font-weight:700}";
+  css.textContent = ".u-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.u-row button{flex:1 1 140px;min-height:48px;border-radius:12px;font-weight:700}";
   document.head.appendChild(css);
   buildSetting();
   ask();

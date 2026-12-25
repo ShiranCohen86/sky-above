@@ -35,13 +35,13 @@ test("when all data is old the counter counts the planes on the map, not 0", () 
   assert.match(app, /n \|\|= Date\.now\(\) - lastDataAt > 3e4 \? m : 0;/);
 });
 
-test("layout: labels avoid your dot and the airport pin, alerts sit under the top bar, compact status and alerts", () => {
+test("layout: labels avoid your dot and the airport pin, alerts pinned to the top edge, compact status and alerts", () => {
   assert.match(read("app.js"), /querySelectorAll\("\.hud,\.alerts,\.zoomctl,\.areanote,\.me,\.u8-apt"\)/);
   const css = read("ui8.css"), js = read("ui8.js");
-  assert.match(css, /\.alerts\{top:calc\(var\(--u8top,calc\(118px \+ var\(--st\)\)\) \+ 8px\)\}/);
+  assert.match(css, /\.alerts\{top:calc\(8px \+ var\(--st\)\)\}/);
   assert.match(js, /setProperty\("--u8top", b \+ "px"\)/);
   assert.match(css, /body\.zlow \.u8-apt\{display:none\}/);
-  assert.match(css, /html\.u8 #status\{white-space:nowrap;overflow:hidden;text-overflow:ellipsis/);
+  assert.match(css, /html\.u8 #status\{white-space:normal;overflow-wrap:anywhere/);
   assert.match(css, /html\.u8 #update-bar\{flex-wrap:nowrap/);
 });
 

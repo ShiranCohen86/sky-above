@@ -516,8 +516,8 @@
   }
   addEventListener("skylang", () => { for (const b of document.querySelectorAll("[data-i4]")) b.innerHTML = lab(tx("sky")); });
   const css = document.createElement("style");
-  css.textContent = `.i4-row{display:block;width:100%;text-align:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:6px 0;min-height:44px;font-weight:600;color:var(--ink)}
-.i4-rare{color:#b45309;font-weight:800}.i4-go{font-weight:800;color:var(--ink)}`;
+  css.textContent = `.i4-row{display:block;width:100%;text-align:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:6px 0;min-height:48px;font-weight:600;color:var(--ink)}
+.i4-rare{color:var(--warn-tx);font-weight:800}.i4-go{font-weight:800;color:var(--ink)}`;
   document.head.appendChild(css);
 
   buildButtons();

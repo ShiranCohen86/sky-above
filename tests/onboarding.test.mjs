@@ -139,7 +139,7 @@ test("late location callback cannot reopen a closed sheet; chips meet 44px", () 
   assert.equal(applies(-1, false), false); // דילגו וסגרו
   assert.equal(applies(2, false), false); // כבר התקדמו
   assert.match(app, /if \(!welcomeLocApplies\(welcomeStep, \$\("welcome"\)\.hidden\)\) return;/);
-  assert.match(app, /\.welcome \.chip\{min-height:44px/);
+  assert.match(app, /\.welcome \.chip\{min-height:48px/);
   assert.doesNotMatch(app, /\.welcome \.chip\{min-height:42px/);
   // כפתורים דביקים: Go/Skip נראים גם במסך קצר
   assert.match(app, /\.welcome-go\{position:sticky/);

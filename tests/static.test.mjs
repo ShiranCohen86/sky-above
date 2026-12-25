@@ -62,12 +62,12 @@ test("only alerts are live regions, and touch targets are at least 44px", async 
   assert.doesNotMatch(html, /id="count"[^>]*aria-live/);
   assert.doesNotMatch(html, /id="sheet"[^>]*aria-live/);
   assert.match(html, /id="alerts"[^>]*aria-live="polite"/);
-  for (const sel of [".alert", ".sheet .x", ".info", ".note button"]) {
+  for (const sel of [".alert", ".sheet .x,.modal-card .x", ".info", ".note button"]) {
     const rule = css.match(new RegExp(sel.replace(/\./g, "\\.").replace(/ /g, "\\s+") + "\\{[^}]*\\}"));
     assert.ok(rule, `${sel} rule missing`);
     assert.match(rule[0], /(?:min-height|height):(?:4[4-9]|[5-9]\d|\d{3,})px/, `${sel} target under 44px`);
   }
-  assert.match(css, /\.tag\.hot\{[^}]*color:#20060b/);
+  assert.match(css, /\.tag\.hot\{[^}]*color:var\(--tag-hot-tx\)/);
 });
 
 test("Leaflet is the local vendor copy and the admin key stays in sessionStorage", async () => {
@@ -119,7 +119,7 @@ test("demo banner, marker hit area, voice setting off by default", async () => {
   const app = (await read("app.js")) + "\n" + (await read("more.js")), html = await read("index.html"), css = await read("style.css");
   assert.match(html, /id="demo-bar"/);
   assert.match(app, /voice: false/);
-  assert.match(css, /\.ac::before\{[^}]*width:44px;height:44px/);
+  assert.match(css, /\.ac::before\{[^}]*width:48px;height:48px/);
 });
 
 test("every agent is bound by the quality standard, with evidence rules", async () => {
@@ -342,7 +342,7 @@ test("palette: single Flightradar yellow default, color-by-type is an opt-in tog
   assert.match(html, /id="colorByType"/, "settings toggle exists");
   assert.match(html, /data-i18n="colorByType"/);
   // צהוב אחד בלבד לכל הסוגים בברירת מחדל, כולל קטן/צבאי/מסוק/מתקרב
-  assert.match(app, /const PLANE_YELLOW = "#eda100", SELECTED_COLOR = "#f04e23"/);
+  assert.match(app, /const PLANE_YELLOW = "#b96a00", SELECTED_COLOR = "#d63a12"/);
   assert.match(app, /const groupColor = g => S\.colorByType \? GROUPS\[g\]\.color : PLANE_YELLOW;/);
   assert.doesNotMatch(app, /SIMPLE\.|#c2a15c|#5b7a99/, "no per-group default colors");
   // מקרא ברירת מחדל: מטוס צהוב + נבחר בלבד; מלא רק במצב צבע־לפי־סוג
@@ -468,8 +468,8 @@ test("2.10.7: welcome language switch, language first, bigger targets, welcome s
   assert.ok(html.indexOf("Language ·", html.indexOf('id="settings"')) < html.indexOf('data-i18n="alerts"', html.indexOf('id="settings"')));
   // display:flex על החלון גובר על hidden, אז צריך כלל מפורש, אחרת "רק להסתכל על המפה" לא סוגר אותו
   assert.match(css, /\.welcome\{[^}]*display:flex/);
-  assert.match(css, /\.welcome\[hidden\]\{display:none\}/);
-  assert.match(css, /\.alert-x\{[^}]*width:44px;min-height:44px/);
+  assert.match(css, /\[hidden\]\{display:none!important\}/); // global hidden rule covers .welcome
+  assert.match(css, /\.alert-x\{[^}]*width:48px;min-height:48px/);
   assert.match(app, /keyboard: true, title: label\(p\)/);
 });
 
