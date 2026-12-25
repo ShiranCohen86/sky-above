@@ -3,8 +3,8 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-a860fe2cc5";
-const VERSION = "2.55.2"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-1a6de7a9ec";
+const VERSION = "2.55.3"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
@@ -180,7 +180,7 @@ self.addEventListener("push", e => {
   e.waitUntil(Promise.all([self.registration.getNotifications({ tag }).catch(() => []), closedRecently(),
     (self.clients?.matchAll({ type: "window", includeUncontrolled: true }) || Promise.resolve([])).catch(() => [])]).then(([ns, closed, cs]) => {
     const visible = cs.some(c => c.visibilityState === "visible" && !/\/admin\.html/.test(c.url || ""));
-    if (st && ((visible && ns.some(n => n.data?.st === st && Date.now() - n.timestamp < 3e5)) || Date.now() - (closed[tag + "|" + st] || 0) < 3e5)) quiet();
+    if (st && (ns.some(n => n.data?.st === st && Date.now() - n.timestamp < 3e5 && (visible || !n.silent)) || (visible && Date.now() - (closed[tag + "|" + st] || 0) < 3e5))) quiet();
   }).catch(() => {}).then(() => self.registration.showNotification(d.title || "מטוס מתקרב", o)).then(() => d.hex && noteShown()));
 });
 // כמה התראות על מטוסים הוצגו. נספר במכשיר ונשלח לכל היותר פעם ב-20 שעות (כישלון: ניסיון נוסף אחרי שעה)

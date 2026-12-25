@@ -1,7 +1,7 @@
 // טסטים לסינון שדות נתוני הטיסות. הרצה: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { slim, bestReport, fromSource, planesCached, clearPlanesCache } from "../lib/flights.mjs";
+import { slim, bestReport, fromSource, planes, planesCached, clearPlanesCache } from "../lib/flights.mjs";
 
 test("slim keeps only the fields the app and server read", () => {
   const raw = {
@@ -89,4 +89,14 @@ test("planesCached shares one fetch per cell and never caches a total failure", 
   assert.equal(dead, 2, "immediate retry is throttled server-side, sources not burned");
   await planesCached(32.05, 34.80, { fetcher: down, now: t0 + 21000 });
   assert.equal(dead, 4, "after the throttle window the failure is retried, not cached forever");
+});
+
+test("rejected adsb.lol key retries once without key, counts both calls, cleans pasted whitespace", async () => {
+  const seen=[];
+  const fetcher=async(url,opt)=>{seen.push(opt.headers); const keyed='x-api-key' in opt.headers;
+    return {ok:!keyed,status:keyed?401:200,headers:{get:()=>null},json:async()=>({ac:[{hex:"abc123",lat:32,lon:34}]}),text:async()=>"invalid api key"};};
+  const r=await planes(32,34,{fetcher,sources:["adsb.lol"],key:' "bad key\n" '});
+  assert.deepEqual(r.sources,["adsb.lol"]); assert.equal(r.ac.length,1);
+  assert.equal(seen[0]["x-api-key"],"badkey"); assert.ok(!("x-api-key" in seen[1]));
+  assert.equal(r.lolCalls,2); assert.equal(r.calls,2);
 });
