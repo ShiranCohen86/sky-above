@@ -3,8 +3,8 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-32b2b78cdd";
-const VERSION = "2.55.5"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-49c7823414";
+const VERSION = "2.55.6"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png?v=2.55.5", "icons/icon-512.png?v=2.55.5", "icons/icon-maskable-512.png?v=2.55.5", "icons/apple-touch-icon.png?v=2.55.5"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
@@ -119,7 +119,22 @@ self.addEventListener("fetch", e => {
     // lazy: קודם העותק של הגרסה הזו (אותה גרסה כמו app.js), אחר כך רשת, ובלי רשת STATIC. אייקון: קודם מטמון.
     e.respondWith(LAZY.has(rel)
       ? caches.open(CACHE).then(c => c.match(rel)).then(own => own || fetch(e.request).then(r => r.ok ? keep(rel, r) : r).catch(() => caches.open(STATIC).then(c => c.match(rel)).then(hit => hit || Response.error())))
-      : caches.open(STATIC).then(c => c.match(iconKey)).then(hit => hit || fetch(e.request).then(r => keep(iconKey, r))));
+      // אייקון עם ?v= שונה מהמוכר ל-SW הזה הוא אייקון חדש: רשת קודם, אחרת
+      // בדיקת ה-WebAPK תקבל את האייקון הישן מהמטמון למרות כתובת חדשה
+      : u.search && rel + u.search !== iconKey
+        ? fetch(e.request).then(r => r.ok ? keep(rel + u.search, r) : r).catch(() => caches.open(STATIC).then(c => c.match(iconKey)).then(hit => hit || Response.error()))
+        : caches.open(STATIC).then(c => c.match(iconKey)).then(hit => hit || fetch(e.request).then(r => keep(iconKey, r))));
+    return;
+  }
+  // manifest תמיד מהרשת קודם: Chrome בודק אותו לכל היותר פעם ביממה כדי
+  // לחדש את אייקון ה-WebAPK המותקן; עותק מטמון ישן בבדיקה ההיא דוחה את
+  // האייקון החדש בעוד יממה. בלי רשת נופלים לעותק המטמון.
+  if (rel === "manifest.webmanifest") {
+    const cached = () => caches.open(CACHE).then(c => c.match(rel)).then(hit => hit || caches.open(STATIC).then(s => s.match(rel)));
+    e.respondWith(fetch(new Request(e.request, { cache: "no-cache" })).then(async r => {
+      if (r.ok) { e.waitUntil(keep(rel, r.clone())); return r; }
+      return (await cached()) || r; // שגיאת רשת רגעית לא מפילה את בדיקת ה-WebAPK
+    }).catch(() => cached().then(hit => hit || Response.error())));
     return;
   }
   const page = rel === "" || rel === "index.html";
