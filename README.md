@@ -1,5 +1,7 @@
 # השמיים מעלינו · Sky Above
 
+התראה לפני שמטוס עובר מעליך · An alert before a plane passes over you.
+
 Hebrew/English PWA that shows live planes overhead on a map and alerts you —
 including by push when the app is closed — before the plane types you picked
 (fighters, giants, wide-bodies, helicopters and more) pass close to you.

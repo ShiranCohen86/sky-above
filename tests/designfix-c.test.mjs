@@ -178,12 +178,12 @@ test("stage C text exists in both languages; new CSS uses tokens only", () => {
   assert.doesNotMatch(ui8.slice(ui8.indexOf("const INSIGHTS ="), ui8.indexOf("function buildDisc()")), /#[0-9a-fA-F]{3,8}\b/);
 });
 
-test("version 2.55.3, changelog HE/EN, shell keeps 90+ bytes free", async () => {
+test("version 2.55.4, changelog HE/EN, shell keeps 90+ bytes free", async () => {
   const [cl, more, sw] = await Promise.all(["changelog.js", "more.js", "sw.js"].map(read));
-  assert.match(cl, /APP_VERSION = "2\.55\.3"/);
-  assert.match(cl, /version: "2\.55\.3"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.55\.2"/);
-  assert.match(sw, /const VERSION = "2\.55\.3"/);
+  assert.match(cl, /APP_VERSION = "2\.55\.4"/);
+  assert.match(cl, /version: "2\.55\.4"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.55\.3"/);
+  assert.match(sw, /const VERSION = "2\.55\.4"/);
   const { SHELL_FILES } = await import("../scripts/check.mjs");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL("../" + f, import.meta.url))).size;

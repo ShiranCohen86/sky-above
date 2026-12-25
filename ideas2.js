@@ -26,7 +26,7 @@
       dpLoading: "בודק את ההמראות של השעה הקרובה…", dpFail: "לא הצלחתי לקרוא את לוח ההמראות. אפשר לנסות שוב בעוד כמה דקות.", dpFar: "הבית שלך רחוק מנתב\"ג, אז המראות עוברות כבר גבוה מאוד מעליך.",
       newHint: "חדש בלשונית \"הכי קרוב\": מי ימריא מעליי, אוספים מהשדה, מצלמה, שיאים ואתגר יומי. כפתור הרמקול על המפה מראה מה רועש.",
       pkBar: "🛬 {f} · {t} · {s}", pkBarLanded: "✅ {f} נחתה · {t}",
-      share: "📤 לשתף את האפליקציה", shareText: "כל מטוס שעובר מעליך, בזמן אמת, והתראה רגע לפני שהוא מגיע", shareCopied: "הקישור הועתק. אפשר להדביק אותו בכל מקום.",
+      share: "📤 לשתף את האפליקציה", shareText: "התראה לפני שמטוס עובר מעליך", shareCopied: "הקישור הועתק. אפשר להדביק אותו בכל מקום.",
       dxRec: "🏆 השבוע: הכי גבוה {h}, הכי מהיר {f}", dxDone: "🏅 מצאתם היום את האתגר: {x}", dxTodo: "🏅 האתגר של היום עוד מחכה: {x}",
       camCal: "🎯 לכייל", camCalPick: "נגעו בשם של מטוס שאתם רואים, ואז במקום שבו הוא באמת נמצא בתמונה.", camCalWhere: "עכשיו נגעו במקום שבו {n} באמת נמצא.", camCalDone: "כויל. השמות יושבים עכשיו במקום.", camCalReset: "איפוס כיול", camCalStop: "ביטול", camCalCancel: "הכיול בוטל. הכיול השמור נשאר.", camCalCleared: "הכיול אופס.", camCalBad: "הסטייה גדולה מדי, אז לא שמרנו אותה — כנראה נגעתם במטוס אחר. הכיול הקודם נשאר.", camDist: "{k} ק\"מ · {a} מ'"
     },
@@ -53,7 +53,7 @@
       dpLoading: "Checking the next hour's departures…", dpFail: "I couldn't read the departures board. Try again in a few minutes.", dpFar: "Your home is far from Ben Gurion, so departures are already very high over you.",
       newHint: "New in the Closest tab: who takes off over me, airport pickup, camera, records and a daily challenge. The speaker button on the map shows what's making noise.",
       pkBar: "🛬 {f} · {t} · {s}", pkBarLanded: "✅ {f} has landed · {t}",
-      share: "📤 Share the app", shareText: "Every plane passing over you, live, with an alert just before it arrives", shareCopied: "Link copied. You can paste it anywhere.",
+      share: "📤 Share the app", shareText: "An alert before a plane passes over you", shareCopied: "Link copied. You can paste it anywhere.",
       dxRec: "🏆 This week: highest {h}, fastest {f}", dxDone: "🏅 Today's challenge found: {x}", dxTodo: "🏅 Today's challenge is still waiting: {x}",
       camCal: "🎯 Calibrate", camCalPick: "Tap the name of a plane you can see, then tap where it really is in the picture.", camCalWhere: "Now tap where {n} really is.", camCalDone: "Calibrated. The names now sit in place.", camCalReset: "Reset calibration", camCalStop: "Cancel", camCalCancel: "Calibration cancelled. The saved one is kept.", camCalCleared: "Calibration reset.", camCalBad: "That deviation is too large, so we didn't save it — you probably tapped a different plane. Your previous calibration stays.", camDist: "{k} km · {a} m"
     }
