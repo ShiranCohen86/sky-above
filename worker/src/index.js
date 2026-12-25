@@ -177,6 +177,7 @@ export class Hub extends DurableObject {
   // תקציב גלובלי לקריאות upstream יקרות (ממצאים 7/13/17)
   async spend(entries) { return spendGlobal(this.ctx.storage, entries); }
   async check() {
+    if ((await opsSettings(this.ctx.storage)).pushOn) await flushTests(this.ctx.storage).catch(() => {}); // שלבים שהגיע זמנם, בלי לעקוף מתג כיבוי
     await flushIncidents(this.ctx.storage).catch(() => {}); // לפני הסריקה, כי היא יכולה לזרוק
     // המנהל עצר את ההתראות: לא סורקים ולא שולחים. שאר עבודת הדקה (דוחות, סיכום ערב) ממשיכה
     const res = (await opsSettings(this.ctx.storage)).pushOn ? await this.scan().catch(async e => { await incident(this.ctx.storage, "scan_failed", e?.name || "Error").catch(() => {}); throw e; }) : { paused: true };

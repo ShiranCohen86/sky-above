@@ -1,4 +1,4 @@
-window.APP_VERSION = "2.55.1";
+window.APP_VERSION = "2.55.2";
 window.CHANGELOG = [
-  { version: "2.55.1", date: "2026-12-25", he: ["✈️ צבע המטוסים בהיר שוב"], en: ["✈️ Bright plane color is back"] },
+  { version: "2.55.2", date: "2026-12-25", he: ["🔔 התראות קופצות גם במזעור/סגירה"], en: ["🔔 Alerts pop when minimized/closed"] },
 ];
