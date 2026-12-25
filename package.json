@@ -1,5 +1,5 @@
 {
-  "description": "השמיים מעלינו · Sky Above — live planes overhead, with alerts before the types you pick pass over you",
+  "description": "השמיים מעלינו · Sky Above — התראה לפני שמטוס עובר מעליך",
   "engines": {
     "node": ">=20"
   },

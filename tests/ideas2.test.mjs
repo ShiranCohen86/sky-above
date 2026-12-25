@@ -168,7 +168,7 @@ test("wiring: lazy file, shortcuts, camera permission, share preview and privacy
   const html = await read("index.html");
   assert.match(html, /<meta property="og:image" content="https:\/\/sky-above\.shiranc86\.workers\.dev\/icons\/og\.png">/);
   assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
-  assert.match(html, /<meta property="og:description" content="כל מטוס שעובר מעליך/);
+  assert.match(html, /<meta property="og:description" content="התראה לפני שמטוס עובר מעליך">/);
   const png = await readFile(new URL("icons/og.png", root));
   assert.equal(png.readUInt32BE(16), 1200); assert.equal(png.readUInt32BE(20), 630);
   assert.ok((await stat(new URL("icons/og.png", root))).size < 200000);
