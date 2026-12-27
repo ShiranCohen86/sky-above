@@ -182,7 +182,7 @@ test("version 2.55.5, changelog HE/EN, shell keeps 90+ bytes free", async () => 
   const [cl, more, sw] = await Promise.all(["changelog.js", "more.js", "sw.js"].map(read));
   assert.match(cl, /APP_VERSION = "2\.55\.9"/);
   assert.match(cl, /version: "2\.55\.9"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.55\.7"/);
+  assert.match(more, /OLD_NEWS = \[\{"version": "2\.55\.8"/);
   assert.match(sw, /const VERSION = "2\.55\.9"/);
   const { SHELL_FILES } = await import("../scripts/check.mjs");
   let total = 0;
