@@ -48,7 +48,7 @@ function topSandbox() {
 
 test("banner closes after 15s, note after its 5s base; click paths wired", () => {
   assert.match(app, /armTop\(b, 15000, 60000, \(\) => dismissAlert\(b\)\)/);
-  assert.match(app, /noteTimer = armTop\(\$\("note"\), Math\.min\(15000, Math\.max\(5000, text\.length \* 70\)\), 45000, \(\) => hideNote\(\)\)/);
+  assert.match(app, /const ms=Math\.min\(15000,Math\.max\(5000,text\.length\*70\)\);\s*clearTimeout\(noteTimer\);noteTimer=armTop\(\$\("note"\),ms,45000,\(\)=>hideNote\(\)\)/);
   assert.match(css, /\.alert\{[^}]*touch-action:pan-y/);
   assert.match(css, /\.note\{[^}]*touch-action:pan-y/);
   const { armTop, advance, mkEl } = topSandbox();

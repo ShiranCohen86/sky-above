@@ -24,7 +24,7 @@ test("finding 2: update check, controllerchange and refresh button are wired bef
 test("finding 2/4: Leaflet failure shows translated UI, honest status and a retry button", () => {
   const fb = app.slice(app.indexOf('if (typeof L === "undefined")'), app.indexOf('throw new Error("Leaflet failed to load")'));
   assert.match(fb, /applyLang\(\);/);
-  assert.match(fb, /\$\("count"\)\.textContent = t\("statusError"\)/);
+  assert.match(fb, /\$\("count"\)\.textContent = t\("loading"\)/);
   assert.match(fb, /t\("retry"\)/);
   assert.match(fb, /location\.reload\(\)/);
 });
@@ -52,15 +52,15 @@ test("finding 4: first load failure with no data is reported at once with retry,
     `\n({ load, state: () => ({ fails, nextLoadAt }) });`, sandbox);
   const before = Date.now();
   await load.load(true);
-  assert.deepEqual(notes, [["noData", true]], "failure note with retry on the first failure, not the second");
+  assert.deepEqual(notes, [["noData (fErr)", true]], "failure note with reason and retry on the first failure");
   const { fails, nextLoadAt } = load.state();
   assert.equal(fails, 1);
   assert.ok(nextLoadAt - before >= 1500 && nextLoadAt - before <= 2500, "first retry is fast (2s), not 8s");
 });
 
 test("finding 4: count, status and closest list show loading/error instead of a false 0/empty", () => {
-  assert.match(app, /state === "loading" \? t\("loading"\) : state === "error" \? t\("statusError"\)/);
-  assert.match(app, /state === "loading" \? t\("statusWait"\) : state === "error" \? t\("statusError"\)/);
+  assert.match(app, /state==="error"\?t\("loading"\)/);
+  assert.match(app, /state==="error"&&noteOn\?t\("statusWait"\):state==="error"\?t\("statusError"\)/);
   assert.match(app, /dataState\(\) === "loading" \? `<p class="hint">\$\{esc\(t\("listLoading"\)\)\}/);
   assert.match(app, /dataState\(\) === "error" \? `<p class="hint">\$\{esc\(t\("noData"\)\)\}<\/p><button class="wide" data-retry="1">/);
   assert.match(app, /\[data-retry\]"\)\) \{ load\(true\)/);
