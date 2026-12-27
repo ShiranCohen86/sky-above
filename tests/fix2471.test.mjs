@@ -31,7 +31,7 @@ test("old data is kept for less time: Vercel CDN and the worker cache count the 
 
 test("when all data is old the counter counts the planes on the map, not 0", () => {
   const app = read("app.js");
-  assert.match(app, /if \(p\.km <= 90\) p\.stale \? m\+\+ : n\+\+;/);
+  assert.match(app, /if \(p\.km <= 90 && \(!S\.only \|\| p\.hot\)\) p\.stale \? m\+\+ : n\+\+;/);
   assert.match(app, /n \|\|= Date\.now\(\) - lastDataAt > 3e4 \? m : 0;/);
 });
 

@@ -22,7 +22,7 @@ test("service worker re-subscribes on its own when the browser replaces the push
   assert.match(sw, /match\("push-sync"\)/);
   assert.match(app, /savePushSync\(key\)/);
   assert.match(app, /S\.pushOff = true; save\(\); pushStatus\(\); dropPushSync\(\)/); // כיבוי לא נרשם מחדש מהרקע
-  assert.match(app, /caches\.delete\("sky-recent"\)/); // מחיקת נתונים מוחקת גם את ההעתק
+  assert.match(app, /caches\.delete\("sky-recent"\)/); // מחיקת נתונים מוחקת גם את ההעתק והאריחים
 });
 
 test("small fixes: no demo button after 'just look at the map', shared link from afar shows a note, sheet is a labelled dialog", async () => {

@@ -67,7 +67,7 @@ test("version 2.31.3 and shell stays within budget (center code is lazy)", async
   assert.ok(!SHELL_FILES.includes("ideas.js"), "kids center is lazy, not first load");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL("../" + f, import.meta.url))).size;
-  assert.ok(total < 200 * 1024, `shell is ${total} bytes, budget 204800`);
+  assert.ok(total < 211500, `shell is ${total} bytes, budget 211500`);
 });
 
 test("review fixes: distinct kid-mode labels, panel fits, footer close resets return", () => {

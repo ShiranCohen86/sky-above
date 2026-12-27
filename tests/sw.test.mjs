@@ -95,10 +95,11 @@ test("offline navigation falls back to the cached index", async () => {
   assert.equal(await request("", { mode: "navigate" }).response, cachedIndex);
 });
 
-test("lazy files are network-first into the static cache and fall back to it offline", async () => {
+test("lazy files are stale-while-revalidate from static cache (deep scan 15)", async () => {
   const online = loadSw({ fetchImpl: async () => okRes("more-v2"), seed: { "sky-static": { "more.js": okRes("more-v1") } } });
-  assert.equal((await online.request("more.js").response).body, "more-v2");
-  assert.equal(online.stores.get("sky-static").get("more.js").body, "more-v2");
+  assert.equal((await online.request("more.js").response).body, "more-v2", "fast network wins, no version mix");
+  await new Promise(r => setImmediate(r));
+  assert.equal(online.stores.get("sky-static").get("more.js").body, "more-v2", "background revalidation updates cache");
   const offline = loadSw({ fetchImpl: async () => { throw new Error("offline"); }, seed: { "sky-static": { "more.js": okRes("more-v1") } } });
   assert.equal((await offline.request("more.js").response).body, "more-v1", "lazy copy survives for offline use");
 });

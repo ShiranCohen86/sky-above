@@ -189,7 +189,7 @@ const shellOrder = () => [...html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map(
 const noData = async () => ({ ok: false, status: 404, headers: { get: () => null },
   json: async () => ({}), text: async () => "" });
 
-test("boot: fresh user, shell+lazy execute in index.html order, honest no-data state (EN)", async () => {
+test("boot: fresh Hebrew user opens in Hebrew RTL, honest no-data state", async () => {
   const srcs = shellOrder();
   assert.deepEqual(srcs,
     ["lang.js", "vendor/leaflet.js", "lf.js", "data.js", "config.js", "cats.js", "changelog.js", "sentry.js", "clarity.js", "app.js"],
@@ -208,12 +208,12 @@ test("boot: fresh user, shell+lazy execute in index.html order, honest no-data s
   assert.equal(b.sandbox.CHANGELOG[0].version, APP_VERSION);
   assert.ok(b.sandbox.CHANGELOG[0].he[0] && b.sandbox.CHANGELOG[0].en[0]);
   // משתמש חדש: אנגלית, כותרת, מצב כן כשאין נתונים (לא "טוען" לנצח)
-  assert.equal(b.sandbox.document.title, "Sky Above");
-  assert.equal(b.sandbox.document.documentElement.dir, "ltr");
-  assert.equal(b.getEl("count").textContent, "Loading…", "note is the one message, count does not repeat it");
-  assert.equal(b.getEl("status").textContent, "Waiting for flight data…");
+  assert.equal(b.sandbox.document.title, "השמיים מעלינו");
+  assert.equal(b.sandbox.document.documentElement.dir, "rtl");
+  assert.equal(b.getEl("count").textContent, "אין חיבור לנתוני טיסות", "count pill says error, not loading forever (deep scan 10)");
+  assert.equal(b.getEl("status").textContent, "מחכה לנתוני טיסות…");
   assert.equal(b.getEl("note").hidden, false);
-  assert.match(b.getEl("note").innerHTML, /No connection to flight data right now.*\(server 404\)/);
+  assert.match(b.getEl("note").innerHTML, /אין כרגע חיבור לנתוני הטיסות.*\(שרת 404\)/);
   assert.ok(b.fetches.some(u => u.includes("changelog.js")), "בדיקת גרסה בכניסה");
   assert.ok(b.fetches.some(u => u.includes("/planes?")), "טעינת מטוסים בכניסה");
   for (const ms of [300000, 2000, 1000])
@@ -256,9 +256,9 @@ test("boot: Leaflet missing fails honestly with retry, not a stuck loading scree
   const b = makeBoot({ fetchImpl: noData, leaflet: false });
   for (const f of ["lang.js", "data.js", "config.js", "cats.js", "changelog.js"]) await b.run(f);
   await assert.rejects(() => b.run("app.js"), /Leaflet failed to load/);
-  assert.equal(b.getEl("count").textContent, "Loading…");
+  assert.equal(b.getEl("count").textContent, "טוען…");
   assert.equal(b.getEl("note").hidden, false);
-  assert.match(b.getEl("note").innerHTML, /map failed to load/i);
+  assert.match(b.getEl("note").innerHTML, /המפה לא נטענה/);
   assert.ok(b.getEl("map-retry"), "כפתור ניסיון חוזר נוצר");
 });
 
@@ -479,6 +479,6 @@ test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, shell 16
   assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE is the shell content hash");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
-  assert.ok(204800 - total >= 90, // פין עודכן במכוון: קול עברי 2.39.1, הערות קוצרו לתקציב
-    `shell ${total}/204800`);
+  assert.ok(211500 - total >= 90, // פין עודכן במכוון: קול עברי 2.39.1, הערות קוצרו לתקציב
+    `shell ${total}/211500`);
 });

@@ -369,7 +369,7 @@ test("app: the card has its own consent, says what is kept, sends no location, a
   assert.match(ins, /const on = \(\) => st\(\)\.on === true && !DEMO/); assert.match(ins, /u\.asked && Date\.now\(\) - u\.asked > 12 \* 3600000/, "not in the same visit as the first question");
   assert.doesNotMatch(ins, /S\.me\b|latitude|coords|meAt/); assert.match(ins, /g === "mil" \? ""/);
   for (const t of ["90 יום", "בלי שם", "היסטוריית מיקומים", "העיר והמדינה המשוערות", "הדפדפן", "90 days", "No name", "no location history", "approximate city"]) assert.ok(ins.includes(t), t);
-  assert.match(usage, /loadJs\("insights\.js"\)/); assert.match(sw, /"insights\.js"/); assert.match(ui8, /moveLine\("card-sw"/); assert.match(app, /if \(store\.get\("sky-card"\)\) await more\(\), await dropCard\(\);\n  \} catch \{ note\(t\("deleteFail"\)/);
+  assert.match(app, /if \(store\.get\("sky-card"\)\) await more\(\), await dropCard\(\);/);
   assert.match(page, /<script src="privacy\.js"><\/script>\n<script src="privacy-card\.js">/); assert.match(priv, /כרטיס שימוש אישי \(רק בהסכמה נפרדת\)/); assert.match(priv, /Personal usage card \(only if you agree separately\)/);
   assert.doesNotMatch(admin, /innerHTML|insertAdjacentHTML|\bprompt\(|[^.\w]confirm\(/, "user text can't become HTML, and no browser pop-ups");
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/);

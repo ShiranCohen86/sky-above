@@ -13,7 +13,8 @@
     "check:worker": "node scripts/wrangler-check.mjs",
     "branches": "node scripts/branch-hygiene.mjs",
     "explorer": "node scripts/explorer.mjs",
-    "test:coverage": "node --experimental-test-coverage --test-coverage-include='lib/*.mjs' --test-coverage-include='scripts/*.mjs' --test \"tests/*.test.mjs\""
+    "test:coverage": "node --experimental-test-coverage --test-coverage-include='lib/*.mjs' --test-coverage-include='scripts/*.mjs' --test \"tests/*.test.mjs\"",
+    "test:smoke": "node scripts/check.mjs && node --test tests/boot.test.mjs tests/api.test.mjs tests/alerts.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0"
