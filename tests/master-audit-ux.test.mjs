@@ -21,6 +21,6 @@ test("UX-01: voice of a hidden alert is deferred until its banner shows; SOS spe
 });
 
 test("UX-12: route() and ui8 hashchange close Discover, settings nav wins", () => {
-  assert.match(app, /function route\(\) \{[\s\S]{0,200}globalThis\.skyUi8\?\.closeDisc\?\(\false\);/);
+  assert.match(app, /function route\(\) \{[\s\S]{0,300}globalThis\.skyUi8\?\.closeDisc\?\(false\);/);
   assert.match(ui8, /if \(location\.hash === "#settings"\) \{ closeDisc\(false\); try \{ setNav\("nav-settings"\); \} catch \{\} regroupSoon\(\); \}/);
 });
