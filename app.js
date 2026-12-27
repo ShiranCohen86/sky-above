@@ -133,14 +133,14 @@ const TXT = {
 he: {
 title: "השמיים מעלינו", mapLabel: "מפת המטוסים ברדיוס 90 ק״מ", settings: "הגדרות", mapType: "סוג מפה", myLocation: "חזרה למיקום שלי", back: "חזרה למפה", close: "סגירה",
 count: "{n} מטוסים ברדיוס 90 ק״מ", loading: "טוען…",
-alerts: "התראות", closest: "הכי קרוב", about: "אודות", navLabel: "ניווט ראשי", pushBtn: "להפעיל התראות לטלפון", pushRetry: "רישום ההתראות בשרת נכשל. ננסה שוב לבד.", pushOff: "לכבות התראות לטלפון", lead: "כמה זמן לפני שהמטוס מגיע", near: "כמה קרוב אליי הוא צריך לעבור", sound: "צליל בהתראה", voice: "הקראה קולית של ההתראה", look: "הסתכל לכיוון {d}", up_low: "נמוך, קרוב לאופק", up_mid: "בערך באמצע השמיים", up_high: "גבוה, כמעט מעליך", demoBar: "מצב דוגמה — המטוסים לא אמיתיים", demoExit: "יציאה", whatsNew: "מה חדש", gotIt: "הבנתי", appUpdated: "האפליקציה עודכנה", refresh: "רענון",
+alerts: "התראות", closest: "הכי קרוב", about: "אודות", navLabel: "ניווט ראשי", pushBtn: "להפעיל התראות לטלפון", pushRetry: "רישום ההתראות נכשל. ננסה שוב.", pushOff: "לכבות התראות לטלפון", lead: "כמה זמן לפני שהמטוס מגיע", near: "כמה קרוב אליי הוא צריך לעבור", sound: "צליל בהתראה", voice: "הקראה קולית של ההתראה", look: "הסתכל לכיוון {d}", up_low: "נמוך, קרוב לאופק", up_mid: "בערך באמצע השמיים", up_high: "גבוה, כמעט מעליך", demoBar: "מצב דוגמה — המטוסים לא אמיתיים", demoExit: "יציאה", whatsNew: "מה חדש", gotIt: "הבנתי", appUpdated: "האפליקציה עודכנה", refresh: "רענון",
 whichPlanes: "על אילו מטוסים להתריע", map: "מפה", labels: "להציג שמות טיסות על המפה", only: "להציג רק את הסוגים שבחרתי", colorByType: "צבע לפי סוג מטוס",
 location: "מיקום", useGps: "להשתמש במיקום שלי", install: "להתקין על הטלפון",
-pushOn: "ההתראות פועלות כשהאפליקציה פתוחה.", pushClosed: "ההתראות פועלות גם כשהאפליקציה סגורה, לפי המיקום האחרון.", pushQuietNow: "שעות שקט: רק מצוקה וטיסה במעקב יקפצו.", locExplain: "המיקום נדרש להתראות. השרת שומר רק מיקום אחרון מדויק, בלי היסטוריה, עד 45 יום; נמחק בכיבוי. המנהל רואה אותו.", locBtn: "להשתמש במיקום שלי", pushNeedLoc: "כדי לקבל התראות גם כשהאפליקציה סגורה, צריך לאשר מיקום.", pushDenied: "ההתראות חסומות. אפשר להפעיל אותן בהגדרות הדפדפן לאתר הזה.",
-testBtn: "לשלוח התראת בדיקה", testSent: "התראת הבדיקה תגיע בעוד 10 שניות. אפשר לסגור את האפליקציה עכשיו ולחכות לה.", testFail: "לא הצלחתי לשלוח התראת בדיקה. נסה שוב בעוד רגע.",
+pushOn: "התראות פועלות כשהאפליקציה פתוחה.", pushClosed: "ההתראות פועלות גם כשהאפליקציה סגורה.", gpsCoarse: "מיקום לא מדויק, נשאר באחרון.", pushQuietNow: "שעות שקט: רק מצוקה וטיסה במעקב יקפצו.", locExplain: "המיקום נדרש להתראות. השרת שומר רק מיקום אחרון מדויק, בלי היסטוריה, עד 45 יום; נמחק בכיבוי. המנהל רואה אותו.", locBtn: "להשתמש במיקום שלי", pushNeedLoc: "להתראות סגורות צריך לאשר מיקום.", pushDenied: "ההתראות חסומות בהגדרות הדפדפן לאתר.",
+testBtn: "לשלוח התראת בדיקה", testSent: "התראת הבדיקה תגיע בעוד 10 שניות. אפשר לסגור את האפליקציה עכשיו ולחכות לה.", testFail: "התראת הבדיקה נכשלה. נסה שוב.",
 fbTitle: "תגובות ורעיונות לשיפור", fbPh: "למשל: להציג גם מסוקים", fbBtn: "לשלוח",
 fbOpen: "שליחת תגובה או ביקורת", fbOpenBtn: "לכתוב תגובה", fbCancel: "ביטול", fbKind: "מה סוג התגובה?", fbBug: "באג", fbIdea: "רעיון", fbReview: "ביקורת",
-pushAsk: "ההתראה הקטנה במפה פועלת תמיד. כדי לקבל התראה גם כשאתה במסך אחר, הפעל התראות לטלפון.",
+pushAsk: "כדי לקבל התראה גם במסך אחר, הפעל התראות לטלפון.",
 pushIos: "באייפון צריך קודם להוסיף את האפליקציה למסך הבית.", pushNone: "הדפדפן הזה לא תומך בהתראות.",
 myLoc: "המיקום שלי", whereSet: "המיקום שלך: {c}", whereNone: "עוד לא נקבע מיקום, אז מוצג אזור תל אביב.",
 gpsFail: "לא הצלחתי לקבל את המיקום שלך. אפשר לאשר מיקום בהגדרות הדפדפן.", noData: "אין כרגע חיבור לנתוני הטיסות. אנסה שוב בעוד רגע.", mapFail: "המפה לא נטענה. בדוק את החיבור ונסה לרענן את הדף.", demoBtn: "להציג מטוסים לדוגמה",
@@ -161,14 +161,14 @@ layers: { terrain: "שטח ומדינות", street: "רגילה", sat: "לווי
 en: {
 title: "Sky Above", mapLabel: "Map of the planes within 90 km", settings: "Settings", mapType: "Map type", myLocation: "Back to my location", back: "Back to the map", close: "Close",
 count: "{n} planes within 90 km", loading: "Loading…",
-alerts: "Alerts", closest: "Closest", about: "About", navLabel: "Main navigation", pushBtn: "Turn on phone notifications", pushRetry: "Alert registration failed. We'll keep trying.", pushOff: "Turn off phone notifications", lead: "How long before the plane arrives", near: "How close it has to pass", sound: "Alert sound", voice: "Read alerts aloud", look: "Look {d}", up_low: "low, near the horizon", up_mid: "about halfway up the sky", up_high: "high, almost overhead", demoBar: "Demo mode — these planes are not real", demoExit: "Exit", whatsNew: "What's new", gotIt: "Got it", appUpdated: "The app was updated", refresh: "Refresh",
+alerts: "Alerts", closest: "Closest", about: "About", navLabel: "Main navigation", pushBtn: "Turn on phone notifications", pushRetry: "Alert registration failed. Retrying.", pushOff: "Turn off phone notifications", lead: "How long before the plane arrives", near: "How close it has to pass", sound: "Alert sound", voice: "Read alerts aloud", look: "Look {d}", up_low: "low, near the horizon", up_mid: "about halfway up the sky", up_high: "high, almost overhead", demoBar: "Demo mode — these planes are not real", demoExit: "Exit", whatsNew: "What's new", gotIt: "Got it", appUpdated: "The app was updated", refresh: "Refresh",
 whichPlanes: "Which planes to alert about", map: "Map", labels: "Show flight names on the map", only: "Show only the types I picked", colorByType: "Color by plane type",
 location: "Location", useGps: "Use my location", install: "Install on my phone",
-pushOn: "Alerts work while the app is open.", pushClosed: "Alerts work even when closed, from your last known location.", pushQuietNow: "Quiet hours: only emergencies and followed flights pop.", locExplain: "Location is needed for alerts. The server keeps only your exact last location, no history, up to 45 days; deleted when off. The admin can see it.", locBtn: "Use my location", pushNeedLoc: "To get notifications when the app is closed, allow your location.", pushDenied: "Notifications are blocked. You can allow them in the browser settings for this site.",
-testBtn: "Send a test notification", testSent: "The test notification arrives in 10 seconds. You can close the app now and wait for it.", testFail: "I couldn't send a test notification. Try again in a moment.",
+pushOn: "Alerts work while open.", pushClosed: "Alerts work even when closed.", gpsCoarse: "Inaccurate location; keeping last.", pushQuietNow: "Quiet hours: only emergencies and followed flights pop.", locExplain: "Location is needed for alerts. The server keeps only your exact last location, no history, up to 45 days; deleted when off. The admin can see it.", locBtn: "Use my location", pushNeedLoc: "Allow location for closed-app alerts.", pushDenied: "Notifications are blocked in browser settings.",
+testBtn: "Send a test notification", testSent: "The test notification arrives in 10 seconds. You can close the app now and wait for it.", testFail: "Test notification failed. Try again.",
 fbTitle: "Feedback and ideas", fbPh: "For example: show helicopters too", fbBtn: "Send",
 fbOpen: "Send feedback or a review", fbOpenBtn: "Write feedback", fbCancel: "Cancel", fbKind: "What kind of feedback?", fbBug: "Bug", fbIdea: "Idea", fbReview: "Review",
-pushAsk: "The small alert on the map always works. To get alerts on other screens too, turn on phone notifications.",
+pushAsk: "To get alerts on other screens too, turn on phone notifications.",
 pushIos: "On iPhone, add the app to your Home Screen first.", pushNone: "This browser doesn't support notifications.",
 myLoc: "My location", whereSet: "Your location: {c}", whereNone: "No location set yet, so the Tel Aviv area is shown.",
 gpsFail: "I couldn't get your location. You can allow location in your browser settings.", noData: "No connection to flight data right now. Trying again shortly.", mapFail: "The map failed to load. Check your connection and refresh the page.", demoBtn: "Show sample planes",
@@ -295,8 +295,10 @@ function locate(fly, done) {
   if (!navigator.geolocation) { done?.(false); return; }
   navigator.geolocation.getCurrentPosition(pos => {
    if (gpsFake(pos.coords)) { done?.(false); return; }
-   if (pos.coords.accuracy > 1000 && S.me) { done?.(true); return; }
-   S.me = [pos.coords.latitude, pos.coords.longitude]; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; S.meManual = false; save(); recordPerm("loc", "granted"); moveMe(S.me, fly); load(true); pushSync(); startWatch(); drawInactive();
+   if (pos.coords.accuracy > 1000 && S.me) { note(t("gpsCoarse"),0,"explain"); done?.(true); return; }
+   const prev=S.me;
+   S.me = [pos.coords.latitude, pos.coords.longitude]; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; S.meManual = false; save(); recordPerm("loc", "granted"); moveMe(S.me, fly); load(true); startWatch(); drawInactive();
+   const mv=!prev||movedKm(prev,S.me)>.5||(S.pushSent&&movedKm([S.pushSent.lat,S.pushSent.lon],S.me)>.5);pushSync(mv,mv);
    done?.(true);
   }, err => { if (fly && !done) note(t("gpsFail"), false, "explain"); done?.(false, err?.code); }, { timeout: 10000, maximumAge: 60000 });
 }
@@ -1162,7 +1164,7 @@ function pushNote(p, cat, when, photo, credit, soon, g = p, loc = null) {
    credit ? t("photoBy", { n: credit }) : ""
   ].filter(Boolean).map(dirLine).join("\n");
   const k = alertShape(p);
-  return [dirLine(head), { body, tag: p.hex + (loc && loc.id !== "me" ? "|" + loc.id : ""), renotify: true, vibrate: globalThis.skyVib?.[p.sos ? "sos" : cat.id] || [300, 150, 300], dir: S.lang === "en" ? "ltr" : "rtl", lang: S.lang === "en" ? "en" : "he", icon: `icons/n-${k}.png?v=2.55.9`, ...(photo ? { image: photo } : {}), badge: `icons/b-${k}.png?v=2.55.9`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
+  return [dirLine(head), { body, tag: p.hex + (loc && loc.id !== "me" ? "|" + loc.id : ""), renotify: true, vibrate: globalThis.skyVib?.[p.sos ? "sos" : cat.id] || [300, 150, 300], dir: S.lang === "en" ? "ltr" : "rtl", lang: S.lang === "en" ? "en" : "he", icon: `icons/n-${k}.png?v=2.55.10`, ...(photo ? { image: photo } : {}), badge: `icons/b-${k}.png?v=2.55.10`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
 }
 function armTop(el,ms,cap,close){
  const st=el.__top={born:Date.now(),last:Date.now(),remain:ms,cap:Date.now()+cap,held:0,was:1},on=(ev,fn)=>el.addEventListener(ev,fn);
@@ -1258,8 +1260,9 @@ function pushStatus() {
   if (!pushLive && "PushManager" in window) navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription())
    .then(sub => { if (sub) $("push-off").hidden = false; }).catch(() => {});
   el.textContent = pushSrv?.quietNow && pushLive ? t("pushQuietNow") : pushFull ? t("pushFull") : pushErr && p === "granted" && !S.pushOff ? t("pushRetry") : p === "granted" && S.pushOff ? t("pushAsk") : p === "granted" ? (pushLive ? t("pushClosed") : S.me ? t("pushOn") : t("pushNeedLoc")) : p === "denied" ? t("pushDenied") : t("pushAsk");
+  window.__syncLine?.(el,p);
 }
-let pushLive = false, pushTimer = 0, pushForce = false, pushRetryMs = 60000, pushFull = false, pushErr = false;
+let pushLive=false,pushTimer=0,pushForce=false,pushRetryMs=60000,pushFull=false,pushErr=false,pushBusy=0;
 const syncPlaces = () => [store.get("sky-ideas", {})?.places].flat().filter(x => x?.on && x.n && x.ll?.every(Number.isFinite)).slice(0, 3)
   .map(x => ({ n: String(x.n).slice(0, 20), lat: +x.ll[0].toFixed(4), lon: +x.ll[1].toFixed(4), ...(x.h0 != null && x.h1 != null && x.h0 !== x.h1 ? { h0: x.h0, h1: x.h1 } : {}) }));
 const syncBody = () => ({ places: syncPlaces(), token: pushToken(), lat: +S.me[0].toFixed(6), lon: +S.me[1].toFixed(6), acc: S.meAcc ?? null, manual: S.meManual, locAt: S.meAt || Date.now(), alerts: S.alerts, flights: S.flights, hexes: S.watchHex.map(w => w.h), lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, quietFrom: S.quietFrom, quietTo: S.quietTo, sound: S.sound, voice: S.voice, ver: APP_VERSION, tz: -new Date().getTimezoneOffset(), zone: zoneName(), ...(({ digest, pickup, takeoff, dx, watch, vis }) => ({ digest: !!digest, pickup, takeoff, dx, watch, vis }))(store.get("sky-ideas", {}) || {}) });
@@ -1285,9 +1288,11 @@ function pushSync(force, now) {
   pushForce = pushForce || !!force;
   clearTimeout(pushTimer);
   const run = async () => {
+   if (pushBusy && !now) { pushTimer=setTimeout(run,300); return; } pushBusy++;
    const f = pushForce; pushForce = false;
    try { await pushSend(f); pushRetryMs = 60000; if (pushErr) { pushErr = false; pushStatus(); } }
    catch { if (!pushErr && canNotify()) { pushErr = true; pushStatus(); } pushTimer = setTimeout(() => pushSync(), pushRetryMs); pushRetryMs = Math.min(pushRetryMs * 2, 900000); }
+   finally { pushBusy--; }
    if (pushForce) pushSync();
   };
   if (now) run(); else pushTimer = setTimeout(run, 1500);
@@ -1300,15 +1305,16 @@ async function pushSend(force) {
   if (!force && !moved && Date.now() - sent.at < 6 * 3600000 && pushLive) return;
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
-  const r0 = await fetch(pushApi() + "/push/key", { cache: "no-store" });
+  const r0 = await fetch(pushApi() + "/push/key", { cache: "no-store", signal: globalThis.AbortSignal?.timeout?.(1e4) });
   const { key } = await r0.json();
   if (sub && sub.options?.applicationServerKey) {
    const cur = [...new Uint8Array(sub.options.applicationServerKey)], want = [...keyBytes(key)];
    if (cur.length !== want.length || cur.some((b, i) => b !== want[i])) { await sub.unsubscribe(); sub = null; }
   }
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
-  const sendSub = s2 => fetch(pushApi() + "/push/sub", { method: "POST", headers: { "Content-Type": "application/json" },
-   body: JSON.stringify({ sub: s2.toJSON(), ...syncBody() }) });
+  let sentBody;
+  const sendSub = s2 => { sentBody = syncBody(); return fetch(pushApi() + "/push/sub", { method: "POST", keepalive:true,headers: { "Content-Type": "application/json" },
+   body: JSON.stringify({ sub: s2.toJSON(), ...sentBody }) }); };
   let r = await sendSub(sub);
   if (r.status === 403 || r.status === 409) {
    await sub.unsubscribe();
@@ -1320,7 +1326,7 @@ async function pushSend(force) {
   pushSrv = await r.json?.().catch(() => null);
   await savePushSync(key);
   pushFull = false;
-  S.pushSent = { at: Date.now(), lat: S.me[0], lon: S.me[1] }; save();
+  S.pushSent = { at: Date.now(), lat: sentBody.lat, lon: sentBody.lon }; save();
   pushLive = true; pushStatus();
 }
 $("push-btn").addEventListener("click", async () => { if (S.pushOff) { S.pushOff = false; save(); } try { await Notification.requestPermission(); } catch {} pushStatus(); restartWatch(); if (!S.me) locate(false); pushSync(true); });

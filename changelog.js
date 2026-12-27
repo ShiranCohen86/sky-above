@@ -1,4 +1,4 @@
-window.APP_VERSION = "2.55.9";
+window.APP_VERSION = "2.55.10";
 window.CHANGELOG = [
-  { version: "2.55.9", date: "2026-12-27", he: ["🔔 בלי מכסת התראות יומית"], en: ["🔔 No daily alert cap"] },
+  { version: "2.55.10", date: "2026-12-27", he: ["📍 מיקום מסונכרן מיד"], en: ["📍 Location syncs instantly"] },
 ];
