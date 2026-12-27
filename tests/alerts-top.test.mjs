@@ -195,7 +195,7 @@ test("celebration toasts are 'win' kind and data failures cannot override them",
   assert.match(ideas, /note\(tx\("passportNew"[\s\S]*?\), false, "win"\)/);
   assert.match(ideas2, /note\(tx\("chWin"[\s\S]*?\), false, "win"\)/);
   assert.match(ideas2, /note\(tx\("pkLanded"[^)]*\), false, "win"\)/);
-  assert.match(app, /\$\("note"\)\.dataset\.kind = kind;/);
+  assert.match(app, /\$\("note"\)\.dataset\.kind=kind;/);
   assert.match(app, /kind === "data" && \(noteKind === "explain" \|\| noteKind === "win"\)/);
 });
 

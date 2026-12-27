@@ -210,10 +210,10 @@ test("boot: fresh user, shell+lazy execute in index.html order, honest no-data s
   // משתמש חדש: אנגלית, כותרת, מצב כן כשאין נתונים (לא "טוען" לנצח)
   assert.equal(b.sandbox.document.title, "Sky Above");
   assert.equal(b.sandbox.document.documentElement.dir, "ltr");
-  assert.equal(b.getEl("count").textContent, "No flight-data connection");
-  assert.equal(b.getEl("status").textContent, "No flight-data connection");
+  assert.equal(b.getEl("count").textContent, "Loading…", "note is the one message, count does not repeat it");
+  assert.equal(b.getEl("status").textContent, "Waiting for flight data…");
   assert.equal(b.getEl("note").hidden, false);
-  assert.match(b.getEl("note").innerHTML, /No connection to flight data right now/);
+  assert.match(b.getEl("note").innerHTML, /No connection to flight data right now.*\(server 404\)/);
   assert.ok(b.fetches.some(u => u.includes("changelog.js")), "בדיקת גרסה בכניסה");
   assert.ok(b.fetches.some(u => u.includes("/planes?")), "טעינת מטוסים בכניסה");
   for (const ms of [300000, 2000, 1000])
@@ -256,7 +256,7 @@ test("boot: Leaflet missing fails honestly with retry, not a stuck loading scree
   const b = makeBoot({ fetchImpl: noData, leaflet: false });
   for (const f of ["lang.js", "data.js", "config.js", "cats.js", "changelog.js"]) await b.run(f);
   await assert.rejects(() => b.run("app.js"), /Leaflet failed to load/);
-  assert.equal(b.getEl("count").textContent, "No flight-data connection");
+  assert.equal(b.getEl("count").textContent, "Loading…");
   assert.equal(b.getEl("note").hidden, false);
   assert.match(b.getEl("note").innerHTML, /map failed to load/i);
   assert.ok(b.getEl("map-retry"), "כפתור ניסיון חוזר נוצר");
@@ -309,7 +309,7 @@ test("boot: choosing Hebrew works even when Leaflet fails (UI not stuck in Engli
   assert.equal(b.sandbox.document.documentElement.lang, "he");
   assert.equal(b.sandbox.document.documentElement.dir, "rtl");
   assert.equal(b.sandbox.document.title, "השמיים מעלינו");
-  assert.equal(b.getEl("count").textContent, "אין חיבור לנתוני טיסות");
+  assert.equal(b.getEl("count").textContent, "טוען…");
   assert.equal(JSON.parse(b.sandbox.localStorage.getItem("sky-settings")).lang, "he",
     "הבחירה נשמרת ותחזיק אחרי רענון");
   // וחזרה לאנגלית באותו מסלול
@@ -342,8 +342,8 @@ test("boot: Leaflet fails, settings still opens via nav/hashchange and Hebrew se
   for (const fn of sel.listeners.change) fn({ target: sel });
   assert.equal(JSON.parse(b.sandbox.localStorage.getItem("sky-settings")).lang, "he");
   assert.equal(b.sandbox.document.documentElement.dir, "rtl");
-  assert.equal(b.getEl("count").textContent, "אין חיבור לנתוני טיסות");
-  assert.match(b.getEl("status").textContent, /המפה לא נטענה/);
+  assert.equal(b.getEl("count").textContent, "טוען…");
+  assert.equal(b.getEl("status").textContent, "מחכה לנתוני טיסות…", "note is the one map-fail message");
   assert.match(b.getEl("note").firstChild.textContent, /המפה לא נטענה/);
   assert.equal(b.getEl("note").querySelector("button").textContent, "לנסות שוב");
   // לחיצה שנייה על טאב ההגדרות סוגרת גם בכשל (toggle), וחזרה למפה
@@ -369,9 +369,9 @@ test("boot: Leaflet fails, settings still opens via nav/hashchange and Hebrew se
   sel2.value = "he";
   for (const fn of sel2.listeners.change) fn({ target: sel2 });
   assert.equal(JSON.parse(b2.sandbox.localStorage.getItem("sky-settings")).lang, "he");
-  assert.equal(b2.getEl("count").textContent, "אין חיבור לנתוני טיסות",
+  assert.equal(b2.getEl("count").textContent, "טוען…",
     "count מתורגם לפני applyLang, גם כשהוא נופל");
-  assert.match(b2.getEl("status").textContent, /המפה לא נטענה/);
+  assert.equal(b2.getEl("status").textContent, "מחכה לנתוני טיסות…");
   // כשל מאוחר (Leaflet נטען, L.map זורק): אותה נגישות, count/status מתורגמים
   const b3 = makeBoot({ fetchImpl: noData, leaflet: "map-throws", seed });
   for (const f of shell) await b3.run(f);

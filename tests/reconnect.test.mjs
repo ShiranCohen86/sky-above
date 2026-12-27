@@ -35,14 +35,14 @@ test("reconnect: transient failure with fresh data shows no banner, retries in 2
   assert.deepEqual(notes, [], "second failure still reconnecting quietly");
   assert.deepEqual(timers, [2000, 4000]);
   await load(true);
-  assert.deepEqual(notes, [["noData", true]], "persistent failure (3rd) does banner with retry");
+  assert.deepEqual(notes, [["noData (fErr)", true]], "persistent failure (3rd) does banner with reason and retry");
   assert.equal(state().fails, 3);
 });
 
 test("reconnect: failure with no data at all banners immediately", async () => {
   const { load, notes } = makeLoad({ lastDataAt: 0 });
   await load(true);
-  assert.deepEqual(notes, [["noData", true]]);
+  assert.deepEqual(notes, [["noData (fErr)", true]]);
 });
 
 test("reconnect: client never calls the sources directly (CORS-dead, burns quota)", async () => {
@@ -60,7 +60,7 @@ test("reconnect: client never calls the sources directly (CORS-dead, burns quota
   await assert.rejects(fetchLive(new AbortController().signal));
   assert.deepEqual(urls, ["/api/planes?lat=32.05&lon=34.80"], "only the server API is called");
   assert.doesNotMatch(app, /opendata\.adsb\.fi|api\.adsb\.lol/, "no direct source URLs in the client");
-  assert.match(app, /anySignal\(signal, 13000\)/, "client timeout covers the server fallback chain");
+  assert.match(app, /anySignal\(signal,b===bases\[0\]\?13000:6000\)/, "client timeout covers the server fallback chain");
 });
 
 test("reconnect: stale server answer keeps its real age on the client", () => {
