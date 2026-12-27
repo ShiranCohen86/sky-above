@@ -294,33 +294,12 @@ test("review 2: muting a followed flight drops its queued stages; an emergency s
   assert.match(read("lib/pushhub.mjs"), /place: a\.place, \.\.\.\(a\.sos \? \{ sos: true \} : \{\}\)/);
 });
 
-test("review 3: the alert that fills the daily cap says it is the last one today", async () => {
-  const { run } = await import("../lib/pushhub.mjs");
-  const { capLastLine } = await import("../lib/alerts.mjs");
-  assert.match(capLastLine("en", 20), /last alert today \(20 a day\)/);
-  assert.match(capLastLine("he", 20), /האחרונה להיום/);
-  assert.match(capLastLine("en", 14, true), /last 'above you' alert today \(14 a day\)\. Other alerts continue/);
-  const plane = { hex: "eee555", flight: "ELY9", t: "A139", category: "A7", lat: ME5[0] + 0.004, lon: ME5[1], gs: 60, alt_baro: 900, track: 180, seen_pos: 0 };
-  const bodies = async capNow => {
-    const st = mem5({ "sub:a": sub5({ alerts: ["heli"] }), "cap:a:2026-12-22": capNow }), out = [];
-    const l = console.log; console.log = () => {};
-    try { await run(st, async () => [plane], async (s, p) => { out.push(p.body); return 201; }, N5, null, null, undefined, { groupCap: 99 }); }
-    finally { console.log = l; }
-    return out;
-  };
-  const last = await bodies(19), earlier = await bodies(3);
-  // "מעליך" נעצר ב-capFor (נמוך מ-20): גם הוא אומר שזו האחרונה מסוגה
-  const { capFor, DAILY_CAP } = await import("../lib/pushhub.mjs");
-  const overCap = capFor({ cat: "over" });
-  assert.ok(overCap < DAILY_CAP);
-  const overPlane = { hex: "abc999", flight: "ELY7", t: "B738", lat: ME5[0], lon: ME5[1] + 0.02, gs: 250, alt_baro: 6000, track: 270, seen_pos: 0 };
-  const st = mem5({ "sub:a": sub5({ alerts: ["over"] }), "cap:a:2026-12-22": overCap - 1 }), overOut = [];
-  { const l = console.log; console.log = () => {}; try { await run(st, async () => [overPlane], async (s, p) => { overOut.push(p.body); return 201; }, N5, null, null, undefined, { groupCap: 99 }); } finally { console.log = l; } }
-  assert.equal(overOut.length, 1);
-  assert.match(overOut[0], /last 'above you' alert today/);
-  assert.equal(last.length, 1); assert.equal(earlier.length, 1);
-  assert.match(last[0], /last alert today/);
-  assert.doesNotMatch(earlier[0], /last alert today/);
+test("2.55.9: no daily-cap last-alert line exists", async () => {
+  const alerts = await import("../lib/alerts.mjs");
+  assert.equal(alerts.capLastLine, undefined);
+  const hub = await import("../lib/pushhub.mjs");
+  assert.equal(hub.DAILY_CAP, undefined);
+  assert.equal(hub.capFor, undefined);
 });
 
 test("review 4: five runs with no adsb.fi (direct or Vercel) turn health red even when the lol rescue keeps data coming", async () => {

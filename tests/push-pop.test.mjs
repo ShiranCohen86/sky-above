@@ -14,9 +14,9 @@ test("2.55.2 sync flushes on hide and force during flight is not swallowed", () 
   assert.match(app, /const f = pushForce; pushForce = false/);
   assert.match(app, /if \(pushForce\) pushSync\(\)/);
 });
-test("2.55.2 TTL floor, silent extras do not burn cap, cap state returned", () => {
+test("2.55.2 TTL floor; 2.55.9 no cap state returned", () => {
   assert.match(hub, /const ttl = pushTtl\(600\)/);
-  assert.match(hub, /capUsed, capMax: DAILY_CAP, quietNow/);
+  assert.doesNotMatch(hub, /capUsed|capMax|DAILY_CAP/);
 });
 test("2.55.2 cron flushes due stages before scan", () => {
   assert.ok(worker.indexOf("flushTests(this.ctx.storage)") < worker.indexOf("await flushIncidents"));

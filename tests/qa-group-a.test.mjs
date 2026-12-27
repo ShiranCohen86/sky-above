@@ -216,7 +216,7 @@ async function ideasLogic() {
   vm.runInNewContext(cut, sandbox);
   return sandbox.window;
 }
-test("idea3: simulator counts alerts, quiet blocks and daily cap", async () => {
+test("idea3: simulator counts alerts and quiet blocks, no daily cap", async () => {
   const { simulatePasses } = await ideasLogic();
   const passes = [
     { day: "d1", hour: 10, cats: ["fighter", "over"], km: 2.5 },
@@ -227,9 +227,9 @@ test("idea3: simulator counts alerts, quiet blocks and daily cap", async () => {
   ];
   const r = simulatePasses(passes, { alerts: ["fighter", "over", "sos", "wide"], near: 2,
     quiet: true, quietFrom: 23, quietTo: 7 });
-  assert.equal(r.n, 1 + 1 + 20, "over expands radius, sos passes quiet, cap 20/day");
+  assert.equal(r.n, 1 + 1 + 25, "over expands radius, sos passes quiet, no daily cap");
   assert.equal(r.quietBlocked, 1);
-  assert.equal(r.capped, 5);
+  assert.equal(r.capped, undefined);
 });
 test("idea2: diagnosis lists reasons in severity order, empty when healthy", async () => {
   const { alertDiag } = await ideasLogic();
@@ -295,6 +295,6 @@ test("6: backup files ignored by git, assets and vercel", async () => {
 test("ideas 2/3/6 texts exist in Hebrew and English", async () => {
   const src = await readFile(new URL("../ideas.js", import.meta.url), "utf8");
   for (const k of ["placeHours", "diagTitle", "diagOk", "diag_noLoc", "diag_quiet", "diag_pushDenied",
-    "diag_dataStale", "diag_placeInactive", "diag_cap", "simTitle", "simNone", "simResult"])
+    "diag_dataStale", "diag_placeInactive", "simTitle", "simNone", "simResult"])
     assert.equal(src.split(k + ":").length - 1, 2, k + " in both languages");
 });

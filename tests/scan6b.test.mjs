@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { plane, pick } from "../lib/alerts.mjs";
 import { route } from "../lib/route.mjs";
-import { jumpGuard, capFor, TYPE_RESERVE, DIGESTS_PER_RUN } from "../lib/pushhub.mjs";
+import { jumpGuard, DIGESTS_PER_RUN } from "../lib/pushhub.mjs";
 
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
 function memStorage(seed = {}) {
@@ -48,11 +48,10 @@ test("43: a slow plane gets a tighter jump allowance than the 600 km/h floor", a
   assert.equal((await jumpGuard(st2, at(34.8 + 2 / 94.4, 60), N + 60000)).length, 1); // 2 ק"מ בדקה: סביר
 });
 
-test("52: the overhead category keeps a reserve of the daily cap for picked types", () => {
-  assert.equal(TYPE_RESERVE, 6);
-  assert.equal(capFor({ cat: "over" }), 14);
-  assert.equal(capFor({ cat: "heli" }), 20);
-  assert.equal(DIGESTS_PER_RUN, 15);
+test("52 (2.55.9): overhead has no daily reserve cap", async () => {
+  const hub = await import("../lib/pushhub.mjs");
+  assert.equal(hub.TYPE_RESERVE, undefined);
+  assert.equal(hub.capFor, undefined);
 });
 
 test("48: the route lookup returns the ticket flight number when it differs from the radio call", async () => {
