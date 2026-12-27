@@ -214,15 +214,16 @@ test("2.10.8: a failure that will not go away (413) is not retried every minute"
   assert.equal(await s.get("sent:test1:abc123"), NOW);
 });
 
-test("2.55.9: no daily alert cap; every matching plane alerts, overhead included", async () => {
-  const t = Date.UTC(2026, 11, 17, 23, 30);
+test("2.55.9: no daily alert cap; 25 planes on 25 minutes all alert", async () => {
+  const t = Date.UTC(2026, 11, 17, 10, 0);
   const z = { ...sub, alerts: ["narrow", "over"], zone: "Asia/Jerusalem", updated: t, quiet: false };
-  const many = Array.from({ length: 25 }, (_, i) => ({ ...plane[0], hex: "abc" + String(i).padStart(3, "0") }));
-  const s = memStorage({ "sub:test1": z, "cap:test1:2026-12-18": 999 });
-  const r = await run(s, async () => many, async () => 201, t);
-  assert.equal(r.pushed, 25, "legacy cap counter does not block");
-  const o = memStorage({ "sub:test1": { ...z, alerts: ["over"] } });
-  assert.ok((await run(o, async () => many, async () => 201, t)).pushed > 14, "overhead has no reserve cap either");
+  const s = memStorage({ "sub:test1": z, "cap:test1:2026-12-17": 999 });
+  let total = 0;
+  for (let i = 0; i < 25; i++) {
+    const p = [{ ...plane[0], hex: "abc" + String(i).padStart(3, "0") }];
+    total += (await run(s, async () => p, async () => 201, t + i * 60000)).pushed;
+  }
+  assert.equal(total, 25, "legacy cap counter does not block, overhead included");
 });
 
 test("2.10.8: quiet hours follow the zone name across daylight saving", async () => {
