@@ -1,4 +1,4 @@
-// 2.55.11: אין חיבור עם סיבה, נפילה לכתובת מוחלטת, הודעה אחת,
+// 2.56.0: אין חיבור עם סיבה, נפילה לכתובת מוחלטת, הודעה אחת,
 // ותשובת מטמון לא נחסמת בגלל IP סלולרי משותף.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -59,7 +59,7 @@ test("noconn: failure note carries a small reason, one message only", () => {
   assert.match(app, /f429: "busy 429"/);
   assert.match(app, /failWhy=t\("f"\+/);
   // כשהחלון התחתון גלוי הוא ההודעה היחידה; כותרת/תגית לא חוזרות עליה
-  assert.match(app, /state==="error"\?t\("loading"\)/);
+  assert.match(app, /state==="error"&&!lastDataAt \? t\("statusError"\)/);
   assert.match(app, /state==="error"&&noteOn\?t\("statusWait"\):state==="error"\?t\("statusError"\)\+\(failWhy/);
   assert.doesNotMatch(app, /state === "error" \? t\("statusError"\)\s*\n\s*: !navigator\.onLine/);
 });

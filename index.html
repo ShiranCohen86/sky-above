@@ -6,10 +6,10 @@
 <title>Sky Above</title>
 <meta name="description" content="התראה לפני שמטוס עובר מעליך">
 <meta property="og:title" content="השמיים מעלינו · Sky Above">
-<meta property="og:description" content="התראה לפני שמטוס עובר מעליך">
+<meta property="og:description" content="התראה לפני שמטוס עובר מעליך · An alert before a plane passes over you">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sky-above.shiranc86.workers.dev/">
-<meta property="og:image" content="https://sky-above.shiranc86.workers.dev/icons/og.png?v=2.55.11">
+<meta property="og:image" content="https://sky-above.shiranc86.workers.dev/icons/og.png?v=2.56.0">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:description" content="התראה לפני שמטוס עובר מעליך">
 <meta name="theme-color" content="#f2f7fb">
@@ -21,8 +21,8 @@
 <link rel="preconnect" href="https://server.arcgisonline.com">
 <link rel="preconnect" href="https://tile.openstreetmap.org">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png?v=2.55.11">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2.55.11">
+<link rel="icon" href="icons/icon-192.png?v=2.56.0">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2.56.0">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="fonts/rubik.css">
 <link rel="stylesheet" href="style.css">
@@ -65,7 +65,7 @@
 </section>
 <section class="sheet welcome" id="welcome" hidden role="dialog" aria-modal="false" aria-labelledby="welcome-title">
 <p class="welcome-step"><span id="welcome-step"></span><span class="welcome-dots" id="welcome-dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
-<img class="welcome-logo" src="icons/icon-192.png?v=2.55.11" alt="" width="72" height="72">
+<img class="welcome-logo" src="icons/icon-192.png?v=2.56.0" alt="" width="72" height="72">
 <h2 id="welcome-title" tabindex="-1"></h2>
 <button class="welcome-lang" id="welcome-lang"></button>
 <p class="welcome-sub" id="welcome-sub"></p>
@@ -108,6 +108,7 @@
 <details class="group" open>
 <summary><h2 data-i18n="alerts"></h2></summary>
 <p class="hint" id="push-status"></p>
+<p class="hint" data-i18n="scanNote"></p>
 <button class="wide" id="push-btn" data-i18n="pushBtn"></button>
 <button class="wide" id="test-btn" hidden data-i18n="testBtn"></button>
 <button class="wide" id="push-off" hidden data-i18n="pushOff"></button>
@@ -157,6 +158,7 @@
 <button class="wide" id="fb-open-settings" aria-haspopup="dialog" aria-controls="feedback-modal" data-i18n="fbOpenBtn"></button>
 <p class="hint"><a href="privacy.html" data-i18n="privacyLink"></a><span id="adm" hidden> · <a href="admin.html" data-i18n="adminLink"></a></span></p>
 <button class="wide" id="delete-data" data-i18n="deleteData"></button>
+<p class="hint" data-i18n="deleteHint"></p>
 <div id="install-box" hidden>
 <button class="wide" id="install-btn" data-i18n="install"></button>
 </div>
@@ -179,7 +181,7 @@
 <label class="fb-kind"><input type="radio" name="fb-kind" value="idea" checked><span data-i18n="fbIdea"></span></label>
 <label class="fb-kind"><input type="radio" name="fb-kind" value="review"><span data-i18n="fbReview"></span></label>
 </fieldset>
-<textarea id="fb-text" rows="4" maxlength="1000" data-i18n-ph="fbPh"></textarea>
+<textarea id="fb-text" rows="4" maxlength="900" data-i18n-ph="fbPh"></textarea><p class="hint" id="fb-count">0/900</p>
 <p class="hint" id="fb-status" aria-live="polite"></p>
 <div class="modal-actions">
 <button id="fb-cancel" data-i18n="fbCancel"></button>

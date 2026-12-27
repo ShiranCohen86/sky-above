@@ -281,7 +281,7 @@ test("audit 22/23/39: CSP, secret ignores, manifest id/lang, external admin scri
     assert.ok(assets.includes(pat), `assetsignore missing ${pat}`);
   }
   assert.equal(manifest.id, "./");
-  assert.equal(manifest.lang, "en");
+  assert.equal(manifest.lang, "he");
   assert.match(adminHtml, /<script src="admin\.js"><\/script>/);
   assert.doesNotMatch(adminHtml, /<script>\n/);
 });
@@ -365,11 +365,11 @@ test("no duplicate element ids, and demo planes pass record validation", async (
   assert.match(app, /hex: \("d0000" \+ i\.toString\(16\)\)\.slice\(-6\)/);
 });
 
-test("language: English by default, airline and model names always English", async () => {
+test("language: device language by default (Hebrew device = Hebrew first visit), airline and model names always English", async () => {
   const lang = await read("lang.js"), app = (await read("app.js")) + "\n" + (await read("more.js")), data = await read("data.js"),
     alerts = await read("lib/alerts.mjs"), html = await read("index.html");
-  assert.match(lang, /had\s*&&\s*\/\^he/, "new user must default to English, existing kept");
-  assert.match(app, /HAD_SETTINGS_EARLY && \/\^he/);
+  assert.doesNotMatch(lang, /had&&/, "new Hebrew user must not need prior settings");
+  assert.match(app, /lang: \/\^he\|\^iw\/i\.test\(navigator\.language/);
   assert.match(html, /<html lang="en" dir="ltr">/);
   assert.ok(html.indexOf('value="en"') < html.indexOf('value="he"'), "English first in selector");
   assert.doesNotMatch(data, /window\.AIRLINES =/, "no Hebrew airline map");

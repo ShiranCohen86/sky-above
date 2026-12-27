@@ -154,10 +154,10 @@ test("planeGroup maps types to distinct map groups; labelDetail shows altitude t
   assert.equal(planeGroup(P("prop")), "small");
   assert.equal(planeGroup(P(null)), "unknown");
   const labelDetail = extractFn("labelDetail", {});
-  assert.equal(labelDetail({ altM: 10668, vs: 5, vsKnown: true, gsKnown: true, kmh: 796.4 }), "FL350▲ · 796");
-  assert.equal(labelDetail({ altM: 450, vs: -5, vsKnown: true, gsKnown: true, kmh: 180 }), "450m▼ · 180");
+  assert.equal(labelDetail({ altM: 10668, vs: 5, vsKnown: true, gsKnown: true, kmh: 796.4 }), "FL350▲ · 796 km/h");
+  assert.equal(labelDetail({ altM: 450, vs: -5, vsKnown: true, gsKnown: true, kmh: 180 }), "450m▼ · 180 km/h");
   assert.equal(labelDetail({ altM: null, vs: 0, gsKnown: false, kmh: 0 }), "");
-  assert.equal(labelDetail({ altM: 450, vs: 0, vsKnown: true, gsKnown: true, kmh: 180, sos: "general" }), "🆘 · 450m · 180");
+  assert.equal(labelDetail({ altM: 450, vs: 0, vsKnown: true, gsKnown: true, kmh: 180, sos: "general" }), "🆘 · 450m · 180 km/h");
 });
 
 test("client: missing track/speed means no invented motion or CPA", () => {

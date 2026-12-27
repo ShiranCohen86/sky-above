@@ -166,9 +166,9 @@ test("wiring: lazy file, shortcuts, camera permission, share preview and privacy
   const ideas2 = await read("ideas2.js");
   for (const h of ["noise", "near", "tlv", "kid"]) assert.match(ideas2, new RegExp(`\\b${h}[:,]`));
   const html = await read("index.html");
-  assert.match(html, /<meta property="og:image" content="https:\/\/sky-above\.shiranc86\.workers\.dev\/icons\/og\.png\?v=2\.55\.11">/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/sky-above\.shiranc86\.workers\.dev\/icons\/og\.png\?v=2\.56\.0">/);
   assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
-  assert.match(html, /<meta property="og:description" content="התראה לפני שמטוס עובר מעליך">/);
+  assert.match(html, /<meta property="og:description" content="התראה לפני שמטוס עובר מעליך · An alert before a plane passes over you">/);
   // og מוטמע כ-base64 ומוגש מה-Worker (מגבלת העלאת בינארי, lib/logo-icons.mjs)
   const { logoIcon } = await import("../lib/logo-icons.mjs");
   const png = Buffer.from(await logoIcon("/icons/og.png").arrayBuffer());

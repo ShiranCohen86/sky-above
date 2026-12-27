@@ -147,7 +147,7 @@ test("privacy text matches the code (he+en), admin UI has no fingerprinting", as
   assert.match(privacy, /המיקום האחרון המדויק/); assert.match(privacy, /exact last location/);
   assert.match(privacy, /אין היסטוריית מיקום/); assert.match(privacy, /no location history/);
   assert.match(privacy, /fingerprinting/); assert.match(privacy, /יומן ביקורת/); assert.match(privacy, /audit log/);
-  assert.match(app, /lat: \+S\.me\[0\]\.toFixed\(6\)/);
+  assert.match(app, /lat: \+S\.me\[0\]\.toFixed\(4\)/); // דיוק מופחת במכוון (סריקת עומק 34)
   assert.doesNotMatch(adminJs + adminHtml, /canvas|getContext|navigator\.plugins|screen\.width/);
   assert.match(adminJs, /\/admin\/users/);
 });

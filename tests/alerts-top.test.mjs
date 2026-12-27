@@ -176,7 +176,7 @@ test("handling an alert stops beep and speech immediately, future alerts still s
 });
 
 test("every handling path stops the sound; alert tap still opens the plane with its reason", () => {
-  assert.match(app, /\$\("alerts"\)\.addEventListener\("click", e => \{\n  const b = e\.target\.closest\("\.alert"\); if \(!b \|\| !topTap\(b, e\)\) return;\n  if \(e\.target\.closest\("\.alert-x"\)\) \{ stopAlertSound\(true, b\.dataset\.hex\);/);
+  assert.match(app, /\$\("alerts"\)\.addEventListener\("click"[\s\S]{0,600}closest\("\.alert-x"\)\) \{ stopAlertSound\(true, b\.dataset\.hex\);/);
   assert.match(app, /pick\(b\.dataset\.hex, alertCtxByHex\.get\(b\.dataset\.hex\)\); b\.remove\(\);/,
     "alert-main still picks the plane with the alert context (why you were alerted)");
   assert.match(app, /function pick\(hex, ctx\) \{\n  stopAlertSound\(true, hex\);/);

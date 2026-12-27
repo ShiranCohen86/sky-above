@@ -155,7 +155,7 @@ test("P3-3: one removal rule keeps the alert memory (ghost) whether the plane go
 });
 
 test("P2-MAP-1 / P2-OBS-2: planes outside the view are hidden, and a bad record is reported once", () => {
-  assert.match(app, /if \(el && !\(el\.style\.display = picked === p\.hex \|\| view\.contains\(\[p\.lat, p\.lon\]\) \? "" : "none"\)\) \{/);
+  assert.match(app, /el\.style\.display = picked === p\.hex \|\| \(p\.km <= 90 \|\| p\.hot\) && view\.contains/);
   assert.match(app, /catch \(e\) \{ ingest\.e \|\|= \(window\.__skyErr \|\|= \[\]\)\.push\(\{ m: "ingest " \+ e \}\) \?\? 1; \}/);
   // km קודם: למטוס שעוד לא עבר enrich אין km ואין lat, ו-view.contains([undefined, undefined]) זורק ב-Leaflet
   // (ה-user-sim ב-CI תפס את זה: tick נפל כל שנייה ולא הופיעו מטוסים)

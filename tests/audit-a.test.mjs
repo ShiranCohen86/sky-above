@@ -59,7 +59,7 @@ test("finding 4: first load failure with no data is reported at once with retry,
 });
 
 test("finding 4: count, status and closest list show loading/error instead of a false 0/empty", () => {
-  assert.match(app, /state==="error"\?t\("loading"\)/);
+  assert.match(app, /state==="error"&&!lastDataAt \? t\("statusError"\)/);
   assert.match(app, /state==="error"&&noteOn\?t\("statusWait"\):state==="error"\?t\("statusError"\)/);
   assert.match(app, /dataState\(\) === "loading" \? `<p class="hint">\$\{esc\(t\("listLoading"\)\)\}/);
   assert.match(app, /dataState\(\) === "error" \? `<p class="hint">\$\{esc\(t\("noData"\)\)\}<\/p><button class="wide" data-retry="1">/);

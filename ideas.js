@@ -133,8 +133,8 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     const la = me[0].toFixed(1), lo = me[1].toFixed(1), key = la + "," + lo;
     if (key !== cloud.key || Date.now() - cloud.at > 1800000) {
       cloud = { at: Date.now(), v: cloud.key === key ? cloud.v : null, key };
-      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=cloud_cover`, { signal: AbortSignal.timeout(6000) })
-        .then(r => r.ok ? r.json() : null).then(j => { const v = j?.current?.cloud_cover; if (Number.isFinite(v)) cloud.v = v; }).catch(() => {});
+      fetch(`${API_URL.replace(/\/$/, "")}/weather?lat=${la}&lon=${lo}`, { signal: AbortSignal.timeout(6000) })
+        .then(r => r.ok ? r.json() : null).then(j => { const v = j?.cloudCover; if (Number.isFinite(v)) cloud.v = v; }).catch(() => {});
     }
     return cloud.v;
   }

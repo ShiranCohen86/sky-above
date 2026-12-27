@@ -19,7 +19,7 @@ import { challenge, addPasskey, dropPasskeys, loginPasskey, isSession, sessionOk
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
 import { allow, clientIp, ipKey } from "../../lib/ratelimit.mjs";
 import { addUsage, flushUsage, dailyUsageReport, usageView, hideHint } from "../../lib/usage.mjs";
-import { enqueue, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
+import { enqueue, worthTriage, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
 import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
 import { captureSentry, captureBrowser, workerCapOk, sentryOn, sentryDiag } from "../../lib/sentry.mjs";
@@ -50,7 +50,7 @@ export class Hub extends DurableObject {
     if (!(await allowed(this.ctx.storage, "all-notes", Date.now(), NOTES_PER_HOUR))) return { error: "too many" };
     const id = await saveNote(this.ctx.storage, text, lang);
     // הבדיקה האוטומטית וההתראה למנהל רצות מיד אחרי השמירה, ב-alarm, בלי לעכב את המשתמש
-    await this.wake(await enqueue(this.ctx.storage, id));
+    if (worthTriage(text)) await this.wake(await enqueue(this.ctx.storage, id)); // ספאם/קצר לא שורף AI (סריקת עומק 52)
     return { ok: true, id };
   }
   async fixedOf(ids) { return fixedOf(this.ctx.storage, ids); }
