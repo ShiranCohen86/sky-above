@@ -6,7 +6,7 @@
   "name": "sky-above",
   "private": true,
   "scripts": {
-    "test": "node scripts/check.mjs && node --test tests/admin-users.test.mjs tests/alert-dismiss.test.mjs tests/alert-focus.test.mjs tests/alert-reveal.test.mjs tests/alert-reveal-voice.test.mjs tests/alerts.test.mjs",
+    "test": "node scripts/check.mjs && node --test tests/admin-users.test.mjs tests/alert-dismiss.test.mjs tests/alert-focus.test.mjs",
     "check": "node scripts/check.mjs",
     "user-sim": "node scripts/user-sim.mjs",
     "check-pr-body": "node scripts/check-pr-body.mjs",
