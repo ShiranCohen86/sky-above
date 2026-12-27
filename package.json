@@ -6,7 +6,7 @@
   "name": "sky-above",
   "private": true,
   "scripts": {
-    "test": "node scripts/check.mjs && node --test \"tests/*.test.mjs\"",
+    "test": "node scripts/check.mjs && node --test tests/admin249.test.mjs tests/audit-fixes.test.mjs tests/audit5-sw.test.mjs tests/big246.test.mjs tests/designfix-b.test.mjs tests/designfix-c.test.mjs tests/ideas2.test.mjs tests/logo-description.test.mjs tests/multi-loc.test.mjs tests/notif-rtl-icon.test.mjs tests/push-pop.test.mjs tests/pushclosed.test.mjs tests/pushhub.test.mjs tests/qa-group-a.test.mjs tests/redesign-stage2.test.mjs tests/review-r2.test.mjs tests/scan6b.test.mjs",
     "check": "node scripts/check.mjs",
     "user-sim": "node scripts/user-sim.mjs",
     "check-pr-body": "node scripts/check-pr-body.mjs",
