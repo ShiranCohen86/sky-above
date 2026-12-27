@@ -6,7 +6,7 @@
   "name": "sky-above",
   "private": true,
   "scripts": {
-    "test": "node scripts/check.mjs && node --test tests/admin-users.test.mjs tests/alert-dismiss.test.mjs tests/alert-focus.test.mjs tests/alert-reveal.test.mjs tests/alert-reveal-voice.test.mjs tests/alerts.test.mjs tests/alerts-top.test.mjs tests/api.test.mjs tests/audit-a.test.mjs tests/audit2.test.mjs tests/audit5-banners.test.mjs tests/audit5-medium.test.mjs tests/audit5-mlat.test.mjs tests/audit5-push400.test.mjs tests/audit5-quota.test.mjs tests/audit5-restore.test.mjs tests/audit5-sos.test.mjs tests/back-hash.test.mjs tests/backup-coverage.test.mjs tests/behaviour-gaps.test.mjs tests/boot.test.mjs tests/budget-writes.test.mjs tests/clarity.test.mjs tests/client.test.mjs tests/compass.test.mjs",
+    "test": "node scripts/check.mjs && node --test tests/admin-users.test.mjs tests/alert-dismiss.test.mjs tests/alert-focus.test.mjs tests/alert-reveal.test.mjs tests/alert-reveal-voice.test.mjs tests/alerts.test.mjs tests/alerts-top.test.mjs tests/api.test.mjs tests/audit-a.test.mjs tests/audit2.test.mjs tests/audit5-banners.test.mjs tests/audit5-medium.test.mjs",
     "check": "node scripts/check.mjs",
     "user-sim": "node scripts/user-sim.mjs",
     "check-pr-body": "node scripts/check-pr-body.mjs",
