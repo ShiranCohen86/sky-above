@@ -671,5 +671,5 @@
   setInterval(() => { collect(); refreshWx(); saverNote(); }, 60000);
   setInterval(() => { if (!document.hidden) { noiseRec(); lowRec(); trackHist(); detect(); watchFlip(); snap(); linkTry(); } }, 5000);
   setTimeout(collect, 5000);
-  window.skyIdeas7 = { TX, capToday, capFull, visible, saver, autoSave, contrailClass, bestHour, issPasses, sunEci, sunlit, etaFor, linkOf, shareFlight, linkOpen, linkTry, yearStats, yearGet, collect, noiseRec, lowRec, trackHist, detect, turnSum, snap, snaps, replay, wall, wallClose, flyover, FLYOVER, goNow, skyToday, noiseReport, myDay, iss, spots, buildSettings, buildButtons, watchFlip };
+  window.skyIdeas7 = { TX, visible, saver, autoSave, contrailClass, bestHour, issPasses, sunEci, sunlit, etaFor, linkOf, shareFlight, linkOpen, linkTry, yearStats, yearGet, collect, noiseRec, lowRec, trackHist, detect, turnSum, snap, snaps, replay, wall, wallClose, flyover, FLYOVER, goNow, skyToday, noiseReport, myDay, iss, spots, buildSettings, buildButtons, watchFlip };
 })();
