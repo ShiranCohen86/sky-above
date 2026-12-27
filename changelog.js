@@ -1,4 +1,4 @@
-window.APP_VERSION = "2.55.8";
+window.APP_VERSION = "2.55.9";
 window.CHANGELOG = [
-  { version: "2.55.8", date: "2026-12-25", he: ["🔒 פרטיות בהקלטות שימוש"], en: ["🔒 Recording privacy"] },
+  { version: "2.55.9", date: "2026-12-27", he: ["🔔 בלי מכסת התראות יומית"], en: ["🔔 No daily alert cap"] },
 ];

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { pick } from "../lib/alerts.mjs";
-import { clean, cleanPlaces, locsOf, run, queuedStillWanted, DAILY_CAP, backup, restore, flushTests } from "../lib/pushhub.mjs";
+import { clean, cleanPlaces, locsOf, run, queuedStillWanted, backup, restore, flushTests } from "../lib/pushhub.mjs";
 import { b64u, newVapidKeys } from "../lib/webpush.mjs";
 
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
@@ -89,14 +89,14 @@ test("run: far places alert independently, each named; close places dedupe to on
   assert.equal(sent2.length, 1);
 });
 
-test("run: daily cap is per location; legacy sent key still blocks the live location", async () => {
+test("run: no daily cap per location; legacy sent key still blocks the live location", async () => {
   const places = cleanPlaces([{ n: "ירושלים", lat: JLM[0], lon: JLM[1] }]);
   const day = new Date(NOW).toISOString().slice(0, 10);
-  const st = memStorage({ "sub:a": liveSub(places), [`cap:a:${day}`]: DAILY_CAP, [`sent:a:abc123`]: NOW - 60000 });
+  const st = memStorage({ "sub:a": liveSub(places), [`cap:a:${day}`]: 999, [`sent:a:abc123`]: NOW - 60000 });
   const sent = [];
   const fetchPlanes = async la => [{ ...inboundTo([+la, +la > 32 ? TLV[1] : JLM[1]]), hex: +la > 32 ? "abc123" : "def456" }];
   await run(st, fetchPlanes, async (s, p) => { sent.push(p); return 201; }, NOW, null, null, undefined, { groupCap: 99 });
-  assert.equal(sent.length, 1); // החי חסום (מכסה+cooldown ותיק), ירושלים מתריעה
+  assert.equal(sent.length, 1); // החי חסום (cooldown ותיק בלבד, בלי מכסה), ירושלים מתריעה
   assert.match(sent[0].body, /ירושלים/);
 });
 

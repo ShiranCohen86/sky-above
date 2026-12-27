@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { webcrypto as wc } from "node:crypto";
-import { HELD, upsert, tidy, dropQueued, adminTest, sendAndNote, recordMetrics, metrics, DAILY_CAP } from "../lib/pushhub.mjs";
+import { HELD, upsert, tidy, dropQueued, adminTest, sendAndNote, recordMetrics, metrics } from "../lib/pushhub.mjs";
 import { liveMetrics, opsSettings, saveOps, tellAdmin, eveningDigest, incident, flushIncidents, pruneOps, overview, assess } from "../lib/adminops.mjs";
 import { challenge, addPasskey, loginPasskey, sessionOk, endSession, dropPasskeys, derToRaw, b64u as pb, SESSION_MS } from "../lib/passkey.mjs";
 import { dropCard, totals, MAX_CARDS, saveVisit, forgetCard, pruneCards, people, cardView, whyHere, nickOf, cardKey, CARD_DAYS } from "../lib/insights.mjs";
@@ -157,7 +157,7 @@ test("why no alert: one reason, the most blocking first", () => {
   const s = { alerts: ["over"], updated: NOW, locAt: NOW, quiet: false }, c = { valid: true, paused: false, watch: true, today: 0 };
   assert.equal(whyNoAlert(s, NOW, c), null);
   assert.equal(whyNoAlert(s, NOW, { ...c, valid: false, paused: true }).code, "invalid"); assert.equal(whyNoAlert({ ...s, pushError: 403, disabledUntil: 5 }, NOW, { ...c, paused: true }).code, "auth");
-  assert.equal(whyNoAlert(s, NOW, { ...c, watch: false }).code, "no-watch"); assert.equal(whyNoAlert(s, NOW, { ...c, today: DAILY_CAP }).code, "cap");
+  assert.equal(whyNoAlert(s, NOW, { ...c, watch: false }).code, "no-watch"); assert.equal(whyNoAlert(s, NOW, c), null, "no daily cap reason");
   // מיקום ישן ואפליקציה סגורה לא חוסמים התראות: זו הערה, לא "למה אין לו"
   assert.equal(whyNoAlert({ ...s, locAt: NOW - 9 * DAY, updated: NOW - 20 * DAY }, NOW, c), null);
   assert.deepEqual(worthNoting({ ...s, locAt: NOW - 9 * DAY }, NOW), { code: "old-loc", days: 9 }); assert.equal(worthNoting({ ...s, locAt: NOW - 9 * DAY, manual: true }, NOW), null, "a place chosen by hand doesn't age"); assert.deepEqual(worthNoting({ ...s, updated: NOW - 20 * DAY }, NOW), { code: "away", days: 20 }); assert.equal(worthNoting(s, NOW), null);

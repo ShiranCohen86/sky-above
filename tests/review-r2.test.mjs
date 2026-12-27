@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
-import { run, flushTests, upsert, healthOf, rareHist, markRare, turnRates, queuedStillWanted, DAILY_CAP, localTime } from "../lib/pushhub.mjs";
+import { run, flushTests, upsert, healthOf, rareHist, markRare, turnRates, queuedStillWanted, localTime } from "../lib/pushhub.mjs";
 import { pick } from "../lib/alerts.mjs";
 import { b64u } from "../lib/webpush.mjs";
 
@@ -62,24 +62,19 @@ test("'right over me' uses the predicted pass, so a fast airliner isn't missed b
   assert.ok(a.queue.some(q => q.stage === "over"));
 });
 
-test("daily cap: one plane counts once, its later stages aren't blocked, and SOS or a followed flight never count", async () => {
-  const day = localTime(sub(), NOW).day, ck = `cap:test1:${day}`;
-  // מגיעים לתקרה: מטוס רגיל לא נשלח, מטוס במצוקה כן, ובלי לספור
-  const s = memStorage({ "sub:test1": sub({ alerts: ["narrow", "sos"] }), [ck]: DAILY_CAP, sosseen_dummy: 0 });
+test("2.55.9: no daily cap; regular and SOS planes both alert, stages queue", async () => {
+  const ck = `cap:test1:${localTime(sub(), NOW).day}`;
+  const s = memStorage({ "sub:test1": sub({ alerts: ["narrow", "sos"] }), [ck]: 999, sosseen_dummy: 0 });
   const sos = ac({ hex: "def456", flight: "DLH1", squawk: "7700", lat: ME[0] + 0.1 });
-  await s.put("sosseen:def456", NOW - 30000); // דיווח חירום קודם, כדי שייחשב מאושר
+  await s.put("sosseen:def456", NOW - 30000);
   const sent = [];
   await run(s, async () => [ac({ lat: ME[0] + 0.1 }), sos], async (_s, p) => { sent.push(p.hex); return 201; }, NOW);
-  assert.deepEqual(sent, ["def456"]);
-  assert.equal(await s.get(ck), DAILY_CAP);
-  // מתחת לתקרה: מטוס רגיל אחד = +1, והשלבים שלו בתור לא מוסיפים
+  assert.ok(sent.includes("def456") && sent.length >= 2, "regular plane not blocked by legacy cap counter");
   const s2 = memStorage({ "sub:test1": sub() });
   await run(s2, async () => [ac({ lat: ME[0] + 0.1 })], async () => 201, NOW);
-  assert.equal(await s2.get(ck), 1);
   const queued = [...s2.map.keys()].filter(k => k.startsWith("q:"));
   assert.ok(queued.length >= 1);
   await flushTests(s2, async () => 201, NOW + 90000);
-  assert.equal(await s2.get(ck), 1);
 });
 
 test("a queued stage is re-checked before sending: category still picked, you didn't move, lead still on", async () => {

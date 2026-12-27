@@ -34,10 +34,9 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       diag_dataStale: "נתוני הטיסות ישנים כרגע, אז התראות מושהות עד שיחזרו.",
       diag_dataPartial: "חלק ממקורות הטיסות לא עונים כרגע, מטוס עלול להחמיץ.",
       diag_placeInactive: "מקום שמור מופעל מחוץ לשעות הפעילות שלו כרגע.",
-      diag_cap: "הגעת לתקרה היומית של התראות למקום הזה היום.",
       simTitle: "סימולטור: כמה התראות היו יוצאות?", simNear: "רדיוס לבדיקה",
       simNone: "עוד לא נרשמו מעברים קרובים במכשיר. השאירו את האפליקציה פתוחה מדי פעם, והסימולטור ילמד מהמעברים האמיתיים.",
-      simResult: "מהמעברים שנרשמו במכשיר ביומיים האחרונים, עם הסוגים שבחרת ורדיוס {near} ק\"מ: {n} התראות ({matched} מעברים מתאימים, {q} נחסמו בשעות שקט, {c} בתקרה היומית). נרשם רק כשהאפליקציה פתוחה, אז זה אומדן, לא הבטחה."
+      simResult: "מהמעברים שנרשמו במכשיר ביומיים האחרונים, עם הסוגים שבחרת ורדיוס {near} ק\"מ: {n} התראות ({matched} מעברים מתאימים, {q} נחסמו בשעות שקט). נרשם רק כשהאפליקציה פתוחה, אז זה אומדן, לא הבטחה."
     },
     en: {
       group: "✨ More in the sky", kid: "🧒 Kid mode", kKidNow: "🧒 Open kid mode now", kKidAuto: "Open automatically on entry", kidHint: "A simple screen with the closest planes, until turned off here.",
@@ -69,10 +68,9 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       diag_dataStale: "Flight data is stale right now, so alerts pause until it returns.",
       diag_dataPartial: "Some flight sources are not answering right now; a plane could be missed.",
       diag_placeInactive: "An enabled saved place is outside its active hours right now.",
-      diag_cap: "You reached today's daily alert cap for this place.",
       simTitle: "Simulator: how many alerts would fire?", simNear: "Radius to test",
       simNone: "No close passes recorded on this device yet. Leave the app open now and then, and the simulator learns from real passes.",
-      simResult: "From passes recorded on this device in the last two days, with your picked types and a {near} km radius: {n} alerts ({matched} matching passes, {q} blocked by quiet hours, {c} by the daily cap). Recorded only while the app is open, so this is an estimate, not a promise."
+      simResult: "From passes recorded on this device in the last two days, with your picked types and a {near} km radius: {n} alerts ({matched} matching passes, {q} blocked by quiet hours). Recorded only while the app is open, so this is an estimate, not a promise."
     }
   };
   const tx = (k, v = {}) => String((TX[S.lang] || TX.he)[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
@@ -464,14 +462,12 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
   }
 // סימולטור הגדרות (רעיון 3): כמה התראות היו יוצאות מהמעברים שנרשמו במכשיר,
 // עם ההגדרות האלה. מעבר = {at, day, hour, cats, km} (km = מרחק המעבר הקרוב).
-// שקט חוסם חוץ ממצוקה שנבחרה; תקרה יומית 20 כמו בשרת, לכל יום בנפרד.
+// שקט חוסם חוץ ממצוקה שנבחרה; אין מכסה יומית (27.12.2026).
 window.simulatePasses = (passes, cfg = {}) => {
   const alerts = Array.isArray(cfg.alerts) ? cfg.alerts : [], near = Number(cfg.near) || 5;
-  const cap = Number.isInteger(cfg.cap) ? cfg.cap : 20;
   const inQ = h => cfg.quiet && cfg.quietFrom !== cfg.quietTo &&
     (cfg.quietFrom > cfg.quietTo ? h >= cfg.quietFrom || h < cfg.quietTo : h >= cfg.quietFrom && h < cfg.quietTo);
-  let n = 0, quietBlocked = 0, capped = 0, matched = 0;
-  const perDay = {};
+  let n = 0, quietBlocked = 0, matched = 0;
   for (const x of Array.isArray(passes) ? passes : []) {
     if (!x || !Array.isArray(x.cats) || !Number.isFinite(x.km)) continue;
     const hit = x.cats.filter(c => alerts.includes(c));
@@ -480,11 +476,9 @@ window.simulatePasses = (passes, cfg = {}) => {
     if (x.km > eff) continue;
     matched++;
     if (inQ(x.hour) && !hit.includes("sos")) { quietBlocked++; continue; }
-    const day = x.day || "";
-    if ((perDay[day] || 0) >= cap) { capped++; continue; }
-    perDay[day] = (perDay[day] || 0) + 1; n++;
+    n++;
   }
-  return { n, matched, quietBlocked, capped };
+  return { n, matched, quietBlocked };
 };
 // אבחון "למה לא קיבלתי התראה?" (רעיון 2): קודי סיבה לפי סדר חומרה, מהמצב
 // הנוכחי בלבד — בלי לנחש על העבר. ריק = הכול תקין כרגע.
@@ -499,7 +493,6 @@ window.alertDiag = (st = {}) => {
   if (st.dataStale) out.push("dataStale");
   else if (st.dataPartial) out.push("dataPartial");
   if (st.placesInactive > 0) out.push("placeInactive");
-  if (st.capReached) out.push("cap");
   return out;
 };
   // ---------- אבחון + סימולטור (רעיונות 2/3) ----------
@@ -526,9 +519,6 @@ window.alertDiag = (st = {}) => {
     const quietNow = S.quiet && S.quietFrom !== S.quietTo &&
       (S.quietFrom > S.quietTo ? hour >= S.quietFrom || hour < S.quietTo : hour >= S.quietFrom && hour < S.quietTo);
     const today = new Date().toDateString();
-    // סריקה 6, 53: התקרה סופרת רק סוגים (לא מצוקה וטיסה במעקב), ו"ממש מעליי" לבד נעצר כבר ב-14
-    const todays = store.get("sky-recent", []).filter(r => r && new Date(r.at).toDateString() === today && r.cat !== "sos" && r.cat !== "flight");
-    const overToday = todays.filter(r => r.cat === "over").length;
     const reasons = alertDiag({
       hasLoc: !!S.me, hasCats: S.alerts.length > 0 || S.flights.length > 0 || S.watchHex.length > 0,
       quietNow, pushOff: !!S.pushOff,
@@ -537,7 +527,6 @@ window.alertDiag = (st = {}) => {
       dataStale: typeof dataStale !== "undefined" && (dataStale || fails >= 3),
       dataPartial: typeof dataPartial !== "undefined" && dataPartial,
       placesInactive: places().filter(x => x.on && !placeActiveHour(x.h0, x.h1, hour)).length,
-      capReached: todays.length >= 20 || overToday >= 14
     });
     const nearSel = $("sim-near"), near = nearSel ? +nearSel.value : S.near;
     const sim = simulatePasses(passes(), { alerts: S.alerts, near, quiet: S.quiet, quietFrom: S.quietFrom, quietTo: S.quietTo });
@@ -546,7 +535,7 @@ window.alertDiag = (st = {}) => {
         : `<p class="hint">${esc(tx("diagOk"))}</p>`)
       + `<h3 class="cat-h">${esc(tx("simTitle"))}</h3>`
       + `<label class="line"><span>${esc(tx("simNear"))}</span><select id="sim-near">${[2, 5, 10, 20].map(n => `<option value="${n}"${n === near ? " selected" : ""}>${n} km</option>`).join("")}</select></label>`
-      + `<p class="hint">${esc(passes().length ? tx("simResult", { near, n: sim.n, matched: sim.matched, q: sim.quietBlocked, c: sim.capped }) : tx("simNone"))}</p>`;
+      + `<p class="hint">${esc(passes().length ? tx("simResult", { near, n: sim.n, matched: sim.matched, q: sim.quietBlocked }) : tx("simNone"))}</p>`;
     $("sim-near").addEventListener("change", drawDiag);
   }
   function buildSettings() {

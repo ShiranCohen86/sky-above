@@ -286,7 +286,7 @@ test("review: a re-sync keeps the weekly check's date, so the 'still on' push st
 test("review: batching only joins planes that get their own later alert, and the cap line counts them", () => {
   const src = read("lib/pushhub.mjs");
   assert.match(src, /const joins = e => batchable\(e\) && e\[0\]\.a\.stage !== "over" && e\[0\]\.a\.queue\?\.length > 0;/);
-  assert.match(src, /\(capCache\.get\(capKey\) \|\| 0\) \+ 1 \+ extraN >= capFor\(a\)/);
+  assert.doesNotMatch(src, /DAILY_CAP|capFor/);
   assert.match(src, /keep\.chkAt = existing\.chkAt/);
 });
 
@@ -299,15 +299,14 @@ test("review: a low pass counts once per plane, and the noise CSV can't start a 
   assert.match(read("lib/api.mjs"), /out\.status === 200 \? "public, max-age=3600" : "no-store"/);
 });
 
-test("review 2: near the daily cap, only the planes that still fit join the shared alert", async () => {
-  const { run, DAILY_CAP } = await import("../lib/pushhub.mjs");
+test("2.55.9: batching joins up to BATCH_MAX planes with no daily cap", async () => {
+  const { run } = await import("../lib/pushhub.mjs");
   const heli = (hex, call, dLat) => ({ hex, flight: call, t: "A139", category: "A7", lat: ME[0] + dLat, lon: ME[1], gs: 60, alt_baro: 900, track: 180, seen_pos: 0 });
-  const st = mem({ "sub:a": sub(), "cap:a:2026-12-22": DAILY_CAP - 2 }), out = [];
+  const st = mem({ "sub:a": sub(), "cap:a:2026-12-22": 999 }), out = [];
   await quiet(() => run(st, async () => [heli("ccc001", "HEL1", 0.030), heli("ccc002", "HEL2", 0.034), heli("ccc003", "HEL3", 0.038)], async (s, p) => { out.push(p.body); return 201; }, N, null, null, undefined, { groupCap: 99 }));
   assert.equal(out.length, 1);
-  assert.equal((out[0].match(/Also on the way: (.*)/)?.[1] || "").split(", ").length, 1, "one spot left, so one plane joins");
-  assert.match(out[0], /last alert today/);
-  assert.equal(await st.get("cap:a:2026-12-22"), DAILY_CAP);
+  assert.equal((out[0].match(/Also on the way: (.*)/)?.[1] || "").split(", ").length, 2, "both extra planes join");
+  assert.doesNotMatch(out[0], /last alert today/);
 });
 
 test("review 2: the runway-flip note waits for a clear, steady lead, so two busy runways don't flicker", () => {
@@ -356,29 +355,16 @@ test("2.46.1 (PR 98): two equally trusted sources far apart mark the plane as di
   assert.match(sos[0].payload.body, /position uncertain: sources disagree/);
 });
 
-test("2.46.1 (PR 98): in the open app, 20 alerts a day is the limit too; a plane already counted keeps its later stages", () => {
-  const { I, sb, LS, notes } = load7();
-  const day = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
-  const seen = [];
-  sb.saveRecent = (p) => seen.push(p.hex);
-  vm.runInContext(src7.replace("if (window.skyIdeas7) return;", ""), sb); // טוען שוב כדי לעטוף את saveRecent של הבדיקה
-  for (let i = 0; i < 20; i++) sb.saveRecent({ hex: "h" + i }, { id: "narrow" });
-  assert.equal(LS["sky-cap7"].h.length, 20);
-  assert.equal(LS["sky-cap7"].d, day);
-  assert.equal(notes.filter(n => /המכסה היומית/.test(n[0])).length, 1, "says once that this was the last one");
+test("2.55.9: in the open app there is no daily alert cap; disputed still doesn't alert", () => {
+  const { sb, LS, notes } = load7();
   sb.planes.set("new1", pl({ hex: "new1" }));
-  assert.equal(sb.skyMute["new1"], Infinity, "a 21st plane doesn't ring in the app");
-  sb.planes.set("h3", pl({ hex: "h3" }));
-  assert.equal(sb.skyMute["h3"], undefined, "a plane counted today still gets its 1-minute and overhead stages");
+  assert.equal(sb.skyMute["new1"], undefined, "no cap: a new plane rings");
+  sb.planes.set("d1", pl({ hex: "d1", dis: true }));
+  assert.equal(sb.skyMute["d1"], Infinity, "sources disagree: no alert");
   sb.planes.set("f1", pl({ hex: "f1", followed: true }));
   assert.equal(sb.skyMute["f1"], undefined, "followed flights always ring");
-  sb.planes.set("d1", pl({ hex: "d1", dis: true }));
-  LS["sky-cap7"] = { d: day, h: [] };
-  assert.equal(sb.skyMute["d1"], Infinity, "sources disagree: no alert");
-  sb.saveRecent({ hex: "s1", sos: "general" }, { id: "sos" });
-  assert.equal(LS["sky-cap7"].h.length, 0, "an emergency doesn't use the limit");
-  assert.equal(seen.length, 21);
-  assert.ok(I);
+  assert.equal(notes.filter(n => /המכסה היומית/.test(n[0])).length, 0);
+  assert.equal(LS["sky-cap7"], undefined);
 });
 
 test("PERF-02: first plane load runs parallel to the version check, update bar over settings, open album blocks reload", () => {
@@ -413,9 +399,9 @@ test("2.47 review r3, finding 1: a disputed plane still alerts for a followed fl
   assert.equal(pick(sub({ alerts: ["narrow", "over"] }), [p], () => 0, N).length, 0, "others still skip it");
 });
 
-test("2.47 review r3, finding 2: each joined plane is checked against its own cap", () => {
+test("2.55.9: joined planes are not checked against any cap", () => {
   const src = read("lib/pushhub.mjs");
-  assert.match(src, /if \(n <= capFor\(c\[0\]\.a\) && n <= capFor\(e\[0\]\.a\)\) extras\.push\(e\)/);
+  assert.doesNotMatch(src, /capFor|DAILY_CAP/);
 });
 
 test("2.47 review r3, finding 4: the weekly check counts 401/403 like other sends and doesn't delete", async () => {

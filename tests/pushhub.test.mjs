@@ -214,23 +214,16 @@ test("2.10.8: a failure that will not go away (413) is not retried every minute"
   assert.equal(await s.get("sent:test1:abc123"), NOW);
 });
 
-test("2.10.8: the daily cap counts the subscriber's local day and never overshoots in one run", async () => {
-  const { DAILY_CAP } = await import("../lib/pushhub.mjs");
-  // 23:30 UTC ב-17/12 הוא כבר 18/12 בישראל
-  const t = Date.UTC(2026, 11, 17, 23, 30);
-  const z = { ...sub, alerts: ["narrow", "over"], zone: "Asia/Jerusalem", updated: t };
-  const many = Array.from({ length: 5 }, (_, i) => ({ ...plane[0], hex: "abc12" + i }));
-  const s = memStorage({ "sub:test1": z, "cap:test1:2026-12-18": DAILY_CAP - 2 });
-  const r = await run(s, async () => many, async () => 201, t);
-  // 2.46: המטוסים כאן בלי שלבים מתוזמנים, אז לא מתאחדים: כל אחד בפוש משלו
-  assert.equal(r.pushed, 2);
-  assert.equal(await s.get("cap:test1:2026-12-18"), DAILY_CAP);
-  // סריקה 6, 52: "ממש מעליי" לבד נעצר ב-14, כדי להשאיר מקום לסוגים שנבחרו
-  const { TYPE_RESERVE } = await import("../lib/pushhub.mjs");
-  const o = memStorage({ "sub:test1": { ...z, alerts: ["over"] }, "cap:test1:2026-12-18": DAILY_CAP - TYPE_RESERVE });
-  assert.equal((await run(o, async () => many, async () => 201, t)).pushed, 0);
-  const o2 = memStorage({ "sub:test1": { ...z, alerts: ["over"] }, "cap:test1:2026-12-18": DAILY_CAP - TYPE_RESERVE - 1 });
-  assert.equal((await run(o2, async () => many, async () => 201, t)).pushed, 1);
+test("2.55.9: no daily alert cap; 25 planes on 25 minutes all alert", async () => {
+  const t = Date.UTC(2026, 11, 17, 10, 0);
+  const z = { ...sub, alerts: ["narrow", "over"], zone: "Asia/Jerusalem", updated: t, quiet: false };
+  const s = memStorage({ "sub:test1": z, "cap:test1:2026-12-17": 999 });
+  let total = 0;
+  for (let i = 0; i < 25; i++) {
+    const p = [{ ...plane[0], hex: "abc" + String(i).padStart(3, "0") }];
+    total += (await run(s, async () => p, async () => 201, t + i * 60000)).pushed;
+  }
+  assert.equal(total, 25, "legacy cap counter does not block, overhead included");
 });
 
 test("2.10.8: quiet hours follow the zone name across daylight saving", async () => {
@@ -252,8 +245,7 @@ test("2.10.8: a bad zone name is not stored", async () => {
   assert.deepEqual(subs.map(x => x.zone).sort(), ["Asia/Jerusalem", undefined].sort());
 });
 
-test("2.10.8: the second push is dropped when the subscriber paused, went quiet, turned alerts off or hit the cap", async () => {
-  const { DAILY_CAP } = await import("../lib/pushhub.mjs");
+test("2.10.8: the second push is dropped when the subscriber paused, went quiet or turned alerts off", async () => {
   const q = { at: NOW, p: { title: "t", body: "b", hex: "abc123" } };
   const cases = [
     { ...sub, disabledUntil: NOW + 3600000 },
@@ -269,14 +261,11 @@ test("2.10.8: the second push is dropped when the subscriber paused, went quiet,
     assert.equal(sends, 0, "case " + i);
     assert.equal(await s.get("q:test1:abc123"), undefined);
   }
-  const { localTime } = await import("../lib/pushhub.mjs");
-  // התקרה כבר נספרה בשלב הראשון של אותו מטוס: השלב השני לא נחסם ולא נספר שוב
-  const ck = `cap:test1:${localTime(sub, NOW).day}`;
-  const s = memStorage({ "sub:test1": sub, "q:test1:abc123": q, [ck]: DAILY_CAP, "pos:abc123": { at: NOW } });
+  // אין מכסה יומית: שלב שני נשלח גם עם מונה תקרה ותיק מלא
+  const s = memStorage({ "sub:test1": sub, "q:test1:abc123": q, "cap:test1:2026-12-18": 999, "pos:abc123": { at: NOW } });
   let sends = 0;
   await flushTests(s, async () => { sends++; return 201; }, NOW);
   assert.equal(sends, 1);
-  assert.equal(await s.get(ck), DAILY_CAP);
 });
 
 test("2.10.9: an alert's push lifetime matches how long it stays relevant", async () => {

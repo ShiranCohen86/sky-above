@@ -78,17 +78,17 @@ test("sendPush sends Urgency high and a sanitized Topic so queued stages collaps
   assert.equal(seen[1].Topic, undefined);
 });
 
-test("diag: capped / no-plane / location age are visible without personal data", async () => {
-  // מכסה יומית מלאה + מיקום בן 8 שעות: למה לא נשלח, בלי מיקום מדויק
-  const st = mem({ "sub:good": sub({ locAt: NOW - 8 * 3600000 }), "cap:good:2026-12-20": 20 });
+test("diag: no daily cap / no-plane / location age are visible without personal data", async () => {
+  // מונה מכסה ותיק + מיקום בן 8 שעות: אין מכסה, נשלח, בלי מיקום מדויק
+  const st = mem({ "sub:good": sub({ locAt: NOW - 8 * 3600000 }), "cap:good:2026-12-20": 999 });
   const stats = await run(st, async () => plane, async () => 201, NOW);
-  assert.equal(stats.pushed, 0);
-  assert.equal(stats.diag.capped, 1);
-  assert.equal(stats.diag.picked, 0);
+  assert.equal(stats.pushed, 1);
+  assert.equal(stats.diag.capped, undefined);
+  assert.equal(stats.diag.picked, 1);
   assert.equal(stats.diag.locAge.lt24h, 1);
   const h = healthOf(st.map.get("metrics"), NOW + 1000);
-  assert.equal(h.diag.capped, 1);
-  assert.equal(h.lastReason, "capped");
+  assert.equal(h.diag.capped, undefined);
+  assert.equal(h.lastReason, "sent");
   // אין מטוס מתאים: סיבה כנה אחרת
   const st2 = mem({ "sub:good": sub({ locAt: NOW - 60000 }) });
   await run(st2, async () => [], async () => 201, NOW);
@@ -198,7 +198,7 @@ test("health: transient error after recovery is not push-rejected; same-run 400 
   assert.equal(same.pushState, "push-rejected"); assert.equal(same.ok, false);
 });
 
-test("lastReason is honest: failed / cooldown / cap-full-no-plane / invalid-only", async () => {
+test("lastReason is honest: failed / cooldown / no-plane / invalid-only", async () => {
   // נבחר ונדחה (500 חולף) = failed, לא no-plane
   const st = mem({ "sub:good": sub({ locAt: NOW - 60000 }) });
   const stats = await run(st, async () => plane, async () => 500, NOW);
@@ -209,10 +209,10 @@ test("lastReason is honest: failed / cooldown / cap-full-no-plane / invalid-only
   const stats2 = await run(st2, async () => plane, async () => 201, NOW);
   assert.equal(stats2.diag.picked, 0); assert.equal(stats2.diag.cooldown, 1);
   assert.equal(healthOf(st2.map.get("metrics"), NOW + 1000).lastReason, "cooldown");
-  // מכסה מלאה אבל אין מטוס: המכסה לא חסמה כלום = no-plane, לא capped
-  const st3 = mem({ "sub:good": sub({ locAt: NOW - 60000 }), "cap:good:2026-12-20": 20 });
+  // אין מטוס: no-plane (אין מכסה שיכולה לחסום)
+  const st3 = mem({ "sub:good": sub({ locAt: NOW - 60000 }), "cap:good:2026-12-20": 999 });
   const stats3 = await run(st3, async () => [], async () => 201, NOW);
-  assert.equal(stats3.diag.capped, 0);
+  assert.equal(stats3.diag.capped, undefined);
   assert.equal(healthOf(st3.map.get("metrics"), NOW + 1000).lastReason, "no-plane");
   // מנוי פגום בלבד = invalid, לא no-watch
   const st4 = mem({ "sub:bad": { endpoint: EP, keys: { p256dh, auth }, lat: "x", lon: 34.8, updated: NOW } });
@@ -221,6 +221,6 @@ test("lastReason is honest: failed / cooldown / cap-full-no-plane / invalid-only
   // נבחר, לא נשלח ולא נדחה (דיכוי) ≠ no-plane
   const h = healthOf({ lastRunAt: NOW, lastOkFetchAt: NOW, subs: 1, live: 1, lastPushed: 0,
     skip: { quiet: 0, disabled: 0, noWatch: 0, invalid: 0 },
-    diag: { picked: 1, capped: 0, cooldown: 0, failed: 0 } }, NOW);
+    diag: { picked: 1, cooldown: 0, failed: 0 } }, NOW);
   assert.equal(h.lastReason, "suppressed");
 });

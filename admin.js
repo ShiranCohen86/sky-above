@@ -66,7 +66,7 @@ const proofText = w => { const p = w.proof || {}; return {
 const NOALERT = {
   invalid: () => "הרשומה פגומה. היא תתוקן כשהאפליקציה תיפתח אצלו.", auth: w => `שירות ההתראות דחה את המכשיר. ניסיון נוסף ${w.until ? "ב-" + when(w.until) : "בקרוב"}, או כשהאפליקציה תיפתח אצלו.`,
   rejected: w => `התראה נדחתה. ניסיון נוסף ${w.until ? "ב-" + when(w.until) : "בקרוב"}.`, "no-watch": () => "לא נבחרו סוגי מטוסים, טיסות או מטוסים למעקב.",
-  cap: () => "הגיע היום ל-20 התראות, התקרה היומית. מצוקה וטיסה במעקב עדיין נשלחות.", quiet: w => `עכשיו שעות השקט שלו, ${w.from}:00 עד ${w.to}:00.`,
+quiet: w => `עכשיו שעות השקט שלו, ${w.from}:00 עד ${w.to}:00.`,
   "old-loc": w => `המיקום שלו לא התעדכן ${count(w.days, "יום אחד", "ימים")}. ההתראות נשלחות לפי המקום האחרון, אבל "ממש מעל" לא נשלח עד שיתעדכן.`, away: w => `לא פתח את האפליקציה ${count(w.days, "יום אחד", "ימים")}. ההתראות נשלחות לפי המקום האחרון, ונפסקות אחרי 45 ימים.` };
 const PROBLEM = {
   push_paused: () => ["ההתראות עצורות", "עצרת אותן במתגי החירום. אף משתמש לא מקבל התראה."], cron_unknown: () => ["עוד לא נרשמה סריקה", "היא רצה כל דקה, אז זה אמור להסתדר לבד."],
@@ -135,13 +135,13 @@ function userCard(u) {
   const body = [];
   if (st && data && !data.settings.pushOn) body.push(h("div", { class: "why" }, h("b", {}, "למה אין לו התראות עכשיו"), h("p", {}, "ההתראות עצורות לכל המשתמשים, במתגי החירום.")));
   else if (u.why) body.push(h("div", { class: "why" }, h("b", {}, "למה אין לו התראות עכשיו"), h("p", {}, (NOALERT[u.why.code] || (() => u.why.code))(u.why))));
-  else if (st) body.push(h("p", { class: "ak-empty" }, a.today ? `ההתראות עובדות. קיבל היום ${count(a.today, "התראה אחת", "התראות")}.` : `ההתראות עובדות. היום עוד לא עבר לידו מטוס שבחר${a.lastPushAt ? `, והאחרונה הייתה ${ago(a.lastPushAt)}` : ""}.`));
+  else if (st) body.push(h("p", { class: "ak-empty" }, `ההתראות עובדות.${a.lastPushAt ? ` האחרונה הייתה ${ago(a.lastPushAt)}.` : ""}`));
   if (u.note) body.push(h("p", { class: "ak-note" }, "כדאי לדעת: " + NOALERT[u.note.code](u.note)));
   if (u.card) body.push(cardPart(u.card)); else body.push(h("p", { class: "ak-note" }, "לא אישר כרטיס שימוש, אז אין כאן כניסות, מטוסים או יעדים."));
   if (st) body.push(h("h3", { class: "sub-h" }, "התראות והגדרות"), AK.kv([
     ["מתריע על", st.alerts.length ? chips(st.alerts.map(cat)) : "כלום כרגע"], ["טיסות במעקב", st.flights.length ? chips(st.flights) : null], ["מטוסים במעקב", st.hexes ? num(st.hexes) : null], ["מקומות שמורים", st.places ? num(st.places) : null],
     ["הגדרות", `${st.lead ?? "?"} דק׳ מראש, עד ${st.near ?? "?"} ק"מ${st.quiet ? ", עם שעות שקט" : ""}${st.digest ? ", סיכום ערב" : ""}${st.voice ? ", הקראה" : ""}${st.sound ? "" : ", בלי צליל"}`], ["אזור זמן", st.zone && st.zone !== "Asia/Jerusalem" ? st.zone : null],
-    ["התראות", `${num(a.pushes)} בסך הכול, ${num(a.today)} היום`], ["הוצגו בטלפון", a.shown ? `${num(a.shown.n)} מתוך ${num(a.shown.sent)}, נכון ל-${when(a.shown.at)}` : null], ["אחרונה", a.lastPushAt ? `${when(a.lastPushAt)}${a.lastAlert ? ` · ${[cat(a.lastAlert.cat), a.lastAlert.call].filter(Boolean).join(" ")}` : ""}` : null],
+    ["התראות", `${num(a.pushes)} בסך הכול`], ["הוצגו בטלפון", a.shown ? `${num(a.shown.n)} מתוך ${num(a.shown.sent)}, נכון ל-${when(a.shown.at)}` : null], ["אחרונה", a.lastPushAt ? `${when(a.lastPushAt)}${a.lastAlert ? ` · ${[cat(a.lastAlert.cat), a.lastAlert.call].filter(Boolean).join(" ")}` : ""}` : null],
     ["תקלה", a.pushError || a.authStreak ? `קוד ${a.pushError || "?"}${a.pushErrorAt ? " · " + when(a.pushErrorAt) : ""}` : null], ["מיקום", locOut]]));
   body.push(h("h3", { class: "sub-h" }, "מכשיר"), AK.kv([["מכשיר", [dev(m.device), m.browser].filter(Boolean).join(" · ") || "לא ידוע"], ["עיר", place || "לא ידוע"], ["ספק", m.isp], ["שפה", (u.card?.lang || st?.lang) === "en" ? "אנגלית" : "עברית"], ["גרסה", v ? v + (isOld(v) ? " (ישנה)" : "") : "לא ידוע"], ["הצטרף", u.created ? date(u.created) : "לא ידוע"], ["נראה לאחרונה", when(seenAt(u))], ["מזהה", h("span", { dir: "ltr" }, u.id)]]));
   if (st || u.card) body.push(h("div", { class: "ak-actions" },
