@@ -252,20 +252,31 @@ if (RM) {
   for (const f of ["panTo", "panBy", "setView", "fitBounds"]) { const o = map[f].bind(map); map[f] = (a, b, c) => f === "setView" ? o(a, b, { ...c, animate: false }) : o(a, { ...b, animate: false }); }
   map.flyTo = (a, z, o) => map.setView(a, z, o);
 }
-let base = null, over = null, srcList = [];
-function setLayer(id) {
+let base = null, over = null, srcList = [], curLayer = null;
+const autoTried = new Set();
+// 2.56.2: fallback זמני רק אחרי כמה כשלונות בלי אף אריח שנטען, בלי save.
+function setLayer(id, persist = true) {
   if (!LAYERS[id]) id = "terrain";
   const l = LAYERS[id];
   if (base) map.removeLayer(base);
   if (over) { map.removeLayer(over); over = null; }
-  base = L.tileLayer(l.url, { maxZoom: l.max }).addTo(map); base.on("tileerror", () => { if (id !== "street" && S.layer === id) setLayer("street"); });
+  curLayer = id;
+  let fails = 0, loaded = false;
+  base = L.tileLayer(l.url, { maxZoom: l.max }).addTo(map);
+  base.on("tileload", () => { loaded = true; });
+  base.on("tileerror", () => {
+    if (loaded || curLayer !== id || ++fails < 4) return;
+    autoTried.add(id);
+    const next = ["street", "terrain", "topo"].find(x => x !== id && !autoTried.has(x));
+    if (next) setLayer(next, false);
+  });
   if (l.labels) over = L.tileLayer(l.labels, { maxZoom: l.max }).addTo(map);
-  S.layer = id; save();
+  if (persist) { S.layer = id; save(); autoTried.clear(); }
   for (const b of $("layers").children) b.setAttribute("aria-checked", b.dataset.id === id);
   $("layer").value = id;
   drawInfo();
 }
-function drawInfo() { const lk = a => a.map(s => ` · <a href="${s.home}" target="_blank" rel="noopener">${esc(s.credit || s.name)}</a>`).join(""), at = esc(LAYERS[S.layer].attr); $("credit").innerHTML = at + lk(srcList); $("infobox").innerHTML = at + lk(srcList.length ? srcList : SOURCES); }
+function drawInfo() { const lk = a => a.map(s => ` · <a href="${s.home}" target="_blank" rel="noopener">${esc(s.credit || s.name)}</a>`).join(""), at = esc(LAYERS[curLayer || S.layer].attr); $("credit").innerHTML = at + lk(srcList); $("infobox").innerHTML = at + lk(srcList.length ? srcList : SOURCES); }
 const PANELS = [["layers", "layers-btn"], ["legend", "legend-btn"], ["infobox", "info-btn"]];
 const shutPanels = keep => { for (const [p, b] of PANELS) if (p !== keep) { $(p).hidden = true; $(b).setAttribute("aria-expanded", false); } };
 const togglePanel = p => e => { e.stopPropagation(); shutPanels(p); const h = !$(p).hidden; $(p).hidden = h; e.currentTarget.setAttribute("aria-expanded", !h); if (!h) $(p).focus({ preventScroll: true }); };
