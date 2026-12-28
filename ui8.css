@@ -229,3 +229,28 @@ details.group.u8-g4>summary{min-height:64px;padding:10px 18px}
 [dir=rtl] .u8-it::after{transform:scaleX(-1)}
 .u8-sec{padding:12px 16px 6px}
 .u8-sec h2{margin:0 0 4px;font-size:var(--fs-3);color:var(--muted)}
+
+/* --- Density pass (2.56.1, reject 28.12): compact settings, folded explanations --- */
+/* הסבר ארוך לא תופס את המסך לפני הפקדים: שתי שורות + "עוד" בלחיצה */
+#settings .setbody{padding:6px 12px calc(28px + var(--sb))}
+#settings{padding-bottom:calc(var(--navh) + 16px)}
+#settings .group{margin-bottom:10px;border-radius:16px}
+details.group.u8-g4>summary{min-height:56px;padding:8px 16px}
+details.group>*:not(summary){margin-inline:16px}
+details.group>:last-child{margin-bottom:12px}
+#settings .hint{font-size:var(--fs-2);line-height:1.45;margin:0 16px 6px}
+#settings .hint-cont{display:none}
+#settings .hints-open .hint-cont{display:block}
+#settings .line{padding:6px 0;min-height:48px}
+#settings details.sub>summary{min-height:48px;padding:6px 0}
+#settings .wide{min-height:48px;margin-bottom:6px}
+#settings .cat{padding:5px 0;min-height:48px}
+#settings .cat .nm{font-size:var(--fs-3);line-height:1.35}
+#cats .cat>span[aria-hidden=true]{display:none}
+#settings .u8-g4 .cat-h{margin:12px 0 2px}
+.hint-fold{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer;padding-inline-end:52px;position:relative}
+.hint-fold::after{content:attr(data-more);position:absolute;inset-inline-end:6px;bottom:0;color:var(--acc);font-weight:800;background:var(--solid);padding-inline-start:8px}
+.hint-fold.open{-webkit-line-clamp:unset;display:block}
+#cats .hint-fold{-webkit-line-clamp:1}
+#cats .hint-fold.open{-webkit-line-clamp:unset}
+.nav-alert-badge{inset-inline-end:calc(50% - 36px);white-space:nowrap}
