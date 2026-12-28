@@ -199,9 +199,9 @@ input.sw::before{content:"";position:absolute;top:11px;inset-inline:4px;height:2
 input.sw:checked::before{background:var(--acc);border-color:var(--acc)}
 input.sw::after{content:"–";display:grid;place-items:center;color:var(--sw-glyph);font-size:var(--fs-1);font-weight:800;line-height:1}
 input.sw:checked::after{content:"✓";color:var(--acc)}
-.credit a{color:var(--acc);text-decoration:underline;text-underline-offset:2px;display:inline-block;padding:6px 3px;margin:-4px -1px}
+.credit a{color:var(--acc);text-decoration:underline;text-underline-offset:2px;display:inline;padding:2px 1px;margin:0;min-height:0}
 .cat{min-height:48px}
-.credit{inset-inline-end:70px;font-size:var(--fs-1);line-height:1.4;font-weight:600;color:var(--credit-tx);background:var(--credit-bg);border:var(--bd);border-radius:8px;padding:4px 8px;max-width:min(320px,calc(100vw - 140px))}
+.credit{inset-inline-end:70px;font-size:var(--fs-1);line-height:1.35;font-weight:600;color:var(--credit-tx);background:var(--credit-bg);border:var(--bd);border-radius:8px;padding:3px 7px;max-width:min(320px,calc(100vw - 140px))}
 
 /* --- Design fix C (2.55): Settings 4 grouped rows, Discover 3 insights + quiet list --- */
 /* הגדרות: שורה = כותרת + מצב חי, מגע 64, מידע לפני כפתורים */

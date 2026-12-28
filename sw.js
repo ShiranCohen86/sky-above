@@ -3,8 +3,8 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-44284ad4d2";
-const VERSION = "2.56.1"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-df490401f6";
+const VERSION = "2.56.2"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "icons/icon-192.png?v=2.56.0", "icons/icon-512.png?v=2.56.0", "icons/icon-maskable-512.png?v=2.56.0", "icons/apple-touch-icon.png?v=2.56.0"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
@@ -99,6 +99,17 @@ self.addEventListener("activate", e => { e.waitUntil((async () => {
   // שלמה במטמון הגרסה, וקובץ ישן לא יוגש במקום קובץ חסר של החדשה (25).
   const st = await caches.open(STATIC);
   await Promise.all(CORE.map(p => st.delete(p).catch(() => {})));
+  // 2.56.2: אריחי opaque ישנים מנופחים למכסה; מפנים אותם ואת העודף מעל
+  // התקרה בלבד — לא את כל האריחים בכל גרסה (פתיחה בלי רשת אחרי עדכון).
+  try {
+    const tiles = (await st.keys()).filter(k => /arcgisonline|openstreetmap|opentopomap/.test(k.url));
+    const excess = tiles.slice(0, Math.max(0, tiles.length - 160));
+    await Promise.all(excess.map(k => st.delete(k).catch(() => {})));
+    for (const k of tiles.slice(excess.length)) {
+      const hit = await st.match(k).catch(() => null);
+      if (hit && hit.type === "opaque") await st.delete(k).catch(() => {});
+    }
+  } catch {}
   for (const req of await st.keys()) { const rel = relOf(typeof req === "string" ? req : req.url);
     if (/^icons\/(icon-|apple-touch)/.test(rel) && !ICONS.includes(rel + new URL(typeof req === "string" ? req : req.url, location.href).search)) await st.delete(req).catch(() => {}); }
   await self.clients.claim();
@@ -113,14 +124,33 @@ self.addEventListener("fetch", e => {
     return;
   }
   if (u.origin !== location.origin) {
-    // אריחי מפה: מטמון מקומי כדי שמפה תישאר בלי רשת (סריקת עומק 14)
+    // אריחי מפה: מטמון מקומי כדי שמפה תישאר בלי רשת (סריקת עומק 14).
+    // 2.56.2 (מפה אפורה אצל שירן): כשל שמירה במטמון לעולם לא מפיל אריח
+    // שהגיע מהרשת — קודם await c.put לפני החזרת התשובה, ותשובת opaque
+    // מנופחת למכסה (~7MB לאריח ב-Chrome) הפילה את put, וה-catch החזיר
+    // שגיאה במקום האריח. עכשיו: CORS קודם (תשובה רגילה, בלי ניפוח),
+    // שמירה ברקע ב-waitUntil עם try, ותקרה נמוכה בהרבה.
+    // שים לב: fetch מכאן כפוף ל-CSP של sw.js, לכן מארחי האריחים חייבים
+    // להיות גם ב-connect-src ב-_headers, לא רק ב-img-src.
     if (/arcgisonline\.com|tile\.openstreetmap\.org|opentopomap\.org/.test(u.hostname)) {
-      e.respondWith(caches.open(STATIC).then(async c => {
+      e.respondWith((async () => {
+        const c = await caches.open(STATIC);
         const hit = await c.match(e.request); if (hit) return hit;
-        const r = await fetch(e.request);
-        if (r.ok || r.type === "opaque") { const tiles = (await c.keys()).filter(k => /arcgisonline|openstreetmap|opentopomap/.test(k.url)); if (tiles.length > 400) await Promise.all(tiles.slice(0, 100).map(k => c.delete(k))); await c.put(e.request, r.clone()); }
+        let r;
+        // שגיאת HTTP חוזרת כמו שהיא ולא נשמרת: אריח שגיאה במטמון היה מרעיל
+        // את התא לצמיתות (אין revalidation). נפילה ל-no-cors רק על כשל רשת/CORS.
+        try { r = await fetch(u.href, { mode: "cors", credentials: "omit" }); }
+        catch { r = await fetch(e.request); }
+        if (r.ok) {
+          const copy = r.clone();
+          e.waitUntil((async () => { try {
+            const tiles = (await c.keys()).filter(k => /arcgisonline|openstreetmap|opentopomap/.test(k.url));
+            if (tiles.length > 160) await Promise.all(tiles.slice(0, 60).map(k => c.delete(k)));
+            await c.put(e.request, copy);
+          } catch {} })());
+        }
         return r;
-      }).catch(() => Response.error()));
+      })().catch(() => Response.error()));
     }
     return;
   }

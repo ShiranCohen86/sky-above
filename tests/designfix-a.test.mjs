@@ -225,7 +225,8 @@ test("review round: admin 48px, note-x padding, --line never a fill, credit clea
     assert.match(s, /\.credit\{[^}]*max-width:min\(320px,calc\(100vw - 140px\)\)/, `${name} credit width leaves both side columns`);
   }
   assert.match(css, /\.zoomctl\{[^}]*inset-inline-end:12px;[^}]*bottom:64px\}/);
-  assert.match(ui8, /\.credit a\{[^}]*display:inline-block;padding:6px 3px/, "credit links have a larger tap area");
+  // 2.56.2: credit links stay inline with no 48px row height (device screenshot: huge attribution box)
+  assert.match(ui8, /\.credit a\{[^}]*display:inline;[^}]*min-height:0/, "credit links do not force tall rows");
   // area note: fixed overlay, position independent of banner/note/update heights
   assert.match(css, /\.areanote\{[^}]*top:calc\(168px \+ var\(--st\)\);/);
   assert.doesNotMatch(css, /\.areanote\{[^}]*--(?:alerth|noteh|updh)/);
