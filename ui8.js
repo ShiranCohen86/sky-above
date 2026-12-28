@@ -19,7 +19,7 @@
       grab: "גובה הרשימה", sheetMin: "למזער", sheetMax: "להרחיב", grabPeek: "הרשימה מוקטנת", grabHalf: "חצי מסך", grabFull: "מסך מלא",
       gpsHeld: "ה-GPS מראה שאתה ב{p}. יש באזור שיבושי GPS, אז לא שינינו את המיקום שלך.", gpsSaved: "המיקום השמור שלך הוא {p}, וזה כנראה שיבוש GPS. אפשר לבחור עיר בהגדרות, או לחכות שה-GPS יחזור.", gpsReal: "אני באמת שם", gpsAt: ["ביירות", "קהיר", "עמאן"],
       seen: "נראה לפני {s}", passed: "עבר לפני {t}", notComing: "כבר לא בדרך לכאן", noData: "אין עליו מידע עדכני",
-      mute: "להשתיק את המטוס הזה ל-24 שעות", waitingAlerts: "{n} התראות מחכות", moreAlerts: "עוד {n} התראות הופיעו", moreAlertsSos: "עוד {n} התראות הופיעו, כולל מצוקה", moreAlert1: "עוד התראה אחת הופיעה", moreAlertSos1: "עוד התראת מצוקה אחת הופיעה", muted: "השתקתי את {n} ל-24 שעות. מצוקה עדיין תגיע.",
+      mute: "להשתיק את המטוס הזה ל-24 שעות", waitingAlerts: "{n} התראות מחכות", waitingShort: "מחכות", moreHint: "עוד", lessHint: "פחות", moreAlerts: "עוד {n} התראות הופיעו", moreAlertsSos: "עוד {n} התראות הופיעו, כולל מצוקה", moreAlert1: "עוד התראה אחת הופיעה", moreAlertSos1: "עוד התראת מצוקה אחת הופיעה", muted: "השתקתי את {n} ל-24 שעות. מצוקה עדיין תגיע.",
       solo: "רק המטוס הזה במפה", soloOff: "להציג את כל המטוסים",
       gAlerts: "התראות מעליי", gVoice: "קול ושקט", gMap: "מפה ומקומות", gLoc: "מיקום ומקומות שמורים", gKids: "ילדים וכיתה", gApp: "אפליקציה ופרטיות",
       subAlerts: "{n} סוגים · עד {km} ק\"מ · {lead} דק׳ לפני", subAlertsNone: "לא נבחרו סוגים · עד {km} ק\"מ",
@@ -62,7 +62,7 @@
       grab: "List height", sheetMin: "Minimize", sheetMax: "Expand", grabPeek: "List minimized", grabHalf: "Half screen", grabFull: "Full screen",
       gpsHeld: "GPS shows you in {p}. GPS is disrupted in this region, so we kept your location as it was.", gpsSaved: "Your saved location is {p}, probably because GPS was disrupted. You can pick a city in settings, or wait for GPS to recover.", gpsReal: "I'm really there", gpsAt: ["Beirut", "Cairo", "Amman"],
       seen: "seen {s} ago", passed: "passed {t} ago", notComing: "no longer heading here", noData: "no current data",
-      mute: "Mute this plane for 24 hours", waitingAlerts: "{n} alerts waiting", moreAlerts: "{n} more alerts appeared", moreAlertsSos: "{n} more alerts appeared, including an emergency", moreAlert1: "1 more alert appeared", moreAlertSos1: "1 more emergency alert appeared", muted: "Muted {n} for 24 hours. Emergencies still come through.",
+      mute: "Mute this plane for 24 hours", waitingAlerts: "{n} alerts waiting", waitingShort: "waiting", moreHint: "More", lessHint: "Less", moreAlerts: "{n} more alerts appeared", moreAlertsSos: "{n} more alerts appeared, including an emergency", moreAlert1: "1 more alert appeared", moreAlertSos1: "1 more emergency alert appeared", muted: "Muted {n} for 24 hours. Emergencies still come through.",
       solo: "Only this plane on the map", soloOff: "Show all planes",
       gAlerts: "Overhead alerts", gVoice: "Voice & quiet", gMap: "Map & places", gLoc: "Location & saved places", gKids: "Kids and classroom", gApp: "App and privacy",
       subAlerts: "{n} types · within {km} km · {lead} min before", subAlertsNone: "No types picked · within {km} km",
@@ -682,7 +682,7 @@
     if (nav?.querySelector && nav.appendChild) {
       let badge = nav.querySelector(".nav-alert-badge");
       if (hiddenN && !badge) { badge = document.createElement("span"); badge.className = "nav-alert-badge"; badge.setAttribute("aria-hidden", "true"); nav.appendChild(badge); }
-      if (badge) { if (badge.hidden !== !hiddenN) badge.hidden = !hiddenN; if (hiddenN && badge.textContent !== String(hiddenN)) badge.textContent = hiddenN; } // רק בשינוי: כתיבת hidden זהה מפעילה את ה-MutationObserver של reveal בלולאה
+      if (badge) { if (badge.hidden !== !hiddenN) badge.hidden = !hiddenN; if (hiddenN && badge.textContent !== hiddenN + " " + tx("waitingShort")) badge.textContent = hiddenN + " " + tx("waitingShort"); } // רק בשינוי: כתיבת hidden זהה מפעילה את ה-MutationObserver של reveal בלולאה
       const lbl = hiddenN ? tx("waitingAlerts", { n: hiddenN }) : null;
       if (lbl) nav.setAttribute("aria-label", lbl); else nav.removeAttribute("aria-label");
     }
@@ -832,6 +832,30 @@
     set("map", [layer, places ? tx("subPlaces", { n: places }) : tx("subPlacesNone")].filter(Boolean).join(" · "));
     set("app", tx("subApp", { v: typeof APP_VERSION === "string" ? APP_VERSION : "" }));
   }
+  // הסבר ארוך מקופל לשתי שורות עם "עוד" (מהפך צפיפות 28.12): סטטוס ואזהרה נשארים גלויים
+  function foldHints() {
+    // רצף הסברים: הראשון מקופל, ההמשך מוסתר עד "עוד" (QA 28.12)
+    for (const el of document.querySelectorAll("#settings .hint")) {
+      const prev = el.previousElementSibling;
+      if (prev?.classList.contains("hint") && !el.classList.contains("warn") && !prev.classList.contains("warn")) el.classList.add("hint-cont");
+    }
+    for (const el of document.querySelectorAll("#settings .hint")) {
+      if (el.classList.contains("warn") || el.id === "push-status" || el.id === "where" || el.id === "version" || el.querySelector("button,select,input,a")) continue;
+      const long = el.textContent.trim().length > (el.closest("#cats") ? 40 : 90);
+      if (long && !el.dataset.fold) {
+        el.dataset.fold = "1"; el.classList.add("hint-fold");
+        el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-expanded", "false");
+        const toggle = () => { const open = el.classList.toggle("open"); el.parentElement?.classList.toggle("hints-open", open); el.setAttribute("aria-expanded", String(open)); el.dataset.more = tx(open ? "lessHint" : "moreHint"); };
+        el.addEventListener("click", toggle);
+        el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+      }
+      if (el.dataset.fold) {
+        el.classList.toggle("hint-fold", long);
+        if (!long) el.classList.remove("open");
+        el.dataset.more = tx(el.classList.contains("open") ? "lessHint" : "moreHint");
+      }
+    }
+  }
   const regroup = safe(() => {
     const body = document.querySelector("#settings .setbody"); if (!body) return;
     const srcOf = id => { const g = $(id)?.closest("details.group"); return g && !g.dataset.u8g2 ? g : null; };
@@ -900,6 +924,7 @@
     }
     groupSubs();
     // אחרי הסידור: אימוג'י מתחילת תוויות (חוץ מסוגי המטוסים ומכלי הילדים)
+    foldHints();
     for (const el of document.querySelectorAll("#settings summary h2, #settings .line > span, #settings button.wide, #settings details.sub > summary")) {
       if (el.closest("#cats,.kid,#kids-panel")) continue;
       for (const n of el.childNodes) if (n.nodeType === 3 && n.textContent.trim()) { const s = deEmoji(n.textContent); if (s !== n.textContent) n.textContent = s; break; }
