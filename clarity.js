@@ -1,6 +1,6 @@
 // Clarity trial: off unless Worker enables; consent denied, sensitive areas masked.
 (function () {
-  if (/(^|\/)(admin|privacy)(\.html)?$/.test(location.pathname)) return;
+  if (/(^|\/)(admin|privacy|terms)(\.html)?$/.test(location.pathname)) return;
   // A shared link can carry a group join code or a followed flight in the
   // URL, stripped only when lazy code loads. Recording must not race that:
   // such a session is simply not recorded.
@@ -34,5 +34,8 @@
     // the promised end. One reload at a known end time beats recording
     // past it. (MUSE-19)
     setTimeout(function () { location.reload(); }, until - now);
+    // Sleep/throttle can delay the timer past the end: re-check on wake.
+    var wake = function () { if (Date.now() >= until) location.reload(); };
+    document.addEventListener("visibilitychange", wake); addEventListener("pageshow", wake);
   }).catch(function () {});
 })();
