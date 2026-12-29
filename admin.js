@@ -231,7 +231,7 @@ const INC = { server_error: "שגיאה בשרת", scan_failed: "סריקה נכ
 const SW = { pushOn: ["שליחת התראות", "כל ההתראות נעצרות מיד, גם אלה שכבר בתור", "אף משתמש לא יקבל התראות, גם לא על מצוקה או על טיסה שהוא עוקב אחריה, עד שתדליק שוב."], newSubs: ["הרשמה להתראות", "מכשיר שכבר רשום ממשיך כרגיל. במקרה נדיר, אחרי שהדפדפן שלו התחדש, הוא יצטרך לחכות שתפתח שוב", "משתמשים חדשים לא יוכלו להפעיל התראות."],
   feedbackOpen: ["תיבת התגובות", null, "משתמשים לא יוכלו לשלוח תגובות, ויראו שהשליחה לא הצליחה."], aiCheck: ["בדיקה אוטומטית של תגובות", "עולה כסף לפי שימוש כשמוגדר מפתח AI", "תגובות חדשות יגיעו בלי מיון ובלי הצעה לתיקון."], cardsOn: ["איסוף כרטיסי שימוש", "רק ממי שאישר", "כניסות ומטוסים חדשים לא יישמרו. מה שכבר נשמר נמחק לפי התאריך כרגיל."] };
 const NT = { feedback: "תגובה חדשה", fault: "תקלה", quota: "מכסה", usage: "הצעות מהשימוש" }, MODES = [["now", "מיד לטלפון"], ["daily", "בסיכום הערב"], ["off", "בלי"]], MODE = Object.fromEntries(MODES);
-const LOG = { login: "כניסה", overview: "צפייה בסקירה", users: "צפייה במשתמשים", notes: "צפייה בתגובות", usage: "צפייה בהצעות", fixed: "תגובה סומנה כתוקנה", unfixed: "תגובה נפתחה מחדש", "delete-note": "תגובה נמחקה", backup: "גיבוי", restore: "שחזור", "passkey-add": "נוסף מכשיר לטביעת אצבע", "passkey-drop": "הוסרו מכשירי טביעת אצבע", "card-drop": "נמחק כרטיס שימוש", "hint:done": "הצעה סומנה כטופלה", "hint:ignore": "הצעה הוסתרה", "hint:show": "הצעה חזרה" };
+const LOG = { login: "כניסה", overview: "צפייה בסקירה", users: "צפייה במשתמשים", notes: "צפייה בתגובות", usage: "צפייה בהצעות", fixed: "תגובה סומנה כתוקנה", unfixed: "תגובה נפתחה מחדש", "delete-note": "תגובה נמחקה", backup: "גיבוי", restore: "שחזור", "restore-pre": "חזרה למצב שלפני השחזור", "passkey-add": "נוסף מכשיר לטביעת אצבע", "passkey-drop": "הוסרו מכשירי טביעת אצבע", "card-drop": "נמחק כרטיס שימוש", "hint:done": "הצעה סומנה כטופלה", "hint:ignore": "הצעה הוסתרה", "hint:show": "הצעה חזרה" };
 const logText = a => { const [k, b, c] = String(a.action).split(":"), who = id => people.find(u => u.id === id)?.nick || "משתמש שנמחק";
   return k === "switch" ? `${SW[b]?.[0] || b}: ${c === "on" ? "הופעל" : "כובה"}` : k === "notify" ? `${NT[b] || b}: ${MODE[c] || c}` : k === "exact-loc" ? "מיקום מדויק של " + who(b) : k === "test-push" ? "בדיקה אל " + who(b) : LOG[a.action] || a.action; };
 const pct1 = (a, b) => `${num(a)} (${(a / b * 100).toFixed(1)}%)`;
@@ -261,7 +261,7 @@ function drawSystem() {
     AK.section("יומן תקלות", AK.panel(d.incidents.length ? d.incidents.slice(0, 12).map(i => h("p", {}, h("b", {}, INC[i.t] || i.t), " ", AK.badge(Date.now() - i.last < 3600000 ? "בשעה האחרונה" : "הסתדרה", Date.now() - i.last < 3600000 ? "bad" : "ok"), h("br"), h("small", { class: "ak-empty" }, `${count(i.n, "פעם אחת", "פעמים")}, לאחרונה ${when(i.last)}${i.d ? ", " + i.d : ""}`))) : h("p", { class: "ak-empty" }, "לא נרשמו תקלות ב-14 הימים האחרונים."))),
     AK.section("יומן ניהול", fails ? h("p", { class: "ak-note" }, `${count(fails, "ניסיון כניסה כושל אחד", "ניסיונות כניסה כושלים")} ב-30 הימים האחרונים.`) : null,
       audit.length ? AK.card({ key: "log", title: `${num(audit.length)} פעולות אחרונות`, sub: `האחרונה ${ago(audit[0].at)}`, body: audit.map(a => h("p", {}, a.ok ? logText(a) : "ניסיון כניסה כושל", a.me ? "" : " · מחיבור אחר", h("br"), h("small", { class: "ak-empty" }, when(a.at)))) }) : AK.panel(h("p", { class: "ak-empty" }, "עוד אין פעולות."))));
-  $("backup-state").textContent = d.backupAt ? `הגיבוי האחרון: ${when(d.backupAt)}, ${ago(d.backupAt)}.` : "עוד לא הורד גיבוי מאז שהתאריך נרשם.";
+  $("restore-pre").hidden = !d.preRestoreAt; $("backup-state").textContent = d.backupAt ? `הגיבוי האחרון: ${when(d.backupAt)}, ${ago(d.backupAt)}.` : "עוד לא הורד גיבוי מאז שהתאריך נרשם.";
 }
 const DRAW = { home: drawHome, people: drawPeople, notes: drawNotes, system: drawSystem };
 function draw() { if (data && DRAW[tabs.current]) DRAW[tabs.current](); }
@@ -298,7 +298,7 @@ function signOut(msg) {
   data = totals = usage = stats = lastPushError = null; people = []; notes = []; audit = [];
   for (const id of ["p-home", "peopleTop", "users", "p-notes", "sys"]) $(id).replaceChildren();
   for (const x of document.querySelectorAll("dialog[open]")) x.close();
-  $("app").hidden = true; $("tabs").hidden = true; $("reload").hidden = true; $("login").hidden = false; $("finger").hidden = !(canFinger && ls.get("sky-admin-pk") === "1");
+  $("app").hidden = true; $("tabs").hidden = true; $("reload").hidden = true; $("login").hidden = false; $("finger").hidden = !canFinger;
   $("msg").textContent = ""; $("loginMsg").textContent = msg || ""; freshness();
 }
 
@@ -420,6 +420,15 @@ $("restore").addEventListener("change", async e => {
   else if (r.status === 429 || r.status === 503) say("השרת חסם את הבקשה לפני הביצוע. השחזור לא בוצע.", "bad");
   else say("השרת החזיר שגיאה, ולא ידוע אם השחזור בוצע. בדוק את המנויים לפני ניסיון חוזר.", "bad");
 });
+
+$("restore-pre").addEventListener("click", busy(async () => {
+  const pass = key.startsWith("s.") ? await password("חזרה למצב שלפני השחזור") : key; if (!pass) return;
+  if (!await sure({ title: "לחזור למצב שלפני השחזור האחרון?", text: "המפתחות והמנויים יחזרו למצב שנשמר לפני השחזור. מנויים שנוספו אחר כך לא נמחקים.", ok: "חזרה", danger: true })) return;
+  const r = await call("/admin/restore-pre", { method: "POST", body: "{}" }, pass).catch(() => null);
+  const j = r && await r.json().catch(() => null);
+  if (j && j.ok) { await load(true); toast("חזרנו למצב שלפני השחזור."); }
+  else toast(r && r.status === 401 ? "הסיסמה לא נכונה." : "אין מצב שמור לחזור אליו, או שהחזרה נכשלה.", "bad");
+}));
 
 // ---------- כניסה, יציאה ונעילת חוסר פעילות ----------
 $("loginForm").addEventListener("submit", e => { e.preventDefault(); const v = $("key").value.trim(); $("key").value = ""; if (!v) return; key = v; $("loginMsg").textContent = ""; $("msg").textContent = "טוען…"; load(); });

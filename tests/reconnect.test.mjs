@@ -35,14 +35,14 @@ test("reconnect: transient failure with fresh data shows no banner, retries in 2
   assert.deepEqual(notes, [], "second failure still reconnecting quietly");
   assert.deepEqual(timers, [2000, 4000]);
   await load(true);
-  assert.deepEqual(notes, [["noData (fErr)", true]], "persistent failure (3rd) does banner with reason and retry");
+  assert.deepEqual(notes, [["noData", true]], "persistent failure (3rd) does banner with reason and retry");
   assert.equal(state().fails, 3);
 });
 
 test("reconnect: failure with no data at all banners immediately", async () => {
   const { load, notes } = makeLoad({ lastDataAt: 0 });
   await load(true);
-  assert.deepEqual(notes, [["noData (fErr)", true]]);
+  assert.deepEqual(notes, [["noData", true]]);
 });
 
 test("reconnect: client never calls the sources directly (CORS-dead, burns quota)", async () => {

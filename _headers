@@ -30,6 +30,10 @@
   Cache-Control: no-cache
 /privacy.js
   Cache-Control: no-cache
+/terms.html
+  Cache-Control: no-cache
+/terms.js
+  Cache-Control: no-cache
 /pointer.js
   Cache-Control: no-cache
 /board.js

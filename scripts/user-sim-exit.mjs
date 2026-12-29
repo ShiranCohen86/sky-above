@@ -7,6 +7,7 @@
 export function simExitCode(runs) {
   if (!runs?.length || runs.every(r => r.crashed)) return 2;
   const bad = runs.some(r => r.crashed || r.errors?.length ||
-    r.steps?.some(s => s.status === "fail"));
+    r.steps?.some(s => s.status === "fail") ||
+    (r.device === "phone-390" && r.steps?.some(s => s.issues?.some(i => /overflow|small-target/.test(i.kind || i)))));
   return bad ? 1 : 0;
 }
