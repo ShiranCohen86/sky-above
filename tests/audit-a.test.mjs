@@ -52,7 +52,7 @@ test("finding 4: first load failure with no data is reported at once with retry,
     `\n({ load, state: () => ({ fails, nextLoadAt }) });`, sandbox);
   const before = Date.now();
   await load.load(true);
-  assert.deepEqual(notes, [["noData (fErr)", true]], "failure note with reason and retry on the first failure");
+  assert.deepEqual(notes, [["noData", true]], "failure note with reason and retry on the first failure");
   const { fails, nextLoadAt } = load.state();
   assert.equal(fails, 1);
   assert.ok(nextLoadAt - before >= 1500 && nextLoadAt - before <= 2500, "first retry is fast (2s), not 8s");

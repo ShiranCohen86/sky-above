@@ -183,7 +183,7 @@ test("every handling path stops the sound; alert tap still opens the plane with 
   assert.match(app, /\$\("note"\)\.addEventListener\("click", e => \{ if \(!topTap\(\$\("note"\), e\)\) return; stopAlertSound\(true\);/);
   assert.match(app, /else if \(\$\("alerts"\)\.firstChild\) \{ stopAlertSound\(true, \$\("alerts"\)\.firstChild\.dataset\.hex\); dismissAlert\(\$\("alerts"\)\.firstChild\); \}/);
   assert.match(app, /else if \(!\$\("note"\)\.hidden\) \{ stopAlertSound\(true\); hideNote\(\); \}/); // סגירת פס: רק קול נוכחי (43)
-  assert.match(app, /\$\("update-dismiss"\)\.addEventListener\("click", \(\) => \{ stopAlertSound\(true\); dropTop\(\$\("update-bar"\)/);
+  assert.match(app, /\$\("update-dismiss"\)\.addEventListener\("click", \(\) => \{ updSnooze = pendingVersion; stopAlertSound\(true\); dropTop\(\$\("update-bar"\)/);
   assert.match(app, /\(id === "sound" && !S\.sound\) \|\| \(id === "voice" && !S\.voice\)\) stopAlertSound\(\);/);
   assert.match(more, /\$\("whatsnew-ok"\)\.addEventListener\("click", \(\) => \{\n  stopAlertSound\(\);/);
   // הקראה חדשה לא קוטעת קודמת; cancel רק בטיפול
