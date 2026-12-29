@@ -169,7 +169,7 @@ test("smooth motion: a late or corrected update glides the marker instead of jum
   const p = { lat: 32, lon: 34.8, eLat: 0.01, eLon: -0.02, eAt: now };
   const [a] = shown(p);
   assert.ok(Math.abs(a - 32.01) < 0.001, "starts where the marker was");
-  p.eAt = now - 2500;
+  p.eTau = 900; p.eAt = now - 2500;
   assert.ok(Math.abs(shown(p)[0] - 32) < 0.001, "almost at the computed spot after 2.5 s (900ms soft correction)");
   p.eAt = now - 5000;
   assert.deepEqual([...shown(p)], [32, 34.8]);
@@ -177,6 +177,6 @@ test("smooth motion: a late or corrected update glides the marker instead of jum
   assert.deepEqual([...red({ ...p, eAt: now })], [32, 34.8], "reduced motion: no glide");
   assert.match(app, /function pos\(p, cap = 60\)/);
   assert.match(app, /Math\.min\(\(Date\.now\(\) - p\.t0\) \/ 1000, cap\)/);
-  assert.match(app, /setInterval\(moveMarkers, 100\)/);
+  assert.match(app, /requestAnimationFrame\(fr\)/);
   assert.match(app, /p\.marker\.setLatLng\(shown\(p\)\)/);
 });
