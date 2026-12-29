@@ -92,7 +92,7 @@ test("25: plane photos only over https", async () => {
 test("26-31: map motion fixes are wired", async () => {
   const [more, css] = await Promise.all(["more.js", "style.css"].map(read));
   assert.match(more, /const here = shown\(p\);/); // 30
-  assert.match(css, /\.ac svg\{[^}]*transition:transform \.3s linear\}/);
+  assert.match(css, /\.ac svg\{[^}]*transition:none\}/); // rotation at 30fps, no rubber lag
 });
 test("32-40: screen fixes are wired", async () => {
   let [app, i1, i2, i3] = await Promise.all(["app.js", "ideas.js", "ideas2.js", "ideas3.js"].map(read));

@@ -254,7 +254,6 @@ if (RM) {
 }
 let base = null, over = null, srcList = [], curLayer = null;
 const autoTried = new Set();
-// 2.56.2: fallback זמני רק אחרי כמה כשלונות בלי אף אריח שנטען, בלי save.
 function setLayer(id, persist = true) {
   if (!LAYERS[id]) id = "terrain";
   const l = LAYERS[id];
@@ -439,7 +438,8 @@ function ingest(list, extraAge = 0, fresh = true) {
   const call = (a.flight || "").trim();
   let p = planes.get(a.hex);
   if (!p) { const g = ghost.get(a.hex) || []; p = { hex: a.hex, alerted: g[1] || 0, alertStages: g[2], ls: g[3] }; planes.set(a.hex, p); }
-  const t0 = now - ((a.seen_pos || 0) + recAge) * 1000;
+  let t0 = now - ((a.seen_pos || 0) + recAge) * 1000;
+  if(p.lat0===a.lat&&p.lon0===a.lon&&a.gs>30&&p.t0<t0)t0=p.t0;
   if (p.lat0 != null) {
     const dt = Math.max(0, (t0 - p.t0) / 1000);
     const dist = Math.hypot((a.lat - p.lat0) * kyAt(a.lat), dlon(a.lon, p.lon0) * kxAt(a.lat));
@@ -466,9 +466,9 @@ function ingest(list, extraAge = 0, fresh = true) {
     kmh: (a.gs || 0) * 1.852, gsKnown: typeof a.gs === "number", altM: typeof a.alt_baro === "number" ? a.alt_baro * .3048 : typeof a.alt_geom === "number" ? a.alt_geom * .3048 : null,
     vs: (a.baro_rate ?? a.geom_rate) == null ? null : (a.baro_rate ?? a.geom_rate) * .3048 / 60,
     vsKnown: (a.baro_rate ?? a.geom_rate) != null, owner: a.ownOp || "", seen: now,
-    gnd: onGround(a), dis: a.disputed === 1, rel: a.rel, sos: sosSeen(a, t0, recFresh), squawk: a.squawk || "", rate, srcType: a.type || "", ageS: Math.round((a.seen_pos || 0) + recAge)
+    gnd: onGround(a), dis: a.disputed === 1, rel: a.rel, sos: sosSeen(a, now, recFresh), squawk: a.squawk || "", rate, srcType: a.type || "", ageS: Math.round((a.seen_pos || 0) + recAge)
   });
-  if (was) { const [la, lo] = pos(p); p.eLat = was[0] - la; p.eLon = dlon(was[1], lo); p.eAt = Math.hypot(p.eLat * 111, p.eLon * 94) > 6 ? 0 : now; }
+  if (was) { const [la, lo] = pos(p); p.eLat = was[0] - la; p.eLon = dlon(was[1], lo); const eKm = Math.hypot(p.eLat * 111, p.eLon * 94); p.eAt = eKm > 6 ? 0 : now; p.eTau=Math.min(2e4,Math.max(900,eKm*3.6e6/Math.max(p.kmh,60))); }
   const tr = p.trail || (p.trail = []);
   if (DEMO && !tr.length) {
     const r0 = p.track * Math.PI / 180;
@@ -519,7 +519,7 @@ function pos(p, cap = 60) {
   const o = pathOf(p.kmh, p.track, rate, dt, 5).slice(-1)[0];
   return [p.lat0 + o[1] / kyAt(p.lat0), p.lon0 + o[0] / kxAt(p.lat0)];
 }
-function shown(p) { const f = p.eAt && !REDUCED ? Math.exp((p.eAt - Date.now()) / 900) : 0; return f > .01 ? [p.lat + p.eLat * f, p.lon + p.eLon * f] : [p.lat, p.lon]; }
+function shown(p) { const f = p.eAt && !REDUCED ? Math.exp((p.eAt - Date.now()) / (p.eTau || 900)) : 0; return f > .01 ? [p.lat + p.eLat * f, p.lon + p.eLon * f] : [p.lat, p.lon]; }
 let placesCache = null, placesAt = 0;
 const placeId = (n, ll) => { let h = 14695981039346656037n; for (const c of String(n).replace(/[\0-\x1f\x7f\u202a-\u202e\u2066-\u2069<>]/g, "").trim().slice(0, 20) + "|" + (+ll[0].toFixed(4)) + "|" + (+ll[1].toFixed(4))) { h ^= BigInt(c.codePointAt(0)); h = (h * 1099511628211n) & 18446744073709551615n; } return "p" + h.toString(16).padStart(16, "0"); };
 function alertLocs(fresh) {
@@ -645,7 +645,7 @@ function tick() {
    const fo = dim ? 1 : Math.max(.25, 1 - Math.max(0, Date.now() - p.seen - 8e3) / 16e3); if (ac._fo !== fo) ac.style.opacity = (ac._fo = fo) < 1 ? fo : "";
     const col = picked === p.hex ? SELECTED_COLOR : p.sos && !p.stale ? SOS_COLOR : groupColor(g);
     if (ac.dataset.c !== col) { ac.dataset.c = col; ac.style.setProperty("--c", col); }
-    const svg = ac.querySelector("svg"), tr = `rotate(${p.hdg ?? p.track}deg) scale(${g === "mil" && sh === SHAPES.wide ? 1.14 : SIZE[g] || 1})`;
+    const svg = ac.querySelector("svg"), tr = `rotate(${p.hdg ?? p.track}deg) scale(${p._scale = g === "mil" && sh === SHAPES.wide ? 1.14 : SIZE[g] || 1})`;
     if (svg.style.transform !== tr) svg.style.transform = tr;
     const cs = ac.querySelector(".cs"), detail = labelDetail(p);
     if (cs.firstChild.textContent !== name) cs.firstChild.textContent = name;
@@ -732,6 +732,7 @@ function moveMarkers() {
   [p.lat, p.lon] = pos(p);
   if (!v.contains([p.lat, p.lon])) continue;
   p.marker.setLatLng(shown(p));
+  const svg=p._svg||(p._svg=p.marker.getElement()?.querySelector("svg"));if(svg&&p._scale)svg.style.transform=`rotate(${p.hdg??p.track}deg) scale(${p._scale})`;
  }
 }
 map.on("zoomend moveend", layoutLabels);
@@ -1221,7 +1222,6 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
   const ctx = ctxOf(p, cat, g, loc); alertCtxByHex.delete(p.hex); alertCtxByHex.set(p.hex, ctx); if (alertCtxByHex.size > 50) alertCtxByHex.delete(alertCtxByHex.keys().next().value);
   if (DEMO) (globalThis.__demoRecent ??= []).unshift({ ...ctx, cat: cat.id, at: Date.now() }); else saveRecent(p, cat, ctx);
   $("alerts").prepend(b);
-  // SOS לא נדחקת מפני רגילה: הקורבן הישן ביותר שאינו מצוקה.
   while ($("alerts").children.length > 2) {
     const k = [...$("alerts").children], v = [...k].reverse().find(x => !x.classList?.contains("sos")) || k[k.length - 1];
     alertOver++; if (v.classList?.contains("sos")) alertSos++;
@@ -1693,5 +1693,5 @@ loadJs("ui8.js").catch(()=>{});
 if (!navigator.connection?.saveData) (globalThis.requestIdleCallback??(f=>setTimeout(f,3000)))(()=>loadIdeas(),{timeout:4000});
 setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); }, 2000);
 setInterval(tick, 1000);
-if (!REDUCED) setInterval(moveMarkers, 100);
+if(!REDUCED){let lf=0;const fr=t=>{if(t-lf>32){lf=t;moveMarkers()}requestAnimationFrame(fr)};requestAnimationFrame(fr)}
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (fails || Date.now() >= nextLoadAt) load(true); tick(); } });
