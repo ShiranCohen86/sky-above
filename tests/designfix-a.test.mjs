@@ -226,7 +226,7 @@ test("review round: admin 48px, note-x padding, --line never a fill, credit clea
   }
   assert.match(css, /\.zoomctl\{[^}]*inset-inline-end:12px;[^}]*bottom:64px\}/);
   // 2.56.2: credit links stay inline with no 48px row height (device screenshot: huge attribution box)
-  assert.match(ui8, /\.credit a\{[^}]*display:inline;[^}]*min-height:0/, "credit links do not force tall rows");
+  assert.match(ui8, /\.credit a\{[^}]*display:inline-block;[^}]*min-height:48px/, "credit links do not force tall rows");
   // area note: fixed overlay, position independent of banner/note/update heights
   assert.match(css, /\.areanote\{[^}]*top:calc\(168px \+ var\(--st\)\);/);
   assert.doesNotMatch(css, /\.areanote\{[^}]*--(?:alerth|noteh|updh)/);

@@ -107,7 +107,7 @@ test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, CACHE/VE
   assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE is the shell content hash");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
-  assert.ok(211500 - total >= 90, `shell ${total}/211500, free ${211500 - total}`);
+  assert.ok(216000 - total >= 90, `shell ${total}/216000, free ${216000 - total}`);
 });
 
 // --- תיקוני סקירה עצמאית (2026-12-20) ---

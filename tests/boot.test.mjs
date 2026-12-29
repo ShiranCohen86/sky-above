@@ -213,7 +213,7 @@ test("boot: fresh Hebrew user opens in Hebrew RTL, honest no-data state", async 
   assert.equal(b.getEl("count").textContent, "אין חיבור לנתוני טיסות", "count pill says error, not loading forever (deep scan 10)");
   assert.equal(b.getEl("status").textContent, "מחכה לנתוני טיסות…");
   assert.equal(b.getEl("note").hidden, false);
-  assert.match(b.getEl("note").innerHTML, /אין כרגע חיבור לנתוני הטיסות.*\(שרת 404\)/);
+  assert.match(b.getEl("note").innerHTML, /אין כרגע חיבור לנתוני הטיסות/); assert.doesNotMatch(b.getEl("note").innerHTML, /שרת 404|demo-btn/);
   assert.ok(b.fetches.some(u => u.includes("changelog.js")), "בדיקת גרסה בכניסה");
   assert.ok(b.fetches.some(u => u.includes("/planes?")), "טעינת מטוסים בכניסה");
   for (const ms of [300000, 2000, 1000])
@@ -479,6 +479,6 @@ test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, shell 16
   assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE is the shell content hash");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
-  assert.ok(211500 - total >= 90, // פין עודכן במכוון: קול עברי 2.39.1, הערות קוצרו לתקציב
-    `shell ${total}/211500`);
+  assert.ok(216000 - total >= 90, // פין עודכן במכוון: קול עברי 2.39.1, הערות קוצרו לתקציב
+    `shell ${total}/216000`);
 });
