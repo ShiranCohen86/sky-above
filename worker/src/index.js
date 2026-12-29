@@ -2,7 +2,7 @@
 // הרשמה להתראות פוש, ובדיקה של השמיים כל דקה. הכול באותו Worker ובאותו origin.
 
 import { DurableObject } from "cloudflare:workers";
-import { vapid, upsert, remove, run, tidy, dropQueued, HELD, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, RESTORE_MAX, stats, welcome, muteHex, noteShown, adminTest, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, tidy, dropQueued, HELD, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, restorePre, RESTORE_MAX, stats, welcome, muteHex, noteShown, adminTest, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
 import { handleApi } from "../../lib/api.mjs";
 import { spendGlobal } from "../../lib/budget.mjs";
@@ -14,7 +14,7 @@ import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, 
 import { requestMeta, adminUsers, exactLoc } from "../../lib/adminusers.mjs";
 import { dropCard, saveVisit, forgetCard, pruneCards, people } from "../../lib/insights.mjs";
 import { errorBatch } from "../../lib/errbatch.mjs";
-import { opsSettings, saveOps, tellAdmin, eveningDigest, incident, flushIncidents, pruneOps, overview, liveMetrics } from "../../lib/adminops.mjs";
+import { opsSettings, forgetOps, saveOps, tellAdmin, eveningDigest, incident, flushIncidents, pruneOps, overview, liveMetrics } from "../../lib/adminops.mjs";
 import { challenge, addPasskey, dropPasskeys, loginPasskey, isSession, sessionOk, endSession } from "../../lib/passkey.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
 import { allow, clientIp, ipKey } from "../../lib/ratelimit.mjs";
@@ -139,7 +139,8 @@ export class Hub extends DurableObject {
   }
   async backup(who) { await auditLog(this.ctx.storage, who, true, "backup"); return backup(this.ctx.storage); }
   async backupDone(who) { await this.ctx.storage.put("ops:backupAt", Date.now()); return { ok: true }; }
-  async restore(data, who) { const r = await restore(this.ctx.storage, data); await auditLog(this.ctx.storage, who, !!r.ok, "restore"); return r; }
+  async restore(data, who) { const r = await restore(this.ctx.storage, data); forgetOps(this.ctx.storage); await auditLog(this.ctx.storage, who, !!r.ok, "restore"); return r; }
+  async restorePre(who) { const r = await restorePre(this.ctx.storage); forgetOps(this.ctx.storage); await auditLog(this.ctx.storage, who, !!r.ok, "restore-pre"); return r; }
   async dropNote(id, who) {
     const ok = await deleteNote(this.ctx.storage, id);
     if (ok) await auditLog(this.ctx.storage, who, true, "delete-note");
@@ -428,6 +429,10 @@ export default {
       }
       // גיבוי ושחזור של מפתחות הפוש והמנויים (קובץ שהמנהל שומר אצלו)
       if (u.pathname === "/admin/backup" && req.method === "GET") return json(req, await hub(env).backup(who), 200, { "Cache-Control": "no-store", "Content-Disposition": "attachment; filename=sky-above-backup.json" });
+      if (u.pathname === "/admin/restore-pre" && req.method === "POST") {
+        const r = await hub(env).restorePre(who);
+        return json(req, r, r.ok ? 200 : 400, { "Cache-Control": "no-store" });
+      }
       if (u.pathname === "/admin/restore" && req.method === "POST") {
         const r = await hub(env).restore(await readJson(req, RESTORE_MAX), who);
         return json(req, r, r.ok ? 200 : 400, { "Cache-Control": "no-store" });
@@ -474,6 +479,6 @@ export default {
     return json(req, { error: "not found" }, 404);
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(hub(env).check().then(r => console.log(JSON.stringify({ event: "check", ...r })), e => { console.log(JSON.stringify({ event: "check-failed", error: String(e?.name || "Error") })); return captureSentry(env, e, { path: "/scheduled" }); }));
+    ctx.waitUntil(hub(env).check().then(r => console.log(JSON.stringify({ event: "check", ...r })), e => { console.log(JSON.stringify({ event: "check-failed", error: String(e?.name || "Error") })); return sentryOn(env) && workerCapOk("sched:" + (e?.name || "Error")) ? captureSentry(env, e, { path: "/scheduled" }) : null; }));
   }
 };
