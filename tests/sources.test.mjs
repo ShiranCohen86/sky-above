@@ -55,9 +55,14 @@ test("the privacy page has the sections people look for", async () => {
   }
 });
 test("the privacy page gives one address to write to, and says which way gets a reply", async () => {
-  for (const [lang, reply] of [["he", /אנונימי.*אין תשובה/], ["en", /anonymous.*no reply/]]) {
+  for (const [lang, reply] of [["he", /אנונימי.*בלי תשובה אישית/], ["en", /anonymous.*no personal reply/]]) {
     const p = await page(["privacy.js"], lang), at = p.indexOf(lang === "he" ? "<h2>יצירת קשר" : "<h2>Contact"), part = p.slice(at, p.indexOf("<h2>", at + 5));
     const m = [...p.matchAll(/<a href="mailto:([^"?]+)">([^<]+)<\/a>/g)]; assert.equal(m.length, 1, lang);
     assert.equal(m[0][1], m[0][2]); assert.match(m[0][1], /^[a-z0-9.]+@[a-z0-9.]+\.[a-z]+$/); assert.ok(part.includes(m[0][0])); assert.match(part, reply);
   }
+});
+test("the version before the current one stays in the what's new history", async () => {
+  const w = {}; new Function("window", await read("changelog.js"))(w); const more = await read("more.js"), old = JSON.parse(more.match(/^window\.OLD_NEWS = (\[.*\]);?$/m)[1]).map(e => e.version);
+  assert.equal(w.CHANGELOG[0].version, w.APP_VERSION); const n = v => v.split(".").reduce((a, x) => a * 1000 + +x, 0);
+  assert.ok(old.includes("2.60.0")); assert.deepEqual(old, [...old].sort((a, b) => n(b) - n(a))); assert.equal(old.length, new Set(old).size); assert.ok(n(old[0]) < n(w.APP_VERSION));
 });
