@@ -270,4 +270,7 @@ details.group>:last-child{margin-bottom:12px}
 .hint-fold.open{-webkit-line-clamp:unset;display:block}
 #cats .hint-fold{-webkit-line-clamp:1}
 #cats .hint-fold.open{-webkit-line-clamp:unset}
+/* MKT-04: שורה מקופלת היא כפתור, לפחות 44px. מסגרת שקופה ולא padding, כדי שהשורה החתוכה לא תציץ */
+#settings .hint-fold{border-block:4px solid transparent;margin-bottom:0}
+#settings #cats .hint-fold{border-block-width:13px}
 .nav-alert-badge{inset-inline-end:calc(50% - 36px);white-space:nowrap}
