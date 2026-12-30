@@ -166,7 +166,8 @@ test("health shows today's flight-source use and how often the scan was slowed",
 });
 
 test("wiring: data age, double-buzz guard, lazy files in the version cache, What's new history, pruning", async () => {
-  const [worker, sw, app, more, hub, vercel, check, privacy] = await Promise.all(["worker/src/index.js", "sw.js", "app.js", "more.js", "lib/pushhub.mjs", "vercel.json", "scripts/check.mjs", "privacy.js"].map(read));
+  const [worker, sw, app, more, hub, vercel, check, privacy0] = await Promise.all(["worker/src/index.js", "sw.js", "app.js", "more.js", "lib/pushhub.mjs", "vercel.json", "scripts/check.mjs", "privacy.js"].map(read));
+  const privacy = privacy0 + await read("privacy-card.js"); // הדף בנוי משני קבצים
   assert.match(worker, /Number\(data\.age\)/);
   assert.match(await read("lib/flights.mjs"), /age: Math\.round\(\(now - hit\.at\) \/ 1000\)/);
   assert.match(worker, /seen_pos: \(Number\(a\.seen_pos\) \|\| 0\) \+ age/);
@@ -175,10 +176,10 @@ test("wiring: data age, double-buzz guard, lazy files in the version cache, What
   assert.match(sw, /o\.silent = true; delete o\.vibrate/);
   assert.match(app, /o\.silent = true; delete o\.vibrate/);
   assert.match(sw, /caches\.open\(CACHE\)\.then\(c => c\.match\(rel\)\)\.then\(async own => own \|\|/);
-  assert.match(check, /LAZY_FILES = \["more\.js", "ideas\.js", "ideas2\.js", "ideas3\.js", "ideas4\.js", "usage\.js", "insights\.js", "privacy-card\.js", "ideas5\.js", "ideas6\.js", "ideas7\.js", "sat\.js", "pointer\.js", "board\.js", "voice\.js", "cats2\.js", "ui8\.js", "back\.js", "sentry\.js", "clarity\.js"\]/);
+  assert.match(check, /LAZY_FILES = \["more\.js", "ideas\.js", "ideas2\.js", "ideas3\.js", "ideas4\.js", "usage\.js", "privacy-card\.js", "ideas5\.js", "ideas6\.js", "ideas7\.js", "sat\.js", "pointer\.js", "board\.js", "voice\.js", "cats2\.js", "ui8\.js", "back\.js", "sentry\.js", "clarity\.js"\]/);
   assert.match(hub, /prefix: "pk:"/);
   assert.match(privacy, /סיכום ערב/);
-  assert.match(privacy, /evening summary/);
+  assert.match(privacy, /evening summary/i);
   // מה חדש: כל הגרסאות מאז 2.14.0, גם אלו שיצאו מ-changelog.js
   const w = { };
   vm.runInNewContext(await read("changelog.js"), { window: w });

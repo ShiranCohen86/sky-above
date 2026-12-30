@@ -7,7 +7,7 @@ const root = new URL("../", import.meta.url);
 const read = p => readFile(new URL(p, root), "utf8");
 export const SHELL_FILES = ["index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "terms.html", "terms.js"];
 // קבצי lazy נכנסים ל-hash: הם נשמרים במטמון של אותה גרסה, כדי ש-app.js ישן לא ירוץ עם lazy חדש
-export const LAZY_FILES = ["more.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "insights.js", "privacy-card.js", "ideas5.js", "ideas6.js", "ideas7.js", "sat.js", "pointer.js", "board.js", "voice.js", "cats2.js", "ui8.js", "back.js", "sentry.js", "clarity.js"];
+export const LAZY_FILES = ["more.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "privacy-card.js", "ideas5.js", "ideas6.js", "ideas7.js", "sat.js", "pointer.js", "board.js", "voice.js", "cats2.js", "ui8.js", "back.js", "sentry.js", "clarity.js"];
 export async function shellHash() {
   const h = createHash("sha256");
   // lib/logo-icons.mjs במקום קבצי icons/*.png: האייקונים מוטמעים שם כ-base64
@@ -39,14 +39,14 @@ async function main() {
   if (!/he: \[[^\]]+\], en: \[[^\]]+\]/.test(changelog)) fail("changelog.js current entry needs he+en");
   // 3) דפוסי סודות בקבצים שמתפרסמים
   const SECRET = [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bghp_[A-Za-z0-9]{30,}/, /\bgithub_pat_[A-Za-z0-9_]{30,}/, /\bAKIA[0-9A-Z]{16}\b/, /\bxox[baprs]-[A-Za-z0-9-]{10,}/];
-  for (const f of [...SHELL_FILES, "admin.html", "admin.js", "adminkit.js", "insights.js"]) {
+  for (const f of [...SHELL_FILES, "admin.html", "admin.js", "adminkit.js"]) {
     const text = await read(f);
     for (const re of SECRET) if (re.test(text)) fail(`possible secret in ${f}`);
   }
   // 4) קבצי root: רק רשימה מותרת; קובץ חדש חייב החלטה מפורשת
   const ALLOWED_ROOT = new Set([".assetsignore", ".gitignore", ".vercelignore", "_headers", "admin.html", "admin.js", "adminkit.js", "adminkit.css", "app.js", "board.js",
-    "cats.js", "cats2.js", "changelog.js", "config.js", "data.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "ideas5.js", "ideas6.js", "ideas7.js", "sat.js", "sentry.js", "clarity.js", "dark.css", "ui8.js", "ui8.css", "back.js", "lf.js", "index.html", "insights.js", "lang.js", "manifest.webmanifest", "more.js",
-    "package.json", "package-lock.json", "pointer.js", "privacy.html", "privacy.js", "privacy-card.js", "terms.html", "terms.js", "README.md", "style.css", "sw.js", "usage.js", "vercel.json", "voice.js", "wrangler.jsonc"]);
+    "cats.js", "cats2.js", "changelog.js", "config.js", "data.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "ideas5.js", "ideas6.js", "ideas7.js", "sat.js", "sentry.js", "clarity.js", "dark.css", "ui8.js", "ui8.css", "back.js", "lf.js", "index.html", "lang.js", "manifest.webmanifest", "more.js",
+    "package.json", "package-lock.json", "pointer.js", "privacy.html", "privacy.js", "privacy-card.js", "terms.html", "terms.js", "sources.html", "sources.js", "README.md", "style.css", "sw.js", "usage.js", "vercel.json", "voice.js", "wrangler.jsonc"]);
   for (const e of await readdir(root, { withFileTypes: true })) {
     if (e.isFile() && !ALLOWED_ROOT.has(e.name)) fail(`unexpected root file ${e.name} — decide allowlist + .assetsignore`);
   }
@@ -58,7 +58,7 @@ async function main() {
     }
   }
   // 5) אין סקריפט inline בשום דף: ה-CSP חוסם אותו (דף הפרטיות נטען ריק בגלל זה)
-  for (const f of ["index.html", "privacy.html", "admin.html"]) {
+  for (const f of ["index.html", "privacy.html", "terms.html", "sources.html", "admin.html"]) {
     const text = await read(f);
     if (/<script(?![^>]*\bsrc=)[^>]*>/.test(text)) fail(`inline <script> in ${f} — CSP will block it`);
   }

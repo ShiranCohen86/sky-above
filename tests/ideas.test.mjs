@@ -128,7 +128,7 @@ test("will I see it: angle, night and clouds", async () => {
   assert.equal(w.seeKind({ altM: 3000, km: 3 }, -20, 10), "night");
   assert.equal(w.seeKind({ altM: 3000, km: 3 }, 40, 95), "cloud");
   assert.equal(w.seeKind({ altM: 10000, km: 80 }, 40, 0), "far");
-  const app = await read("app.js"), headers = await read("_headers"), privacy = await read("privacy.js");
+  const app = await read("app.js"), headers = await read("_headers"), privacy = await read("privacy.js") + await read("privacy-card.js");
   assert.match(app, /window\.seeLine \? seeLine\(p\) : ""/);
   assert.match(headers, /connect-src[^;]*https:\/\/api\.open-meteo\.com/);
   assert.match(privacy, /Open-Meteo/);

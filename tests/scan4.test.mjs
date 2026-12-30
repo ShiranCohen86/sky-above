@@ -63,7 +63,7 @@ test("20: turning alerts off deletes everything kept for that device", async () 
   for (const p of ["bz:", "bza:", "dg:", "dgs:", "pk:"]) await s.put(p + r.id, { x: 1 });
   await s.put(`cap:${r.id}:2026-12-19`, 3);
   await remove(s, body(3).sub.endpoint);
-  assert.deepEqual([...s.map.keys()].filter(k => k.includes(r.id)), []);
+  assert.deepEqual([...s.map.keys()].filter(k => k.includes(r.id)), ["gone:" + r.id], "only the deletion mark, so a backup can't bring it back");
 });
 
 test("22: IP hash becomes an HMAC with a secret; admin log keeps 30 days", async () => {

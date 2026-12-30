@@ -75,7 +75,7 @@ Two browser agents (Playwright, mocked flight data, no live servers):
   Runs on main twice a week (20 runs, report as an issue labelled `explorer`) or manually, not on PRs.
 
 Usage data (`usage.js`, `lib/usage.mjs`): only with the user's consent, no location or lasting ID.
-Usage card (`insights.js`, `lib/insights.mjs`): a second, separate consent. Visits, planes, destinations and tools per person, 90 days, no name and no location; turning it off deletes it. Seen only on the admin screen (`admin.html`, `admin.js`, shared kit `adminkit.*`).
+The personal usage card was removed in 2.59 (MKT-13): nothing is collected or shown, a stored card is deleted when its device opens the app, and the rest expire after 90 days (`lib/insights.mjs`).
 Daily counts (`ug:` keys, 14 days) become a numbered report for the admin page and an admin push.
 
 ## Architecture
@@ -84,7 +84,7 @@ Daily counts (`ug:` keys, 14 days) become a numbered report for the admin page a
   before first paint), Leaflet (unpkg CDN, SRI), `data.js`, `config.js`,
   `cats.js`, `changelog.js`, `app.js`, `style.css`, `sw.js`, `privacy.html`,
   `admin.html` + `admin.js`. Lazy files load after first paint or on demand
-  (`more.js`, `ideas.js`–`ideas6.js`, `usage.js`, `insights.js`, `pointer.js`, `board.js`,
+  (`more.js`, `ideas.js`–`ideas6.js`, `usage.js`, `pointer.js`, `board.js`,
   `voice.js`, `cats2.js`); the SW precaches only the first lazy files and caches the rest
   after first use, so install does not download the whole lazy set.
 - `lib/*.mjs` — shared server code: flight sources and merging
@@ -178,7 +178,7 @@ paid features or large scale requires re-checking each source's terms first.
 | [Open-Meteo](https://open-meteo.com) | current clouds/visibility/rain via `/api/weather` (location rounded to ~1 km, cached 15 min, silent `{ok:false}` on failure); hourly wind, 250 hPa temperature/humidity direct from device (contrails, quiet night, best hour) | CC BY 4.0, free non-commercial, no key |
 | [CelesTrak](https://celestrak.org) | space station orbit (TLE), via `/api/iss`; often does not answer Cloudflare, so the cron retries every 2 h and the last good orbit is kept in the Durable Object (shown with its age, up to 30 days) | public orbital data |
 | [satellite.js](https://github.com/shashwatak/satellite-js) 5.0.0 | space station pass math, vendored as `sat.js` | MIT, license header kept in the file |
-| [Esri](https://www.esri.com) / [OpenStreetMap](https://www.openstreetmap.org/copyright) / [OpenTopoMap](https://opentopomap.org) | map tiles | full attribution shown on the map at all times |
+| [Esri](https://www.esri.com) / [OpenStreetMap](https://www.openstreetmap.org/copyright) / [OpenTopoMap](https://opentopomap.org) | map tiles | attribution shown on the map at all times; every source and licence is listed in `sources.html` (`sources.js`) |
 
 Data is incomplete: planes without a transponder, or broadcasting without
 position, do not appear. **Not for navigation or flight safety.**

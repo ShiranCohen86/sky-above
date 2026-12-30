@@ -12,7 +12,7 @@ import { tlvBoard } from "../../lib/tlv.mjs";
 import { groupNew, groupScore, groupView, groupLeave } from "../../lib/groups.mjs";
 import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, auditUsersLog, listUsersAudit, saveNote, listNotes, deleteNote, markFixed, unmarkFixed, groupNotes, fixedOf, hashIp, sameKey, VIEWS } from "../../lib/feedback.mjs";
 import { requestMeta, adminUsers } from "../../lib/adminusers.mjs";
-import { dropCard, saveVisit, forgetCard, pruneCards, people } from "../../lib/insights.mjs";
+import { forgetCard, pruneCards, people } from "../../lib/insights.mjs";
 import { errorBatch } from "../../lib/errbatch.mjs";
 import { opsSettings, forgetOps, saveOps, tellAdmin, eveningDigest, incident, flushIncidents, pruneOps, overview, liveMetrics } from "../../lib/adminops.mjs";
 import { challenge, addPasskey, dropPasskeys, loginPasskey, isSession, sessionOk, endSession } from "../../lib/passkey.mjs";
@@ -57,8 +57,6 @@ export class Hub extends DurableObject {
   // קבוצה שלמה = שורה אחת ביומן, כדי שסימון של הרבה תגובות לא ידחוק ראיות אחרות
   async markFixed(ids, ver, who) { let n = 0; for (const id of ids) if (await markFixed(this.ctx.storage, id, ver)) n++; if (n) await auditUsersLog(this.ctx.storage, who, Date.now(), "fixed"); return n > 0 && n === ids.length; }
   async unmarkFixed(id, who) { const ok = await unmarkFixed(this.ctx.storage, id); if (ok) await auditUsersLog(this.ctx.storage, who, Date.now(), "unfixed"); return ok; }
-  // כרטיס שימוש אישי, רק למי שאישר (2.49). כשהמנהל כיבה את האיסוף לא נשמר כלום, אבל מחיקה עובדת תמיד
-  async visit(body, meta, who) { return (await opsSettings(this.ctx.storage)).cardsOn ? saveVisit(this.ctx.storage, body, meta, Date.now(), who) : { ok: true, off: true }; }
   async forget(id) { return forgetCard(this.ctx.storage, id); }
   async groupNew() { return groupNew(this.ctx.storage); }
   async groupScore(b) { return groupScore(this.ctx.storage, b.id, b.mid, b.name, b.scores); }
@@ -106,7 +104,6 @@ export class Hub extends DurableObject {
   }
   async actions(ok, who, action) { if (ok) await auditUsersLog(this.ctx.storage, who, Date.now(), action); return ok; }
   async saveOps(patch, who) { const r = await saveOps(this.ctx.storage, patch); if (r.changed?.includes("switch:pushOn:off")) await dropQueued(this.ctx.storage); for (const c of r.changed || []) await auditUsersLog(this.ctx.storage, who, Date.now(), c); return r; }
-  async cardDrop(id, who) { return this.actions(await dropCard(this.ctx.storage, id), who, "card-drop"); }
   async adminTest(id, who) { const r = await adminTest(this.ctx.storage, id); if (r.ok) await auditUsersLog(this.ctx.storage, who, Date.now(), "test-push:" + id); return r; }
   async hideHint(b, who) { return this.actions(await hideHint(this.ctx.storage, b && b.key, b && b.how, b && b.ver), who, "hint:" + (b && b.how)); }
   async challenge(kind) { return challenge(this.ctx.storage, kind); }
@@ -134,7 +131,7 @@ export class Hub extends DurableObject {
   async users(who) {
     await this.auditRead(who, "users");
     const u = await adminUsers(this.ctx.storage);
-    return { ...u, ...await people(this.ctx.storage, u.users) };
+    return { ...u, ...people(u.users) };
   }
   async backup(who) { await auditLog(this.ctx.storage, who, true, "backup"); return backup(this.ctx.storage); }
   async backupDone(who) { await this.ctx.storage.put("ops:backupAt", Date.now()); return { ok: true }; }
@@ -355,12 +352,8 @@ export default {
       const r = await hub(env).usage(body);
       return json(req, r, r.ok ? 200 : 400);
     }
-    // כרטיס שימוש אישי: כניסה, משך, ומה נפתח. רק ממי שאישר, ונמחק מיד כשמכבים (lib/insights.mjs)
-    if (u.pathname === "/visit" && req.method === "POST") {
-      if (!allow("visit:" + ipKey(clientIp(req)), 12, 300000)) return json(req, { error: "too many" }, 429, { "Retry-After": "300" });
-      const r = await hub(env).visit(await readJson(req, 12000), requestMeta(req), await hashIp(req.headers.get("CF-Connecting-IP"), env.IP_HASH_SECRET));
-      return json(req, r, r.ok ? 200 : r.error === "full" ? 503 : 400);
-    }
+    // כרטיס השימוש האישי הוסר (MKT-13). גרסה ישנה שעוד שולחת מקבלת תשובה רגילה, ושום דבר לא נקרא ולא נשמר
+    if (u.pathname === "/visit" && req.method === "POST") return json(req, { ok: true, off: true });
     if (u.pathname === "/visit/forget" && req.method === "POST") {
       const body = await readJson(req), r = await hub(env).forget(body && body.id);
       return json(req, r, r.ok ? 200 : 400);
@@ -407,10 +400,10 @@ export default {
       // גיבוי, שחזור והוספת מכשיר לטביעת אצבע דורשים את הסיסמה עצמה, לא רק אסימון זמני
       if (isSession(key) && /^\/admin\/(backup|restore|passkey)\b/.test(u.pathname)) return json(req, { error: "password" }, 403, nc);
       if (u.pathname === "/admin/overview" && req.method === "GET") return json(req, await hub(env).overview(who), 200, nc);
-      if (req.method === "POST" && /^\/admin\/(settings|test-push|hint|unfixed|card-drop|logout|backup\/done|passkey\/(add-start|add|drop))$/.test(u.pathname)) {
+      if (req.method === "POST" && /^\/admin\/(settings|test-push|hint|unfixed|logout|backup\/done|passkey\/(add-start|add|drop))$/.test(u.pathname)) {
         const b = await readJson(req, 8000), h = hub(env), what = u.pathname.slice(7);
         const r = what === "settings" ? await h.saveOps(b, who) : what === "test-push" ? await h.adminTest(b && b.id, who)
-          : what === "hint" ? { ok: await h.hideHint(b, who) } : what === "unfixed" ? { ok: await h.unmarkFixed(b && b.id, who) } : what === "card-drop" ? { ok: await h.cardDrop(b && b.id, who) } : what === "logout" ? (await h.logout(key), { ok: true })
+          : what === "hint" ? { ok: await h.hideHint(b, who) } : what === "unfixed" ? { ok: await h.unmarkFixed(b && b.id, who) } : what === "logout" ? (await h.logout(key), { ok: true })
           : what === "backup/done" ? await h.backupDone(who) : what === "passkey/add-start" ? { ok: true, challenge: await h.challenge("add") } : what === "passkey/add" ? await h.passkeyAdd(b, origin, who) : await h.passkeyDrop(who);
         return json(req, r || { error: "not found" }, !r || r.error === "not found" ? 404 : r.error === "too soon" ? 429 : r.error || r.ok === false ? 400 : 200, nc);
       }

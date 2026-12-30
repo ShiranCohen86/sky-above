@@ -45,7 +45,8 @@ test("57: once a day the admin gets yesterday's report, and old days are pruned"
 });
 
 test("57: the app asks once, sends only with consent, and the privacy page says so", async () => {
-  const [u, app, privacy, worker, sw] = await Promise.all(["usage.js", "app.js", "privacy.js", "worker/src/index.js", "sw.js"].map(read));
+  const [u, app, privacy0, worker, sw] = await Promise.all(["usage.js", "app.js", "privacy.js", "worker/src/index.js", "sw.js"].map(read));
+  const privacy = privacy0 + await read("privacy-card.js"); // הדף בנוי משני קבצים
   assert.match(u, /const on = \(\) => st\(\)\.on === true && !DEMO;/);
   assert.match(u, /if \(!on\(\) \|\| buf\.length >= 120\) return;/);
   assert.match(u, /if \(\(s\.visits \|\| 0\) \+ 1 < 2\) return;/);

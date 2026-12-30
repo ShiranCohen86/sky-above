@@ -34,6 +34,10 @@
   Cache-Control: no-cache
 /terms.js
   Cache-Control: no-cache
+/sources.html
+  Cache-Control: no-cache
+/sources.js
+  Cache-Control: no-cache
 /pointer.js
   Cache-Control: no-cache
 /board.js
@@ -53,8 +57,6 @@
 /admin.js
   Cache-Control: no-cache
 /usage.js
-  Cache-Control: no-cache
-/insights.js
   Cache-Control: no-cache
 /privacy-card.js
   Cache-Control: no-cache

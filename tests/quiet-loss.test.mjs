@@ -117,7 +117,7 @@ test("real places are accepted: all of Israel, abroad with the local clock, and 
   const r = phone("Asia/Jerusalem"); r.store.set("sky-gps", Date.now() + 1000); r.move(30.1219, 31.4056); assert.deepEqual([...r.S.me], [30.1219, 31.4056]);
 });
 test("the privacy page names only outside servers that the app may reach", () => {
-  const csp = read("_headers"), text = read("privacy.js"); assert.doesNotMatch(csp, /unpkg/); assert.doesNotMatch(text, /unpkg|Leaflet/);
+  const csp = read("_headers"), text = read("privacy.js") + read("privacy-card.js"); assert.doesNotMatch(csp, /unpkg/); assert.doesNotMatch(text, /unpkg|Leaflet/);
 });
 test("a sync that arrives while the reminder is being sent is not marked as warned; a held send marks nothing; five at most in a minute", async () => {
   const s = mem(), at = T0 + 38 * DAY; await upsert(s, body(), T0); const subs = () => [...s.map].filter(([k]) => k.startsWith("sub:"));

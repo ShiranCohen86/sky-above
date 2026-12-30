@@ -900,7 +900,6 @@
     moveLine("i7-flip", mapG);
     moveLine("i7-save", appG, appG.querySelector(".about-help") || $("version"));
     moveLine("usage-sw", appG, appG.querySelector(".about-help") || $("version"));
-    moveLine("card-sw", appG, appG.querySelector(".about-help") || $("version"));
     // כל קבוצה ישנה/זרה שנשארה: התוכן עובר לאפליקציה והיא מוסתרת ריקה
     for (const g of body.querySelectorAll(":scope > .group:not([data-u8g2])")) {
       if (!g.classList.contains("lang-group")) moveKids(g, appG);

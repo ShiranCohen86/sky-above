@@ -41,7 +41,7 @@ test("settings: every existing control stays reachable inside a group (nodes mov
   assert.match(ui8, /for \(const g of body\.querySelectorAll\(":scope > \.group:not\(\[data-u8g2\]\)"\)\) \{[\s\S]*?moveKids\(g, appG\);[\s\S]*?g\.hidden = true;/,
     "a late foreign group is emptied into App, never dropped with its controls");
   assert.match(ui8, /if \(diag && diag\.parentNode !== alertsG\) alertsG\.appendChild\(diag\)/);
-  for (const id of ["gb-win", "gb-voice", "digest-sw", "i7-vis", "i6-watch", "i7-flip", "i7-save", "usage-sw", "card-sw"])
+  for (const id of ["gb-win", "gb-voice", "digest-sw", "i7-vis", "i6-watch", "i7-flip", "i7-save", "usage-sw"])
     assert.match(ui8, new RegExp(`moveLine\\("${id}", (alertsG|voiceG|mapG|appG)`), `${id} has a group`);
 });
 

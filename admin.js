@@ -42,27 +42,12 @@ const tabs = AK.tabs($("tabs"), [
 const CAT = { sos: "מצוקה", fighter: "מטוסי קרב", mil: "צבאי", four: "4 מנועים", giant: "ענקים", wide: "רחבי גוף", narrow: "מטוסי נוסעים", cargo: "מטען", prop: "מדחף", small: "קטנים", biz: "מנהלים", heli: "מסוקים", il: "חברות ישראליות",
   low: "טסים נמוך", over: "ממש מעל", land: "נוחתים", up: "ממריאים", special: "טיסות מיוחדות", rare: "אורח נדיר", flight: "טיסה במעקב", digest: "סיכום ערב", pickup: "אוספים מהשדה", check: "בדיקות והפעלה", other: "אחר" };
 const cat = c => CAT[c] || c;
-const GROUP = { mil: "צבאי", heli: "מסוק", cargo: "מטען", wide: "רחב גוף", biz: "מנהלים", small: "קטן", narrow: "נוסעים רגיל", unknown: "לא ידוע" };
-const TOOL = { "i2:pickup": "אוספים מהשדה", "i2:departs": "מי ממריא מעליי", "i2:camera": "מצב מצלמה", "i2:records": "השיאים שלי", "i2:challenge": "אתגר יומי", "i3:busy": "מתי הכי עמוס", "i3:my": "הטיסות שלי", "i4:sky": "השמיים בקרוב", "i6:say": "הקראה",
-  "i6:cd": "ספירה לאחור", "i6:guess": "ניחוש לאן", "i6:week": "סיכום שבועי", "i6:mom": "רגעים", "i6:res": "כיבוי וחילוץ", "i6:heat": "מפת חום", "i6:grp": "אתגר חברים", "i7:go": "לצאת עכשיו", "i7:sky": "השמיים עכשיו", "i7:spots": "נקודות תצפית", "i7:day": "היום שלי",
-  "i7:year": "סיכום שנה", "i7:iss": "תחנת החלל", "i7:fly": "מטס", "i7:replay": "הילוך חוזר", "i7:wall": "מסך קיר", "i7:link": "שיתוף", "i7:noise": "דוח רעש", kids: "מרכז הילדים", noise: "מה רועש", tlv: "לוח נתב\"ג", album: "אלבום", alerts: "רשימת התראות", near: "הכי קרוב", settings: "הגדרות" };
-const tool = t => TOOL[t] || t;
 const DEVICE = { "Android phone": "טלפון אנדרואיד", "Android tablet": "טאבלט אנדרואיד", "Windows PC": "מחשב Windows", Mac: "מחשב Mac" };
 const dev = d => DEVICE[d] || d;
 const region = c => { try { return new Intl.DisplayNames(["he"], { type: "region" }).of(c); } catch { return c; } };
-const apt = k => { const [i, c] = k.split("|"); return c ? `${c} (${i})` : i; };
 const city = k => { const [c, n] = k.split("|"); return n && n !== "IL" ? `${c}, ${region(n)}` : c; };
 const secs = s => s < 60 ? count(Math.max(1, Math.round(s)), "שנייה", "שניות") : count(Math.round(s / 60), "דקה", "דקות");
-const PART = [["בוקר (5 עד 12)", 5, 12], ["צהריים (12 עד 17)", 12, 17], ["ערב (17 עד 22)", 17, 22], ["לילה (22 עד 5)", 22, 29]];
-const parts = hours => PART.map(([label, a, b]) => ({ label, n: Object.entries(hours || {}).reduce((s, [x, n]) => { const q = Number(x) < 5 ? Number(x) + 24 : Number(x); return q >= a && q < b ? s + n : s; }, 0) })).filter(x => x.n);
 const ranks = (rows, f = x => x) => rows.map(x => ({ label: f(x.k), n: x.n }));
-const WHY = { waiting: "מחכה למישהו שנוחת או טס", family: "הורה עם ילד", noise: "רעש המטוסים מעל הבית", fan: "חובב תעופה", alerts: "רוצה לדעת מה עבר עכשיו", play: "המשחקים והאתגרים", curious: "סקרנות כללית", new: "עוד מוקדם לדעת" };
-const proofText = w => { const p = w.proof || {}; return {
-  waiting: [p.pickup && `פתח ${count(p.pickup, "פעם אחת", "פעמים")} את "אוספים מהשדה"`, p.flights && `עקב אחרי ${count(p.flights, "טיסה אחת", "טיסות")}`, p.board && `פתח את לוח הטיסות ${count(p.board, "פעם אחת", "פעמים")}`].filter(Boolean).join(", "),
-  family: `פתח את מרכז הילדים ${count(p.kids, "פעם אחת", "פעמים")}`, noise: `פתח את כלי הרעש ${count(p.noise, "פעם אחת", "פעמים")}`,
-  fan: `פתח ${num(p.planes)} מטוסים מ-${num(p.types)} דגמים${p.special ? `, ${count(p.special, "אחד צבאי או מסוק", "צבאיים ומסוקים")}` : ""}`,
-  alerts: `${num(p.alert)} מתוך ${num(p.visits)} כניסות התחילו מהתראה`, play: `שיחק ${count(p.games, "פעם אחת", "פעמים")}`,
-  curious: `${count(p.visits, "כניסה אחת", "כניסות")}, ${count(p.planes, "מטוס אחד", "מטוסים")}, בלי דפוס ברור`, new: `רק ${count(p.visits, "כניסה אחת", "כניסות")} עד עכשיו` }[w.code] || ""; };
 const NOALERT = {
   invalid: () => "הרשומה פגומה. היא תתוקן כשהאפליקציה תיפתח אצלו.", auth: w => `שירות ההתראות דחה את המכשיר. ניסיון נוסף ${w.until ? "ב-" + when(w.until) : "בקרוב"}, או כשהאפליקציה תיפתח אצלו.`,
   rejected: w => `התראה נדחתה. ניסיון נוסף ${w.until ? "ב-" + when(w.until) : "בקרוב"}.`, "no-watch": () => "לא נבחרו סוגי מטוסים, טיסות או מטוסים למעקב.",
@@ -76,10 +61,10 @@ const PROBLEM = {
   subs_full: n => [`תקרת המנויים מלאה (${num(n)})`, "משתמשים חדשים לא יכולים להפעיל התראות."], subs_near: n => [`נוצלו ${n}% ממקומות המנויים`, "אפשר להעלות את MAX_SUBS ב-Cloudflare."], source_used: n => [`נוצלו ${n}% מהתקציב היומי של מקור הגיבוי`, "המקור הראשי ממשיך לעבוד."],
   server_errors: n => [`${count(n, "שגיאה אחת", "שגיאות")} בשרת בשעה האחרונה`, "הפירוט ביומן התקלות."], backup_old: n => [n ? `הגיבוי האחרון לפני ${count(n, "יום", "ימים")}` : "עוד לא הורד גיבוי", "בלי גיבוי, תקלה בשרת מוחקת את כל המנויים."],
   shown_gap: n => [`אצל ${count(n, "משתמש אחד", "משתמשים")} רוב ההתראות נשלחו ולא הוצגו`, "כנראה הטלפון חוסם אותן או חוסך בסוללה. הפירוט בכרטיס המשתמש, בשורה \"הוצגו בטלפון\"."],
-  subs_closed: () => ["ההרשמה להתראות סגורה", "סגרת אותה במתגי החירום."], feedback_closed: () => ["תיבת התגובות סגורה", "סגרת אותה במתגי החירום."], ai_off: () => ["הבדיקה האוטומטית של תגובות כבויה", "כיבית אותה במתגי החירום."], cards_off: () => ["איסוף כרטיסי השימוש כבוי", "כיבית אותו במתגי החירום."] };
+  subs_closed: () => ["ההרשמה להתראות סגורה", "סגרת אותה במתגי החירום."], feedback_closed: () => ["תיבת התגובות סגורה", "סגרת אותה במתגי החירום."], ai_off: () => ["הבדיקה האוטומטית של תגובות כבויה", "כיבית אותה במתגי החירום."] };
 const problem = p => (PROBLEM[p.code] || (() => [p.code, ""]))(p.n);
 const isOld = v => !!v && !!LIVE && v !== LIVE;
-const verOf = u => u.card?.ver || u.settings?.ver || null, seenAt = u => Math.max(u.updated || 0, u.card?.at || 0);
+const verOf = u => u.settings?.ver || null, seenAt = u => u.updated || 0;
 const stuck = u => u.state === "paused" || u.state === "invalid" || u.state === "no-watch";
 
 // ---------- סקירה ----------
@@ -99,39 +84,21 @@ function drawHome() {
     AK.section("היום", AK.tiles([
       { label: "מנויים להתראות", value: d.subs.n, sub: d.subs.live == null ? null : `${num(d.subs.live)} פעילים עכשיו` },
       { label: "התראות שנשלחו", value: today, sub: d.series.failed[13] ? `${num(d.series.failed[13])} נכשלו` : null },
-      { label: "נכנסו היום", value: totals?.activeByDay?.[13] || 0, sub: "ממי שאישר כרטיס" },
       { label: "גרסה חיה", value: LIVE }])),
     AK.section("14 הימים האחרונים",
       AK.bars({ title: "התראות שנשלחו", days: d.days, values: d.series.sent }),
       AK.bars({ title: "מנויים חדשים", days: d.days, values: d.series.joined }),
-      totals?.cards ? AK.bars({ title: "כניסות לאפליקציה", days: totals.days, values: totals.visitsByDay }) : null,
       h("p", { class: "ak-note" }, "ההתראות נספרות לפי שעון UTC, אז היום מתחלף ב-2 או ב-3 בלילה.")));
 }
 
 // ---------- משתמשים ----------
-const STATE = { active: ["פעיל", "ok"], quiet: ["שעות שקט", ""], paused: ["מושהה", "bad"], "no-watch": ["בלי מעקב", "warn"], invalid: ["רשומה פגומה", "bad"], "no-push": ["בלי התראות", ""] };
-const FILTERS = { all: ["הכול", () => true], stuck: ["לא מקבלים התראות", stuck], old: ["גרסה ישנה", u => isOld(verOf(u))], away: ["לא נראו שבועיים", u => Date.now() - seenAt(u) > 14 * 86400000], card: ["עם כרטיס", u => !!u.card] };
-const hay = u => [u.nick, u.id, u.meta?.city, u.meta?.device, u.meta?.isp, u.card?.meta?.city, ...(u.settings?.alerts || []).map(cat), ...(u.settings?.flights || []), ...["types", "airlines", "to", "from"].flatMap(k => (u.card?.[k] || []).map(x => x.k)), u.card ? WHY[u.card.why.code] : ""].join(" ").toLowerCase();
+const STATE = { active: ["פעיל", "ok"], quiet: ["שעות שקט", ""], paused: ["מושהה", "bad"], "no-watch": ["בלי מעקב", "warn"], invalid: ["רשומה פגומה", "bad"] };
+const FILTERS = { all: ["הכול", () => true], stuck: ["לא מקבלים התראות", stuck], old: ["גרסה ישנה", u => isOld(verOf(u))], away: ["לא נראו שבועיים", u => Date.now() - seenAt(u) > 14 * 86400000] };
+const hay = u => [u.nick, u.id, u.meta?.city, u.meta?.device, u.meta?.isp, ...(u.settings?.alerts || []).map(cat), ...(u.settings?.flights || [])].join(" ").toLowerCase();
 const chips = list => h("span", { class: "chips" }, list.map(t => h("span", { class: "chip", dir: "auto" }, t)));
-const many = (rows, f = x => x) => rows?.length ? chips(rows.map(x => `${f(x.k)} · ${num(x.n)}`)) : null;
-function visitsList(c) {
-  const line = s => h("li", {}, h("span", {}, when(s.at) + (s.via === "alert" ? " · מהתראה" : "")), h("b", {}, secs(s.sec)));
-  const hidden = c.visits - c.sessions.length;
-  return [h("ul", { class: "visits" }, c.sessions.slice(0, 5).map(line)),
-    c.sessions.length > 5 ? h("details", { "data-key": "v:" + c.nick }, h("summary", {}, `עוד ${count(c.sessions.length - 5, "כניסה אחת", "כניסות")}`), h("ul", { class: "visits" }, c.sessions.slice(5).map(line)), hidden > 0 ? h("p", { class: "ak-note" }, `ועוד ${num(hidden)} ישנות יותר ב-90 הימים האחרונים.`) : null) : null];
-}
-function cardPart(c) {
-  const w = c.why, first = c.topHours.length ? c.topHours.map(x => x + ":00").join(", ") : null;
-  return [
-    h("div", { class: "why" }, h("b", {}, "למה הוא כאן: " + (WHY[w.code] || w.code)), h("p", { class: "ak-empty" }, `הערכה. ${proofText(w)}${w.also ? `. אולי גם: ${WHY[w.also]}` : ""}`)),
-    AK.kv([["כניסות", `${num(c.visits)} ב-${count(c.days, "יום אחד", "ימים שונים")}, בערך ${num(c.perWeek)} בשבוע`], ["זמן ממוצע", secs(c.avgSec)], ["שעות רגילות", first], ["נכנס מ", Object.entries(c.via).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${{ alert: "התראה", home: "מסך הבית", web: "דפדפן" }[k] || k} ${num(n)}`).join(", ")],
-      ["מטוסים שפתח", c.planes ? `${num(c.planes)}, ${count(c.typesN, "דגם אחד", "דגמים")}` : "עוד לא"], ["דגמים", many(c.types)], ["חברות", many(c.airlines)], ["יעדים", many(c.to, apt)], ["הגיעו מ", many(c.from, apt)], ["סוגים", many(Object.entries(c.groups).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ k, n })), k => GROUP[k] || k)],
-      ["כלים", many(Object.entries(c.tools).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => ({ k, n })), tool)], ["טיסות שעקב", c.tracked.length ? chips(c.tracked.map(f => `${f.f} · ${date(f.at)}`)) : null], ["אישר את הכרטיס", date(c.created)]]),
-    h("h3", { class: "sub-h" }, "כניסות אחרונות"), visitsList(c)];
-}
 const AREA = { north: "אזור הצפון", haifa: "אזור חיפה", center: "אזור המרכז", jerusalem: "אזור ירושלים", south: "אזור הדרום", abroad: "מחוץ לישראל" };
 function userCard(u) {
-  const [label, tone] = STATE[u.state] || [u.state, ""], st = u.settings, m = { ...(u.meta || {}), ...Object.fromEntries(Object.entries(u.card?.meta || {}).filter(([, v]) => v)) }, a = u.activity, v = verOf(u);
+  const [label, tone] = STATE[u.state] || [u.state, ""], st = u.settings, m = u.meta || {}, a = u.activity, v = verOf(u);
   const place = [m.city, m.country && m.country !== "IL" ? region(m.country) : ""].filter(Boolean).join(", ");
   const locOut = u.loc ? `${AREA[u.loc.area] || "לא ידוע"}${u.loc.at ? " · " + ago(u.loc.at) : ""}` : "אין";
   const body = [];
@@ -139,29 +106,23 @@ function userCard(u) {
   else if (u.why) body.push(h("div", { class: "why" }, h("b", {}, "למה אין לו התראות עכשיו"), h("p", {}, (NOALERT[u.why.code] || (() => u.why.code))(u.why))));
   else if (st) body.push(h("p", { class: "ak-empty" }, `ההתראות עובדות.${a.lastPushAt ? ` האחרונה הייתה ${ago(a.lastPushAt)}.` : ""}`));
   if (u.note) body.push(h("p", { class: "ak-note" }, "כדאי לדעת: " + NOALERT[u.note.code](u.note)));
-  if (u.card) body.push(cardPart(u.card)); else body.push(h("p", { class: "ak-note" }, "לא אישר כרטיס שימוש, אז אין כאן כניסות, מטוסים או יעדים."));
   if (st) body.push(h("h3", { class: "sub-h" }, "התראות והגדרות"), AK.kv([
     ["מתריע על", st.alerts.length ? chips(st.alerts.map(cat)) : "כלום כרגע"], ["טיסות במעקב", st.flights.length ? chips(st.flights) : null], ["מטוסים במעקב", st.hexes ? num(st.hexes) : null], ["מקומות שמורים", st.places ? num(st.places) : null],
     ["הגדרות", `${st.lead ?? "?"} דק׳ מראש, עד ${st.near ?? "?"} ק"מ${st.quiet ? ", עם שעות שקט" : ""}${st.digest ? ", סיכום ערב" : ""}${st.voice ? ", הקראה" : ""}${st.sound ? "" : ", בלי צליל"}`], ["אזור זמן", st.zone && st.zone !== "Asia/Jerusalem" ? st.zone : null],
     ["התראות", `${num(a.pushes)} בסך הכול`], ["הוצגו בטלפון", a.shown ? `${num(a.shown.n)} מתוך ${num(a.shown.sent)}, נכון ל-${when(a.shown.at)}` : null], ["אחרונה", a.lastPushAt ? `${when(a.lastPushAt)}${a.lastAlert ? ` · ${[cat(a.lastAlert.cat), a.lastAlert.call].filter(Boolean).join(" ")}` : ""}` : null],
     ["תקלה", a.pushError || a.authStreak ? `קוד ${a.pushError || "?"}${a.pushErrorAt ? " · " + when(a.pushErrorAt) : ""}` : null], ["מיקום", locOut]]));
-  body.push(h("h3", { class: "sub-h" }, "מכשיר"), AK.kv([["מכשיר", [dev(m.device), m.browser].filter(Boolean).join(" · ") || "לא ידוע"], ["עיר", place || "לא ידוע"], ["ספק", m.isp], ["שפה", (u.card?.lang || st?.lang) === "en" ? "אנגלית" : "עברית"], ["גרסה", v ? v + (isOld(v) ? " (ישנה)" : "") : "לא ידוע"], ["הצטרף", u.created ? date(u.created) : "לא ידוע"], ["נראה לאחרונה", when(seenAt(u))], ["מזהה", h("span", { dir: "ltr" }, u.id)]]));
-  if (st || u.card) body.push(h("div", { class: "ak-actions" },
-    st && u.state !== "invalid" ? h("button", { type: "button", on: { click: act(async () => await sure({ title: `לשלוח בדיקה אל ${u.nick}?`, text: "תישלח לו התראה אמיתית לטלפון, שכתוב בה שבדקנו שההתראות מגיעות.", ok: "שליחה" }) && post("/admin/test-push", { id: u.id }), "הבדיקה נשלחה, ושירות ההתראות קיבל אותה") } }, "שליחת בדיקה") : null,
-    u.card ? h("button", { type: "button", class: "danger", on: { click: act(async () => await sure({ title: `למחוק את כרטיס השימוש של ${u.nick}?`, text: "הכניסות, המטוסים והיעדים שלו יימחקו מהשרת, ואי אפשר לשחזר. אם הוא לא כיבה את הכרטיס בהגדרות, הכניסה הבאה שלו תפתח כרטיס חדש. ההתראות שלו לא מושפעות.", ok: "מחיקה", danger: true }) && post("/admin/card-drop", { id: u.card.id }), "הכרטיס נמחק") } }, "מחיקת כרטיס השימוש") : null));
+  body.push(h("h3", { class: "sub-h" }, "מכשיר"), AK.kv([["מכשיר", [dev(m.device), m.browser].filter(Boolean).join(" · ") || "לא ידוע"], ["עיר", place || "לא ידוע"], ["ספק", m.isp], ["שפה", st?.lang === "en" ? "אנגלית" : "עברית"], ["גרסה", v ? v + (isOld(v) ? " (ישנה)" : "") : "לא ידוע"], ["הצטרף", u.created ? date(u.created) : "לא ידוע"], ["נראה לאחרונה", when(seenAt(u))], ["מזהה", h("span", { dir: "ltr" }, u.id)]]));
+  if (st) body.push(h("div", { class: "ak-actions" },
+    u.state !== "invalid" ? h("button", { type: "button", on: { click: act(async () => await sure({ title: `לשלוח בדיקה אל ${u.nick}?`, text: "תישלח לו התראה אמיתית לטלפון, שכתוב בה שבדקנו שההתראות מגיעות.", ok: "שליחה" }) && post("/admin/test-push", { id: u.id }), "הבדיקה נשלחה, ושירות ההתראות קיבל אותה") } }, "שליחת בדיקה") : null));
   return AK.card({ key: "u:" + u.id, title: u.nick, badges: [AK.badge(label, tone), isOld(v) ? AK.badge("גרסה ישנה", "warn") : null],
-    sub: [place, dev(m.device), u.card ? WHY[u.card.why.code] : null, "נראה " + ago(seenAt(u))].filter(Boolean).join(" · "), body });
+    sub: [place, dev(m.device), "נראה " + ago(seenAt(u))].filter(Boolean).join(" · "), body });
 }
 function drawTotals() {
-  const t = totals, none = "עוד אין מספיק נתונים. הם מגיעים רק ממי שאישר כרטיס שימוש.";
+  const t = totals;
   return [
-    AK.tiles([{ label: "משתמשים מוכרים", value: t.users, sub: `${num(t.cards)} אישרו כרטיס` }, { label: "חזרו ביום אחר", value: t.returning, sub: t.cards ? `מתוך ${num(t.cards)}` : null }, { label: "זמן ממוצע בכניסה", value: t.visits ? secs(t.avgSec) : "אין עדיין", sub: `${num(t.visits)} כניסות` }, { label: "עוקבים אחרי טיסה", value: Math.max(t.followers, t.pushFollowers) }]),
-    h("p", { class: "ak-note" }, "מי שנכנס בלי התראות ובלי לאשר כרטיס לא נספר כאן."),
-    AK.rank({ title: "למה הם משתמשים", rows: ranks(t.why, k => WHY[k] || k), empty: none, note: "הערכה לפי מה שפתחו. הסיבה כתובה בכל כרטיס." }),
+    AK.tiles([{ label: "משתמשים עם התראות", value: t.users }, { label: "עוקבים אחרי טיסה", value: t.followers }]),
+    h("p", { class: "ak-note" }, "מי שנכנס בלי להפעיל התראות לא נספר כאן."),
     AK.rank({ title: "מאיפה הם: ערים", rows: ranks(t.cities, city), empty: "עוד לא ידוע.", note: "לפי חיבור האינטרנט, אז לפעמים זו עיר סמוכה." }), t.countries.length > 1 ? AK.rank({ title: "מדינות", rows: ranks(t.countries, region) }) : null,
-    AK.rank({ title: "על אילו מטוסים מסתכלים", rows: ranks(t.types), empty: none }), AK.rank({ title: "לאן המטוסים האלה טסים", rows: ranks(t.to, apt), empty: none }), AK.rank({ title: "מאיפה הם מגיעים", rows: ranks(t.from, apt), empty: none }), AK.rank({ title: "חברות תעופה", rows: ranks(t.airlines), empty: none }),
-    t.groups.length ? AK.rank({ title: "סוגי מטוסים", rows: ranks(t.groups, k => GROUP[k] || k) }) : null,
-    AK.rank({ title: "מתי נכנסים", rows: parts(t.hours), empty: none }), AK.rank({ title: "כלים בשימוש", rows: ranks(t.tools, tool), empty: none }),
     stats && Object.keys(stats.byCat || {}).length ? AK.rank({ title: "על מה ביקשו התראות", rows: Object.entries(stats.byCat).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, n]) => ({ label: cat(k), n })) }) : null,
     AK.rank({ title: "מכשירים", rows: ranks(t.devices, dev), empty: "עוד לא ידוע." })];
 }
@@ -173,7 +134,7 @@ function drawPeople() {
   AK.swap($("users"),
     AK.filters({ label: "סינון משתמשים", value: uFilter, change: v => { uFilter = v; drawPeople(); }, options: Object.entries(FILTERS).map(([k, [t, f]]) => [k, `${t} (${people.filter(f).length})`]) }),
     shown.length ? shown.map(userCard) : h("p", { class: "ak-empty" }, people.length ? "אין משתמש שמתאים." : "עוד אין משתמשים."),
-    h("p", { class: "ak-note" }, "הכינוי קבוע לכל משתמש ולא קשור לשם שלו. המיקום מעוגל לכקילומטר, ואין היסטוריית מיקומים."));
+    h("p", { class: "ak-note" }, "הכינוי קבוע לכל משתמש ולא קשור לשם שלו. במקום המיקום מוצג רק אזור גדול, ואין היסטוריית מיקומים."));
 }
 
 // ---------- תגובות והצעות ----------
@@ -226,9 +187,9 @@ function drawNotes() {
 // ---------- מערכת ----------
 const INC = { server_error: "שגיאה בשרת", scan_failed: "סריקה נכשלה", source_down: "מקור הטיסות לא ענה", scan_stopped: "הסריקה עצרה", push_auth: "שירות ההתראות דחה את המפתח", push_rejected: "התראה נדחתה" };
 const SW = { pushOn: ["שליחת התראות", "כל ההתראות נעצרות מיד, גם אלה שכבר בתור", "אף משתמש לא יקבל התראות, גם לא על מצוקה או על טיסה שהוא עוקב אחריה, עד שתדליק שוב."], newSubs: ["הרשמה להתראות", "מכשיר שכבר רשום ממשיך כרגיל. במקרה נדיר, אחרי שהדפדפן שלו התחדש, הוא יצטרך לחכות שתפתח שוב", "משתמשים חדשים לא יוכלו להפעיל התראות."],
-  feedbackOpen: ["תיבת התגובות", null, "משתמשים לא יוכלו לשלוח תגובות, ויראו שהשליחה לא הצליחה."], aiCheck: ["בדיקה אוטומטית של תגובות", "עולה כסף לפי שימוש כשמוגדר מפתח AI", "תגובות חדשות יגיעו בלי מיון ובלי הצעה לתיקון."], cardsOn: ["איסוף כרטיסי שימוש", "רק ממי שאישר", "כניסות ומטוסים חדשים לא יישמרו. מה שכבר נשמר נמחק לפי התאריך כרגיל."] };
+  feedbackOpen: ["תיבת התגובות", null, "משתמשים לא יוכלו לשלוח תגובות, ויראו שהשליחה לא הצליחה."], aiCheck: ["בדיקה אוטומטית של תגובות", "עולה כסף לפי שימוש כשמוגדר מפתח AI", "תגובות חדשות יגיעו בלי מיון ובלי הצעה לתיקון."] };
 const NT = { feedback: "תגובה חדשה", fault: "תקלה", quota: "מכסה", usage: "הצעות מהשימוש" }, MODES = [["now", "מיד לטלפון"], ["daily", "בסיכום הערב"], ["off", "בלי"]], MODE = Object.fromEntries(MODES);
-const LOG = { login: "כניסה", overview: "צפייה בסקירה", users: "צפייה במשתמשים", notes: "צפייה בתגובות", usage: "צפייה בהצעות", fixed: "תגובה סומנה כתוקנה", unfixed: "תגובה נפתחה מחדש", "delete-note": "תגובה נמחקה", backup: "גיבוי", restore: "שחזור", "restore-pre": "חזרה למצב שלפני השחזור", "passkey-add": "נוסף מכשיר לטביעת אצבע", "passkey-drop": "הוסרו מכשירי טביעת אצבע", "card-drop": "נמחק כרטיס שימוש", "hint:done": "הצעה סומנה כטופלה", "hint:ignore": "הצעה הוסתרה", "hint:show": "הצעה חזרה" };
+const LOG = { login: "כניסה", overview: "צפייה בסקירה", users: "צפייה במשתמשים", notes: "צפייה בתגובות", usage: "צפייה בהצעות", fixed: "תגובה סומנה כתוקנה", unfixed: "תגובה נפתחה מחדש", "delete-note": "תגובה נמחקה", backup: "גיבוי", restore: "שחזור", "restore-pre": "חזרה למצב שלפני השחזור", "passkey-add": "נוסף מכשיר לטביעת אצבע", "passkey-drop": "הוסרו מכשירי טביעת אצבע", "hint:done": "הצעה סומנה כטופלה", "hint:ignore": "הצעה הוסתרה", "hint:show": "הצעה חזרה" };
 const logText = a => { const [k, b, c] = String(a.action).split(":"), who = id => people.find(u => u.id === id)?.nick || "משתמש שנמחק";
   return k === "switch" ? `${SW[b]?.[0] || b}: ${c === "on" ? "הופעל" : "כובה"}` : k === "notify" ? `${NT[b] || b}: ${MODE[c] || c}` : k === "exact-loc" ? "מיקום מדויק של " + who(b) : k === "test-push" ? "בדיקה אל " + who(b) : LOG[a.action] || a.action; };
 // MKT-09: כמה מהמטוסים שהבטחנו באמת עברו, לכל יום. בלי נתון מספיק לא נכנסים לאחוז
