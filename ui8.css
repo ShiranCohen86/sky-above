@@ -143,6 +143,23 @@ html.u8 #update-bar{flex-wrap:nowrap;align-items:center;gap:8px;padding:6px 8px;
 html.u8 #update-bar span{flex:1 1 auto;min-width:0}
 html.u8 #update-bar button{flex:none;padding:4px 10px}
 
+/* טלפון לאורך: שם המטוס ברוחב כל הכרטיס, ומתחתיו "לאן להסתכל" לצד ההשתקה והסגירה, כדי שהכפתורים לא ימעכו את הטקסט */
+@media(max-width:599px) and (min-height:501px){
+html.u8 .alert{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end}
+html.u8 .alert-main{grid-area:1/1/2/-1;display:block;width:100%}
+html.u8 .alert-main>span:first-child{float:inline-start;margin-inline-end:8px}
+html.u8 .u8-low{display:flex;flex-direction:column;justify-content:center;clear:both;min-height:48px;padding-inline-end:96px}
+html.u8 .alert.sos .u8-low{padding-inline-end:48px}
+html.u8 .u8-mute,html.u8 .alert-x{grid-row:1;margin:0;position:relative}
+html.u8 .u8-mute{grid-column:2}
+html.u8 .alert-x{grid-column:3}
+html.u8 .alert-more{position:absolute;top:4px;right:4px}
+html.u8[dir=rtl] .alert-more{right:auto;left:4px}
+html.u8 .alert:has(.alert-more) .u8-g1{padding-inline-end:32px}
+html.u8 .alert{position:relative}
+}
+@media(max-width:360px){html.u8 .alert-main>span:first-child{display:none}html.u8 .alert .u8-g1{font-size:var(--fs-2);line-height:1.2}html.u8 .alert .u8-g2,html.u8 .alert .u8-place{line-height:1.2}}
+
 /* מגע: ידית כיווץ נראית בכל גיליון, יעד הקשה 44px, בלי גלילת דף בזמן גרירה */
 .u8-grab2{position:absolute;top:0;left:50%;transform:translateX(-50%);width:120px;height:48px;min-height:48px;padding:0;border:0;background:transparent;border-radius:0 0 12px 12px;z-index:2;touch-action:none;cursor:grab}
 .u8-grab2:focus-visible{outline:2px solid var(--acc)}

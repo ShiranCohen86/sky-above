@@ -30,7 +30,10 @@ body:has(:is(.sheet:not(.min),#settings):not([hidden])) .alert:not(:has(.alert-s
 .alert.sos{--k:var(--sos-deep);background:var(--sos);color:var(--on-strong)}
 .alert-main{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;min-height:48px;text-align:start;flex:1;min-width:0;color:inherit}
 .alert-main>span:first-child{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--k) 16%,var(--solid))}
-.alert-txt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;line-height:1.35;max-height:5.4em} .alert-x{flex:none;width:48px;min-height:48px;margin:-4px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted)}
+.alert-txt{display:block;min-width:0;overflow-wrap:anywhere;line-height:1.35} .alert-x{flex:none;width:48px;min-height:48px;margin:-4px;margin-inline-start:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted)}
+/* מסך צר לפני ש-ui8 נטען: בלי אייקון ובכתב קטן, כדי שיישאר מקום לטקסט */
+@media(max-width:599px){.alert{font-size:var(--fs-3)}}
+@media(max-width:360px){.alert{font-size:var(--fs-1);padding-block:2px}.alert .alert-txt{line-height:1.2}.alert-main>span:first-child{display:none}.alert-x{margin:0}}
 .alert :focus-visible,.note button:focus-visible{outline-color:var(--acc)}
 .alert.sos .alert-x,.alert.sos :focus-visible{color:var(--on-strong);outline-color:var(--on-strong)}
 .status.inactive{color:var(--inactive);border-color:var(--inactive-line);font-weight:700;cursor:pointer;text-align:start}
@@ -210,7 +213,6 @@ input.sw:checked::after{inset-inline-start:27px}
 @keyframes sos-pulse{50%{opacity:.4}}
 @media(prefers-reduced-motion:reduce){.modal-card,.ac.sos svg{animation:none}}
 .alert .alert-sos{display:block;color:var(--on-sos);font-weight:800}
-.alert.sos .alert-txt{-webkit-line-clamp:4;max-height:5.4em}
 .alert-txt bdi{overflow-wrap:anywhere}
 .sos-banner{background:var(--sos-bg);border:1px solid var(--sos-line);color:var(--sos-tx);border-radius:var(--r-sm);padding:8px 10px;font-size:var(--fs-3);line-height:1.45;margin:10px 0 0}
 .flights-list{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
@@ -230,8 +232,6 @@ input.sw:checked::after{inset-inline-start:27px}
 #count{min-height:48px}
 .credit a{display:inline-block;padding:12px 6px;min-height:48px;box-sizing:border-box}
 .sheet h2{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
-.alert-fb{display:flex;gap:6px;padding:0 10px 8px}
-.alert-fb button{min-height:48px;flex:1;border-radius:10px;border:1px solid var(--grab);background:transparent;color:inherit;font:inherit}
 .near-sort{display:flex;gap:6px;padding:8px 12px}
 .near-sort button{min-height:48px;flex:1;border-radius:999px;border:1px solid var(--grab);background:transparent;color:inherit;font:inherit}
 .near-sort button[aria-pressed="true"]{background:var(--acc-soft);font-weight:700}

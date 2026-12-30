@@ -18,7 +18,6 @@ test("no duplicate notification while visible; quiet-hidden marks stages", async
   const app = await read("app.js");
   assert.ok(app.includes("!S.pushOff && swReg && canNotify()"), "owner decision 19.12: device notification also while open");
   assert.ok(app.includes("if (hush && document.hidden) { for (const d of due)"));
-  assert.ok(app.includes('data-fb="seen"') && app.includes("sky-alert-fb"));
 });
 
 test("offline snapshot, delete-all, saveData, sync precision", async () => {

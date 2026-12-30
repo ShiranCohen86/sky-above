@@ -16,11 +16,8 @@ test("banner lane: pinned to the top edge, clear of the fab column, clicks pass 
   assert.match(alerts, /inset-inline:10px 70px/, "לא על עמודת layers/legend/locate/noise/kids");
   assert.match(alerts, /pointer-events:none/, "רווחים בין באנרים לא חוסמים מפה");
   assert.match(rule(".alert"), /pointer-events:auto/, "הבאנר עצמו לחיץ");
-  assert.match(rule(".alert-txt"), /-webkit-line-clamp:4/, "עד 4 שורות: מקום, זמן וכיוון לא נחתכים (קבוצה B)");
-  assert.match(rule(".alert-txt"), /max-height:5\.4em/);
-  // SOS: תווית החירום היא שורה בפני עצמה וגולשת בנתיב הצר — clamp 4 כדי שמקום+מטוס ייראו
-  assert.match(css, /\.alert\.sos \.alert-txt\{-webkit-line-clamp:4;max-height:5\.4em\}/);
-  // שם מקום ארוך נחתך חזותית ולא בולע את פרטי המטוס (הטקסט המלא נשאר לקורא מסך)
+  assert.doesNotMatch(css, /\.alert[^{}]*\.alert-txt\{[^}]*(?:line-clamp:\d|max-height:\d)|\.alert-txt\{[^}]*(?:line-clamp:\d|max-height:\d|overflow:hidden)/, "בלי חיתוך: כל הטקסט של ההתראה נראה, גם ב-SOS");
+  // שם מקום ארוך נשבר לשורות ולא גולש
   assert.match(css, /\.alert-txt bdi\{overflow-wrap:anywhere\}/);
   // פס עדכון מתקפל לשתי שורות במקום לחתוך את הטקסט
   assert.match(css, /\.updatebar\{[^}]*flex-wrap:wrap/);
