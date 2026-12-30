@@ -7,6 +7,7 @@ import { photoFor } from "../../lib/photo.mjs";
 import { handleApi, refreshTle, tleDue } from "../../lib/api.mjs";
 import { spendGlobal } from "../../lib/budget.mjs";
 import { planesCached } from "../../lib/flights.mjs";
+import { begin, store, report, tick, FI } from "../../lib/srccompare.mjs";
 import { route } from "../../lib/route.mjs";
 import { tlvBoard } from "../../lib/tlv.mjs";
 import { groupNew, groupScore, groupView, groupLeave } from "../../lib/groups.mjs";
@@ -174,6 +175,10 @@ export class Hub extends DurableObject {
   async health() { const m = await liveMetrics(this.ctx.storage); return (await opsSettings(this.ctx.storage)).pushOn ? m : { ...m, paused: true }; }
   // תקציב גלובלי לקריאות upstream יקרות (ממצאים 7/13/17)
   async spend(entries) { return spendGlobal(this.ctx.storage, entries); }
+  // השוואת מקורות (MKT-10): סכומים בלבד, שבוע אחד
+  async cmpBegin(id) { return begin(this.ctx.storage, id, e => this.spend(e)); }
+  async cmpStore(id, s) { return store(this.ctx.storage, id, s); }
+  async cmpReport() { return report(this.ctx.storage); }
   // המסלול האחרון של תחנת החלל שהצליח (MKT-08)
   async tleGet() { return (await this.ctx.storage.get("tle")) || null; }
   async tlePut(v) { await this.ctx.storage.put("tle", v); }
@@ -476,6 +481,10 @@ export default {
   },
   async scheduled(event, env, ctx) {
     if (tleDue(event?.scheduledTime ?? Date.now())) ctx.waitUntil(refreshTle(tleStore(env)).catch(e => console.log(JSON.stringify({ event: "tle-failed", error: String(e?.name || "Error") }))));
+    // רץ כאן ולא ב-Hub, כדי לא לקחת קריאות מהתקציב של סריקת ההתראות. גיבוי רק למקור שאין לו מכסה
+    if (env.FLYITALYADSB_API_KEY) ctx.waitUntil(tick(hub(env), (la, lo, name) => planesCached(la, lo, { sources: [name], flyKey: env.FLYITALYADSB_API_KEY,
+      ...(name === FI ? { fallback: env.PLANES_API || "", fallbackKey: env.PLANES_API_KEY || "" } : {}) }), event?.scheduledTime ?? Date.now())
+      .catch(e => console.log(JSON.stringify({ event: "source-compare-failed", error: String(e?.name || "Error") }))));
     ctx.waitUntil(hub(env).check().then(r => console.log(JSON.stringify({ event: "check", ...r })), e => { console.log(JSON.stringify({ event: "check-failed", error: String(e?.name || "Error") })); return sentryOn(env) && workerCapOk("sched:" + (e?.name || "Error")) ? captureSentry(env, e, { path: "/scheduled" }) : null; }));
   }
 };
