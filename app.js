@@ -428,7 +428,7 @@ function sosSeen(a, now, fresh = true) {
  return DEMO || now - sosFirst.get(a.hex) >= SOS_CONFIRM_MS ? k : "";
 }
 function dropOld(now, ms) {
- for (const [hex, p] of planes) if (now - p.seen > ms) { if (p.marker) map.removeLayer(p.marker); if (p.alerted || p.ls) ghost.set(hex, [now, p.alerted, p.alertStages, p.ls]); planes.delete(hex); sosFirst.delete(hex); if (hex !== picked) EXTRA.delete(hex); }
+ for (const [hex, p] of planes) if (now - p.seen > (p.down ? 2e4 : ms)) { if (p.marker) map.removeLayer(p.marker); if (p.alerted || p.ls) ghost.set(hex, [now, p.alerted, p.alertStages, p.ls]); planes.delete(hex); sosFirst.delete(hex); if (hex !== picked) EXTRA.delete(hex); }
 }
 function ingest(list, extraAge = 0, fresh = true, lost) {
  const now = Date.now();
@@ -436,7 +436,7 @@ function ingest(list, extraAge = 0, fresh = true, lost) {
  try {
  const a = cleanRecord(raw);
  if (!a) continue;
-  if (a.alt_baro === "ground") { const g = lost && planes.get(a.hex); if (g) g.seen = Math.min(g.seen, now - 7e4); continue; } // נחת: לא מחכים למקור שנפל
+  if (a.alt_baro === "ground") { const g = planes.get(a.hex); if (g) g.down = 1; continue; } // נחת: לא מחכים למקור שנפל
  const recAge = raw._age ?? extraAge, recFresh = fresh && !raw._stale;
  const call = (a.flight || "").trim();
  let p = planes.get(a.hex);
@@ -461,7 +461,7 @@ function ingest(list, extraAge = 0, fresh = true, lost) {
   if (p.est != null && Math.sign(est) === Math.sign(p.est) && Math.abs(est) <= 3) rate = Math.max(-.5, Math.min(.5, (p.est + est) / 2));
   p.est = Math.abs(est) <= 3 ? est : null;
  } else p.est = null;
- p.stale = (a.seen_pos || 0) + recAge > 60;
+ p.down = 0; p.stale = (a.seen_pos || 0) + recAge > 60;
  let was = null; if (p.marker && p.lat0 != null) { [p.lat, p.lon] = pos(p); was = shown(p); }
  Object.assign(p, {
   call, reg: a.r || "", t: a.t || "", desc: title(a.desc), pre: call.slice(0, 3), mil: !!(a.dbFlags & 1), info: infoFor(a),
@@ -1329,7 +1329,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) pushS
 addEventListener("pagehide", () => pushSync(false, true));
 async function pushSend(force) {
  if (DEMO || S.pushOff || !pushApi() || !S.me || !("PushManager" in window) || !canNotify()) return;
- const sent = S.pushSent || {}, held = savedFake(), moved = !sent.at || !held && !(movedKm(S.me, [sent.lat, sent.lon]) <= .5);
+ const sent = S.pushSent || {}, held = savedFake(), moved = !sent.at || !held && movedKm(S.me, [sent.lat, sent.lon]) > .5;
  if (held && !sent.at) return;
  if (!force && !moved && Date.now() - sent.at < 6 * 3600000 && pushLive) return;
  const reg = await navigator.serviceWorker.ready;
@@ -1355,7 +1355,7 @@ async function pushSend(force) {
  pushSrv = await r.json?.().catch(() => null);
  await savePushSync(key);
  pushFull = false;
- S.pushSent = { at: Date.now(), lat: sentBody.lat, lon: sentBody.lon }; save();
+ S.pushSent = { at: Date.now(), lat: sentBody.lat ?? sent.lat, lon: sentBody.lon ?? sent.lon }; save();
  pushLive = true; pushStatus();
 }
 $("push-btn").addEventListener("click", async () => { if (S.pushOff) { S.pushOff = false; save(); } try { await Notification.requestPermission(); } catch {} pushStatus(); restartWatch(); if (!S.me) locate(false); pushSync(true); });

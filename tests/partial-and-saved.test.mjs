@@ -84,6 +84,21 @@ test("while the location is held, changed settings still reach the server, and t
   assert.equal((await upsert(mem(), x.posted, T)).error, "no location"); assert.equal((await upsert(s, { ...x.posted, token: "Z".repeat(24) }, T)).error, "bad token");
 });
 
+test("held location: every later opening of the app still sends the settings, up to turning everything off", async () => {
+  const load = S => { const sb = { raw: JSON.parse(JSON.stringify(S)) }; vm.createContext(sb); vm.runInContext("var s = {};" + seg(app, "const ps = raw.pushSent;", "return s;"), sb); return sb.s.pushSent; };
+  let pushSent = { at: Date.now(), lat: 32.0853, lon: 34.7818 };
+  for (const alerts of [["heli"], ["fighter"], []]) { const x = await open({ alerts, lang: "en", pushSent }, 0, true); assert.deepEqual(x.posted?.alerts, alerts); pushSent = load(x.S); assert.ok(pushSent, "kept after saving and loading"); }
+});
+test("held location, new address: the newest place of the device is used, and the hourly limit comes before reading all the subscribers", async () => {
+  const s = mem(), T = Date.now(), tok = "T".repeat(24), at = (i, lat, locAt) => ({ sub: { ...SB, endpoint: SB.endpoint + i }, token: tok, lat, lon: 34.8, locAt, alerts: ["heli"], flights: [], lead: 3, near: 5, lang: "en", quiet: false });
+  for (let i = 0; i < 6; i++) await upsert(s, at("o" + i, 31.25, T - 30 * 864e5 + i), T - 1000); await upsert(s, at("new", 32.0853, T - 5000), T - 900);
+  const hold = i => ({ ...at(i, 0, 0), lat: undefined, lon: undefined, locAt: undefined, hold: true });
+  assert.equal((await upsert(s, hold("x"), T, "ip")).ok, true); assert.equal([...s.map.values()].find(v => v?.endpoint === SB.endpoint + "x").lat, 32.0853);
+  let scans = 0; const list = s.list; s.list = o => { if (o?.prefix === "sub:") scans++; return list(o); };
+  for (let i = 0; i < 40; i++) await upsert(s, { ...hold("z" + i), token: "Q".repeat(24) }, T, "ip"); assert.ok(scans <= 10, scans + " scans");
+  assert.equal((await upsert(s, { ...hold("w"), sub: { endpoint: "https://evil.example/x", keys: SB.keys } }, T, "ip2")).error, "bad endpoint");
+});
+
 const N = Date.UTC(2026, 11, 24, 12), SUB = { endpoint: "https://fcm.googleapis.com/x", keys: { p256dh: "k", auth: "a" }, lat: 32.08, lon: 34.78, alerts: ["over"], flights: [], lead: 3, near: 5, lang: "en", quiet: false, updated: N, locAt: N, created: N };
 function mem(seed = {}) {
   const m = new Map(Object.entries(seed)), c = v => v === undefined ? v : structuredClone(v); let puts = 0;
