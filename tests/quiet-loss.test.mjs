@@ -132,7 +132,7 @@ function ui({ me = [32.08, 34.78], welcome = false } = {}) {
   const sb = { S, DEMO: false, store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) }, safe: f => f, zoneName: () => "Asia/Jerusalem", $: id => id === "note" ? note : { hidden: !welcome },
     document: { hidden: false, createElement: () => ({ addEventListener(k, f) { this.click = f; } }), addEventListener: (k, f) => { on[k] = f; } }, setInterval: (f, ms) => every.push([f, ms]), note: t => { notes.push(t); note.kids = []; }, hideNote() {}, pushSync: () => synced++,
     tx: (k, v) => k + ":" + (v?.p ?? ""), L8: () => ({ gpsAt: ["Beirut", "Cairo", "Amman"] }), locate: () => { located++; } };
-  sb.window = sb; vm.createContext(sb); vm.runInContext(app.match(/const gpsFake = .*/)[0].replace("const", "var") + "\n" + seg(read("ui8.js"), "  let gpsTold = false;", "  // ---------- הפעלה"), sb);
+  sb.window = sb; vm.createContext(sb); vm.runInContext(app.match(/const gpsFake = .*\n.*/)[0].replaceAll("const ", "var ") + "\n" + seg(read("ui8.js"), "  let gpsTold = false;", "  // ---------- הפעלה"), sb);
   return { sb, S, kept, notes, on, every, note, fix: (a, o) => sb.gpsFake({ latitude: a, longitude: o }), located: () => located, synced: () => synced };
 }
 test("the GPS message: once, again after a tap on the location button, honest about a bad saved location, and approval lasts a day", () => {

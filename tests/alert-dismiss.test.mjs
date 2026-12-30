@@ -195,13 +195,13 @@ test("minimize stops voice immediately and queued voice never resumes", () => {
 
 test("every voice start point guards hidden; SW push is system notification only", () => {
   for (const re of [
-    /function beep\(k\) \{\n  if \(!S\.sound \|\| !actx \|\| document\.hidden \|\| classOn\(\)\) return;/,
+    /function beep\(k\) \{\n\s+if \(!S\.sound \|\| !actx \|\| document\.hidden \|\| classOn\(\)\) return;/,
     /function launchVoice\(j, retry\) \{[^}]*if \(document\.hidden\) return endVoice\(j, false\);/,
     /if\(document\.hidden\)return endVoice\(j,false\);/, // nextPart: בלי קשש ברקע
-    /function pumpVoice\(\) \{\n  if \(document\.hidden\) \{ voiceQ = \[\]; return; \}/,
+    /function pumpVoice\(\) \{\n\s+if \(document\.hidden\) \{ voiceQ = \[\]; return; \}/,
     /const go = \(\) => \{ if \(document\.hidden\) return endVoice\(j, false\);/,
-    /function sayText\(text, preview, sos, lang = voiceLangOf\(\), alt = null, hex = null\) \{\n  if \(document\.hidden \|\| classOn\(\)\) return;/,
-    /function speak\(p, when, soon, g, loc, waited\) \{\n  if \(!S\.voice \|\| document\.hidden \|\| classOn\(\)\) return;/,
+    /function sayText\(text, preview, sos, lang = voiceLangOf\(\), alt = null, hex = null\) \{\n\s+if \(document\.hidden \|\| classOn\(\)\) return;/,
+    /function speak\(p, when, soon, g, loc, waited\) \{\n\s+if \(!S\.voice \|\| document\.hidden \|\| classOn\(\)\) return;/,
     /addEventListener\("visibilitychange", \(\) => \{ if \(document\.hidden\) \{ stopAlertSound\(\);/,
     /addEventListener\("pagehide", \(\) => stopAlertSound\(\)\);/,
   ]) assert.match(app, re, String(re));

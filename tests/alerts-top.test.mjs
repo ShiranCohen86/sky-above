@@ -179,7 +179,7 @@ test("every handling path stops the sound; alert tap still opens the plane with 
   assert.match(app, /\$\("alerts"\)\.addEventListener\("click"[\s\S]{0,600}closest\("\.alert-x"\)\) \{ stopAlertSound\(true, b\.dataset\.hex\);/);
   assert.match(app, /pick\(b\.dataset\.hex, alertCtxByHex\.get\(b\.dataset\.hex\)\); b\.remove\(\);/,
     "alert-main still picks the plane with the alert context (why you were alerted)");
-  assert.match(app, /function pick\(hex, ctx\) \{\n  stopAlertSound\(true, hex\);/);
+  assert.match(app, /function pick\(hex, ctx\) \{\n\s+stopAlertSound\(true, hex\);/);
   assert.match(app, /\$\("note"\)\.addEventListener\("click", e => \{ if \(!topTap\(\$\("note"\), e\)\) return; stopAlertSound\(true\);/);
   assert.match(app, /else if \(\$\("alerts"\)\.firstChild\) \{ stopAlertSound\(true, \$\("alerts"\)\.firstChild\.dataset\.hex\); dismissAlert\(\$\("alerts"\)\.firstChild\); \}/);
   assert.match(app, /else if \(!\$\("note"\)\.hidden\) \{ stopAlertSound\(true\); hideNote\(\); \}/); // סגירת פס: רק קול נוכחי (43)
@@ -264,8 +264,8 @@ test("2.22.4: watchAdded/pwatchAdded are soft green 'win' toasts, never blue exp
   assert.match(css, /\.note\[data-kind=win\]\{--k:var\(--ok-tx\)\}/);
   assert.match(css, /\.note\{[^}]*top:calc\(8px \+ var\(--st\) \+ var\(--alerth,0px\)\)/);
   // עצירת צליל מפורשת ראשונה בכל מסלול, לפני כל return מוקדם
-  assert.match(app, /function toggleWatch\(p\) \{\n  stopAlertSound\(\);/);
-  assert.match(app, /function togglePlaneWatch\(p\) \{\n  stopAlertSound\(\);/);
+  assert.match(app, /function toggleWatch\(p\) \{\n\s+stopAlertSound\(\);/);
+  assert.match(app, /function togglePlaneWatch\(p\) \{\n\s+stopAlertSound\(\);/);
 });
 
 test("2.22.4 reproduction: active sound -> tap Alert on WMT621 -> stops, green toast, next alert still rings", () => {
