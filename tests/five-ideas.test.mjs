@@ -9,7 +9,7 @@ import { clean } from "../lib/pushhub.mjs";
 import { b64u } from "../lib/webpush.mjs";
 
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
-const app = (await read("app.js")) + "\n" + (await read("more.js")), html = await read("index.html"), css = await read("style.css");
+const app = (await read("app.js")) + "\n" + (await read("more.js")) + "\n" + (await read("extra.js")), html = await read("index.html"), css = await read("style.css");
 globalThis.window ??= globalThis;
 await import("../cats.js"); await import("../data.js");
 const { matchFlight, sosOf, CATS } = globalThis;

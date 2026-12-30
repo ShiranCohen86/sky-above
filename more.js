@@ -386,27 +386,6 @@ function arc(a, b, n = 48) {
   for (let i = 1; i < out.length; i++) while (out[i - 1][1] - out[i][1] > 180) out[i][1] += 360;
   return out;
 }
-// כל שכבות המפה נפלו: app.js חוזר לבחירה של המשתמש ומנסה שוב כל דקה
-TXT.he.tilesFail = "רקע המפה לא נטען. המטוסים וההתראות ממשיכים, וננסה שוב כל דקה.";
-TXT.en.tilesFail = "The map background didn't load. Planes and alerts keep working, and we'll retry every minute.";
-// מחיקת כל הנתונים, אחרי לחיצה שנייה (app.js). שגיאה בכל שלב לפני הניקוי המקומי עוצרת הכול
-async function wipeData() {
-  if (store.get("sky-card")) await dropCard();
-  if (store.get("sky-ideas", {})?.group) await loadIdeas(), await window.skyIdeas6.leave(true);
-  await unsub(); // אחרון: אם משהו לפניו נכשל, ההתראות עוד רשומות ואפשר לנסות שוב
-  try { await caches.delete("sky-recent"); const st = await caches.open("sky-static"); for (const r of await st.keys()) if (/arcgis|openstreetmap|opentopomap/.test(r.url)) await st.delete(r); } catch {}
-  try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s).filter(k => k.startsWith("sky-"))) s.removeItem(k); } catch {}
-  location.href = "./";
-}
-// תמונת המטוס עצמו, לכרטיס ולחידון
-function fetchPhoto(hex, x, redraw) {
- fetch(`https://api.planespotters.net/pub/photos/hex/${hex}`, { referrerPolicy: "strict-origin-when-cross-origin", signal: globalThis.AbortSignal?.timeout?.(6000) })
- .then(r => r.ok ? r.json() : null).then(j => {
-  const ph = j?.photos?.[0], src = ph?.thumbnail_large?.src || ph?.thumbnail?.src;
-  const hostOk = u => { try { const h = new URL(u).hostname; return h.endsWith(".plnspttrs.net") || h.endsWith(".planespotters.net"); } catch { return false; } };
-  if (src && hostOk(src) && /^https:\/\/www\.planespotters\.net\//.test(ph.link || "")) { x.photo = { src, link: ph.link, by: ph.photographer || "" }; if (redraw) redraw(); }
- }).catch(() => {});
-}
 function trailSegs(segs) {
   for (const [pts] of segs) L.polyline(pts, { color: "#ffffff", weight: 8, opacity: .9, interactive: false, lineJoin: "round", lineCap: "round" }).addTo(trackLayer);
   for (const [pts, color] of segs) L.polyline(pts, { color, weight: 4.5, opacity: .98, interactive: false, lineJoin: "round", lineCap: "round" }).addTo(trackLayer);

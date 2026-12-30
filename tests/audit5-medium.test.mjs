@@ -256,7 +256,7 @@ test("35: delete-my-data wipes every sky-* key on the device and nothing else", 
     : noData(url, opts);
   const b = makeBoot({ fetchImpl, seed,
     sessionSeed: { "sky-updated-to": "{}", "sky-admin": "secret", "other-session": "keep" } });
-  await b.boot(); await b.run("more.js"); vm.runInContext('lazyJs["more.js"] = Promise.resolve()', b.sandbox); // המחיקה עצמה נטענת מ-more.js
+  await b.boot(); await b.run("extra.js"); vm.runInContext('lazyJs["extra.js"] = Promise.resolve()', b.sandbox); // המחיקה עצמה נטענת מ-extra.js
   const btn = b.getEl("delete-data");
   btn.click(); // לחיצה ראשונה רק מחמשת
   await b.flush();
@@ -285,7 +285,7 @@ test("35: delete-my-data keeps everything when the server does not confirm", asy
     "sky-ideas": "{}", "sky-push-token": JSON.stringify("tokentokentoken1234"),
     "sky-welcomed": "true", "sky-seen-version": JSON.stringify(APP_VERSION),
   } });
-  await b.boot(); await b.run("more.js"); vm.runInContext('lazyJs["more.js"] = Promise.resolve()', b.sandbox); // המחיקה עצמה נטענת מ-more.js
+  await b.boot(); await b.run("extra.js"); vm.runInContext('lazyJs["extra.js"] = Promise.resolve()', b.sandbox); // המחיקה עצמה נטענת מ-extra.js
   const btn = b.getEl("delete-data");
   btn.click(); btn.click();
   await b.flush();

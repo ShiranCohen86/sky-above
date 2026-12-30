@@ -44,7 +44,7 @@ test("server: the trail address of old versions answers empty and calls nobody, 
 const layerRun = id => { const made = [], els = {}; // מפעיל את setLayer האמיתי
   const L = { tileLayer: (u, o) => { made.push([u, o]); return { addTo() { return this; }, on() {} }; }, layerGroup: () => ({ addTo() { return this; }, on() {} }) };
   const el = i => els[i] ||= { children: [], innerHTML: "" };
-  new Function("L", "map", "$", "S", "save", "esc", "t", "let base = null, over = null, srcList = [], curLayer = null; const autoTried = new Set();" + cut("const ESRI =", "let booted;") + cut("const SOURCES=", "\n") + "\n" + cut("function setLayer(", "const PANELS") + `setLayer("${id}");`)(L, { removeLayer() {} }, el, {}, () => {}, x => x, k => k);
+  new Function("L", "map", "$", "S", "save", "esc", "t", "let base = null, over = null, srcList = [], curLayer = null; const autoTried = new Set(), mapOk = () => autoTried.clear();" + cut("const ESRI =", "let booted;") + cut("const SOURCES=", "\n") + "\n" + cut("function setLayer(", "const PANELS") + `setLayer("${id}");`)(L, { removeLayer() {} }, el, {}, () => {}, x => x, k => k);
   return { made, els }; };
 test("map: every layer comes from Esri; with the switch on there are no tiles until there is a key", async () => {
   for (const id of ["terrain", "street", "sat", "dark"]) { const { made } = layerRun(id); assert.ok(made.length); for (const [u] of made) assert.match(u, /^https:\/\/server\.arcgisonline\.com\//); }
@@ -57,7 +57,7 @@ test("a layer that was removed falls back to the default map", () => {
   assert.ok(layerRun("topo").made[0][0].includes("World_Topo_Map"));
 });
 test("card: no photo request, and a drawing of the model instead", () => off(() => {
-  const calls = []; new Function("DEMO", "more", "extraGet", cut("\nfunction loadPhoto(", "\n}\n") + "\n}\n" + 'loadPhoto("abc123");')(false, async () => { calls.push("photo"); }, () => ({ photoAt: 0 }));
+  const calls = []; new Function("DEMO", "extra", "extraGet", cut("\nfunction loadPhoto(", "\n}\n") + "\n}\n" + 'loadPhoto("abc123");')(false, async () => { calls.push("photo"); }, () => ({ photoAt: 0 }));
   assert.deepEqual(calls, []);
   const box = { dataset: {}, innerHTML: "" };
   new Function("$", "EXTRA", "picked", "planes", "planeShape", "SELECTED_COLOR", "esc", "label", "t", cut("function drawExtra()", "function unpick()") + "drawExtra();")(() => ({ querySelector: () => box }), new Map(), "abc123", new Map([["abc123", {}]]), () => "<path d='M0 0'/>", "#f00", x => x, () => "", k => k);
@@ -116,12 +116,22 @@ test("the small maps (my flights, heat map) go through the same switch", async (
   await off(() => assert.deepEqual(run(), [])); await off(() => assert.match(run()[0][0], /token=KEY$/), "KEY");
 });
 test("map: when every layer fails it goes back to the chosen one, says so once and retries", async () => {
-  const notes = [], timers = [], S = { layer: "dark" }, ref = {}; let live = null;
-  const layer = u => { const h = {}, l = { u, h, addTo() { if (!/Reference/.test(u)) live = l; return l; }, on(e, f) { h[e] = f; return l; } }; return l; };
-  const go = new Function("L", "map", "$", "S", "save", "esc", "t", "navigator", "more", "note", "setTimeout", "let base = null, over = null, srcList = [], curLayer = null;" + cut("const autoTried =", "\n") + "\n" + cut("const ESRI =", "let booted;") + cut("const SOURCES=", "\n") + "\n" + cut("function setLayer(", "const PANELS") + "return setLayer;")
-    ({ tileLayer: layer, layerGroup: layer }, { removeLayer() {} }, i => ref[i] ||= { children: [] }, S, () => {}, x => x, k => k, { onLine: true }, async () => {}, k => notes.push(k), f => timers.push(f));
-  const failAll = () => { for (let i = 0; i < 40; i++) live.h.tileerror(); };
-  go("dark"); failAll(); await 0; await new Promise(r => setTimeout(r)); assert.deepEqual(notes, ["tilesFail"]); assert.equal(timers.length, 1);
-  timers.shift()(); assert.match(live.u, /Dark_Gray/); assert.equal(S.layer, "dark");
-  failAll(); await new Promise(r => setTimeout(r)); assert.equal(notes.length, 1, "no second message"); assert.equal(timers.length, 1, "still retrying");
+  const notes = [], timers = new Map(), S = { layer: "dark" }, ref = {}, nav = { onLine: true }, wins = {}; let live = null, now = 1e9, id = 0, built = 0;
+  const layer = u => { const h = {}, l = { u, h, addTo() { if (!/Reference/.test(u)) { live = l; built++; } return l; }, on(e, f) { h[e] = f; return l; } }; return l; };
+  const ex = await read("extra.js"), note = new Function("navigator", "note", "t", "clock", ex.slice(ex.indexOf("var mapDown"), ex.indexOf("// מחיקת כל")) + "return () => mapNote(clock());")(nav, k => notes.push(k), k => k, () => now);
+  const go = new Function("L", "map", "$", "S", "save", "esc", "t", "navigator", "extra", "mapNote", "setTimeout", "clearTimeout", "addEventListener", "let base = null, over = null, srcList = [], curLayer = null;" + cut("const autoTried =", "function setLayer(") + cut("const ESRI =", "let booted;") + cut("const SOURCES=", "\n") + "\n" + cut("function setLayer(", "const PANELS") + "return setLayer;")
+    ({ tileLayer: layer, layerGroup: layer }, { removeLayer() {} }, i => ref[i] ||= { children: [] }, S, () => {}, x => x, k => k, nav, async () => {}, note, f => { timers.set(++id, f); return id; }, i => timers.delete(i), (e, f) => { wins[e] = f; });
+  const settle = () => new Promise(r => setTimeout(r)), tick = async () => { const f = [...timers.values()][0]; timers.clear(); now += 6e4; f(); };
+  const failAll = async cached => { for (let i = 0; i < 60; i++) { if (cached && i < 2) live.h.tileload(); live.h.tileerror(); } await settle(); };
+  go("dark"); await failAll(); assert.deepEqual(notes, ["tilesFail"]); assert.equal(timers.size, 1); assert.match(live.u, /Dark_Gray/, "back to the chosen layer at once");
+  for (let i = 0; i < 5; i++) { await tick(); assert.match(live.u, /Dark_Gray/); await failAll(true); assert.equal(timers.size, 1, "still retrying"); }
+  assert.equal(notes.length, 1, "one message per outage, also when some tiles are cached"); assert.equal(S.layer, "dark");
+  go("street"); assert.equal(timers.size, 0, "a choice by the user cancels the retry"); const b = built; wins.online(); assert.equal(built, b, "a working map is left alone");
+  now += 36e5; nav.onLine = false; await failAll(); assert.equal(notes.length, 1, "no message without a network");
+  nav.onLine = true; wins.online(); assert.equal(built > b, true, "tries again as soon as the network is back"); await failAll(); assert.equal(notes.length, 2, "and explains when the map is still down");
+});
+test("after an update an old copy of a lazy file cannot break deletion or photos", async () => {
+  const [ex, more, sw] = await Promise.all(["extra.js", "more.js", "sw.js"].map(read));
+  for (const f of ["wipeData", "fetchPhoto", "mapNote"]) { assert.match(ex, new RegExp("\\nfunction " + f + "\\(|\\nasync function " + f + "\\(")); assert.ok(!more.includes("function " + f), f + " is not in a file older versions already cached"); }
+  assert.match(app, /await extra\(\); await wipeData\(\)/); assert.match(app, /extra\(\)\.then\(\(\) => fetchPhoto/); assert.match(sw, /LAZY = new Set\(\["more\.js", "extra\.js"/);
 });

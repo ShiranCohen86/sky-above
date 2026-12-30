@@ -17,7 +17,7 @@ test("IPv6 addresses in the same /64 share one rate limit, IPv4 stays per addres
 });
 
 test("service worker re-subscribes on its own when the browser replaces the push subscription", async () => {
-  const sw = await read("sw.js"), app = (await read("app.js")) + "\n" + (await read("more.js"));
+  const sw = await read("sw.js"), app = (await read("app.js")) + "\n" + (await read("more.js")) + "\n" + (await read("extra.js"));
   assert.match(sw, /addEventListener\("pushsubscriptionchange"/);
   assert.match(sw, /match\("push-sync"\)/);
   assert.match(app, /savePushSync\(key\)/);

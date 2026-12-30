@@ -259,7 +259,9 @@ if (RM) {
  map.flyTo = (a, z, o) => map.setView(a, z, o);
 }
 let base = null, over = null, srcList = [], curLayer = null;
-const autoTried = new Set(); let mapRetry = 0, mapDown = false;
+const autoTried = new Set(); let mapRetry;
+const mapOk = () => { clearTimeout(mapRetry); mapRetry = 0; autoTried.clear(); }, remap = () => mapRetry && setLayer(S.layer);
+addEventListener("online", remap);
 function setLayer(id, persist = true) {
  if (!LAYERS[id]) id = "terrain";
  const l = LAYERS[id];
@@ -268,20 +270,19 @@ function setLayer(id, persist = true) {
  curLayer = id;
  let fails = 0, loaded = false;
  base = tiles(l.url, l.max, l.k).addTo(map);
- base.on("tileload", () => { loaded = true; fails = 0; mapDown = false; });
+ base.on("tileload", () => { loaded = true; fails = 0; });
  base.on("tileerror", () => {
   if (curLayer !== id || ++fails < (loaded ? 8 : 4)) return;
   autoTried.add(id);
   const next = ["street", "terrain", "sat"].find(x => x !== id && !autoTried.has(x));
   if (next) setLayer(next, false);
   else if (!mapRetry) {
-   if (!mapDown && navigator.onLine !== false) more().then(() => note(t("tilesFail"), false, "explain")).catch(() => {});
-   mapDown = true; mapRetry = setTimeout(() => { mapRetry = 0; autoTried.clear(); setLayer(S.layer, false); }, 6e4);
+   mapRetry = setTimeout(remap, 6e4); setLayer(S.layer, false); extra().then(()=>mapNote()).catch(()=>{});
   }
  });
  if (l.labels && !(globalThis.ESRI_KEY && l.k)) over = tiles(l.labels, l.max, l.lk).addTo(map);
  $("layers-btn").hidden = $("layer").disabled = tilesOff();
- if (persist) { S.layer = id; save(); autoTried.clear(); }
+ if (persist) { S.layer = id; save(); mapOk(); }
  for (const b of $("layers").children) b.setAttribute("aria-checked", b.dataset.id === id);
  $("layer").value = id;
  drawInfo();
@@ -945,12 +946,12 @@ function toggleWatch(p) {
  save(); pushSync(true); tick(); drawFlights();
 }
 const lazyJs = {};
-const more = () => loadJs("more.js");
+const more = () => loadJs("more.js"), extra = () => loadJs("extra.js");
 const lazyFail = () => { ptrOpen = false; drawSheet(); note(t("lazyFail"), false, "explain"); };
 function loadJs(f) {
  if (!lazyJs[f]) lazyJs[f] = new Promise((ok, bad) => {
  const sc = document.createElement("script"); sc.src = f; lazyJs[f + "#el"] = sc;
- sc.onload = () => { const w = { more: "__skyMore", ideas: "skyIdeas", ideas2: "skyIdeas2", ideas3: "skyIdeas3", ideas4: "skyIdeas4", ideas5: "skyIdeas5", ideas6: "skyIdeas6", pointer: "openSkyPointer", board: "openTlvBoard", voice: "__skyTowerSay" }[f.slice(0, -3)];
+ sc.onload = () => { const w = { more: "__skyMore", extra: "wipeData", ideas: "skyIdeas", ideas2: "skyIdeas2", ideas3: "skyIdeas3", ideas4: "skyIdeas4", ideas5: "skyIdeas5", ideas6: "skyIdeas6", pointer: "openSkyPointer", board: "openTlvBoard", voice: "__skyTowerSay" }[f.slice(0, -3)];
   if (w && !window[w]) { delete lazyJs[f]; sc.remove(); bad(new Error(f)); return; }
   sc.dataset.loaded = "1"; ok(); };
  sc.onerror = () => { delete lazyJs[f]; bad(new Error(f)); };
@@ -1405,7 +1406,7 @@ $("delete-data").addEventListener("click", async e => {
  setTimeout(() => { b.textContent = t("deleteData"); }, 5000);
  return;
  }
- try { await more(); await wipeData(); } catch { note(t("deleteFail"), false, "explain"); deleteArmed = 0; }
+ try { await extra(); await wipeData(); } catch { note(t("deleteFail"), false, "explain"); deleteArmed = 0; }
 });
 $("fb-open-settings").addEventListener("click", e => more().then(() => openFeedback(e.currentTarget)).catch(lazyFail));
 navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.hex) enterFromAlert(e.data.hex, e.data.ctx); });
@@ -1662,7 +1663,7 @@ function loadPhoto(hex, redraw) {
  if (DEMO || globalThis.srcOff?.("Planespotters") || !/^[0-9a-f]{6}$/.test(hex)) return;
  const x = extraGet(hex), now = Date.now();
  if (x.photo || now - x.photoAt <= 3e5) return;
- x.photoAt = now; more().then(() => fetchPhoto(hex, x, redraw)).catch(() => {});
+ x.photoAt = now; extra().then(() => fetchPhoto(hex, x, redraw)).catch(() => {});
 }
 document.body.classList.toggle("nolabels", !S.labels);
 applyLang();

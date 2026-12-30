@@ -76,8 +76,8 @@ test("loadExtra retries missing route/photo after a few minutes, not immediately
     fetch: async url => { fetched.push(url); return { ok: true, json: async () => ({ route: null, photos: [] }) }; }
   };
   sandbox.extraGet = hex => { let x = EXTRA.get(hex); if (!x) { x = { route: null, photo: null, photoAt: 0, routeAt: 0, at: Date.now() }; EXTRA.set(hex, x); } return x; };
-  const lazy = await readFile(new URL("../more.js", import.meta.url), "utf8"), at = lazy.indexOf("function fetchPhoto(");
-  sandbox.fetchPhoto = vm.runInNewContext(lazy.slice(at, lazy.indexOf("\n}\n", at) + 3) + "fetchPhoto;", sandbox); sandbox.more = async () => {};
+  const lazy = await readFile(new URL("../extra.js", import.meta.url), "utf8"), at = lazy.indexOf("function fetchPhoto(");
+  sandbox.fetchPhoto = vm.runInNewContext(lazy.slice(at, lazy.indexOf("\n}\n", at) + 3) + "fetchPhoto;", sandbox); sandbox.extra = async () => {};
   sandbox.loadPhoto = extractFn("loadPhoto", sandbox);
   const loadExtra = extractFn("loadExtra", sandbox);
   loadExtra("abc123");

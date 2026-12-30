@@ -84,7 +84,7 @@ Daily counts (`ug:` keys, 14 days) become a numbered report for the admin page a
   before first paint), Leaflet (unpkg CDN, SRI), `data.js`, `config.js`,
   `cats.js`, `changelog.js`, `app.js`, `style.css`, `sw.js`, `privacy.html`,
   `admin.html` + `admin.js`. Lazy files load after first paint or on demand
-  (`more.js`, `ideas.js`–`ideas6.js`, `usage.js`, `pointer.js`, `board.js`,
+  (`more.js`, `extra.js`, `ideas.js`–`ideas6.js`, `usage.js`, `pointer.js`, `board.js`,
   `voice.js`, `cats2.js`); the SW precaches only the first lazy files and caches the rest
   after first use, so install does not download the whole lazy set.
 - `lib/*.mjs` — shared server code: flight sources and merging
