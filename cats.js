@@ -70,6 +70,18 @@ for(;t<900;t+=2){const h=(tr+r*(1-.94**(t+1))/.061875)*Math.PI/180;px+=v*2*Math.
 const d=Math.hypot(x+px,y+py);if(d<best[1])best=[t+2,d];if(t>180&&d>prev)break;prev=d;}
 if(best[0]>=898){const h=(tr+r/.061875)*Math.PI/180,ux=v*Math.sin(h),uy=v*Math.cos(h),s=-((x+px)*ux+(y+py)*uy)/(v*v);
 if(s>0)return[900+s,Math.hypot(x+px+ux*s,y+py+uy*s)];}return best;};
+// בעוד כמה שניות מהדיווח המטוס על הקרקע (Infinity: לא נוחת). בגישה לנתב"ג לפי המרחק למסלול, אחרת גובה חלקי קצב ירידה
+const APT = [32.0114, 34.8867], APT_M = 40, FINALS = [117, 297, 78, 258, 26, 206];
+window.landSec = a => {
+const vs = a.baro_rate ?? a.geom_rate, v = vs == null ? null : vs * .00508, ft = a.alt_geom ?? a.alt_baro, tr = a.track ?? a.true_heading;
+if (typeof ft !== "number" || v != null && v > -1) return Infinity;
+const y = (APT[0] - a.lat) * 111, x = (APT[1] - a.lon) * 94.4, far = Math.hypot(x, y), h = ft * .3048 - (far < 40 ? APT_M : 0);
+if (far < 25 && a.gs > 50 && typeof tr === "number" && a.category !== "A7") {
+const r = tr * Math.PI / 180, along = x * Math.sin(r) + y * Math.cos(r), side = Math.abs(x * Math.cos(r) - y * Math.sin(r)), glide = along * 52;
+if (along > 1.5 && side < 2.5 && h < glide * 1.5 + 150 && h > glide * .5 - 100 && FINALS.some(f => Math.abs((f - tr + 540) % 360 - 180) <= 15)) return along / a.gs * 1943.84;
+}
+return v == null ? Infinity : Math.max(0, h) / -v;
+};
 window.lookUpOf = (altM, km) => {
 if (!(altM > 0) || !(km > 0)) return "";
 const deg = Math.atan2(altM, km * 1000) * 180 / Math.PI;
