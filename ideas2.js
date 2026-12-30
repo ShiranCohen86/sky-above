@@ -383,6 +383,12 @@
     return list.filter(p => phaseOf(p) === "up" && p.motionKnown && p.cpaT > 0 && p.cpaT <= 1200 && p.cpaKm <= 15 && kmBetween(TLV, [p.lat, p.lon]) <= 60)
       .sort((a, b) => a.cpaT - b.cpaT).slice(0, 3);
   }
+  // רק מה שעוד לא המריא: הסטטוס בלוח מתעדכן פעם ב-15 דקות, ולכן גם טיסה שהשעה שלה עברה וטיסה שהמטוס שלה כבר באוויר יורדות
+  function stillToGo(rows, now = Date.now(), list = live()) {
+    const nums = r => [r.flight, ...(Array.isArray(r.also) ? r.also : [])];
+    return rows.filter(r => r && !/CANCEL|DEPARTED/i.test(r.status?.en || "") && ilMs(r.est, now) >= now - 60000 && ilMs(r.est, now) <= now + 3600000
+      && !list.some(p => p.call && phaseOf(p) === "up" && nums(r).some(x => matchFlight(p.call, [x]))));
+  }
   async function departures() {
     if (!S.me && !DEMO) { note(tx("needLoc"), false, "explain"); return; }
     const box = modal(tx("dpTitle"), `<div class="i2-dp" role="status">${esc(tx("dpLoading"))}</div><p class="hint">${esc(tx("dpHint"))}</p>`);
@@ -392,7 +398,7 @@
     let rows;
     try { rows = await board("D"); } catch { out.innerHTML = nowLines.join("") + `<p>${esc(tx("dpFail"))}</p>`; return; }
     const now = Date.now();
-    const soon = rows.filter(r => r && !/CANCEL|DEPARTED/i.test(r.status?.en || "") && ilMs(r.est, now) >= now - 300000 && ilMs(r.est, now) <= now + 3600000).slice(0, 12);
+    const soon = stillToGo(rows, now).slice(0, 12);
     const found = [];
     await Promise.all(soon.map(async r => {
       const rt = await routeOf(r.flight), to = rt?.to;
@@ -402,7 +408,7 @@
     }));
     if (!box.isConnected) return;
     found.sort((a, b) => a.r.est < b.r.est ? -1 : 1);
-    const lines = found.map(({ r, d }) => `<p class="i2-rec"><bdi>${esc(tx("dpRow", { t: String(r.est).slice(11, 16), f: r.flight, c: S.lang === "en" ? r.city?.en : r.city?.he || r.city?.en, d: Math.max(1, Math.round(d)) }))}</bdi></p>`);
+    const lines = found.map(({ r, d }) => `<p class="i2-rec"><bdi>${esc(tx("dpRow", { t: String(r.est).slice(11, 16), f: r.unsure ? [r.flight, ...r.also].join(" / ") : r.flight, c: S.lang === "en" ? r.city?.en : r.city?.he || r.city?.en, d: Math.max(1, Math.round(d)) }))}</bdi></p>`);
     out.innerHTML = nowLines.join("") + (lines.join("") || (nowLines.length ? "" : `<p>${esc(tx("dpNone"))}</p>`));
   }
 
@@ -495,5 +501,5 @@ body:has(.sheet.min:not([hidden])) .note{bottom:calc(88px + var(--sb))}
   addEventListener("hashchange", shortcut);
   newHint();
   setInterval(() => { if (document.hidden) return; const l = live(); scanRecords(l); checkChallenge(l); watchPickup(); syncDx(); }, 3000);
-  window.skyIdeas2 = { modal, noise, loudest, records, recordsHtml, scanRecords, recs, weekOf, pickup, camera, challenge, checkChallenge, today, CH, departures, passKm, icaoCall, ilMs, nowOver };
+  window.skyIdeas2 = { modal, noise, loudest, records, recordsHtml, scanRecords, recs, weekOf, pickup, camera, challenge, checkChallenge, today, CH, departures, passKm, icaoCall, ilMs, nowOver, stillToGo };
 })();

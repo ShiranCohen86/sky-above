@@ -100,3 +100,42 @@ test("board: updated time is Israel time, auto-refresh does not yank the scroll"
   assert.match(board, /if \(scrollToNow && nowEl && !words\) list\.scrollTop/);
   assert.match(board, /tabs\(\); load\(true\);/);
 });
+
+// ---------- MKT-06: מי מטיס טיסה עם כמה מספרים ----------
+const perms = a => a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(r => [x, ...r]));
+const share = (op, n, name, over = {}) => slimFlight(rec({ CHOPER: op, CHFLTN: n, CHOPERD: name, ...over }));
+const EL = share("LY", "316", "EL AL"), DLp = share("DL", "7001", "DELTA"), VSp = share("VS", "8202", "VIRGIN ATLANTIC");
+
+test("codeshare: the operating airline is the same whatever order the rows arrive in", async () => {
+  const { mergeCodeshares } = await import("../lib/tlv.mjs");
+  for (const p of perms([EL, DLp, VSp])) {
+    const [f, ...more] = mergeCodeshares(p);
+    assert.equal(more.length, 0);
+    assert.deepEqual([f.flight, f.airline, f.also, f.names, !!f.unsure], ["LY316", "EL AL", ["DL7001", "VS8202"], ["EL AL", "DELTA", "VIRGIN ATLANTIC"], false]);
+  }
+});
+test("codeshare: when the numbers don't tell, no airline is picked and every number is there", async () => {
+  const { mergeCodeshares } = await import("../lib/tlv.mjs");
+  for (const pair of [[EL, share("AF", "962", "AIR FRANCE")], [DLp, VSp]]) {
+    const [x, y] = perms(pair).map(p => mergeCodeshares(p));
+    assert.deepEqual(x, y, "same row in both orders"); assert.equal(x[0].unsure, true);
+    assert.deepEqual([x[0].flight, ...x[0].also].sort(), pair.map(f => f.flight).sort());
+  }
+  assert.deepEqual(mergeCodeshares([EL, { ...EL }])[0].also, [], "the same row twice is one flight");
+});
+test("codeshare on the board: a live plane decides, otherwise an unsure row names every airline", async () => {
+  await import("../lib/alerts.mjs"); // טוען את cats.js ו-data.js: matchFlight ו-IATA_ICAO
+  const { mergeCodeshares } = await import("../lib/tlv.mjs");
+  const src = (await readFile(new URL("../board.js", import.meta.url), "utf8")).replace("window.openTlvBoard =", "window.rowHtml = rowHtml; window.openTlvBoard =");
+  const tx = { from: "From", to: "To", term: "T{t}", onTime: "on time", late: "{m}", early: "{m}", was: "{t}", min: "{n}", hr: "{h}:{n}", also: "also {f}" };
+  const html = (row, planes) => { const win = {}; vm.runInNewContext(src, { window: win, document: {}, Intl, Date, planes: new Map(planes.map(p => [p.call, p])), matchFlight: globalThis.matchFlight }); return win.rowHtml(row, "A", "en", tx, 0); };
+  const [unsure] = mergeCodeshares([EL, share("AF", "962", "AIR FRANCE")]), [sure] = mergeCodeshares([DLp, EL]);
+  const none = html(unsure, []);
+  for (const x of [/El Al · <bdi>LY316/, /Air France · <bdi>AF962/]) assert.match(none, x);
+  assert.doesNotMatch(none, /also/);
+  assert.match(html(unsure, [{ call: "ELY316" }]), /El Al · <bdi>LY316<\/bdi> · also AF962/);
+  assert.match(html(unsure, [{ call: "AFR962" }]), /Air France · <bdi>AF962<\/bdi> · also LY316/);
+  assert.match(html(unsure, [{ call: "ELY316", stale: true }]), /Air France/, "an old report decides nothing");
+  assert.match(html(sure, []), /El Al · <bdi>LY316<\/bdi> · also DL7001/);
+  assert.match(html(sure, [{ call: "DAL7001" }]), /Delta · <bdi>DL7001<\/bdi> · also LY316/, "the plane in the air beats the rule");
+});

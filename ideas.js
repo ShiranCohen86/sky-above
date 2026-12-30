@@ -111,7 +111,8 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       for (const [h, n] of RWY) { const diff = Math.abs(((p.track - h + 540) % 360) - 180); if (diff < bd) { bd = diff; best = n; } }
       if (best) c[ph][best] = (c[ph][best] || 0) + 1;
     }
-    const top = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0]?.[0];
+    // אותו סף כמו בלוח השמיים (topR ב-ideas4.js): שני מטוסים לפחות ובלי שוויון, אחרת שני המסכים סותרים זה את זה
+    const top = o => { const e = Object.entries(o).sort((a, b) => b[1] - a[1]); return e[0]?.[1] >= 2 && !(e[1]?.[1] >= e[0][1]) ? e[0][0] : ""; };
     const l = top(c.land), u = top(c.up);
     return [l ? tx("rwyLand", { r: l }) : "", u ? tx("rwyUp", { r: u }) : ""].filter(Boolean).join(" · ");
   };

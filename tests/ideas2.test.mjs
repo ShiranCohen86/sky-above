@@ -199,3 +199,12 @@ test("2.17.0 improvements: evening summary extras, Closest row, pickup bar, shar
   for (const k of ["i2-row", "i2-pkbar", "i2-share", "sky-new2160", "camOff", "syncDx"]) assert.ok(ideas2.includes(k), k);
   for (const k of ["newHint", "pkBar", "share", "dxRec", "camCal"]) assert.equal((ideas2.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);
 });
+
+test("MKT-06: who takes off over me lists only flights that are still to go", async () => {
+  const w = await load(), I = w.skyIdeas2, now = Date.UTC(2026, 11, 30, 10, 0); // 12:00 בישראל
+  const r = (flight, est, en = "ON TIME", also = []) => ({ flight, est: "2026-12-30T" + est, status: { en }, also });
+  const rows = [r("LY1", "11:57"), r("LY2", "12:10"), r("LY3", "12:20", "DEPARTED"), r("LY4", "12:20", "CANCELED"), r("DL7005", "12:30", "FINAL", ["LY5"]), r("LY6", "13:30"), r("LY7", "12:40")];
+  const up = { call: "ELY005", altM: 900, vs: 9 }, down = { call: "ELY007", altM: 900, vs: -5 };
+  assert.deepEqual([...I.stillToGo(rows, now, [])].map(x => x.flight), ["LY2", "DL7005", "LY7"], "gone by the clock, by status, cancelled and too far ahead are out");
+  assert.deepEqual([...I.stillToGo(rows, now, [up, down])].map(x => x.flight), ["LY2", "LY7"], "already in the air under a partner's number");
+});
