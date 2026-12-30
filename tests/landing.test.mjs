@@ -102,3 +102,36 @@ test("one steep reading keeps the queued stages; two in a row cancel them", asyn
 test("below sea level, away from an airport, is not 'on the ground'", () => {
   const o = [31.3, 35.45]; assert.equal(both(rec(from(9, 90, o), { track: 270, alt_baro: -600, baro_rate: -250 }), o).alerted, true);
 });
+test("the open app does not say 'over you' about a plane that already landed", () => {
+  // הדיווח האחרון 0.4 ק"מ לפני הנגיעה, והאפליקציה ממשיכה את המטוס קדימה בין הדיווחים
+  let now = NOW; class D extends Date { static now() { return now; } }
+  const home = from(2, 258), a = rec(from(1.9, 78), { track: 258, alt_baro: 61 * M, baro_rate: -750 });
+  const c = makeClient({ Date: D, S: { alerts: ["over"], lead: 3, near: 3, me: home } });
+  c.sb.REDUCED = false; c.ingest([a]); now += 20000; const p = c.planes.get(a.hex); c.enrich(p); c.checkAlerts();
+  assert.ok(p.km < 3.5, "drawn past the touchdown point"); assert.equal(c.fired.length, 0);
+});
+test("reduced motion: the plane is not moved, so its path does not end early", () => {
+  let now = NOW; class D extends Date { static now() { return now; } }
+  const home = from(2, 78), a = rec(from(7, 78), { track: 258, alt_baro: 330 * M, baro_rate: -750 });
+  const c = makeClient({ Date: D, S: { alerts: ["over"], lead: 3, near: 2, me: home } });
+  c.ingest([a]); now += 45000; c.enrich(c.planes.get(a.hex)); assert.ok(c.planes.get(a.hex).cpaKm < .5); c.checkAlerts(); assert.equal(c.fired.length, 1);
+});
+test("landing 3.4 km away is not titled 'over you'", () => {
+  const home = from(1.9, 258), a = rec(from(6, 78), { track: 258, alt_baro: 275 * M, baro_rate: -750 }), sub = { lat: home[0], lon: home[1], alerts: ["narrow"], flights: [], hexes: [], lead: 3, near: 5, lang: "en", acc: 10, locAt: NOW };
+  const [x] = pick(sub, [a], () => 0, NOW); assert.ok(x.cpaKm > 3 && x.cpaKm < 3.5, String(x.cpaKm)); assert.doesNotMatch(x.payload.title, /over you/);
+});
+test("a report older than the time to touchdown: the push server is silent too", () => {
+  const home = from(1.9, 78), sub = { lat: home[0], lon: home[1], alerts: ["over"], flights: [], hexes: [], lead: 3, near: 3, lang: "en", acc: 10, locAt: NOW };
+  const sent = age => pick(sub, [rec(from(1.9, 78), { track: 258, alt_baro: 61 * M, baro_rate: -750, seen_pos: age })], () => 0, NOW).length;
+  assert.equal(sent(0), 1); assert.equal(sent(20), 0);
+});
+test("a steep reading from an earlier flight does not cancel the next flight's stages", async () => {
+  const o = [31.2, 34.9], v = 200 * 1.852 / 60, at = (i, rate) => cleanRecord(rec([o[0] + (4.6 * v - i * v) / 111.13, o[1]], { track: 180, gs: 200, alt_baro: 4500 - i * 780, baro_rate: rate }));
+  const m = new Map([["sub:aaaaaaaaaaaa", { endpoint: "https://fcm.googleapis.com/x", keys: { p256dh: "k", auth: "a" }, lat: o[0], lon: o[1], alerts: ["over", "narrow"], flights: [], lead: 5, near: 5, lang: "en", quiet: false, updated: NOW, locAt: NOW, created: NOW }]]), c = x => x === undefined ? x : structuredClone(x);
+  const st = { get: async k => c(m.get(k)), put: async (k, x) => { m.set(k, c(x)); }, delete: async k => m.delete(k), getAlarm: async () => null, setAlarm: async () => {}, list: async ({ prefix = "" } = {}) => new Map([...m].filter(([k]) => k.startsWith(prefix)).map(([k, x]) => [k, c(x)])) };
+  const qs = () => [...m.keys()].filter(k => k.startsWith("q:")), step = (min, a) => run(st, async () => a ? [a] : [], async () => 201, NOW + min * 60000);
+  await step(0, at(0, -780)); await step(1, at(1, -1900)); for (let i = 2; i < 9; i++) await step(i, null);
+  qs().forEach(k => m.delete(k));
+  await step(60, at(0, -780)); const n = qs().length; assert.ok(n > 0);
+  await step(61, at(1, -1900)); assert.equal(qs().length, n);
+});

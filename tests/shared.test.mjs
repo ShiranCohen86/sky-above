@@ -34,7 +34,7 @@ function clientDecision(a, alerts, flights = [], near = 5) {
   const pos = extractFn("pos", { pathOf: globalThis.pathOf, kyAt, kxAt, KY: () => kyAt(32.0853), KX: () => kxAt(32.0853) });
   const S = { alerts, flights, me: ME, near, lead: 3 };
   const nearFor = extractFn("nearFor", { S, SOS_KM, OVER_KM: globalThis.OVER_KM });
-  const geom = extractFn("geom", { PREDICT_MAX_S: globalThis.PREDICT_MAX_S, dlon, kxAt, kyAt, cpaOf: globalThis.cpaOf });
+  const geom = extractFn("geom", { REDUCED: false, PREDICT_MAX_S: globalThis.PREDICT_MAX_S, dlon, kxAt, kyAt, cpaOf: globalThis.cpaOf });
   const enrich = extractFn("enrich", { EXTRA: new Map(), PREDICT_MAX_S: 60, cpaOf: globalThis.cpaOf, dlon, pos, geom, alertLocs: () => [{ id: "me", ll: ME }], me: ME, CATS, S, matchFlight, nearFor, KX: () => 111.32 * Math.cos(ME[0] * Math.PI / 180), kyAt, kxAt, KY: () => kyAt(ME[0]) });
   enrich(p);
   if (!p.hot) return null;

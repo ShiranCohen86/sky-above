@@ -232,7 +232,7 @@ $("lang").addEventListener("change",e=>{S.lang=e.target.value;save();
 if(!booted){const n=$("note");$("count").textContent=t(n.hidden?"statusError":"loading");$("status").textContent=t(n.hidden?"mapFail":"statusWait");if(!n.hidden){n.firstChild.textContent=t("mapFail");n.querySelector("button").textContent=t("retry");}try{applyLang();}catch{}return;}
 applyLang();
 pushSync(true);dispatchEvent(new Event("skylang"));drawCats();pushStatus();drawWhere();drawExtra();drawInactive();
-/* החלפת שפה לא מוחקת התראות פעילות (סריקת עומק 25) */
+
 if(!$("welcome").hidden){window.welcomeMsg="";window.drawWelcome?.();}if(!$("nearlist").hidden)drawNearList();drawSheet();tick();});
 if (typeof L === "undefined") {
   $("count").textContent = t("loading");
@@ -534,8 +534,8 @@ function alertLocs(fresh) {
 }
 function geom(p, ll) {
  const x = dlon(p.lon, ll[1]) * kxAt(ll[0]), y = (p.lat - ll[0]) * kyAt(ll[0]), km = Math.hypot(x, y);
- const [cpaT, cpaKm] = p.motionKnown ? cpaOf(x, y, p.kmh, p.hdg ?? p.track, p.rateNow ?? p.rate ?? 0, p.landS - Math.min((Date.now() - p.t0) / 1000, PREDICT_MAX_S)) : [-1, km];
- return { km, cpaT, cpaKm, bearing: (Math.atan2(x, y) * 180 / Math.PI + 360) % 360 };
+ const [cpaT, cpaKm, lands] = p.motionKnown ? cpaOf(x, y, p.kmh, p.hdg ?? p.track, p.rateNow ?? p.rate ?? 0, p.landS - (REDUCED ? 0 : Math.min((Date.now() - p.t0) / 1000, PREDICT_MAX_S))) : [-1, km];
+ return { km, cpaT, cpaKm, lands, bearing: (Math.atan2(x, y) * 180 / Math.PI + 360) % 360 };
 }
 function enrich(p) {
  const q = (Date.now() - p.t0) / 1000 > PREDICT_MAX_S && pos(p, PREDICT_MAX_S);
@@ -1132,7 +1132,7 @@ function checkAlerts() {
  if (document.hidden && !canNotify()) return;
  const lead = S.lead * 60, now = Date.now();
  for (const p of planes.values()) {
-  if (!p.hot || p.suspect || p.gnd || now - p.t0 > 60000 || !alertableOf(p) && !p.sos && !p.followed) continue;
+  if (!p.hot || p.suspect || p.gnd || now - p.t0 > Math.min(60, p.landS) * 1000 || !alertableOf(p) && !p.sos && !p.followed) continue;
   const nk = nearFor(p), due = [];
   p.ls = p.ls || {};
   for (const loc of locs) {
@@ -1175,7 +1175,7 @@ const RLM = "\u200F";
 const dirLine = s => S.lang === "en" || !s ? s : RLM + s;
 const reasonLine = (p, cat) => cat?.id === "flight" ? [p.planeWatch && !matchFlight(p.call, S.flights) ? t("followedPlane") : t("followedFlight", { f: p.call || p.followed }), p.sos ? t("sos_" + p.sos) : ""].filter(Boolean).join("\n") : cat?.id === "sos" && p.sos ? t("sos_" + p.sos) : t("pnChose", { c: catName(cat) });
 function pushNote(p, cat, when, photo, credit, soon, g = p, loc = null) {
-  const d = Math.max(1, Math.round(soon ? g.cpaKm : g.km)), over = d <= OVER_KM, call = (l => l === p.hex.toUpperCase() ? typeName(p) : l)(label(p));
+  const d = Math.max(1, Math.round(soon ? g.cpaKm : g.km)), over = (soon && g.lands ? g.cpaKm : d) <= OVER_KM, call = (l => l === p.hex.toUpperCase() ? typeName(p) : l)(label(p));
   const head = soon ? t(Math.abs(p.rateNow ?? p.rate ?? 0) > .3 ? "pnMayIn" : over ? "pnOverIn" : "pnNearIn", { call, d, when }) : t(over ? "pnOverNow" : "pnNearNow", { call, d });
   const n = x => Math.round(x).toLocaleString("en-US");
   const r = EXTRA.get(p.hex)?.route, pl = a => a?.city || a?.name || a?.iata || "";
@@ -1249,7 +1249,6 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
 // פוקוס חוזר בסגירה
 function dropTop(el,hide){const f=el.contains(document.activeElement);hide();if(f)($("alerts").firstChild?.querySelector(".alert-main")||($("main").hidden?$("nav-settings"):$("count"))).focus()}
 const dismissAlert=b=>dropTop(b,()=>{b.remove();globalThis.syncAlertMore?.();}), hideNote=()=>dropTop($("note"),()=>$("note").hidden=true);
-// הדירוג הוסר
 try { localStorage.removeItem("sky-alert-fb"); } catch {}
 $("alerts").addEventListener("click", e => {
   const b = e.target.closest(".alert"); if (!b || !topTap(b, e)) return;
