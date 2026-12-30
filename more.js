@@ -366,7 +366,7 @@ function drawAlbum() {
   $("album-body").innerHTML = `<p class="album-prog">${esc(t("albumProg", { n: codes.length, total }))}</p><div class="album-bar"><div style="width:${pct}%"></div></div>`
     + (codes.length ? `<div class="album-grid">${codes.map(k => {
       const i = ACINFO[k], q = { info: i, pre: "" }, g = planeGroup(q);
-      return `<div class="sticker"><svg viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${GROUPS[g].color}">${planeShape(q)}</svg><b><bdi>${esc((S.lang === "he" && i.n) || i.en || k)}</bdi></b><small>${esc(t(album[k].n === 1 ? "albumOnce" : "albumTimes", { n: album[k].n }))}</small></div>`;
+      return `<div class="sticker"><svg viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${GROUPS[g].color}">${planeShape(q)}</svg><b><bdi>${esc(i.en || k)}</bdi></b><small>${esc(t(album[k].n === 1 ? "albumOnce" : "albumTimes", { n: album[k].n }))}</small></div>`;
     }).join("")}</div>` : `<p class="hint">${esc(t("albumEmpty"))}</p>`);
 }
 // ---------- עקבות ומסלול על המפה ----------

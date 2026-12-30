@@ -429,11 +429,12 @@
   }
 
   // ---------- שורות בגיליון המטוס: רק כשיש מה לומר, בלי מחסן ----------
+  const skyCloudText4 = window.skyCloudText4 = p => { const v = cloudVerdict(p, wx.v); return v ? tx(v, { b: fmt(wx.v.base || 0) }) : ""; }; // גם למצב ילדים
   window.skyLine4 = p => {
     if (!p || p.stale) return "";
     const out = [];
-    const v = cloudVerdict(p, wx.v);
-    if (v) out.push(`<p class="eta seeit">${esc(tx(v, { b: fmt(wx.v.base || 0) }))}</p>`);
+    const v = skyCloudText4(p);
+    if (v) out.push(`<p class="eta seeit">${esc(v)}</p>`);
     if (p.cpaT > 30 && p.cpaT <= 1800 && p.cpaKm <= 10 && p.altM != null) {
       const alt = Math.max(100, p.altM + (p.vsKnown ? p.vs || 0 : 0) * p.cpaT);
       const db = dbAt(p, Math.hypot(p.cpaKm * 1000, alt));

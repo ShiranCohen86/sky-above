@@ -13,7 +13,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       placeUse: "להשתמש ב{n}", placeDel: "למחוק את {n}", placeNone: "עוד אין מקומות שמורים.", placeFull: "אפשר לשמור עד 6 מקומות.", placeNeed: "קודם צריך מיקום, מה-GPS או מהמפה.",
       placeSet: "המיקום החי עכשיו {n}. מקומות מופעלים ממשיכים במקביל.", placeOn: "התראות על {n}", placeHint: "מקום מופעל מקבל התראות במקביל למיקום החי, גם כשהאפליקציה סגורה. שם, מיקום ושעות פעילות של מקום מופעל נשלחים לשרת ההתראות ונמחקים בכיבוי או במחיקה. עד 3 מקומות מופעלים.", placeMaxOn: "אפשר להפעיל עד 3 מקומות. כבו אחד כדי להפעיל אחר.", placeSavedOn: "{n} נשמר וההתראות עליו פועלות במקביל למיקום החי.", placeSavedOff: "{n} נשמר. אפשר להפעיל עליו התראות במתג.", pickNote: "הקש על המפה במקום שבו תרצה לקבל התראות.", picked: "המיקום נבחר. ההתראות עכשיו לפי הנקודה הזו.",
       kidTitle: "✈️ מטוסים מעליי", kidBack: "חזרה למפה", kidAlbum: "📒 האלבום שלי", kidQuiz: "🎯 חידון", kidNone: "כרגע אין מטוסים קרובים. נחכה יחד!",
-      kidLook: "הסתכלו ל{d}", kidSayLbl: "להקריא על {t}", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. הוא טס מ-{a} ל-{b}. {w}", kidOver: "ממש מעליך!", kidFar: "במרחק {d} ק\"מ", kidHigh: "גבוה מאוד בשמיים", kidMid: "באמצע השמיים", kidLow: "נמוך, קל לראות",
+      kidLook: "הסתכלו ל{d}", kidSayLbl: "להקריא על {t}", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. הוא טס מ-{a} ל-{b}. {w}", kidOver: "ממש מעליך!", kidFar: "במרחק {d} ק\"מ", kidHigh: "גבוה מאוד בשמיים", kidMid: "באמצע השמיים", kidLow: "נמוך, קרוב לאופק",
       quiz: "🎯 נחש את המטוס", quizQ_model: "איזה דגם מטוס זה?", quizQ_airline: "איזו חברת תעופה זו?",
       quizQ_country: "לאיזו מדינה הוא טס?", quizQ_dest: "לאיזו עיר הוא טס?", quizQ_alt: "באיזה גובה הוא טס עכשיו?", quizQ_speed: "באיזו מהירות הוא טס עכשיו?",
       quizRight: "✅ נכון! התשובה: {n}", quizWrong: "❌ כמעט. התשובה: {n}", quizNext: "שאלה הבאה", quizClose: "סגירה", quizWait: "רגע…",
@@ -47,7 +47,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       placeUse: "Use {n}", placeDel: "Delete {n}", placeNone: "No saved places yet.", placeFull: "You can save up to 6 places.", placeNeed: "First set a location, from GPS or the map.",
       placeSet: "Your live location is now {n}. Enabled places keep alerting in parallel.", placeOn: "Alerts for {n}", placeHint: "An enabled place gets alerts in parallel with your live location, even when the app is closed. An enabled place's name, location and active hours are sent to the alert server and deleted when you turn it off or delete it. Up to 3 enabled places.", placeMaxOn: "Up to 3 places can be on. Turn one off to enable another.", placeSavedOn: "{n} saved — alerts for it are on, in parallel with your live location.", placeSavedOff: "{n} saved. Turn on its switch for alerts.", pickNote: "Tap the map where you want to get alerts.", picked: "Location picked. Alerts are now for this spot.",
       kidTitle: "✈️ Planes above me", kidBack: "Back to the map", kidAlbum: "📒 My album", kidQuiz: "🎯 Quiz", kidNone: "No planes nearby right now. Let's wait together!",
-      kidLook: "Look {d}", kidSayLbl: "Read about {t} aloud", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. It flies from {a} to {b}. {w}", kidOver: "Right above you!", kidFar: "{d} km away", kidHigh: "Very high in the sky", kidMid: "Halfway up the sky", kidLow: "Low and easy to see",
+      kidLook: "Look {d}", kidSayLbl: "Read about {t} aloud", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. It flies from {a} to {b}. {w}", kidOver: "Right above you!", kidFar: "{d} km away", kidHigh: "Very high in the sky", kidMid: "Halfway up the sky", kidLow: "Low, near the horizon",
       quiz: "🎯 Guess the plane", quizQ_model: "Which aircraft model is this?", quizQ_airline: "Which airline is this?",
       quizQ_country: "Which country is it flying to?", quizQ_dest: "Which city is it flying to?", quizQ_alt: "How high is it flying right now?", quizQ_speed: "How fast is it flying right now?",
       quizRight: "✅ Right! Answer: {n}", quizWrong: "❌ Almost. Answer: {n}", quizNext: "Next question", quizClose: "Close", quizWait: "One moment…",
@@ -77,7 +77,6 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
   const IS = () => { const o = store.get("sky-ideas", {}); return o && typeof o === "object" ? o : {}; };
   const setIS = (k, v) => store.set("sky-ideas", { ...IS(), [k]: v });
   const R = Math.PI / 180, shuffle = a => a.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-  const typeNm = t => (S.lang === "he" && ACINFO[t]?.n) || ACINFO[t]?.en || t;
 
   // ---------- אורח נדיר: דגם או חברה שהמכשיר הזה לא ראה 30 יום (אחרי שבוע של היסטוריה) ----------
   const day = () => Math.floor(Date.now() / 86400000);
@@ -144,11 +143,13 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     const el = Math.atan2(p.altM, p.km * 1000) / R;
     return p.km > 60 ? "far" : el < 8 ? "low" : sun < -6 ? "night" : cl != null && cl >= 80 && p.altM > 1200 ? "cloud" : "easy";
   };
-  window.seeLine = p => {
+  // כלל הראות של הכרטיס; גם מצב ילדים קורא אותו (MKT-07), כדי ששניהם יגידו אותו דבר
+  const seeNote = p => {
     const k = seeKind(p, sunAlt(me[0], me[1], Date.now()), clouds());
     if (k === "cloud" && window.skyCloud4?.(p)) return ""; // ideas4 אומר את זה מדויק יותר לפי שכבות — לא כפילות
-    return k && k !== "easy" ? `<p class="eta seeit">${esc(tx("see_" + k, { d: Math.round(Math.atan2(p.altM, p.km * 1000) / R) }))}</p>` : "";
+    return k && k !== "easy" ? tx("see_" + k, { d: Math.round(Math.atan2(p.altM, p.km * 1000) / R) }) : "";
   };
+  window.seeLine = p => { const s = seeNote(p); return s ? `<p class="eta seeit">${esc(s)}</p>` : ""; };
 
   // ---------- דרכון מדינות: כל מדינה במסלול של מטוס שנפתח ----------
   const flag = cc => String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0)));
@@ -335,10 +336,11 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     const p0 = list[0]; // חץ ענק למטוס הקרוב: אזימוט עולמי לפי צפון (N), בלי חיישן — כיול מצפן (camOff) לא חל כאן, הוא מתקן קריאת כיוון של הטלפון בלבד; הזזת החץ בו הייתה מצביעה למקום הלא נכון
     const arrow = `<div class="kid-arrow" role="img" aria-label="${esc(tx("kidLook", { d: dir(p0.bearing) }))}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(${Math.round(p0.bearing)})"><path d="M0-44 14-14H5V40H-5V-14H-14Z"/></g><text x="38" y="-38" text-anchor="middle">N</text></svg><b>${esc(tx("kidLook", { d: dir(p0.bearing) }))}</b><small>${esc(p0.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p0.km) }))}</small></div>`;
     return arrow + list.map(p => {
-      const g = planeGroup(p), el = p.altM > 0 && p.km > 0 ? Math.atan2(p.altM, p.km * 1000) / R : 0;
+      const g = planeGroup(p), up = lookUpOf(p.altM, p.km); // אותם ספים כמו בכרטיס; בלי גובה לא אומרים כלום
+      const see = [p.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p.km) }), up && tx({ low: "kidLow", mid: "kidMid", high: "kidHigh" }[up]), seeNote(p), window.skyCloudText4?.(p)].filter(Boolean).join(" · ");
       const kf = (S.lang === "en" ? KIDFACT_TYPE_EN : KIDFACT_TYPE)[p.t] || (S.lang === "en" ? KIDFACT_EN : KIDFACT)[p.info.c] || "";
       return `<div class="kid-row"><button class="kid-card" data-hex="${esc(p.hex)}"><svg viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${groupColor(g)}"><g transform="rotate(${Math.round(p.track || 0)})">${planeShape(p)}</g></svg>`
-        + `<span><b><bdi>${esc(typeNm(p.t) || typeName(p))}</bdi></b><small>${esc(p.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p.km) }))} · ${esc(tx(el >= 45 ? "kidHigh" : el >= 15 ? "kidMid" : "kidLow"))}</small>${kf ? `<em>${kf}</em>` : ""}</span></button><button class="kid-say" data-say="${esc(p.hex)}" aria-label="${esc(tx("kidSayLbl", { t: typeNm(p.t) || typeName(p) }))}">🔊</button></div>`;
+        + `<span><b><bdi>${esc(typeName(p))}</bdi></b><small>${esc(see)}</small>${kf ? `<em>${kf}</em>` : ""}</span></button><button class="kid-say" data-say="${esc(p.hex)}" aria-label="${esc(tx("kidSayLbl", { t: typeName(p) }))}">🔊</button></div>`;
     }).join("");
   }
   const kidBeeped = new Set();
@@ -348,7 +350,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
   function kidSay(hex) {
     const p = planes.get(hex); if (!p || typeof sayText !== "function") return;
     const r = EXTRA.get(hex)?.route, pl = a => a?.city || a?.name || "", a = pl(r?.from), b = pl(r?.to);
-    const tn = typeNm(p.t) || typeName(p), w = p.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p.km) });
+    const tn = typeName(p), w = p.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p.km) });
     sayText(a && b ? tx("kidSayRoute", { t: tn, a, b, w }) : tx("kidSayTxt", { t: tn, w }), true, false, S.lang === "en" ? "en" : "he");
   }
   function openKid(trigger) {
