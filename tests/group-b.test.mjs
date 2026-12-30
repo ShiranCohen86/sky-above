@@ -43,7 +43,7 @@ async function loadI3(seed = {}) {
 }
 
 test("2: location banner has accessible X, never in demo, hidden over sheets", () => {
-  assert.match(app, /function showLocExplain\(\) \{\n  if \(DEMO\) return;/);
+  assert.match(app, /function showLocExplain\(\) \{\n\s+if \(DEMO\) return;/);
   assert.match(app, /class="note-x" aria-label="\$\{esc\(t\("dismiss"\)\)\}"/);
   assert.match(app, /e\.target\.closest\("\.note-x"\)/);
   assert.match(ideas3, /body:has\(\.sheet:not\(\[hidden\]\)\) \.note\{display:none\}/);
