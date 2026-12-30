@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { validatePrBody } from "../scripts/check-pr-body.mjs";
 import { explorerExitCode } from "../scripts/explorer-exit.mjs";
 import { parseJsonc, bundleFiles } from "../scripts/wrangler-check.mjs";
@@ -125,4 +126,22 @@ test("47: 64-bit place id, photo budget, env validation", async () => {
   assert.equal(callBudgetFor("60"), 60);
   const app = await read("app.js");
   assert.match(app, /14695981039346656037n/, "client placeId matches server FNV-1a 64");
+});
+
+test("MKT-03: a failing test stops the deploy, a passing one lets it through", async () => {
+  const { mkdtemp, mkdir, writeFile, copyFile, rm } = await import("node:fs/promises");
+  const { spawnSync } = await import("node:child_process");
+  const { tmpdir } = await import("node:os");
+  const cfg = parseJsonc(await read("wrangler.jsonc"));
+  const dir = await mkdtemp(join(tmpdir(), "gate-"));
+  try {
+    await mkdir(join(dir, "scripts"));
+    await copyFile(new URL("../scripts/deploy-gate.mjs", import.meta.url), join(dir, "scripts/deploy-gate.mjs"));
+    const run = (code, cmd) => writeFile(join(dir, "package.json"), JSON.stringify({ scripts: { test: `node -e "process.exit(${code})"` } }))
+      .then(() => spawnSync("sh", ["-c", cfg.build.command], { cwd: dir, env: { ...process.env, WRANGLER_COMMAND: cmd } }).status);
+    assert.equal(await run(1, "deploy"), 1);
+    assert.equal(await run(0, "deploy"), 0);
+    assert.equal(await run(1, "versions upload"), 1, "every command but dev is gated");
+    assert.equal(await run(1, "dev"), 0, "local dev is not");
+  } finally { await rm(dir, { recursive: true, force: true }); }
 });

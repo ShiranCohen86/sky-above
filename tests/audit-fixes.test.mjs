@@ -95,7 +95,7 @@ test("P1-OBS-1 / P1-PROC-1: workflows run the live check, the review gate and a 
   const DRAFT = "    if: github.event.pull_request.draft != true";
   assert.deepEqual(job.match(/^    (if|name|continue-on-error):.*$/gm), [DRAFT], "a skipped or forgiven job counts as passed: only a draft may skip");
   assert.match(sim, /github\.event_name == 'pull_request' && 'phone-390,android-small,iphone-se,desktop-chrome,desktop-safari' \|\| github\.event\.inputs\.devices \}\}/, "five devices incl phone-390 on a PR, all of them otherwise");
-  assert.match(sim, /if: always\(\)\n\s+continue-on-error: true/); assert.match(sim, /retention-days: 7\b/);
+  assert.match(sim, /if: failure\(\) \|\| github\.event_name == 'workflow_dispatch'\n\s+continue-on-error: true/, "the free artifact quota: only failed or manual runs"); assert.match(sim, /retention-days: 3\b/);
   for (const [wf, name] of [[gate, "body"], [read(".github/workflows/ci.yml"), "test"]]) {
     const own = wf.split("\njobs:\n")[1]; assert.ok(own.startsWith(`  ${name}:\n${DRAFT}\n    runs-on: ubuntu-slim`));
     assert.deepEqual(own.match(/^    "?(if|name|needs|continue-on-error)"?:.*$/gm), [DRAFT], name); assert.doesNotMatch(wf, /^\s*paths(-ignore)?:/m);

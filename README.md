@@ -47,7 +47,7 @@ CI (`.github/workflows/ci.yml`) syntax-checks every JS/MJS file and runs the tes
 
 Workflows: `ci.yml` (syntax, tests, offline worker bundle, 10-minute timeout), `pr-review-gate.yml`
 (PR body must name an independent reviewer and the reviewed HEAD; `scripts/check-pr-body.mjs`),
-`user-sim.yml` (4 devices on every ready PR, all 10 daily on main), `explorer.yml` (twice a week on main),
+`user-sim.yml` (5 devices on every ready PR, all 11 daily on main), `explorer.yml` (twice a week on main),
 `live-check.yml` (production check once an hour, `scripts/live-check.mjs`). On a draft PR the jobs `simulate`, `test`
 and `body` are skipped, and GitHub shows a skipped job as passed: a skipped run can also appear after a real one
 on the same commit. Before merging, ignore the skipped runs: for each of the three, the newest other run on that commit
@@ -65,7 +65,7 @@ Owner-only settings (GitHub / Cloudflare UI):
    the real `wrangler deploy --dry-run`.
 
 Two browser agents (Playwright, mocked flight data, no live servers):
-- `scripts/user-sim.mjs` — fixed scenarios on 10 devices × 2 personas (`user-sim.yml`; 4 of the devices on a PR). Screenshots are kept
+- `scripts/user-sim.mjs` — fixed scenarios on 11 devices × 2 personas (`user-sim.yml`; 5 of the devices on a PR). Screenshots are kept
   3 days, only for failed or manual runs.
 - `scripts/explorer.mjs` — the explorer agent: every run draws a device, language, place, data mode
   (normal, empty, busy, emergency, slow, flaky, partial) and a different sequence of actions, then checks
@@ -126,6 +126,12 @@ Daily counts (`ug:` keys, 14 days) become a numbered report for the admin page a
 Merging to `main` deploys two things: Cloudflare Workers Builds serves the
 app, the flight-data API, push and cron, and Vercel deploys the fallback
 egress (`api/*.mjs`, see `vercel.json`).
+Cloudflare deploys only when the tests pass: `wrangler deploy` first runs
+`scripts/deploy-gate.mjs` (`build.command` in `wrangler.jsonc`), which runs
+`npm test`; when it fails nothing is uploaded and the live version stays. The
+gate does not run the simulated users and does not cover Vercel: only the
+required checks on `main` do (see "CI and owner settings"). Redeploying an
+older version from the Cloudflare dashboard does not run it.
 Rollback = roll forward: re-release the old code under a **higher** version
 (for example 2.44.1 with 2.43.0's code). An open page reloads or shows the
 update bar only when `APP_VERSION` goes up, so a plain revert that lowers the

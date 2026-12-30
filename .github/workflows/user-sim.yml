@@ -1,7 +1,7 @@
 name: User simulation
 
 # משתמשים מדומים על הרבה מכשירים: אנדרואיד, iPhone/iPad, טאבלט, מחשב וטלוויזיה.
-# על כל PR שמוכן לסקירה: ארבעה מכשירים. ידנית (Actions → User simulation → Run workflow) ופעם ביום על main: כל עשרת המכשירים.
+# על כל PR שמוכן לסקירה: חמישה מכשירים. ידנית (Actions → User simulation → Run workflow) ופעם ביום על main: כל המכשירים.
 # נועד לחסום מיזוג (החלטת בעלים 2026-12-23): הבדיקה simulate צריכה להיות מסומנת כחובה בהגדרות הריפו (README "CI and owner settings").
 # לכן אין כאן מסנן paths: בדיקת חובה שלא רצה משאירה את ה-PR ממתין לנצח.
 # על טיוטה ה-job מדולג, ו-GitHub מציג דילוג כאילו עבר. לפני מיזוג מתעלמים מריצות מדולגות, והחדשה מבין השאר חייבת להיות success (.claude/QUALITY.md).
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       devices:
-        description: "מכשירים, מופרדים בפסיק (ריק = כולם): android-s20fe,android-small,android-tablet,iphone-14,iphone-se,ipad-mini,desktop-chrome,desktop-firefox,desktop-safari,tv-1080"
+        description: "מכשירים, מופרדים בפסיק (ריק = כולם): phone-390,android-s20fe,android-small,android-tablet,iphone-14,iphone-se,ipad-mini,desktop-chrome,desktop-firefox,desktop-safari,tv-1080"
         required: false
         default: ""
       personas:
@@ -46,7 +46,7 @@ jobs:
           npx playwright install --with-deps chromium webkit ${{ github.event_name != 'pull_request' && 'firefox' || '' }}
       - name: Run simulated users
         env:
-          DEVICES: ${{ github.event_name == 'pull_request' && 'android-small,iphone-se,desktop-chrome,desktop-safari' || github.event.inputs.devices }}
+          DEVICES: ${{ github.event_name == 'pull_request' && 'phone-390,android-small,iphone-se,desktop-chrome,desktop-safari' || github.event.inputs.devices }}
           PERSONAS: ${{ github.event.inputs.personas }}
         run: node scripts/user-sim.mjs --out=user-sim-report --log-shots ${DEVICES:+--devices=$DEVICES} ${PERSONAS:+--personas=$PERSONAS}
       - name: Report

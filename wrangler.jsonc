@@ -5,6 +5,8 @@
   "name": "sky-above",
   "main": "worker/src/index.js",
   "compatibility_date": "2025-09-01",
+  // שער לפני פריסה: npm test. בדיקה אדומה עוצרת את wrangler deploy, גם ב-Workers Builds
+  "build": { "command": "node scripts/deploy-gate.mjs" },
   // run_worker_first רק לאייקוני הלוגו: הם מוטמעים כ-base64 ב-lib/logo-icons.mjs
   // (מגבלת העלאת PNG בינארי דרך מחבר GitHub), וה-Worker חייב לגבור על קבצי
   // icons/ הישנים/הפגום שעל הענף. כל שאר הקבצים נשארים asset-first בלי Worker.
