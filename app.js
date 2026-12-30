@@ -95,29 +95,29 @@ $("status").textContent = bootHe() ? "מחכה לנתוני טיסות…" : "Wa
 const HAD_SETTINGS_EARLY = (() => { try { return !!localStorage.getItem("sky-settings"); } catch { return false; } })();
 const DEF = { alerts: ["sos", "fighter", "giant", "wide", "heli", "over"], overAdded: true, sosAdded: true, flights: [], watchHex: [], lead: 3, near: 5, quietFrom: 23, quietTo: 7, sound: true, voice: false, voiceStyle: "tower", voiceLang: "auto", layer: "terrain", labels: true, only: false, colorByType: false, quiet: true, me: null, meManual: false, lang: /^he|^iw/i.test(navigator.language || "") ? "he" : "en" };
 function cleanSettings(raw) {
-  const s = { ...DEF };
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return s;
-  if (Array.isArray(raw.alerts)) s.alerts = [...new Set(raw.alerts.filter(a => CATS.some(c => c.id === a)))];
-  if (raw.overAdded !== true && CATS.some(c => c.id === "over") && !s.alerts.includes("over")) s.alerts.push("over");
-  s.overAdded = true;
-  if (raw.sosAdded !== true && CATS.some(c => c.id === "sos") && !s.alerts.includes("sos")) s.alerts.unshift("sos");
-  s.sosAdded = true;
-  if (Array.isArray(raw.flights)) s.flights = [...new Set(raw.flights.map(flightNorm).filter(f => /^[A-Z0-9]{3,8}$/.test(f)))].slice(0, FLIGHTS_MAX);
-  if (Array.isArray(raw.watchHex)) { const ok = new Set(cleanHexes(raw.watchHex.map(w => w && w.h))); s.watchHex = raw.watchHex.filter(w => w && ok.delete(String(w.h).toLowerCase())).map(w => ({ h: String(w.h).toLowerCase(), n: typeof w.n === "string" ? w.n.slice(0, 24) : "" })); }
-  if ([1, 2, 3, 5].includes(+raw.lead)) s.lead = +raw.lead; else if (+raw.lead === 8) s.lead = 5;
-  if ([2, 5, 10, 20].includes(+raw.near)) s.near = +raw.near;
-  for (const k of ["quietFrom", "quietTo"]) if (Number.isInteger(raw[k]) && raw[k] >= 0 && raw[k] < 24) s[k] = raw[k];
-  for (const k of ["sound", "voice", "labels", "only", "colorByType", "quiet", "meManual", "pushOff"]) if (typeof raw[k] === "boolean") s[k] = raw[k];
-  if (["terrain", "street", "sat", "topo", "dark"].includes(raw.layer)) s.layer = raw.layer;
-  if (["normal", "tower"].includes(raw.voiceStyle)) s.voiceStyle = raw.voiceStyle;
-  if (["auto", "he", "en", "fr", "ru", "ar"].includes(raw.voiceLang)) s.voiceLang = raw.voiceLang;
-  if (Array.isArray(raw.me) && raw.me.length === 2 && raw.me.every(Number.isFinite) && Math.abs(raw.me[0]) <= 90 && Math.abs(raw.me[1]) <= 180) s.me = [+raw.me[0], +raw.me[1]];
-  if (raw.lang === "he" || raw.lang === "en") s.lang = raw.lang;
-  if (Number.isFinite(raw.meAt)) s.meAt = raw.meAt;
-  if (raw.meAcc >= 0) s.meAcc = raw.meAcc;
-  const ps = raw.pushSent;
-  if (ps && typeof ps === "object" && [ps.at, ps.lat, ps.lon].every(Number.isFinite)) s.pushSent = { at: ps.at, lat: ps.lat, lon: ps.lon };
-  return s;
+ const s = { ...DEF };
+ if (!raw || typeof raw !== "object" || Array.isArray(raw)) return s;
+ if (Array.isArray(raw.alerts)) s.alerts = [...new Set(raw.alerts.filter(a => CATS.some(c => c.id === a)))];
+ if (raw.overAdded !== true && CATS.some(c => c.id === "over") && !s.alerts.includes("over")) s.alerts.push("over");
+ s.overAdded = true;
+ if (raw.sosAdded !== true && CATS.some(c => c.id === "sos") && !s.alerts.includes("sos")) s.alerts.unshift("sos");
+ s.sosAdded = true;
+ if (Array.isArray(raw.flights)) s.flights = [...new Set(raw.flights.map(flightNorm).filter(f => /^[A-Z0-9]{3,8}$/.test(f)))].slice(0, FLIGHTS_MAX);
+ if (Array.isArray(raw.watchHex)) { const ok = new Set(cleanHexes(raw.watchHex.map(w => w && w.h))); s.watchHex = raw.watchHex.filter(w => w && ok.delete(String(w.h).toLowerCase())).map(w => ({ h: String(w.h).toLowerCase(), n: typeof w.n === "string" ? w.n.slice(0, 24) : "" })); }
+ if ([1, 2, 3, 5].includes(+raw.lead)) s.lead = +raw.lead; else if (+raw.lead === 8) s.lead = 5;
+ if ([2, 5, 10, 20].includes(+raw.near)) s.near = +raw.near;
+ for (const k of ["quietFrom", "quietTo"]) if (Number.isInteger(raw[k]) && raw[k] >= 0 && raw[k] < 24) s[k] = raw[k];
+ for (const k of ["sound", "voice", "labels", "only", "colorByType", "quiet", "meManual", "pushOff"]) if (typeof raw[k] === "boolean") s[k] = raw[k];
+ if (["terrain", "street", "sat", "topo", "dark"].includes(raw.layer)) s.layer = raw.layer;
+ if (["normal", "tower"].includes(raw.voiceStyle)) s.voiceStyle = raw.voiceStyle;
+ if (["auto", "he", "en", "fr", "ru", "ar"].includes(raw.voiceLang)) s.voiceLang = raw.voiceLang;
+ if (Array.isArray(raw.me) && raw.me.length === 2 && raw.me.every(Number.isFinite) && Math.abs(raw.me[0]) <= 90 && Math.abs(raw.me[1]) <= 180) s.me = [+raw.me[0], +raw.me[1]];
+ if (raw.lang === "he" || raw.lang === "en") s.lang = raw.lang;
+ if (Number.isFinite(raw.meAt)) s.meAt = raw.meAt;
+ if (raw.meAcc >= 0) s.meAcc = raw.meAcc;
+ const ps = raw.pushSent;
+ if (ps && typeof ps === "object" && [ps.at, ps.lat, ps.lon].every(Number.isFinite)) s.pushSent = { at: ps.at, lat: ps.lat, lon: ps.lon };
+ return s;
 }
 const HAD_SETTINGS = HAD_SETTINGS_EARLY;
 const S = cleanSettings(store.get("sky-settings", {}));
@@ -301,6 +301,7 @@ function moveMe(ll, fly) {
  drawWhere();
 }
 const gpsFake = ({latitude:a,longitude:o}) => !(store.get("sky-gps",0)>Date.now()) && /Jerusalem|Tel_Aviv/.test(zoneName()) && [[33.6,34.1,35.3,35.8],[29.7,30.4,30.9,31.8],[31.6,32.2,35.75,36.2]].some((b,i) => a>b[0]&&a<b[1]&&o>b[2]&&o<b[3]&&(window.gpsHeld=i+1,window.gpsNote?.(),1));
+const savedFake = () => !S.meManual && gpsFake({ latitude: S.me[0], longitude: S.me[1] });
 function locate(fly, done) {
  if (!navigator.geolocation) { done?.(false); return; }
  navigator.geolocation.getCurrentPosition(pos => {
@@ -390,12 +391,12 @@ async function fetchServer(la, lo, signal) {
  const j=await r.json(),ok=SOURCES.filter(x=>(j.sources||[]).includes(x.name));
  if(!j.stale&&ok.map(x=>x.name).join()!==srcList.map(x=>x.name).join()){srcList=ok;drawInfo()}
  const age=Math.max(cacheAgeSec(r.headers.get("Age"),j.now,Date.now()),Math.min(180,Number(j.age)||0));
- return{ac:(j.ac||[]).map(cleanRecord).filter(Boolean).map(a=>({...a,_age:age,_stale:!!j.stale})),now:j.now||Date.now(),partial:(j.failed||[]).length>0||ok.length<2,stale:!!j.stale,age};
+ return{ac:(j.ac||[]).map(cleanRecord).filter(Boolean).map(a=>({...a,_age:age,_stale:!!j.stale})),now:j.now||Date.now(),lost:!!j.failed?.length,partial:!!j.failed?.length||ok.length<2,stale:!!j.stale,age};
  } catch (e) {
  if(signal?.aborted)throw e;
  e.code||=Date.now()-t0>12000||e.name==="TimeoutError"?"slow":e.name==="TypeError"?"net":"err";
  err=e.code===429||e.code>=500?e:typeof err?.code==="number"?err:e;
- if(typeof e.code==="number"&&e.code!==404)break; // 429/502: בלי ניסיון שני
+ if(typeof e.code==="number"&&e.code!==404)break;
  }
  }
  throw err;
@@ -408,7 +409,7 @@ async function fetchLive(signal) {
  const byHex = new Map();
  for (const r of ok) for (const a of r.ac) { const cur = byHex.get(a.hex);
  if (!cur || (a.seen_pos || 0) + (a._age || 0) < (cur.seen_pos || 0) + (cur._age || 0)) byHex.set(a.hex, a); }
- return { ac: [...byHex.values()], now: Math.max(...ok.map(r => r.now || 0)), partial: ok.length < rs.length || ok.some(r => r.partial), stale: ok.some(r => r.stale), age: Math.max(...ok.map(r => r.age || 0)) };
+ return { ac: [...byHex.values()], now: Math.max(...ok.map(r => r.now || 0)), lost: ok.length < rs.length || ok.some(r => r.lost), partial: ok.length < rs.length || ok.some(r => r.partial), stale: ok.some(r => r.stale), age: Math.max(...ok.map(r => r.age || 0)) };
 }
 const title = s => s ? s.split(" ").map(w => /[\d\-/]/.test(w) ? w.toUpperCase() : w.toLowerCase().replace(/^\w/, c => c.toUpperCase())).join(" ") : "";
 function infoFor(a) {
@@ -428,7 +429,7 @@ function sosSeen(a, now, fresh = true) {
 function dropOld(now, ms) {
  for (const [hex, p] of planes) if (now - p.seen > ms) { if (p.marker) map.removeLayer(p.marker); if (p.alerted || p.ls) ghost.set(hex, [now, p.alerted, p.alertStages, p.ls]); planes.delete(hex); sosFirst.delete(hex); if (hex !== picked) EXTRA.delete(hex); }
 }
-function ingest(list, extraAge = 0, fresh = true) {
+function ingest(list, extraAge = 0, fresh = true, lost) {
  const now = Date.now();
  for (const raw of Array.isArray(list) ? list : []) {
  try {
@@ -481,7 +482,8 @@ function ingest(list, extraAge = 0, fresh = true) {
  if (!last || Math.hypot((a.lat - last[0]) * kyAt(a.lat), dlon(a.lon, last[1]) * kxAt(a.lat)) > .3) { tr.push([a.lat, a.lon, p.altM]); if (tr.length > 400) { tr.shift(); if (tracked === a.hex) trailDirty = true; } else if (tracked === a.hex) trailGrew = true; }
  } catch (e) { ingest.e ||= (window.__skyErr ||= []).push({ m: "ingest " + e }) ?? 1; }
  }
- dropOld(now, 2e4);
+ if (lost) for (const p of planes.values()) if (now - p.seen > 2e4) p.stale = true;
+ dropOld(now, lost ? 9e4 : 2e4);
  for (const [hex, g] of ghost) if (now - g[0] > 72e5) ghost.delete(hex);
  extraSweep(now);
 }
@@ -495,7 +497,7 @@ async function load(force) {
  try {
  const res = DEMO ? { ac: (await more(), demoData()), now: Date.now(), partial: false } : await fetchLive(ctl.signal);
  if (seq !== loadSeq) return;
- ingest(res.ac, res.age || 0, !res.stale);
+ ingest(res.ac, res.age || 0, !res.stale, res.lost);
  if (!DEMO && res.ac.length) store.set("sky-last-planes", { at: Date.now() - (res.age || 0) * 1e3, ac: res.ac.slice(0, 120) });
  const hadFails = fails > 0;
  fails = 0; nextLoadAt = Date.now() + (picked || res.stale || [...planes.values()].some(p => p.approaching) ? 5000 : 15000); lastDataAt = Date.now() - (res.age || 0) * 1e3; dataPartial = !!res.partial; dataStale = !!res.stale;
@@ -1132,7 +1134,7 @@ function checkAlerts() {
  if (document.hidden && !canNotify()) return;
  const lead = S.lead * 60, now = Date.now();
  for (const p of planes.values()) {
- if (!p.hot || p.suspect || p.gnd || now - p.t0 > (p.sos ? 60 : Math.min(60, Math.max(10, p.landS))) * 1000 || !alertableOf(p) && !p.sos && !p.followed) continue;
+ if (!p.hot || p.suspect || p.stale || p.gnd || now - p.t0 > (p.sos ? 60 : Math.min(60, Math.max(10, p.landS))) * 1000 || !alertableOf(p) && !p.sos && !p.followed) continue;
  const nk = nearFor(p), due = [];
  p.ls = p.ls || {};
  for (const loc of locs) {
@@ -1213,7 +1215,7 @@ function armTop(el,ms,cap,close){
 function topTap(el,e){const q=el.__top;if(!q||!e.detail)return true;
  if(Date.now()-q.born<500||!q.down||q.down.at<q.born||q.down.bad)return false;
  return Date.now()>=(q.sup||0)||!!e.target.closest(".alert-x,button:not(.alert-main)");}
-let alertOver = 0, alertSos = 0; // +N נדחקות; badge יחיד מסונכרן ב-ui8.js
+let alertOver = 0, alertSos = 0;
 function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
  const b = document.createElement("div");
  b.className = "alert" + (p.sos ? " sos" : stage === "over" ? " over" : ""); b.dataset.hex = p.hex;
@@ -1324,7 +1326,7 @@ function pushSync(force, now) {
 document.addEventListener("visibilitychange", () => { if (document.hidden) pushSync(false, true); });
 addEventListener("pagehide", () => pushSync(false, true));
 async function pushSend(force) {
- if (DEMO || S.pushOff || !pushApi() || !S.me || !("PushManager" in window) || !canNotify()) return;
+ if (DEMO || S.pushOff || !pushApi() || !S.me || !("PushManager" in window) || !canNotify() || savedFake()) return;
  const sent = S.pushSent || {}, moved = !sent.at || movedKm(S.me, [sent.lat, sent.lon]) > .5;
  if (!force && !moved && Date.now() - sent.at < 6 * 3600000 && pushLive) return;
  const reg = await navigator.serviceWorker.ready;
@@ -1678,7 +1680,7 @@ if (!welcomeShown && !DEMO && typeof APP_VERSION !== "undefined" && whatsNewEntr
 if (welcomeShown) { if (S.me && !S.meManual) locate(false); }
 else if (S.me && !S.meManual) locate(false);
 else if (S.me) { /* מיקום ידני: נשאר כמו שנבחר */ }
-else if (permAnswers().loc) { /* ענה: לא שואלים שוב, שינוי מהגדרות */ }
+else if (permAnswers().loc) { }
 else if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => p.state === "granted" ? locate(true) : showLocExplain()).catch(showLocExplain);
 else showLocExplain();
 pushSync();loadJs("back.js").catch(()=>{});

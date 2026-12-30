@@ -1126,12 +1126,14 @@
   window.gpsNote = safe(() => {
     if (gpsTold || !window.gpsHeld || !$("welcome").hidden) return; // במסך הפתיחה ההסבר מופיע בתוכו (more.js)
     gpsTold = true;
-    const at = window.gpsHeld, saved = S.me && !S.meManual && gpsFake({ latitude: S.me[0], longitude: S.me[1] }); window.gpsHeld = at;
+    const at = window.gpsHeld, saved = S.me && savedFake(); window.gpsHeld = at;
     note(tx(saved ? "gpsSaved" : "gpsHeld", { p: L8().gpsAt[window.gpsHeld - 1] }), false, "explain");
     const b = document.createElement("button"); b.id = "gps-ok"; b.textContent = tx("gpsReal");
     b.addEventListener("click", () => { store.set("sky-gps", Date.now() + 864e5); hideNote(); locate(true); });
     $("note").append(document.createElement("br"), b);
   });
+  // גם מיקום שנשמר לפני שההגנה נוספה נבדק בפתיחה, והסנכרון (pushSend) לא שולח אותו
+  if (S.me) savedFake();
   window.gpsNote();
   // לחיצה על כפתור המיקום מסבירה שוב, ולא נשארת בלי תגובה
   const locate0 = locate; locate = function (fly, done) { if (fly) gpsTold = false; return locate0(fly, done); };
