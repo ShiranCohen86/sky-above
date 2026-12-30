@@ -132,6 +132,10 @@ Cloudflare deploys only when the tests pass: `wrangler deploy` first runs
 gate does not run the simulated users and does not cover Vercel: only the
 required checks on `main` do (see "CI and owner settings"). Redeploying an
 older version from the Cloudflare dashboard does not run it.
+If a red test blocks an urgent fix, fix or revert the merge that broke the test;
+the version that is live keeps running meanwhile. Version numbers are not pinned
+in tests, so a hotfix that only bumps the version passes.
+
 Rollback = roll forward: re-release the old code under a **higher** version
 (for example 2.44.1 with 2.43.0's code). An open page reloads or shows the
 update bar only when `APP_VERSION` goes up, so a plain revert that lowers the

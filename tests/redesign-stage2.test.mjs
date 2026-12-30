@@ -54,7 +54,8 @@ test("alerts history: divider rows, severity strip, why-you-got-it inline", () =
 });
 
 test("version 2.55.5 with HE/EN changelog, older entries in lazy OLD_NEWS", () => {
-  assert.match(changelog, /APP_VERSION = "2\.57\.0"/);
-  assert.match(changelog, /version: "2\.57\.0"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.56\.4"/);
+  // בלי מספר קבוע: תיקון דחוף שרק מעלה גרסה לא נחסם בשער הפריסה. הסדר והעקביות ב-version.test.mjs
+  const v = changelog.match(/APP_VERSION = "(\d+\.\d+\.\d+)"/)[1].replaceAll(".", "\\.");
+  assert.match(changelog, new RegExp(`version: "${v}"[^}]*he: \\[[^\\]]+\\], en: \\[[^\\]]+\\]`));
+  assert.match(more, /OLD_NEWS = \[\{"version": "\d+\.\d+\.\d+"/);
 });

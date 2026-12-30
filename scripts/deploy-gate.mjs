@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 if (process.env.WRANGLER_COMMAND === "dev") process.exit(0);
 const env = { ...process.env };
 delete env.NODE_TEST_CONTEXT; // בתוך node --test הריצה הפנימית הייתה מדווחת הצלחה תמיד
-const r = spawnSync("npm", ["test"], { cwd: fileURLToPath(new URL("../", import.meta.url)), stdio: "inherit", env });
+// בדיקה תקועה לא מחזיקה את הבנייה: אחרי 5 דקות זה כישלון
+const r = spawnSync("npm", ["test"], { cwd: fileURLToPath(new URL("../", import.meta.url)), stdio: "inherit", env, timeout: 300000 });
 if (r.status !== 0) console.error("✖ deploy stopped: tests failed. The version that is live now stays live.");
 process.exit(r.status === 0 ? 0 : 1);
