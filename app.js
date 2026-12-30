@@ -1399,9 +1399,9 @@ $("delete-data").addEventListener("click", async e => {
  return;
  }
  try {
- await unsub();
  if (store.get("sky-card")) await more(), await dropCard();
  if (store.get("sky-ideas", {})?.group) await loadIdeas(), await window.skyIdeas6.leave(true);
+ await unsub(); // אחרון: אם משהו לפניו נכשל, ההתראות עוד רשומות ואפשר לנסות שוב
  } catch { note(t("deleteFail"), false, "explain"); deleteArmed = 0; return; }
  try { await caches.delete("sky-recent"); const st = await caches.open("sky-static"); for (const r of await st.keys()) if (/arcgisonline|openstreetmap|opentopomap/.test(r.url)) await st.delete(r); } catch {}
  try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s).filter(k => k.startsWith("sky-"))) s.removeItem(k); } catch {}

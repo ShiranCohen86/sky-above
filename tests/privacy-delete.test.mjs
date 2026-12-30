@@ -74,6 +74,19 @@ test("times on the page: evening-summary records go after 3 days and a pickup fl
   await tidy(s, NOW + 29 * 3600000); assert.ok((await s.get(k)).pickup); await tidy(s, NOW + 31.5 * 3600000); assert.equal((await s.get(k)).pickup, undefined); assert.ok((await s.get(k)).dx);
   await tidy(s, NOW + 4 * DAY); assert.equal((await s.get(k)).dx, undefined);
 });
+test("two records of one device: deletion takes both, and a restore brings back only the newer one", async () => {
+  const s = mem(); await add(s, 1, NOW); await add(s, 2, NOW); const ks = [...s.map.keys()].filter(k => k.startsWith("sub:")), a = await s.get(ks.find(k => s.map.get(k).endpoint === EP(1)));
+  const k2 = ks.find(k => s.map.get(k).endpoint === EP(2)); await s.put(k2, { ...await s.get(k2), tokenHash: a.tokenHash, updated: NOW + 5 }); // כפילות מגרסה קודמת
+  const file = await backup(s, NOW + 6); for (const k of ks) s.map.delete(k);
+  await restore(s, file, NOW + 7); assert.deepEqual(subs(s), [EP(2)]);
+  await s.put(ks.find(k => k !== k2), a); await remove(s, EP(1), TOKEN, NOW + 8); assert.deepEqual(subs(s), []);
+});
+test("deletion without a record: a refused request does not read the subscribers, and the hourly IP hash goes within the hour", async () => {
+  const s = mem(); for (let i = 1; i < 6; i++) await add(s, i, NOW); let reads = 0; const list = s.list; s.list = async o => { if (o.prefix === "sub:") reads++; return list(o); };
+  for (let i = 0; i < 30; i++) await remove(s, "", "Y".repeat(20) + String(i).padStart(4, "0"), NOW, "ip");
+  assert.equal(reads, 20); s.list = list; await tidy(s, NOW + 61 * 1000); await tidy(s, NOW + 3600000 + 1000);
+  assert.equal([...s.map.keys()].filter(k => k.startsWith("gonerl:")).length, 0);
+});
 test("deletion marks: a stranger can't create one, and they go after 45 days", async () => {
   const s = mem(); await add(s, 1, NOW);
   assert.ok((await remove(s, EP(1), "X".repeat(24), NOW)).error); assert.equal([...s.map.keys()].filter(k => k.startsWith("gone:")).length, 0);
