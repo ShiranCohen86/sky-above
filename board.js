@@ -36,7 +36,7 @@
 .tlvboard .tb-delta{font-size:var(--fs-1);font-weight:600;margin-top:4px}
 .tlvboard .tb-city{font-size:var(--fs-5);font-weight:700;line-height:1.25}
 .tlvboard .tb-dirlbl{display:block;font-size:var(--fs-1);font-weight:400;color:var(--muted)}
-.tlvboard .tb-meta{font-size:var(--fs-2);color:var(--muted);margin-top:2px}
+.tlvboard .tb-air{display:block}.tb-meta{font-size:var(--fs-2);color:var(--muted);margin-top:2px}
 .tlvboard .tb-pill{font-size:var(--fs-2);font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
 .tlvboard .t-ok{background:var(--ok-soft);color:var(--ok-tx)}.tlvboard .t-info{background:var(--acc-soft);color:var(--acc)}.tlvboard .t-muted{background:var(--acc-soft);color:var(--muted)}
 .tlvboard .t-warn{background:var(--warn-soft);color:var(--warn-tx)}.tlvboard .t-bad{background:var(--err-soft);color:var(--err-tx)}
@@ -85,10 +85,10 @@
     const past = mins(est) < nowMin - 10 && st.tone === "ok";
     return `<div class="tb-row${past ? " past" : ""}"><div><div class="tb-time">${esc(est.slice(11, 16))}</div>${deltaHtml}</div>`
       + `<div><div class="tb-city"><span class="tb-dirlbl">${esc(dir === "A" ? tx.from : tx.to)}</span>${esc(city)}</div>`
-      + `<div class="tb-meta">${f.unsure ? [f.flight, ...f.also].map((n, i) => who(n, f.names?.[i])).join(" / ") : who(f.flight, f.airline)}${also}</div>${f.terminal ? `<div class="tb-meta">${esc(tx.term.replace("{t}", f.terminal))}</div>` : ""}</div>`
+      + `<div class="tb-meta">${f.unsure ? [f.flight, ...f.also].map((n, i) => `<span class="tb-air">${who(n, f.names?.[i])}</span>`).join("") : who(f.flight, f.airline)}${also}</div>${f.terminal ? `<div class="tb-meta">${esc(tx.term.replace("{t}", f.terminal))}</div>` : ""}</div>`
       + `<span class="tb-pill t-${st.tone}">${esc(st.text)}</span>`
       + (!(dir === "D" ? /DEPARTED|CANCEL/ : /LANDED|CANCEL/).test(String(f.status && f.status.en || "").toUpperCase()) && mins(est) >= nowMin - 5
-        ? `<button class="tb-tk" data-tk="${esc(num)}" aria-pressed="${on}" aria-label="${esc(TX[lang][dir === "D" ? "tkLbl" : "pkLbl"].replace("{f}", num))}">${esc(on ? TX[lang].tkOff : TX[lang][dir === "D" ? "tkOn" : "pkOn"])}</button>` : "")
+        ? `<button class="tb-tk" data-tk="${esc(num)}" aria-pressed="${on}" aria-label="${esc(TX[lang][dir === "D" ? "tkLbl" : "pkLbl"].replace("{f}", f.unsure ? [f.flight, ...f.also].join(", ") : num))}">${esc(on ? TX[lang].tkOff : TX[lang][dir === "D" ? "tkOn" : "pkOn"])}</button>` : "")
       + `</div>`;
   }
 

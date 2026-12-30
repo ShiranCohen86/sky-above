@@ -108,7 +108,7 @@ body:has(.sheet:not([hidden]):not(.min)) #update-bar,body.u8-disc-open #update-b
 .alert.sos .alert-txt .u8-g1{color:var(--on-strong)}
 .alert-txt .u8-g2{display:block;font-size:var(--fs-3);font-weight:600;font-variant-numeric:tabular-nums}
 .alert-txt .u8-place{display:block;font-size:var(--fs-2);color:var(--muted);font-weight:600}
-.alert.sos .alert-txt .u8-place{color:var(--sos-tx)}
+.alert.sos .alert-txt .u8-place{color:var(--on-strong)}
 .u8-mute{flex:none;width:48px;min-height:48px;margin:-4px 0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);display:grid;place-items:center}
 .u8-mute svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .alert.sos .u8-mute{display:none}
@@ -155,7 +155,7 @@ html.u8 .u8-mute{grid-column:2}
 html.u8 .alert-x{grid-column:3}
 html.u8 .alert-more{position:absolute;top:4px;right:4px}
 html.u8[dir=rtl] .alert-more{right:auto;left:4px}
-html.u8 .alert:has(.alert-more) .u8-g1{padding-inline-end:32px}
+html.u8 .alert:has(.alert-more) :is(.u8-g1,.alert-sos){padding-inline-end:48px}
 html.u8 .alert{position:relative}
 }
 @media(max-width:360px){html.u8 .alert-main>span:first-child{display:none}html.u8 .alert .u8-g1{font-size:var(--fs-2);line-height:1.2}html.u8 .alert .u8-g2,html.u8 .alert .u8-place{line-height:1.2}}
