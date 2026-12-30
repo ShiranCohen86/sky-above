@@ -1,8 +1,9 @@
 // MKT-20: נוסחה אחת למרחק ולכיוון בשרת, זהה לזו של האפליקציה
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import * as G from "../lib/geo.mjs";
+import { queuedStillWanted, flushBusy } from "../lib/pushhub.mjs";
 
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const A = new Function(["const kyAt = ", "const kxAt = ", "const dlon = ", "function distKm("].map(s => { const i = app.indexOf(s); assert.ok(i >= 0, s); return app.slice(i, app.indexOf("\n", i)); }).join("\n") + "\nreturn { kyAt, kxAt, dlon, distKm };")();
@@ -25,5 +26,21 @@ test("east is 90, south is 180 and the sign follows the target", () => {
   assert.ok(G.offsetKm({ lat: 0, lon: -179.9 }, { lat: 0, lon: 179.9 })[0] > 0);
 });
 test("no other server file keeps its own copy of the formula", () => {
-  for (const f of ["alerts", "flights", "passcheck", "pushhub"]) assert.doesNotMatch(readFileSync(new URL(`../lib/${f}.mjs`, import.meta.url), "utf8"), /111\.\d|110\.6|\* 94\b/, f);
+  // srccompare: באמצע מדידה (MKT-10), לא משנים אותו עד הסוף
+  const files = readdirSync(new URL("../lib/", import.meta.url)).filter(f => f.endsWith(".mjs") && !["geo.mjs", "srccompare.mjs"].includes(f));
+  assert.ok(files.length > 20);
+  for (const f of files) assert.doesNotMatch(readFileSync(new URL("../lib/" + f, import.meta.url), "utf8"), /\* ?(111|110\.\d|94)\b|\b11[01]\.\d/, f);
+});
+test("a queued stage survives the date line and stops when the user moved over 2 km", () => {
+  const ok = (a, b) => queuedStillWanted({ lead: 3, lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] }, "abc123", 1e12);
+  assert.equal(ok([-17.7, 179.996], [-17.7, -179.996]), true);
+  assert.equal(ok([32.08 + 0.018, 34.78], [32.08, 34.78]), true);
+  assert.equal(ok([32.08 + 0.0181, 34.78], [32.08, 34.78]), false);
+});
+test("busy hours stay after a 7 km move far north, and restart after a real move", async () => {
+  const kept = async (cur, s) => { const m = new Map([["bz:x", { ...cur, day: "2026-12-30", s: Array(24).fill(5), n: Array(24).fill(1) }]]);
+    await flushBusy({ get: async k => m.get(k), put: async (k, v) => { m.set(k, v); }, delete: async k => m.delete(k) }, "x", s, { day: "2026-12-30", h: 3, sum: 60, n: 60 }); return m.get("bz:x").n[4] > 0; };
+  assert.equal(await kept({ lat: 64, lon: 20 }, { lat: 64, lon: 20 + 7 / G.kxAt(64) }), true);
+  assert.equal(await kept({ lat: 64, lon: 20 }, { lat: 64, lon: 20 + 11 / G.kxAt(64) }), false);
+  assert.equal(await kept({ lat: null, lon: 20 }, { lat: 32, lon: 20 }), false);
 });
