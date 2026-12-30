@@ -75,20 +75,22 @@ test("loadExtra retries missing route/photo after a few minutes, not immediately
     drawExtra: () => {}, drawSheet: () => {}, drawTrack: () => {},
     fetch: async url => { fetched.push(url); return { ok: true, json: async () => ({ route: null, photos: [] }) }; }
   };
-  sandbox.extraGet = hex => { let x = EXTRA.get(hex); if (!x) { x = { route: null, photo: null, track: null, photoAt: 0, routeAt: 0, trackAt: 0, at: Date.now() }; EXTRA.set(hex, x); } return x; };
+  sandbox.extraGet = hex => { let x = EXTRA.get(hex); if (!x) { x = { route: null, photo: null, photoAt: 0, routeAt: 0, at: Date.now() }; EXTRA.set(hex, x); } return x; };
+  const lazy = await readFile(new URL("../extra.js", import.meta.url), "utf8"), at = lazy.indexOf("function fetchPhoto(");
+  sandbox.fetchPhoto = vm.runInNewContext(lazy.slice(at, lazy.indexOf("\n}\n", at) + 3) + "fetchPhoto;", sandbox); sandbox.extra = async () => {};
   sandbox.loadPhoto = extractFn("loadPhoto", sandbox);
   const loadExtra = extractFn("loadExtra", sandbox);
   loadExtra("abc123");
   await new Promise(r => setImmediate(r));
-  assert.equal(fetched.length, 3); // תמונה + היסטוריית מסלול + מסלול
+  assert.equal(fetched.length, 2); // תמונה + מסלול
   loadExtra("abc123"); // מיד שוב: לא מנסים שוב
   await new Promise(r => setImmediate(r));
-  assert.equal(fetched.length, 3);
+  assert.equal(fetched.length, 2);
   const x = EXTRA.get("abc123");
-  x.photoAt -= 6 * 60000; x.routeAt -= 6 * 60000; x.trackAt -= 6 * 60000;
+  x.photoAt -= 6 * 60000; x.routeAt -= 6 * 60000;
   loadExtra("abc123"); // אחרי כמה דקות: מנסים שוב את מה שחסר
   await new Promise(r => setImmediate(r));
-  assert.equal(fetched.length, 6);
+  assert.equal(fetched.length, 4);
 });
 
 test("infoFor does not default unknown types to narrow; ingest rejects position jumps", () => {

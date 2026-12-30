@@ -7,16 +7,13 @@
     [["מיקומי מטוסים", "Aircraft positions"], [
       ["adsb.fi", "https://adsb.fi", "https://github.com/adsbfi/opendata", ["מיקומי מטוסים בזמן אמת", "Live aircraft positions"], ["לשימוש אישי ולא מסחרי, לפי תנאי adsb.fi", "Personal, non-commercial use, under adsb.fi's terms"]],
       ["adsb.lol", "https://adsb.lol", "https://opendatacommons.org/licenses/odbl/1-0/", ["מיקומי מטוסים בזמן אמת", "Live aircraft positions"], ["ODbL 1.0", "ODbL 1.0"]],
-      ["Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0", "https://flyitalyadsb.com", "https://creativecommons.org/licenses/by-sa/4.0/", ["מיקומי מטוסים בזמן אמת", "Live aircraft positions"], ["CC BY-SA 4.0. הנתונים מאוחדים עם מקורות אחרים", "CC BY-SA 4.0. Merged with other sources"]],
-      ["OpenSky Network", "https://opensky-network.org", "https://opensky-network.org/about/terms-of-use", ["השובל של מטוס שפתחתם", "The trail of a plane you opened"], SITE]]],
+      ["Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0", "https://flyitalyadsb.com", "https://creativecommons.org/licenses/by-sa/4.0/", ["מיקומי מטוסים בזמן אמת", "Live aircraft positions"], ["CC BY-SA 4.0. הנתונים מאוחדים עם מקורות אחרים", "CC BY-SA 4.0. Merged with other sources"]]]],
     [["פרטי טיסות", "Flight details"], [
       ["adsbdb", "https://www.adsbdb.com", "https://github.com/mrjackwills/adsbdb", ["מאיפה ולאן. נתוני המסלולים הם עבודה של David Taylor, Edinburgh ו-Jim Mason, Glasgow", "Where from and where to. The flight route data is the work of David Taylor, Edinburgh and Jim Mason, Glasgow"], SITE],
       ["data.gov.il", "https://data.gov.il", "https://data.gov.il/terms", ["לוח הטיסות של נתב\"ג, מרשות שדות התעופה", "The Ben Gurion flight board, from the Israel Airports Authority"], SITE],
       ["Planespotters.net", "https://www.planespotters.net", "https://www.planespotters.net/photo/api", ["תמונות מטוסים. הזכויות של הצלם, ששמו מופיע ליד התמונה", "Plane photos. © the photographer named next to each photo"], SITE]]],
     [["מפות", "Maps"], [
-      ["Powered by Esri", "https://www.esri.com", "https://www.esri.com/en-us/legal/terms/data-attributions", ["מפת שטח, לוויין ומפה כהה. מקורות: HERE, Garmin, FAO, NOAA, USGS, Maxar, Earthstar Geographics", "Terrain, satellite and dark maps. Sources: HERE, Garmin, FAO, NOAA, USGS, Maxar, Earthstar Geographics"], SITE],
-      ["© OpenStreetMap contributors", "https://www.openstreetmap.org", "https://www.openstreetmap.org/copyright", ["מפת רחובות", "Street map"], ["ODbL", "ODbL"]],
-      ["© OpenTopoMap", "https://opentopomap.org", "https://opentopomap.org/about", ["מפה טופוגרפית, על בסיס OpenStreetMap ו-SRTM", "Topographic map, based on OpenStreetMap and SRTM"], ["CC BY-SA", "CC BY-SA"]]]],
+      ["Powered by Esri", "https://www.esri.com", "https://www.esri.com/en-us/legal/terms/data-attributions", ["מפת שטח, רחובות, לוויין ומפה כהה. מקורות: HERE, Garmin, FAO, NOAA, USGS, © OpenStreetMap contributors (ODbL), Maxar, Earthstar Geographics", "Terrain, street, satellite and dark maps. Sources: HERE, Garmin, FAO, NOAA, USGS, © OpenStreetMap contributors (ODbL), Maxar, Earthstar Geographics"], SITE]]],
     [["מזג אוויר וחלל", "Weather and space"], [
       ["Weather data by Open-Meteo.com", "https://open-meteo.com", "https://open-meteo.com/en/license", ["עננים, ראות, רוח ואיכות אוויר. איכות האוויר מבוססת על CAMS של Copernicus", "Clouds, visibility, wind and air quality. Air quality is based on CAMS (Copernicus)"], ["CC BY 4.0. הנתונים מעובדים", "CC BY 4.0. Data is processed"]],
       ["CelesTrak", "https://celestrak.org", "https://celestrak.org/usage-policy.php", ["מסלול תחנת החלל", "The space station's orbit"], SITE]]],
@@ -30,7 +27,7 @@
   document.title = title + " · Sky Above";
   document.getElementById("t").textContent = title;
   document.getElementById("body").innerHTML = `<p>${["הנתונים, המפות והתמונות מגיעים מהמקורות האלה. תודה להם.", "The data, maps and photos come from these sources. Thank you to all of them."][n]}</p>`
-    + G.map(([h, rows]) => `<h2>${h[n]}</h2><ul class="src">${rows.map(([name, home, terms, use, lic]) => `<li><a href="${home}"${ext(home)}><bdi>${name}</bdi></a><br>${use[n]}.<br>${["רישיון", "License"][n]}: <a href="${terms}"${ext(terms)}>${lic[n]}</a></li>`).join("")}</ul>`).join("")
+    + G.map(([h, rows]) => [h, rows.filter(([name]) => !["adsb.fi", "adsbdb", "Planespotters", "Open-Meteo", "Esri"].some(k => name.includes(k) && globalThis.srcOff?.(k)))]).filter(([, rows]) => rows.length).map(([h, rows]) => `<h2>${h[n]}</h2><ul class="src">${rows.map(([name, home, terms, use, lic]) => `<li><a href="${home}"${ext(home)}><bdi>${name}</bdi></a><br>${use[n]}.<br>${["רישיון", "License"][n]}: <a href="${terms}"${ext(terms)}>${lic[n]}</a></li>`).join("")}</ul>`).join("")
     + `<p class="hint">${["הנתונים עלולים להיות חסרים או לאחר. לא לניווט.", "Data can be missing or late. Not for navigation."][n]}</p>`;
   if (en) { const b = document.querySelector(".back"); b.setAttribute("aria-label", "Back"); b.textContent = "←"; }
 })();

@@ -14,12 +14,12 @@ async function page(files, lang) {
 // שרת => [השם במסך המקורות או null כשזה שירות ולא מקור, השם ברשימת הספקים]
 const KNOWN = [
   [/adsb\.fi$/, "adsb.fi", "adsb.fi"], [/^api\.adsb\.lol$|^adsb\.lol$/, "adsb.lol", "adsb.lol"], [/flyitalyadsb\.com$/, "Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0", "FlyItalyADSB"],
-  [/opensky-network\.org$/, "OpenSky Network", "OpenSky"], [/adsbdb\.com$/, "adsbdb", "adsbdb"], [/planespotters\.net$|plnspttrs\.net$/, "Planespotters.net", "Planespotters"],
+  [/adsbdb\.com$/, "adsbdb", "adsbdb"], [/planespotters\.net$|plnspttrs\.net$/, "Planespotters.net", "Planespotters"],
   [/^data\.gov\.il$/, "data.gov.il", "data.gov.il"], [/^celestrak\.org$/, "CelesTrak", "CelesTrak"], [/open-meteo\.com$/, "Open-Meteo.com", "Open-Meteo"],
-  [/arcgisonline\.com$/, "Powered by Esri", "Esri"], [/opentopomap\.org$/, "OpenTopoMap", "OpenTopoMap"], [/openstreetmap\.org$/, "OpenStreetMap contributors", "OpenStreetMap"],
+  [/arcgisonline\.com$|\.arcgis\.com$/, "Powered by Esri", "Esri"],
   [/tts\.speech\.microsoft\.com$/, null, "Azure Speech"], [/clarity\.ms$|^c\.bing\.com$/, null, "Microsoft Clarity"], [/sentry\.io$/, null, "Sentry"]
 ];
-const OWN = /^sky-above\.shiranc86\.workers\.dev$|^github\.com$|^tts-cache\.invalid$/; // github: קישור ב-User-Agent בלבד
+const OWN = /^sky-above\.shiranc86\.workers\.dev$|^github\.com$|^www\.openstreetmap\.org$|^tts-cache\.invalid$/; // github: קישור ב-User-Agent. openstreetmap: קישור שהמשתמש לוחץ עליו, בלי משיכה
 async function hosts() {
   const files = (await readdir(root)).filter(f => /\.js$/.test(f) && !["sources.js", "privacy-card.js", "privacy.js", "sat.js"].includes(f)).concat("_headers", (await readdir(new URL("lib/", root))).map(f => "lib/" + f), "worker/src/index.js");
   const out = new Map();
@@ -41,13 +41,13 @@ test("every outside server in the code is on the sources page and in the privacy
 });
 test("the map keeps a short credit for the layer and the live sources, with the full wording and the sources page one tap away", async () => {
   const app = await read("app.js"), els = {}, cut = (a, b) => app.slice(app.indexOf(a), app.indexOf(b, app.indexOf(a)));
-  const run = (srcList, layer) => new Function("$", "esc", "t", "S", "curLayer", "srcList", cut("const ESRI =", "\n};") + "\n};\n" + cut("const SOURCES=", "\n") + "\n" + cut("function drawInfo()", "\nconst PANELS") + "\ndrawInfo(); return SOURCES;")(id => els[id] ||= {}, x => x, k => k, { layer }, null, srcList);
+  const run = (srcList, layer) => new Function("$", "esc", "t", "S", "curLayer", "srcList", cut("const ESRI =", "\n};") + "\n};\n" + cut("const SOURCES=", "\n") + "\n" + cut("const tilesOff", "\n") + "\n" + cut("function drawInfo()", "\nconst PANELS") + "\ndrawInfo(); return SOURCES;")(id => els[id] ||= {}, x => x, k => k, { layer }, null, srcList);
   const S = run([], "terrain"); run([S[0], S[2]], "terrain");
   const text = x => x.replace(/<[^>]+>/g, "");
-  assert.equal(text(els.credit.innerHTML), "Powered by Esri | HERE, Garmin, FAO, NOAA, USGS · adsb.fi · FlyItalyADSB · sources");
+  assert.equal(text(els.credit.innerHTML), "Powered by Esri | HERE, Garmin, © OpenStreetMap contributors · adsb.fi · FlyItalyADSB · sources");
   assert.ok(text(els.infobox.innerHTML).includes("Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0"));
   for (const id of ["credit", "infobox"]) assert.match(els[id].innerHTML, /<a href="sources\.html"/);
-  run([], "street"); assert.match(text(els.credit.innerHTML), /© OpenStreetMap contributors/);
+  run([], "street"); assert.match(text(els.credit.innerHTML), /^Powered by Esri/);
 });
 test("the privacy page has the sections people look for", async () => {
   for (const [lang, heads] of [["he", ["מה נשאר בטלפון", "מה נשמר בשרת", "מחיקה ועותקי גיבוי", "ילדים", "מי עוד מקבל מידע", "יצירת קשר"]], ["en", ["What stays on your phone", "What the server keeps", "Deletion and backup copies", "Children", "Who else gets data", "Contact"]]]) {

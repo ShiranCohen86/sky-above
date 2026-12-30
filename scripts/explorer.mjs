@@ -84,9 +84,9 @@ async function mockNetwork(page, r, place, mode) {
   const list = fleet(r, place.latitude, place.longitude, mode);
   await page.route(/\/api\/(route|track|tlv)/, x => x.fulfill({ status: 404, headers: CORS, body: "" }));
   await page.route(/sky-above\.shiranc86\.workers\.dev/, x => x.fulfill({ status: 200, contentType: "application/json", headers: CORS, body: "{}" }));
-  await page.route(/adsb\.fi|adsb\.lol|opensky-network|planespotters|adsbdb|hexdb|open-meteo/, x => x.fulfill({ status: 503, headers: CORS, body: "" }));
-  // סריקה 6, 64: אריחי מפה מקומיים (PNG שקוף 1x1), לא תעבורה אוטומטית לשרתי Esri/OSM/OpenTopoMap
-  await page.route(/arcgisonline\.com|tile\.openstreetmap\.org|tile\.opentopomap\.org/, x => x.fulfill({ status: 200, contentType: "image/png", body: BLANK_TILE }));
+  await page.route(/adsb\.fi|adsb\.lol|planespotters|adsbdb|hexdb|open-meteo/, x => x.fulfill({ status: 503, headers: CORS, body: "" }));
+  // סריקה 6, 64: אריחי מפה מקומיים (PNG שקוף 1x1), לא תעבורה אוטומטית לשרתי Esri
+  await page.route(/arcgisonline\.com|arcgis\.com/, x => x.fulfill({ status: 200, contentType: "image/png", body: BLANK_TILE }));
   let calls = 0;
   await page.route(/\/api\/planes/, async x => {
     calls++;

@@ -23,7 +23,7 @@ test("no duplicate notification while visible; quiet-hidden marks stages", async
 test("offline snapshot, delete-all, saveData, sync precision", async () => {
   const app = await read("app.js");
   assert.ok(app.includes("sky-last-planes"));
-  assert.ok(app.includes('caches.delete("sky-recent")') && app.includes("opentopomap"));
+  const more = await read("extra.js"); assert.ok(more.includes('caches.delete("sky-recent")') && more.includes("opentopomap"));
   assert.ok(app.includes("navigator.connection?.saveData"));
   assert.ok(app.includes("S.me[0].toFixed(4)"));
   const sw = await read("sw.js");

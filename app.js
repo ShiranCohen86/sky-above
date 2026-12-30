@@ -108,7 +108,7 @@ function cleanSettings(raw) {
  if ([2, 5, 10, 20].includes(+raw.near)) s.near = +raw.near;
  for (const k of ["quietFrom", "quietTo"]) if (Number.isInteger(raw[k]) && raw[k] >= 0 && raw[k] < 24) s[k] = raw[k];
  for (const k of ["sound", "voice", "labels", "only", "colorByType", "quiet", "meManual", "pushOff"]) if (typeof raw[k] === "boolean") s[k] = raw[k];
- if (["terrain", "street", "sat", "topo", "dark"].includes(raw.layer)) s.layer = raw.layer;
+ if (["terrain", "street", "sat", "dark"].includes(raw.layer)) s.layer = raw.layer;
  if (["normal", "tower"].includes(raw.voiceStyle)) s.voiceStyle = raw.voiceStyle;
  if (["auto", "he", "en", "fr", "ru", "ar"].includes(raw.voiceLang)) s.voiceLang = raw.voiceLang;
  if (Array.isArray(raw.me) && raw.me.length === 2 && raw.me.every(Number.isFinite) && Math.abs(raw.me[0]) <= 90 && Math.abs(raw.me[1]) <= 180) s.me = [+raw.me[0], +raw.me[1]];
@@ -149,14 +149,14 @@ from: "יוצא מ", to: "נוחת ב", photoBy: "צילום: {n}", alt: "גוב
 dirs: ["צפון", "צפון-מזרח", "מזרח", "דרום-מזרח", "דרום", "דרום-מערב", "מערב", "צפון-מערב"],
 lt1: "פחות מדקה", m1: "דקה", mN: "{n} דקות", in: "בעוד {t}", now: "עכשיו",
 alertLine: "{name} יעבור מעליך <b>{when}</b>", alertNear: "{name} יעבור במרחק כ-{d} ק\"מ ממך <b>{when}</b>", pnOverIn: "{call} יעבור מעליך {when}", pnMayIn: "{call} עשוי לעבור לידך {when}", pnNearIn: "{call} יעבור כ-{d} ק\"מ ממך {when}", pnOverNow: "{call} מעליך ממש עכשיו", pnNearNow: "{call} עובר עכשיו כ-{d} ק\"מ ממך", pnDist: "עכשיו במרחק {km} ק\"מ", pnAlt: "גובה {m} מ' · {kmh} קמ\"ש", pnChose: "בחרת: {c}", pnRoute: "\u2068{a}\u2069 ← \u2068{b}\u2069", infoLabel: "מקורות הנתונים וקרדיט למפה", zoomIn: "הגדלת מפה", zoomOut: "הקטנת מפה", areaNote: "המפה מחוץ לאזור הנתונים שלך.", areaBack: "חזרה אליי", statusWait: "מחכה לנתוני טיסות…", statusDemo: "נתוני דוגמה", statusFresh: "עודכן לפני {s}", secs: "{n} שניות", statusOffline: "אין רשת · עודכן לפני {s}", statusStale: "הנתונים מלפני {s} — בודק שוב", statusReconnect: "מתחבר מחדש · עודכן לפני {s}", statusPartial: "חלק מהמקורות לא עונים", help: "איך זה עובד", recent: "התראות אחרונות", version: "גרסה {v}", share: "שיתוף המטוס", shareShort: "📤 שיתוף", catsTypes: "סוגי מטוסים", catsCond: "תנאים", catsOverlap: "מטוס אחד יכול להתאים לכמה סוגים — מספיק שסוג אחד שבחרת מתאים כדי להתריע.", pushFull: "ההתראות לטלפון מלאות כרגע (הגעת למכסת המנויים). ההתראות במפה ממשיכות לעבוד; נסה שוב בעוד כמה ימים.",
-mil: "צבאי", aircraft: "מטוס", nearOpt: "עד {n} ק\"מ", legend: "מקרא", follow: "📍 להשאיר את המטוס במרכז", following: "המטוס במרכז המפה", vspeed: "קצב טיפוס", reg: "רישום", remaining: "נשארו כ-{km} ק\"מ בקו אווירי", etaDest: "נחיתה בעוד {t} בערך (הערכה)", trailHist: "עקבות מההמראה · OpenSky", trailSession: "עקבות מאז פתיחת האפליקציה", ft: "ft", mpm: "רגל/דקה", lowAlt: "נמוך", highAlt: "גבוה", nearest: "הכי קרוב אליי", countArea: "{n} מטוסים באזור תל אביב", areaPlanes: "מטוסים באזור תל אביב", rare: "נדיר", inactiveLoc: "ההתראות לא פעילות — לא נקבע מיקום", inactiveCats: "ההתראות לא פעילות — לא נבחרו סוגי מטוסים", focusGone: "המטוס ששותף כבר לא באזור. ככה נראים המטוסים עכשיו:", scanNote: "סגורה: סריקה כל דקה בערך; בעומס עלול להתעכב כמה דקות.", deleteHint: "מוחק הכול מהמכשיר ומהשרת; גיבוי מנהל שורד (פרטיות).", staleTag: "ישן", sortNear: "קרבה", sortSoon: "בקרוב", sortAlt: "גובה", sortSpd: "מהירות", relWhy: "גיל נתון, MLAT, מחלוקת מקורות", coolNote: "אותו מטוס: המתנה כ-20 דק׳ (מהיר) עד שעתיים (איטי), עד 3 שלבים.", sosNote: "מצוקה מאושרת אחרי כ-20 שניות, פעם ב-24 שעות למטוס.", deleteSure: "בטוח? ללחוץ שוב למחיקה", deleteFail: "המחיקה מהשרת לא אושרה — נסו שוב כשיש חיבור.", city: "או לבחור עיר", useCenter: "לקבוע מיקום במרכז המפה", quiet: "שעות שקט בלילה (רק מצוקה וטיסה במעקב)", qFrom: "שקט מ-", qTo: "עד", dismiss: "סגירת ההתראה", alertWhy: "למה קיבלת התראה", alertCat: "קטגוריה: {c}", alertNow: "עכשיו במרחק {km} ק\"מ ממך", alertPass: "יעבור במרחק כ-{d} ק\"מ ממך {when}", alertPassed: "כבר עבר את הנקודה הקרובה אליך", alertGone: "המטוס כבר לא באזור", alertAt: "התראה ב-{t}", alertLast: "בזמן ההתראה: במרחק {km} ק\"מ, מעבר צפוי כ-{d} ק\"מ", listEmpty: "אין מטוסים באזור כרגע.", listOnly: "יש מטוסים, אבל מוצגים רק הסוגים שבחרת. אפשר לשנות בהגדרות.", privacy: "פרטיות", privacyLink: "מה נשמר עליך ואיפה", termsLink: "תנאי שימוש", sources: "מקורות", sourcesLink: "מקורות ורישיונות", adminLink: "מנהל / ביקורות", deleteData: "למחוק את הנתונים שלי", retry: "לנסות שוב", listLoading: "טוען מטוסים…", statusError: "אין חיבור לנתוני טיסות", f429: "עומס 429", fNet: "רשת", fSlow: "איטי", fSrv: "שרת {n}", fErr: "שגיאה", dataBack: "החיבור לנתוני הטיסות חזר.", lazyFail: "לא הצלחנו לטעון. כדאי לבדוק את החיבור ולנסות שוב.",
+mil: "צבאי", aircraft: "מטוס", nearOpt: "עד {n} ק\"מ", legend: "מקרא", follow: "📍 להשאיר את המטוס במרכז", following: "המטוס במרכז המפה", vspeed: "קצב טיפוס", reg: "רישום", remaining: "נשארו כ-{km} ק\"מ בקו אווירי", etaDest: "נחיתה בעוד {t} בערך (הערכה)", noRoute: "יעד לא ידוע", trailSession: "עקבות מאז פתיחת האפליקציה", ft: "ft", mpm: "רגל/דקה", lowAlt: "נמוך", highAlt: "גבוה", nearest: "הכי קרוב אליי", countArea: "{n} מטוסים באזור תל אביב", areaPlanes: "מטוסים באזור תל אביב", rare: "נדיר", inactiveLoc: "ההתראות לא פעילות — לא נקבע מיקום", inactiveCats: "ההתראות לא פעילות — לא נבחרו סוגי מטוסים", focusGone: "המטוס ששותף כבר לא באזור. ככה נראים המטוסים עכשיו:", scanNote: "סגורה: סריקה כל דקה בערך; בעומס עלול להתעכב כמה דקות.", deleteHint: "מוחק הכול מהמכשיר ומהשרת; גיבוי מנהל שורד (פרטיות).", staleTag: "ישן", sortNear: "קרבה", sortSoon: "בקרוב", sortAlt: "גובה", sortSpd: "מהירות", relWhy: "גיל נתון, MLAT, מחלוקת מקורות", coolNote: "אותו מטוס: המתנה כ-20 דק׳ (מהיר) עד שעתיים (איטי), עד 3 שלבים.", sosNote: "מצוקה מאושרת אחרי כ-20 שניות, פעם ב-24 שעות למטוס.", deleteSure: "בטוח? ללחוץ שוב למחיקה", deleteFail: "המחיקה מהשרת לא אושרה — נסו שוב כשיש חיבור.", city: "או לבחור עיר", useCenter: "לקבוע מיקום במרכז המפה", quiet: "שעות שקט בלילה (רק מצוקה וטיסה במעקב)", qFrom: "שקט מ-", qTo: "עד", dismiss: "סגירת ההתראה", alertWhy: "למה קיבלת התראה", alertCat: "קטגוריה: {c}", alertNow: "עכשיו במרחק {km} ק\"מ ממך", alertPass: "יעבור במרחק כ-{d} ק\"מ ממך {when}", alertPassed: "כבר עבר את הנקודה הקרובה אליך", alertGone: "המטוס כבר לא באזור", alertAt: "התראה ב-{t}", alertLast: "בזמן ההתראה: במרחק {km} ק\"מ, מעבר צפוי כ-{d} ק\"מ", listEmpty: "אין מטוסים באזור כרגע.", listOnly: "יש מטוסים, אבל מוצגים רק הסוגים שבחרת. אפשר לשנות בהגדרות.", privacy: "פרטיות", privacyLink: "מה נשמר עליך ואיפה", termsLink: "תנאי שימוש", sources: "מקורות", sourcesLink: "מקורות ורישיונות", adminLink: "מנהל / ביקורות", deleteData: "למחוק את הנתונים שלי", retry: "לנסות שוב", listLoading: "טוען מטוסים…", statusError: "אין חיבור לנתוני טיסות", f429: "עומס 429", fNet: "רשת", fSlow: "איטי", fSrv: "שרת {n}", fErr: "שגיאה", dataBack: "החיבור לנתוני הטיסות חזר.", lazyFail: "לא הצלחנו לטעון. כדאי לבדוק את החיבור ולנסות שוב.",
 sos_general: "🆘 משדר קוד חירום (7700)", sos_radio: "🆘 משדר שאין לו קשר רדיו (7600)", sos_hijack: "🆘 משדר קוד מצב חירום (7500)",
 sosWhat_general: "הטייס דיווח על מצב חירום, למשל תקלה או נוסע שצריך עזרה רפואית. ברוב המקרים המטוס נוחת בשלום.", sosWhat_radio: "למטוס אין קשר רדיו עם הפיקוח. לרוב זו תקלה טכנית בלבד, והוא ממשיך לפי תוכנית הטיסה.", sosWhat_hijack: "זה קוד חירום מיוחד, ולפעמים הוא משודר בטעות. אל תסיקו מסקנות מהמפה.",
 sosSay: "שימו לב, מטוס במצוקה", followedFlight: "עקבת אחרי טיסה {f}", followedPlane: "ביקשת התראה על המטוס הזה", ptrBtn: "🧭 איפה הוא בשמיים?", tlvOpen: "🛬 לוח נחיתות והמראות בנתב\"ג", ptrNoSensor: "המכשיר לא נותן גישה למצפן", pwatchBtn: "✈ התראה על המטוס הזה", pwatchAdded: "נקבל התראה כש-{f} יעבור שוב לידך, בכל טיסה.", followTag: "טיסה שעקבת אחריה", watchBtn: "🔔 התראה על הטיסה הזו", watchAdded: "נקבל התראה כשטיסה {f} תתקרב אליך.", followShort: "📍 במרכז", followingShort: "📍 במרכז ✓", ptrShort: "🧭 איפה?", watchShort: "🔔 התראה", sheetMore: "עוד פעולות ופרטים", pwatchHint: "בכל טיסה של המטוס הזה, גם במספר אחר",
 flightsTitle: "טיסות שאני עוקב אחריהן", flightsPh: "למשל LY315", flightsAdd: "מספר טיסה להוספה", flightsAddBtn: "להוסיף", flightsFull: "אפשר לעקוב אחרי עד {n} טיסות. הסר אחת כדי להוסיף.",
 voiceStyle: "סגנון קול", voiceNormal: "רגיל", voiceTower: "מגדל פיקוח", voiceLang: "שפת הקול", voiceAuto: "כמו שפת האפליקציה", voiceSampleBtn: "האזנה לדוגמה", sayFlight: "טיסה {f}", sayRoute: "מ-{a} ל-{b}", towerHead: "הכרזת מגדל פיקוח", voiceFail: "לא הצלחתי להשמיע קול במכשיר. בדוק שקול בעברית מותקן ושהעוצמה פתוחה.", voiceNoLang: "לא נמצא קול ב{lang} במכשיר; ההכרזה תישמע בשפת האפליקציה. אפשר להתקין קול בהגדרות המכשיר",
 album: "אלבום המטוסים שלי", albumOpen: "📒 לפתוח את האלבום", albumNew: "מדבקה חדשה באלבום: {name}",
-layers: { terrain: "שטח ומדינות", street: "רגילה", sat: "לוויין", topo: "טופוגרפית", dark: "לילה" }
+layers: { terrain: "שטח ומדינות", street: "רגילה", sat: "לוויין", dark: "לילה" }
 },
 en: {
 title: "Sky Above", mapLabel: "Map of the planes within 90 km", settings: "Settings", mapType: "Map type", myLocation: "Back to my location", back: "Back to the map", close: "Close",
@@ -177,14 +177,14 @@ from: "From", to: "To", photoBy: "Photo: {n}", alt: "Altitude", speed: "Speed", 
 dirs: ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
 lt1: "under a minute", m1: "1 minute", mN: "{n} minutes", in: "in {t}", now: "now",
 alertLine: "{name} passes over you <b>{when}</b>", alertNear: "{name} passes about {d} km from you <b>{when}</b>", pnOverIn: "{call} passes over you {when}", pnMayIn: "{call} may pass near you {when}", pnNearIn: "{call} passes about {d} km from you {when}", pnOverNow: "{call} is right above you now", pnNearNow: "{call} is passing about {d} km from you now", pnDist: "{km} km away now", pnAlt: "{m} m up · {kmh} km/h", pnChose: "You chose: {c}", pnRoute: "{a} → {b}", infoLabel: "Data sources and map credit", zoomIn: "Zoom in", zoomOut: "Zoom out", areaNote: "The map is outside your data area.", areaBack: "Back to me", statusWait: "Waiting for flight data…", statusDemo: "Demo data", statusFresh: "Updated {s} ago", secs: "{n}s", statusOffline: "Offline · updated {s} ago", statusStale: "Data is from {s} ago — retrying", statusReconnect: "Reconnecting · updated {s} ago", statusPartial: "Some sources are not answering", help: "How it works", recent: "Recent alerts", version: "Version {v}", share: "Share this plane", shareShort: "📤 Share", catsTypes: "Plane types", catsCond: "Conditions", catsOverlap: "One plane can match several types — one selected match is enough to alert.", pushFull: "Phone notifications are full right now (subscriber limit reached). In-app alerts keep working; try again in a few days.",
-mil: "Military", aircraft: "Aircraft", nearOpt: "within {n} km", legend: "Legend", follow: "📍 Keep the plane centered", following: "Plane kept centered", vspeed: "Climb rate", reg: "Registration", remaining: "about {km} km to go (straight line)", etaDest: "Landing in about {t} (estimate)", trailHist: "Trail since takeoff · OpenSky", trailSession: "Trail since you opened the app", ft: "ft", mpm: "ft/min", lowAlt: "Low", highAlt: "High", nearest: "Closest to me", countArea: "{n} planes near Tel Aviv", areaPlanes: "Planes near Tel Aviv", rare: "Rare", inactiveLoc: "Alerts are off — no location set", inactiveCats: "Alerts are off — no plane types picked", focusGone: "The shared plane already left the area. Here is what is flying now:", scanNote: "Closed: scans about every minute; under load it can slip a few minutes.", deleteHint: "Deletes everything here and on the server; an admin backup survives (Privacy).", staleTag: "old", sortNear: "Closest", sortSoon: "Soon", sortAlt: "Altitude", sortSpd: "Speed", relWhy: "Data age, MLAT, source disagreement", coolNote: "Same plane: ~20 min wait (fast) to 2 h (slow), up to 3 stages.", sosNote: "Emergency confirmed after ~20 s, once per plane per 24 h.", deleteSure: "Sure? Tap again to delete", deleteFail: "Server deletion was not confirmed — try again when online.", city: "Or pick a city", useCenter: "Set location to map center", quiet: "Quiet hours at night (only emergencies and followed flights)", qFrom: "Quiet from", qTo: "until", dismiss: "Dismiss alert", alertWhy: "Why you got this alert", alertCat: "Category: {c}", alertNow: "Now {km} km from you", alertPass: "Will pass about {d} km from you {when}", alertPassed: "Already passed its closest point to you", alertGone: "This plane already left the area", alertAt: "Alert at {t}", alertLast: "At alert time: {km} km away, expected pass about {d} km", listEmpty: "No planes in the area right now.", listOnly: "There are planes, but only your picked types are shown. You can change this in Settings.", privacy: "Privacy", privacyLink: "What is stored about you and where", termsLink: "Terms of use", sources: "Sources", sourcesLink: "Sources and licenses", adminLink: "Admin / reviews", deleteData: "Delete my data", retry: "Try again", listLoading: "Loading planes…", statusError: "No flight-data connection", f429: "busy 429", fNet: "network", fSlow: "slow", fSrv: "server {n}", fErr: "error", dataBack: "Flight data connection is back.", lazyFail: "Couldn't load that. Check your connection and retry.",
+mil: "Military", aircraft: "Aircraft", nearOpt: "within {n} km", legend: "Legend", follow: "📍 Keep the plane centered", following: "Plane kept centered", vspeed: "Climb rate", reg: "Registration", remaining: "about {km} km to go (straight line)", etaDest: "Landing in about {t} (estimate)", noRoute: "Destination unknown", trailSession: "Trail since you opened the app", ft: "ft", mpm: "ft/min", lowAlt: "Low", highAlt: "High", nearest: "Closest to me", countArea: "{n} planes near Tel Aviv", areaPlanes: "Planes near Tel Aviv", rare: "Rare", inactiveLoc: "Alerts are off — no location set", inactiveCats: "Alerts are off — no plane types picked", focusGone: "The shared plane already left the area. Here is what is flying now:", scanNote: "Closed: scans about every minute; under load it can slip a few minutes.", deleteHint: "Deletes everything here and on the server; an admin backup survives (Privacy).", staleTag: "old", sortNear: "Closest", sortSoon: "Soon", sortAlt: "Altitude", sortSpd: "Speed", relWhy: "Data age, MLAT, source disagreement", coolNote: "Same plane: ~20 min wait (fast) to 2 h (slow), up to 3 stages.", sosNote: "Emergency confirmed after ~20 s, once per plane per 24 h.", deleteSure: "Sure? Tap again to delete", deleteFail: "Server deletion was not confirmed — try again when online.", city: "Or pick a city", useCenter: "Set location to map center", quiet: "Quiet hours at night (only emergencies and followed flights)", qFrom: "Quiet from", qTo: "until", dismiss: "Dismiss alert", alertWhy: "Why you got this alert", alertCat: "Category: {c}", alertNow: "Now {km} km from you", alertPass: "Will pass about {d} km from you {when}", alertPassed: "Already passed its closest point to you", alertGone: "This plane already left the area", alertAt: "Alert at {t}", alertLast: "At alert time: {km} km away, expected pass about {d} km", listEmpty: "No planes in the area right now.", listOnly: "There are planes, but only your picked types are shown. You can change this in Settings.", privacy: "Privacy", privacyLink: "What is stored about you and where", termsLink: "Terms of use", sources: "Sources", sourcesLink: "Sources and licenses", adminLink: "Admin / reviews", deleteData: "Delete my data", retry: "Try again", listLoading: "Loading planes…", statusError: "No flight-data connection", f429: "busy 429", fNet: "network", fSlow: "slow", fSrv: "server {n}", fErr: "error", dataBack: "Flight data connection is back.", lazyFail: "Couldn't load that. Check your connection and retry.",
 sos_general: "🆘 Squawking an emergency (7700)", sos_radio: "🆘 Squawking lost radio contact (7600)", sos_hijack: "🆘 Squawking an emergency code (7500)",
 sosWhat_general: "The pilot declared an emergency, such as a fault or a passenger who needs medical help. Most of the time the plane lands safely.", sosWhat_radio: "The plane has no radio contact with air traffic control. It's usually just a technical fault, and it keeps to its flight plan.", sosWhat_hijack: "This is a special emergency code, and it's sometimes set by mistake. Don't draw conclusions from the map.",
 sosSay: "Heads up, a plane in an emergency", followedFlight: "You follow flight {f}", followedPlane: "You asked for alerts on this plane", ptrBtn: "🧭 Where is it in the sky?", tlvOpen: "🛬 Ben Gurion arrivals and departures", ptrNoSensor: "This device doesn't share its compass", pwatchBtn: "✈ Alert me about this plane", pwatchAdded: "You'll get an alert when {f} passes near you again, on any flight.", followTag: "A flight you follow", watchBtn: "🔔 Alert me about this flight", watchAdded: "You'll get an alert when flight {f} comes near you.", followShort: "📍 Center", followingShort: "📍 Centered ✓", ptrShort: "🧭 Where?", watchShort: "🔔 Alert me", sheetMore: "More actions & details", pwatchHint: "Every flight of this plane, any flight number",
 flightsTitle: "Flights I follow", flightsPh: "For example LY315", flightsAdd: "Flight number to add", flightsAddBtn: "Add", flightsFull: "You can follow up to {n} flights. Remove one to add another.",
 voiceStyle: "Voice style", voiceNormal: "Normal", voiceTower: "Tower", voiceLang: "Voice language", voiceAuto: "Same as app language", voiceSampleBtn: "Listen to a sample", sayFlight: "flight {f}", sayRoute: "From {a} to {b}", towerHead: "Tower announcement", voiceFail: "Couldn't play voice on this device. Check that a voice for this language is installed and volume is up.", voiceNoLang: "No {lang} voice on this device; announcements will use the app language. Install one in device settings.",
 album: "My plane album", albumOpen: "📒 Open the album", albumNew: "New sticker in your album: {name}",
-layers: { terrain: "Terrain", street: "Streets", sat: "Satellite", topo: "Topographic", dark: "Night" }
+layers: { terrain: "Terrain", street: "Streets", sat: "Satellite", dark: "Night" }
 }
 };
 const tx = k => TXT[S.lang][k] ?? TXT.he[k];
@@ -217,14 +217,20 @@ function applyLang() {
  drawLegend(); drawVoiceHint();
  if (pendingVersion && !$("update-bar").hidden) showUpdateBar(pendingVersion);
 }
-const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/", ATTR = "Powered by Esri | HERE, Garmin, © OpenStreetMap contributors";
 const LAYERS = {
- terrain: { url: ESRI + "World_Topo_Map/MapServer/tile/{z}/{y}/{x}", attr: "Powered by Esri | HERE, Garmin, FAO, NOAA, USGS", max: 19 },
- street: { url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attr: "© OpenStreetMap contributors", max: 19 },
- sat: { url: ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}", attr: "Powered by Esri | Maxar, Earthstar Geographics", max: 19, labels: ESRI + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}" },
- topo: { url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", attr: "© OpenTopoMap © OpenStreetMap contributors", max: 17 },
- dark: { url: ESRI + "Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", attr: "Powered by Esri | HERE, Garmin", max: 16, labels: ESRI + "Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}" }
+ terrain: { url: ESRI + "World_Topo_Map/MapServer/tile/{z}/{y}/{x}", attr: ATTR, max: 19, k: "topographic" },
+ street: { url: ESRI + "World_Street_Map/MapServer/tile/{z}/{y}/{x}", attr: ATTR, max: 19, k: "streets" },
+ sat: { url: ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}", attr: "Powered by Esri | Maxar, Earthstar Geographics", max: 19, labels: ESRI + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", lk: "imagery/labels" },
+ dark: { url: ESRI + "Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", attr: "Powered by Esri | HERE, Garmin", max: 16, k: "dark-gray", labels: ESRI + "Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}" }
 };
+const tilesOff = () => !!globalThis.srcOff?.("Esri");
+function tiles(url, max, k, attribution = "") {
+ const key = globalThis.ESRI_KEY;
+ if (tilesOff()) return L.layerGroup();
+ if (key && k) return L.tileLayer(`https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/${k}/static/tile/{z}/{y}/{x}?token=${key}`, { attribution, maxZoom: max, tileSize: 512, zoomOffset: -1 });
+ return L.tileLayer(key ? url.replace("server.arcgisonline.com/ArcGIS", "ibasemaps-api.arcgis.com/arcgis") + "?token=" + key : url, { attribution, maxZoom: max });
+}
 let booted;const failRoute=()=>{if(booted)return;const s=location.hash==="#settings";$("settings").hidden=!s;$("main").hidden=s;setNav(s?"nav-settings":"nav-map");if(s)scrollTo(0,0)};
 addEventListener("hashchange",failRoute);
 $("nav-settings").onclick=e=>{if(!booted&&location.hash==="#settings"){e.preventDefault();location.hash="#home"}};
@@ -253,7 +259,9 @@ if (RM) {
  map.flyTo = (a, z, o) => map.setView(a, z, o);
 }
 let base = null, over = null, srcList = [], curLayer = null;
-const autoTried = new Set();
+const autoTried = new Set(); let mapRetry;
+const mapOk = () => { clearTimeout(mapRetry); mapRetry = 0; autoTried.clear(); }, remap = () => mapRetry && setLayer(S.layer);
+addEventListener("online", remap);
 function setLayer(id, persist = true) {
  if (!LAYERS[id]) id = "terrain";
  const l = LAYERS[id];
@@ -261,24 +269,29 @@ function setLayer(id, persist = true) {
  if (over) { map.removeLayer(over); over = null; }
  curLayer = id;
  let fails = 0, loaded = false;
- base = L.tileLayer(l.url, { maxZoom: l.max }).addTo(map);
+ base = tiles(l.url, l.max, l.k).addTo(map);
  base.on("tileload", () => { loaded = true; fails = 0; });
  base.on("tileerror", () => {
   if (curLayer !== id || ++fails < (loaded ? 8 : 4)) return;
   autoTried.add(id);
-  const next = ["street", "terrain", "topo"].find(x => x !== id && !autoTried.has(x));
+  const next = ["street", "terrain", "sat"].find(x => x !== id && !autoTried.has(x));
   if (next) setLayer(next, false);
+  else if (!mapRetry) {
+   mapRetry = setTimeout(remap, 6e4); setLayer(S.layer, false); extra().then(()=>mapNote()).catch(()=>{});
+  }
  });
- if (l.labels) over = L.tileLayer(l.labels, { maxZoom: l.max }).addTo(map);
- if (persist) { S.layer = id; save(); autoTried.clear(); }
+ if (l.labels && !(globalThis.ESRI_KEY && l.k)) over = tiles(l.labels, l.max, l.lk).addTo(map);
+ $("layers-btn").hidden = $("layer").disabled = tilesOff();
+ if (persist) { S.layer = id; save(); mapOk(); }
  for (const b of $("layers").children) b.setAttribute("aria-checked", b.dataset.id === id);
  $("layer").value = id;
  drawInfo();
 }
 function drawInfo() {
- const lk = (a, k) => a.map(s => ` · <a href="${s.home}" target="_blank" rel="noopener">${esc(s[k] || s.name)}</a>`).join(""), at = esc(LAYERS[curLayer || S.layer].attr);
+ const lk = (a, k) => a.map(s => ` · <a href="${s.home}" target="_blank" rel="noopener">${esc(s[k] || s.name)}</a>`).join(""), at = tilesOff() ? "" : esc(LAYERS[curLayer || S.layer].attr);
  const all = k => ` · <a href="sources.html" dir="auto">${esc(t(k))}</a>`;
- $("credit").innerHTML = at + lk(srcList, "name") + all("sources"); $("infobox").innerHTML = at + lk(srcList.length ? srcList : SOURCES, "credit") + all("sourcesLink");
+ const put = (id, h) => { $(id).innerHTML = h.replace(/^ · /, ""); };
+ put("credit", at + lk(srcList, "name") + all("sources")); put("infobox", at + lk(srcList.length ? srcList : SOURCES, "credit") + all("sourcesLink"));
 }
 const PANELS = [["layers", "layers-btn"], ["legend", "legend-btn"], ["infobox", "info-btn"]];
 const shutPanels = keep => { for (const [p, b] of PANELS) if (p !== keep) { $(p).hidden = true; $(b).setAttribute("aria-expanded", false); } };
@@ -355,7 +368,7 @@ function showLocExplain() {
  $("note").hidden = false;
  noteTimer = armTop($("note"), 864e5, 864e5, () => hideNote());
 }
-const SOURCES=[{name:"adsb.fi",home:"https://adsb.fi"},{name:"adsb.lol",home:"https://adsb.lol"},{name:"FlyItalyADSB",home:"https://flyitalyadsb.com",credit:"Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0"}];
+const SOURCES=[{name:"adsb.fi",home:"https://adsb.fi"},{name:"adsb.lol",home:"https://adsb.lol"},{name:"FlyItalyADSB",home:"https://flyitalyadsb.com",credit:"Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0"}].filter(x=>!globalThis.srcOff?.(x.name));
 const srcOk={};let fails=0,failWhy="", lastDataAt = 0, dataPartial = false, dataStale = false;
 const dataState = () => DEMO ? "demo" : lastDataAt ? "ready" : fails ? "error" : "loading";
 const planes = new Map();
@@ -396,7 +409,7 @@ async function fetchServer(la, lo, signal) {
    if(!j.stale)for(const x of ok)srcOk[x.name]=Date.now();
  if(!j.stale&&ok.map(x=>x.name).join()!==srcList.map(x=>x.name).join()){srcList=ok;drawInfo()}
  const age=Math.max(cacheAgeSec(r.headers.get("Age"),j.now,Date.now()),Math.min(180,Number(j.age)||0));
- return{ac:(j.ac||[]).map(cleanRecord).filter(Boolean).map(a=>({...a,_age:age,_stale:!!j.stale})),now:j.now||Date.now(),lost:(j.failed||[]).some(n=>Date.now()-srcOk[n]<12e4),partial:!!j.failed?.length||ok.length<2,stale:!!j.stale,age};
+ return{ac:(j.ac||[]).map(cleanRecord).filter(Boolean).map(a=>({...a,_age:age,_stale:!!j.stale})),now:j.now||Date.now(),lost:(j.failed||[]).some(n=>Date.now()-srcOk[n]<12e4),partial:!!j.failed?.length||ok.length<SOURCES.length-1,stale:!!j.stale,age};
  } catch (e) {
  if(signal?.aborted)throw e;
  e.code||=Date.now()-t0>12000||e.name==="TimeoutError"?"slow":e.name==="TypeError"?"net":"err";
@@ -432,7 +445,7 @@ function sosSeen(a, now, fresh = true) {
  return DEMO || now - sosFirst.get(a.hex) >= SOS_CONFIRM_MS ? k : "";
 }
 function dropOld(now, ms) {
- for (const [hex, p] of planes) if (now - p.seen > (p.down ? 2e4 : ms)) { if (p.marker) map.removeLayer(p.marker); if (p.alerted || p.ls) ghost.set(hex, [now, p.alerted, p.alertStages, p.ls]); planes.delete(hex); sosFirst.delete(hex); if (hex !== picked) EXTRA.delete(hex); }
+ for (const [hex, p] of planes) if (now - p.seen > (p.down ? 2e4 : ms)) { if (p.marker) map.removeLayer(p.marker); const tl = p.trail?.length > 1 && !p.down; if (p.alerted || p.ls || tl) ghost.set(hex, [now, p.alerted, p.alertStages, p.ls, ...(tl ? [[p.trail, p.seen, p.call]] : [])]); planes.delete(hex); sosFirst.delete(hex); if (hex !== picked) EXTRA.delete(hex); }
 }
 function ingest(list, extraAge = 0, fresh = true, lost) {
  const now = Date.now();
@@ -444,7 +457,7 @@ function ingest(list, extraAge = 0, fresh = true, lost) {
  const recAge = raw._age ?? extraAge, recFresh = fresh && !raw._stale;
  const call = (a.flight || "").trim();
  let p = planes.get(a.hex);
- if (!p) { const g = ghost.get(a.hex) || []; p = { hex: a.hex, alerted: g[1] || 0, alertStages: g[2], ls: g[3] }; planes.set(a.hex, p); }
+ if (!p) { const g = ghost.get(a.hex) || [], tl = g[4]; if (tl) g.length = 4; p = { hex: a.hex, alerted: g[1] || 0, alertStages: g[2], ls: g[3], ...(tl && now - tl[1] < 12e4 && tl[2] === call ? { trail: tl[0] } : {}) }; planes.set(a.hex, p); }
  let t0 = now - ((a.seen_pos || 0) + recAge) * 1000;
  if(p.lat0===a.lat&&p.lon0===a.lon&&a.gs>30&&p.t0<t0)t0=p.t0;
  if (p.lat0 != null) {
@@ -490,7 +503,7 @@ function ingest(list, extraAge = 0, fresh = true, lost) {
  }
  if (lost) for (const p of planes.values()) if (now - p.seen > 2e4) p.stale = true;
  dropOld(now, lost ? 9e4 : 2e4);
- for (const [hex, g] of ghost) if (now - g[0] > 72e5) ghost.delete(hex);
+ for (const [hex, g] of ghost) if (now - g[0] > 72e5) ghost.delete(hex); else if (g[4] && now - g[4][1] > 12e4) g.length = 4;
  extraSweep(now);
 }
 let loadSeq = 0, loadCtl = null, loadInFlight = false, nextLoadAt = 0, loadTimer = 0;
@@ -848,10 +861,10 @@ function drawSheet() {
  const place = a => `<b>${esc(a.iata || a.icao || "")}</b><span>${esc([a.city || a.name, a.country].filter(Boolean).join(", "))}</span>`;
  routeHtml = `<div class="route2"><div class="apt2">${place(r.from)}</div><div class="prog"><div class="bar"><div class="fill" style="width:${pr.pct}%"></div><span class="plane-at" style="inset-inline-start:${pr.pct}%">✈</span></div><div class="prog-txt">${pr.pct}% · ${esc(t("remaining", { km: fmt(pr.leftKm) }))}${pr.etaSec ? " · " + esc(t("etaDest", { t: dur(pr.etaSec) })) : ""}</div></div><div class="apt2 end">${place(r.to)}</div></div>`;
  }
+ else if (!r && EXTRA.get(p.hex)?.noRoute) routeHtml = `<p class="hint">${esc(t("noRoute"))}</p>`;
  const trend = !p.vsKnown ? "" : p.vs < -2 ? " ▼" : p.vs > 2 ? " ▲" : "";
  const altTxt = p.altM == null ? "—" : `${fmt(p.altM)} ${t("m")}${trend}`;
  const vsTxt = p.vsKnown ? `${p.vs > 0 ? "+" : ""}${fmt(p.vs * 60 / .3048)} ${t("mpm")}` : "—";
- const hist = !!EXTRA.get(p.hex)?.track;
  const sosHtml = p.sos ? `<div class="sos-banner"><b>${esc(t("sos_" + p.sos))}</b><br>${esc(t("sosWhat_" + p.sos))}</div>` : "";
  const sky = [lookLine(p), eta].filter(Boolean).join(" · ");
  const liveHtml = `${sosHtml}${alertStatusHtml(p)}${routeHtml}${sky ? `<p class="skyline">👀 ${esc(sky)}</p>` : ""}${window.seeLine ? seeLine(p) : ""}${window.skyLine4?.(p)||""}
@@ -863,7 +876,7 @@ function drawSheet() {
  </div>`;
  if (live.dataset.k !== liveHtml) { live.dataset.k = liveHtml; live.innerHTML = liveHtml; }
  const det = sh.querySelector(".sdet");
- if (det) { const detHtml = `<p class="ssec">${p.trackKnown ? Math.round(p.track) + "° · " : ""}${t("vspeed")} ${vsTxt}${p.altM != null ? " · " + fmt(p.altM / .3048) + " " + t("ft") : ""}${p.trackKnown ? " · " + esc(dir(p.track)) : ""}</p><div class="tags">${tags}</div><div class="trailkey"><span>${t("lowAlt")}</span><div class="grad"></div><span>${t("highAlt")}</span><em>${esc(t(hist ? "trailHist" : "trailSession"))}</em></div>${fact}`;
+ if (det) { const detHtml = `<p class="ssec">${p.trackKnown ? Math.round(p.track) + "° · " : ""}${t("vspeed")} ${vsTxt}${p.altM != null ? " · " + fmt(p.altM / .3048) + " " + t("ft") : ""}${p.trackKnown ? " · " + esc(dir(p.track)) : ""}</p><div class="tags">${tags}</div><div class="trailkey"><span>${t("lowAlt")}</span><div class="grad"></div><span>${t("highAlt")}</span><em>${esc(t("trailSession"))}</em></div>${fact}`;
  if (det.dataset.k !== detHtml) { det.dataset.k = detHtml; det.innerHTML = detHtml; } }
 }
 let trailDirty = false, trailGrew = false, trackLayer = null, liveSeg = null, trackBuilt = null;
@@ -873,7 +886,7 @@ const EXTRA_MAX = 60, EXTRA_TTL = 30 * 60000;
 function extraGet(hex) {
  let x = EXTRA.get(hex);
  if (x) { EXTRA.delete(hex); EXTRA.set(hex, x); x.at = Date.now(); return x; }
- x = { route: null, photo: null, track: null, photoAt: 0, routeAt: 0, trackAt: 0, at: Date.now() };
+ x = { route: null, photo: null, photoAt: 0, routeAt: 0, at: Date.now() };
  EXTRA.set(hex, x);
  while (EXTRA.size > EXTRA_MAX) {
  const oldest = [...EXTRA.keys()].find(k => k !== picked);
@@ -897,25 +910,20 @@ function loadExtra(hex) {
  const redraw = () => { if (picked === hex) { drawExtra(); drawSheet(); trailDirty = true; drawTrackSoon(); } };
  const now = Date.now(), retryMs = 60000;
  loadPhoto(hex, redraw);
- if (!x.track && now - x.trackAt > retryMs && typeof API_URL === "string" && API_URL && /^[0-9a-f]{6}$/.test(hex)) {
- x.trackAt = now;
- fetch(`${API_URL.replace(/\/$/, "")}/track?hex=${hex}`, { signal: globalThis.AbortSignal?.timeout?.(6000) }).then(r => r.ok ? r.json() : null)
-  .then(j => { if (j?.track?.points?.length > 1) { x.track = j.track; redraw(); } }).catch(() => {});
- }
  const call = (p.call || "").toUpperCase();
- if (x.routeCall && x.routeCall !== call) { x.route = null; x.routeAt = 0; }
+ if (x.routeCall && x.routeCall !== call) { x.route = null; x.noRoute = false; x.routeAt = 0; }
  x.routeCall = call;
  if (!x.route && now - x.routeAt > retryMs && typeof API_URL === "string" && API_URL && /^[A-Z0-9]{3,8}$/.test(call)) {
  x.routeAt = now;
  fetch(`${API_URL.replace(/\/$/, "")}/route?call=${call}`, { signal: globalThis.AbortSignal?.timeout?.(6000) }).then(r => r.ok ? r.json() : null)
-  .then(j => { if (j?.route?.from && j.route.to) { x.route = j.route; redraw(); } }).catch(() => {});
+  .then(j => { if (!j || x.routeCall !== call) return; const ok = !!(j.route?.from && j.route.to), was = x.noRoute; x.noRoute = !ok; if (ok) x.route = j.route; if (ok || !was) redraw(); }).catch(() => {});
  }
 }
 function drawExtra() {
  const box = $("sheet").querySelector(".extra");
  if (!box) return;
  const ph = EXTRA.get(picked)?.photo;
- const html = ph ? `<figure class="photo"><a href="${esc(ph.link)}" target="_blank" rel="noopener"><img src="${esc(ph.src)}" alt="${esc(label(planes.get(picked) || { hex: picked }))}"></a><figcaption>${esc(t("photoBy", { n: ph.by }))}</figcaption></figure>` : "";
+ const html = ph ? `<figure class="photo"><a href="${esc(ph.link)}" target="_blank" rel="noopener"><img src="${esc(ph.src)}" alt="${esc(label(planes.get(picked) || { hex: picked }))}"></a><figcaption>${esc(t("photoBy", { n: ph.by }))}</figcaption></figure>` : globalThis.srcOff?.("Planespotters") && planes.get(picked) ? `<figure class="photo"><svg class="npl" viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${SELECTED_COLOR}">${planeShape(planes.get(picked))}</svg></figure>` : "";
  if (box.dataset.k !== html) { box.dataset.k = html; box.innerHTML = html; }
 }
 function unpick() { picked = null; alertCtx = null; pendingFocus = null; following = false; $("sheet").hidden = true; document.body.classList.remove("sheet-open"); trailDirty = true; tick(); checkArea(); }
@@ -938,12 +946,12 @@ function toggleWatch(p) {
  save(); pushSync(true); tick(); drawFlights();
 }
 const lazyJs = {};
-const more = () => loadJs("more.js");
+const more = () => loadJs("more.js"), extra = () => loadJs("extra.js");
 const lazyFail = () => { ptrOpen = false; drawSheet(); note(t("lazyFail"), false, "explain"); };
 function loadJs(f) {
  if (!lazyJs[f]) lazyJs[f] = new Promise((ok, bad) => {
  const sc = document.createElement("script"); sc.src = f; lazyJs[f + "#el"] = sc;
- sc.onload = () => { const w = { more: "__skyMore", ideas: "skyIdeas", ideas2: "skyIdeas2", ideas3: "skyIdeas3", ideas4: "skyIdeas4", ideas5: "skyIdeas5", ideas6: "skyIdeas6", pointer: "openSkyPointer", board: "openTlvBoard", voice: "__skyTowerSay" }[f.slice(0, -3)];
+ sc.onload = () => { const w = { more: "__skyMore", extra: "wipeData", ideas: "skyIdeas", ideas2: "skyIdeas2", ideas3: "skyIdeas3", ideas4: "skyIdeas4", ideas5: "skyIdeas5", ideas6: "skyIdeas6", pointer: "openSkyPointer", board: "openTlvBoard", voice: "__skyTowerSay" }[f.slice(0, -3)];
   if (w && !window[w]) { delete lazyJs[f]; sc.remove(); bad(new Error(f)); return; }
   sc.dataset.loaded = "1"; ok(); };
  sc.onerror = () => { delete lazyJs[f]; bad(new Error(f)); };
@@ -1398,14 +1406,7 @@ $("delete-data").addEventListener("click", async e => {
  setTimeout(() => { b.textContent = t("deleteData"); }, 5000);
  return;
  }
- try {
- if (store.get("sky-card")) await more(), await dropCard();
- if (store.get("sky-ideas", {})?.group) await loadIdeas(), await window.skyIdeas6.leave(true);
- await unsub(); // אחרון: אם משהו לפניו נכשל, ההתראות עוד רשומות ואפשר לנסות שוב
- } catch { note(t("deleteFail"), false, "explain"); deleteArmed = 0; return; }
- try { await caches.delete("sky-recent"); const st = await caches.open("sky-static"); for (const r of await st.keys()) if (/arcgisonline|openstreetmap|opentopomap/.test(r.url)) await st.delete(r); } catch {}
- try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s).filter(k => k.startsWith("sky-"))) s.removeItem(k); } catch {}
- location.href = "./";
+ try { await extra(); await wipeData(); } catch { note(t("deleteFail"), false, "explain"); deleteArmed = 0; }
 });
 $("fb-open-settings").addEventListener("click", e => more().then(() => openFeedback(e.currentTarget)).catch(lazyFail));
 navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.hex) enterFromAlert(e.data.hex, e.data.ctx); });
@@ -1659,17 +1660,10 @@ function checkArea() {
 map.on("moveend", checkArea);
 $("area-back").addEventListener("click", () => map.setView(me, Math.max(map.getZoom(), 9)));
 function loadPhoto(hex, redraw) {
- if (DEMO || !/^[0-9a-f]{6}$/.test(hex)) return;
- const x = extraGet(hex);
- const now = Date.now();
- if (x.photo || now - x.photoAt <= 5 * 60000) return;
- x.photoAt = now;
- fetch(`https://api.planespotters.net/pub/photos/hex/${hex}`, { referrerPolicy: "strict-origin-when-cross-origin", signal: globalThis.AbortSignal?.timeout?.(6000) })
- .then(r => r.ok ? r.json() : null).then(j => {
-  const ph = j?.photos?.[0], src = ph?.thumbnail_large?.src || ph?.thumbnail?.src;
-  const hostOk = u => { try { const h = new URL(u).hostname; return h.endsWith(".plnspttrs.net") || h.endsWith(".planespotters.net"); } catch { return false; } };
-  if (src && hostOk(src) && /^https:\/\/www\.planespotters\.net\//.test(ph.link || "")) { x.photo = { src, link: ph.link, by: ph.photographer || "" }; if (redraw) redraw(); }
- }).catch(() => {});
+ if (DEMO || globalThis.srcOff?.("Planespotters") || !/^[0-9a-f]{6}$/.test(hex)) return;
+ const x = extraGet(hex), now = Date.now();
+ if (x.photo || now - x.photoAt <= 3e5) return;
+ x.photoAt = now; extra().then(() => fetchPhoto(hex, x, redraw)).catch(() => {});
 }
 document.body.classList.toggle("nolabels", !S.labels);
 applyLang();

@@ -90,9 +90,9 @@ async function mockNetwork(page) {
   // Playwright בודק קודם את הנתיב שנרשם אחרון, אז הכלליים קודם ו-planes בסוף
   await page.route(/\/api\/(route|track|tlv)/, r => r.fulfill({ status: 404, headers: CORS, body: "" })); // מסלול/תמונה: כאילו אין מידע
   await page.route(/sky-above\.shiranc86\.workers\.dev/, r => r.fulfill({ status: 200, contentType: "application/json", headers: CORS, body: "{}" })); // בלי פוש/משוב אמיתי
-  await page.route(/adsb\.fi|adsb\.lol|opensky-network|planespotters|adsbdb|hexdb|open-meteo/, r => r.fulfill({ status: 503, headers: CORS, body: "" }));
-  // סריקה 6, 64: אריחי מפה מקומיים (PNG שקוף 1x1), לא תעבורה אוטומטית לשרתי Esri/OSM/OpenTopoMap
-  await page.route(/arcgisonline\.com|tile\.openstreetmap\.org|tile\.opentopomap\.org/, r => r.fulfill({ status: 200, contentType: "image/png", body: BLANK_TILE }));
+  await page.route(/adsb\.fi|adsb\.lol|planespotters|adsbdb|hexdb|open-meteo/, r => r.fulfill({ status: 503, headers: CORS, body: "" }));
+  // סריקה 6, 64: אריחי מפה מקומיים (PNG שקוף 1x1), לא תעבורה אוטומטית לשרתי Esri
+  await page.route(/arcgisonline\.com|arcgis\.com/, r => r.fulfill({ status: 200, contentType: "image/png", body: BLANK_TILE }));
   await page.route(/\/api\/planes/, async r => {
     const u = new URL(r.request().url());
     const lat = +u.searchParams.get("lat") || HOME.latitude, lon = +u.searchParams.get("lon") || HOME.longitude;

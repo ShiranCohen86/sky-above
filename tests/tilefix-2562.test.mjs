@@ -12,7 +12,7 @@ test("tile hosts are allowed in connect-src, not only img-src", async () => {
   const h = await read("_headers");
   const csp = h.match(/Content-Security-Policy: ([^\n]+)/)[1];
   const connect = csp.split(";").map(s => s.trim()).find(s => s.startsWith("connect-src"));
-  for (const host of ["https://server.arcgisonline.com", "https://tile.openstreetmap.org", "https://*.tile.opentopomap.org"])
+  for (const host of ["https://server.arcgisonline.com", "https://static-map-tiles-api.arcgis.com", "https://ibasemaps-api.arcgis.com"])
     assert.ok(connect.includes(host), `connect-src missing ${host} — SW tile fetch would be CSP-blocked`);
 });
 
@@ -23,7 +23,7 @@ test("SW tile cache never blocks or fails the tile response", async () => {
     "cache put runs in background with its own try/catch");
   assert.ok(!/await c\.put\(e\.request, r\.clone\(\)\)/.test(sw), "old blocking put is gone");
   assert.match(sw, /tiles\.length > 160/, "tile cache cap is low, not 400 opaque tiles");
-  assert.match(sw, /arcgisonline\|openstreetmap\|opentopomap[\s\S]{0,200}st\.delete\(k\)/,
+  assert.match(sw, /arcgis\|openstreetmap\|opentopomap[\s\S]{0,300}st\.delete\(k\)/,
     "activate purges old padded tiles once");
 });
 
@@ -33,7 +33,7 @@ test("one tile error does not switch or persist the layer", async () => {
   assert.match(app, /loaded \? 8 : 4/, "fallback only after several failures");
   assert.match(app, /base\.on\("tileload", \(\) => \{ loaded = true; fails = 0; \}\)/, "a loaded tile cancels fallback");
   assert.match(app, /setLayer\(next, false\)/, "auto fallback is temporary, not saved");
-  assert.match(app, /if \(persist\) \{ S\.layer = id; save\(\); autoTried\.clear\(\); \}/);
+  assert.match(app, /if \(persist\) \{ S\.layer = id; save\(\); mapOk\(\); \}/);
   assert.ok(!/tileerror.*setLayer\("street"\)/.test(app), "old single-error street switch is gone");
 });
 
