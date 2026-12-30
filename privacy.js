@@ -15,7 +15,7 @@ const HE = {
   <p>לא מבקשים שם, גיל או כתובת. הניקוד, האלבום והמשחקים של הילדים נשמרים בטלפון. הורה הוא שמפעיל מיקום, התראות ואתגר חברים, ובאתגר עדיף כינוי ולא שם אמיתי, כי שאר הקבוצה רואה אותו. הורה יכול למחוק בהגדרות, כמו שכתוב למעלה.</p>
   <div id="vendors"><p>רשימת השירותים החיצוניים לא נטענה. צריך חיבור לרשת.</p></div>
   <h2>יצירת קשר</h2>
-  <p>שאלה או בקשה בנושא פרטיות: הגדרות ← "לכתוב תגובה". ההודעה מגיעה למנהל האפליקציה ונבדקת גם אוטומטית. היא אנונימית, ולכן אין תשובה אישית.</p>
+  <p>שאלה או בקשה בנושא פרטיות: <a href="mailto:shiranc@muse.ai">shiranc@muse.ai</a>. אפשר גם בהגדרות ← "לכתוב תגובה", אבל זה אנונימי ואין תשובה.</p>
   <h2>מה אין</h2>
   <p>היסטוריית מיקום, fingerprinting או מעקב פרסומי. <a href="terms.html">תנאי שימוש</a> · <a href="sources.html">מקורות ורישיונות</a></p>`
 };
@@ -35,7 +35,7 @@ const EN = {
   <p>We don't ask for a name, age or address. Children's scores, album and games are kept on the phone. A parent should be the one to turn on location, alerts and the friends challenge, and a nickname is better than a real name there, because the rest of the group sees it. A parent can delete data in Settings, as described above.</p>
   <div id="vendors"><p>The list of outside services did not load. A connection is needed.</p></div>
   <h2>Contact</h2>
-  <p>A privacy question or request: Settings → "Write feedback". The message reaches the app's admin and is also checked automatically. It is anonymous, so there is no personal reply.</p>
+  <p>A privacy question or request: <a href="mailto:shiranc@muse.ai">shiranc@muse.ai</a>. You can also use Settings → "Write feedback", but it is anonymous and gets no reply.</p>
   <h2>What there isn't</h2>
   <p>Location history, fingerprinting or ad tracking. <a href="terms.html">Terms</a> · <a href="sources.html">Sources and licenses</a></p>`
 };

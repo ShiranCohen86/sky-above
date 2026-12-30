@@ -54,3 +54,10 @@ test("the privacy page has the sections people look for", async () => {
     const p = await page(["privacy.js", "privacy-card.js"], lang); for (const h of heads) assert.ok(p.includes(`<h2>${h}</h2>`), h);
   }
 });
+test("the privacy page gives one address to write to, and says which way gets a reply", async () => {
+  for (const [lang, reply] of [["he", /אנונימי.*אין תשובה/], ["en", /anonymous.*no reply/]]) {
+    const p = await page(["privacy.js"], lang), at = p.indexOf(lang === "he" ? "<h2>יצירת קשר" : "<h2>Contact"), part = p.slice(at, p.indexOf("<h2>", at + 5));
+    const m = [...p.matchAll(/<a href="mailto:([^"?]+)">([^<]+)<\/a>/g)]; assert.equal(m.length, 1, lang);
+    assert.equal(m[0][1], m[0][2]); assert.match(m[0][1], /^[a-z0-9.]+@[a-z0-9.]+\.[a-z]+$/); assert.ok(part.includes(m[0][0])); assert.match(part, reply);
+  }
+});
