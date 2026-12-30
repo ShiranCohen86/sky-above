@@ -1,7 +1,7 @@
 // דף הפרטיות: קצר, ומתאר רק מה שהקוד עושה. טיוטה עד לבדיקה של עורך דין. הרשימה המלאה, הספקים והכלים הזמניים ב-privacy-card.js (מחוץ לתקציב הטעינה).
 const HE = {
   t: "פרטיות",
-  body: `<p>אין חשבון, אין פרסומות ואין מכירת מידע. עודכן: 30.12.2026.</p>
+  body: `<p>אין חשבון, אין פרסומות ואין מכירת מידע. עודכן: 31.12.2026.</p>
   <h2>מה נשאר בטלפון</h2>
   <p>ההגדרות, המיקום המדויק, יומן הטיסות, האלבום, הניקוד וכיול המצפן. במצב מצלמה התמונה לא יוצאת מהמכשיר.</p>
   <h2>מה נשמר בשרת</h2>
@@ -15,13 +15,13 @@ const HE = {
   <p>לא מבקשים שם, גיל או כתובת. הניקוד, האלבום והמשחקים של הילדים נשמרים בטלפון. הורה הוא שמפעיל מיקום, התראות ואתגר חברים, ובאתגר עדיף כינוי ולא שם אמיתי, כי שאר הקבוצה רואה אותו. הורה יכול למחוק בהגדרות, כמו שכתוב למעלה.</p>
   <div id="vendors"><p>רשימת השירותים החיצוניים לא נטענה. צריך חיבור לרשת.</p></div>
   <h2>יצירת קשר</h2>
-  <p>שאלה או בקשה בנושא פרטיות: הגדרות ← "לכתוב תגובה". ההודעה מגיעה למנהל האפליקציה ונבדקת גם אוטומטית. היא אנונימית, ולכן אין תשובה אישית.</p>
+  <p>שאלה או בקשה בנושא פרטיות: <a href="mailto:shiranc@muse.ai">shiranc@muse.ai</a> (רואים את הכתובת שלך). או הגדרות ← "לכתוב תגובה": אנונימי, בלי תשובה אישית.</p>
   <h2>מה אין</h2>
   <p>היסטוריית מיקום, fingerprinting או מעקב פרסומי. <a href="terms.html">תנאי שימוש</a> · <a href="sources.html">מקורות ורישיונות</a></p>`
 };
 const EN = {
   t: "Privacy",
-  body: `<p>No account, no ads and no selling of data. Updated: 2026-12-30.</p>
+  body: `<p>No account, no ads and no selling of data. Updated: 2026-12-31.</p>
   <h2>What stays on your phone</h2>
   <p>Settings, exact location, flight log, album, scores and compass calibration. In camera mode the picture never leaves your device.</p>
   <h2>What the server keeps</h2>
@@ -35,7 +35,7 @@ const EN = {
   <p>We don't ask for a name, age or address. Children's scores, album and games are kept on the phone. A parent should be the one to turn on location, alerts and the friends challenge, and a nickname is better than a real name there, because the rest of the group sees it. A parent can delete data in Settings, as described above.</p>
   <div id="vendors"><p>The list of outside services did not load. A connection is needed.</p></div>
   <h2>Contact</h2>
-  <p>A privacy question or request: Settings → "Write feedback". The message reaches the app's admin and is also checked automatically. It is anonymous, so there is no personal reply.</p>
+  <p>A privacy question or request: <a href="mailto:shiranc@muse.ai">shiranc@muse.ai</a> (we see your address). Or Settings → "Write feedback": anonymous, no personal reply.</p>
   <h2>What there isn't</h2>
   <p>Location history, fingerprinting or ad tracking. <a href="terms.html">Terms</a> · <a href="sources.html">Sources and licenses</a></p>`
 };
