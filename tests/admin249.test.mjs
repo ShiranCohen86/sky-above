@@ -236,7 +236,7 @@ async function worker() {
 }
 test("worker: every admin route is closed without the password, and answers are never cached", async () => {
   const { go } = await worker();
-  for (const [p, b] of [["overview"], ["users"], ["notes"], ["usage"], ["backup"], ["settings", {}], ["loc", {}], ["test-push", {}], ["hint", {}], ["unfixed", {}], ["backup/done", {}], ["passkey/add-start", {}], ["passkey/add", {}], ["passkey/drop", {}]]) {
+  for (const [p, b] of [["overview"], ["users"], ["notes"], ["usage"], ["backup"], ["settings", {}], ["test-push", {}], ["hint", {}], ["unfixed", {}], ["backup/done", {}], ["passkey/add-start", {}], ["passkey/add", {}], ["passkey/drop", {}]]) {
     assert.equal((await go("/admin/" + p, b, null)).status, 401, p); assert.equal((await go("/admin/" + p, b, "s." + "x".repeat(43))).status, 401, p + " with a made-up session");
   }
   const r = await go("/admin/overview"); assert.equal(r.status, 200); assert.equal(r.headers.get("cache-control"), "no-store");

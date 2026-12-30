@@ -11,7 +11,7 @@ import { route } from "../../lib/route.mjs";
 import { tlvBoard } from "../../lib/tlv.mjs";
 import { groupNew, groupScore, groupView, groupLeave } from "../../lib/groups.mjs";
 import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, auditUsersLog, listUsersAudit, saveNote, listNotes, deleteNote, markFixed, unmarkFixed, groupNotes, fixedOf, hashIp, sameKey, VIEWS } from "../../lib/feedback.mjs";
-import { requestMeta, adminUsers, exactLoc } from "../../lib/adminusers.mjs";
+import { requestMeta, adminUsers } from "../../lib/adminusers.mjs";
 import { dropCard, saveVisit, forgetCard, pruneCards, people } from "../../lib/insights.mjs";
 import { errorBatch } from "../../lib/errbatch.mjs";
 import { opsSettings, forgetOps, saveOps, tellAdmin, eveningDigest, incident, flushIncidents, pruneOps, overview, liveMetrics } from "../../lib/adminops.mjs";
@@ -107,7 +107,6 @@ export class Hub extends DurableObject {
   async actions(ok, who, action) { if (ok) await auditUsersLog(this.ctx.storage, who, Date.now(), action); return ok; }
   async saveOps(patch, who) { const r = await saveOps(this.ctx.storage, patch); if (r.changed?.includes("switch:pushOn:off")) await dropQueued(this.ctx.storage); for (const c of r.changed || []) await auditUsersLog(this.ctx.storage, who, Date.now(), c); return r; }
   async cardDrop(id, who) { return this.actions(await dropCard(this.ctx.storage, id), who, "card-drop"); }
-  async exactLoc(id, who) { const r = await exactLoc(this.ctx.storage, id); if (r) await auditUsersLog(this.ctx.storage, who, Date.now(), "exact-loc:" + id); return r; }
   async adminTest(id, who) { const r = await adminTest(this.ctx.storage, id); if (r.ok) await auditUsersLog(this.ctx.storage, who, Date.now(), "test-push:" + id); return r; }
   async hideHint(b, who) { return this.actions(await hideHint(this.ctx.storage, b && b.key, b && b.how, b && b.ver), who, "hint:" + (b && b.how)); }
   async challenge(kind) { return challenge(this.ctx.storage, kind); }
@@ -408,9 +407,9 @@ export default {
       // גיבוי, שחזור והוספת מכשיר לטביעת אצבע דורשים את הסיסמה עצמה, לא רק אסימון זמני
       if (isSession(key) && /^\/admin\/(backup|restore|passkey)\b/.test(u.pathname)) return json(req, { error: "password" }, 403, nc);
       if (u.pathname === "/admin/overview" && req.method === "GET") return json(req, await hub(env).overview(who), 200, nc);
-      if (req.method === "POST" && /^\/admin\/(settings|loc|test-push|hint|unfixed|card-drop|logout|backup\/done|passkey\/(add-start|add|drop))$/.test(u.pathname)) {
+      if (req.method === "POST" && /^\/admin\/(settings|test-push|hint|unfixed|card-drop|logout|backup\/done|passkey\/(add-start|add|drop))$/.test(u.pathname)) {
         const b = await readJson(req, 8000), h = hub(env), what = u.pathname.slice(7);
-        const r = what === "settings" ? await h.saveOps(b, who) : what === "loc" ? await h.exactLoc(b && b.id, who) : what === "test-push" ? await h.adminTest(b && b.id, who)
+        const r = what === "settings" ? await h.saveOps(b, who) : what === "test-push" ? await h.adminTest(b && b.id, who)
           : what === "hint" ? { ok: await h.hideHint(b, who) } : what === "unfixed" ? { ok: await h.unmarkFixed(b && b.id, who) } : what === "card-drop" ? { ok: await h.cardDrop(b && b.id, who) } : what === "logout" ? (await h.logout(key), { ok: true })
           : what === "backup/done" ? await h.backupDone(who) : what === "passkey/add-start" ? { ok: true, challenge: await h.challenge("add") } : what === "passkey/add" ? await h.passkeyAdd(b, origin, who) : await h.passkeyDrop(who);
         return json(req, r || { error: "not found" }, !r || r.error === "not found" ? 404 : r.error === "too soon" ? 429 : r.error || r.ok === false ? 400 : 200, nc);
@@ -422,7 +421,7 @@ export default {
       }
       if (u.pathname === "/admin/usage" && req.method === "GET") return json(req, await hub(env).usageView(who), 200, { "Cache-Control": "no-store" });
       if (u.pathname === "/admin/notes" && req.method === "GET") return json(req, { ...(await hub(env).notes(who)), ai: !!env.ANTHROPIC_API_KEY }, 200, { "Cache-Control": "no-store" });
-      // משתמשים: מיקום אחרון מדויק, הגדרות, מכשיר ופעילות. רק אחרי אימות מנהל, בלי מטמון
+      // משתמשים: אזור גדול, הגדרות, מכשיר ופעילות. רק אחרי אימות מנהל, בלי מטמון
       if (u.pathname === "/admin/users" && req.method === "GET") return json(req, await hub(env).users(who), 200, { "Cache-Control": "no-store" });
       // המכשיר של המנהל נרשם לקבל התראה על כל תגובה חדשה
       if (u.pathname.startsWith("/admin/push/") && req.method === "POST") {

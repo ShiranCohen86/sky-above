@@ -129,10 +129,11 @@ function cardPart(c) {
       ["כלים", many(Object.entries(c.tools).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => ({ k, n })), tool)], ["טיסות שעקב", c.tracked.length ? chips(c.tracked.map(f => `${f.f} · ${date(f.at)}`)) : null], ["אישר את הכרטיס", date(c.created)]]),
     h("h3", { class: "sub-h" }, "כניסות אחרונות"), visitsList(c)];
 }
+const AREA = { north: "אזור הצפון", haifa: "אזור חיפה", center: "אזור המרכז", jerusalem: "אזור ירושלים", south: "אזור הדרום", abroad: "מחוץ לישראל" };
 function userCard(u) {
   const [label, tone] = STATE[u.state] || [u.state, ""], st = u.settings, m = { ...(u.meta || {}), ...Object.fromEntries(Object.entries(u.card?.meta || {}).filter(([, v]) => v)) }, a = u.activity, v = verOf(u);
   const place = [m.city, m.country && m.country !== "IL" ? region(m.country) : ""].filter(Boolean).join(", ");
-  const locOut = h("span", {}, u.loc ? `בערך ${u.loc.lat.toFixed(2)}, ${u.loc.lon.toFixed(2)}${u.loc.at ? " · " + ago(u.loc.at) : ""}${u.loc.acc ? ` · דיוק ${num(Math.round(u.loc.acc))} מ'` : ""}` : "אין");
+  const locOut = u.loc ? `${AREA[u.loc.area] || "לא ידוע"}${u.loc.at ? " · " + ago(u.loc.at) : ""}` : "אין";
   const body = [];
   if (st && data && !data.settings.pushOn) body.push(h("div", { class: "why" }, h("b", {}, "למה אין לו התראות עכשיו"), h("p", {}, "ההתראות עצורות לכל המשתמשים, במתגי החירום.")));
   else if (u.why) body.push(h("div", { class: "why" }, h("b", {}, "למה אין לו התראות עכשיו"), h("p", {}, (NOALERT[u.why.code] || (() => u.why.code))(u.why))));
@@ -146,11 +147,6 @@ function userCard(u) {
     ["תקלה", a.pushError || a.authStreak ? `קוד ${a.pushError || "?"}${a.pushErrorAt ? " · " + when(a.pushErrorAt) : ""}` : null], ["מיקום", locOut]]));
   body.push(h("h3", { class: "sub-h" }, "מכשיר"), AK.kv([["מכשיר", [dev(m.device), m.browser].filter(Boolean).join(" · ") || "לא ידוע"], ["עיר", place || "לא ידוע"], ["ספק", m.isp], ["שפה", (u.card?.lang || st?.lang) === "en" ? "אנגלית" : "עברית"], ["גרסה", v ? v + (isOld(v) ? " (ישנה)" : "") : "לא ידוע"], ["הצטרף", u.created ? date(u.created) : "לא ידוע"], ["נראה לאחרונה", when(seenAt(u))], ["מזהה", h("span", { dir: "ltr" }, u.id)]]));
   if (st || u.card) body.push(h("div", { class: "ak-actions" },
-    u.loc ? h("button", { type: "button", on: { click: busy(async e => {
-      const b = e.currentTarget;
-      try { const p = await post("/admin/loc", { id: u.id });
-        locOut.replaceChildren(h("a", { href: `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=16/${p.lat}/${p.lon}`, target: "_blank", rel: "noopener noreferrer", dir: "ltr" }, `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`)); b.hidden = true; toast("המיקום המדויק מוצג למעלה. הצפייה נרשמה ביומן."); }
-      catch (x) { toast(human(x), "bad"); } }) } }, "מיקום מדויק") : null,
     st && u.state !== "invalid" ? h("button", { type: "button", on: { click: act(async () => await sure({ title: `לשלוח בדיקה אל ${u.nick}?`, text: "תישלח לו התראה אמיתית לטלפון, שכתוב בה שבדקנו שההתראות מגיעות.", ok: "שליחה" }) && post("/admin/test-push", { id: u.id }), "הבדיקה נשלחה, ושירות ההתראות קיבל אותה") } }, "שליחת בדיקה") : null,
     u.card ? h("button", { type: "button", class: "danger", on: { click: act(async () => await sure({ title: `למחוק את כרטיס השימוש של ${u.nick}?`, text: "הכניסות, המטוסים והיעדים שלו יימחקו מהשרת, ואי אפשר לשחזר. אם הוא לא כיבה את הכרטיס בהגדרות, הכניסה הבאה שלו תפתח כרטיס חדש. ההתראות שלו לא מושפעות.", ok: "מחיקה", danger: true }) && post("/admin/card-drop", { id: u.card.id }), "הכרטיס נמחק") } }, "מחיקת כרטיס השימוש") : null));
   return AK.card({ key: "u:" + u.id, title: u.nick, badges: [AK.badge(label, tone), isOld(v) ? AK.badge("גרסה ישנה", "warn") : null],
