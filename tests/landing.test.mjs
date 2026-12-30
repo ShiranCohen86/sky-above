@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { pick, plane } from "../lib/alerts.mjs";
 import { makeClient } from "./client-harness.mjs";
+import { setup } from "./alert-live.mjs";
 import { run } from "../lib/pushhub.mjs";
 import { cleanRecord } from "../lib/flights.mjs";
 
@@ -134,4 +135,16 @@ test("a steep reading from an earlier flight does not cancel the next flight's s
   qs().forEach(k => m.delete(k));
   await step(60, at(0, -780)); const n = qs().length; assert.ok(n > 0);
   await step(61, at(1, -1900)); assert.equal(qs().length, n);
+});
+test("an emergency is never silenced as 'already landed', nor is a low flight with a fresh report", () => {
+  const o = [31.2, 34.9], S = { alerts: ["sos", "over"], lead: 3, near: 5, me: o }, sub = { ...S, lat: o[0], lon: o[1], flights: [], hexes: [], lang: "en", acc: 10, locAt: NOW };
+  const heard = a => { const c = makeClient({ S }); c.sosFirst.set(a.hex, Date.now() - 60000); c.ingest([a]); c.enrich(c.planes.get(a.hex)); c.checkAlerts(); return [c.fired.length, pick(sub, [a], () => 0, NOW).length]; };
+  for (const seen_pos of [0, 45, 59]) assert.deepEqual(heard(rec(from(2, 0, o), { track: 180, alt_baro: 1500, baro_rate: -2500, squawk: "7700", seen_pos })), [1, 1], `age ${seen_pos}`);
+  const city = from(12, 300); S.me = city; [sub.lat, sub.lon] = city;
+  assert.deepEqual(heard(rec(from(1, 0, city), { track: 180, gs: 90, alt_baro: 120, baro_rate: -300, seen_pos: 5 })), [1, 1]);
+});
+test("spoken: landing 3.4 km away is 'near you', not 'over you'", () => {
+  const { c } = setup({ voice: true }), p = c.planes.get("738abc") || (c.ingest([rec([32, 34.8], { track: 0, alt_baro: 900 })]), c.planes.get("738abc"));
+  const say = g => c.sb.spokenAlert(p, "in 3m", true, { km: 9, bearing: 0, cpaT: 180, ...g }, null, "en");
+  assert.match(say({ cpaKm: 3.4, lands: 1 }), /pnNearIn/); assert.match(say({ cpaKm: 3.4 }), /pnOverIn/); assert.match(say({ cpaKm: 2.6, lands: 1 }), /pnOverIn/);
 });

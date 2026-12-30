@@ -1087,7 +1087,7 @@ function sayText(text, preview, sos, lang = voiceLangOf(), alt = null, hex = nul
 // soon
 function spokenAlert(p, when, soon, g = p, loc = null, lang = voiceLangOf()) {
   const tt = (k, v) => lang === S.lang ? t(k, v) : stSay(lang, k, v);
-  const d = g && Math.max(1, Math.round(soon ? g.cpaKm : g.km)), over = d <= OVER_KM;
+  const d = g && Math.max(1, Math.round(soon ? g.cpaKm : g.km)), over = (soon && g.lands ? g.cpaKm : d) <= OVER_KM;
   const r = p.route || (typeof EXTRA !== "undefined" ? EXTRA.get(p.hex)?.route : null);
   const air = (typeof airline === "function" ? airline(p) : "") || r?.airline || "";
   const call = String(p.call || "").toUpperCase(), m = call.match(/^([A-Z]{2,3})(\d{1,4}[A-Z]?)$/);
@@ -1132,7 +1132,7 @@ function checkAlerts() {
  if (document.hidden && !canNotify()) return;
  const lead = S.lead * 60, now = Date.now();
  for (const p of planes.values()) {
-  if (!p.hot || p.suspect || p.gnd || now - p.t0 > Math.min(60, p.landS) * 1000 || !alertableOf(p) && !p.sos && !p.followed) continue;
+  if (!p.hot || p.suspect || p.gnd || now - p.t0 > (p.sos ? 60 : Math.min(60, Math.max(10, p.landS))) * 1000 || !alertableOf(p) && !p.sos && !p.followed) continue;
   const nk = nearFor(p), due = [];
   p.ls = p.ls || {};
   for (const loc of locs) {
