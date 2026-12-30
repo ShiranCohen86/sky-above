@@ -59,7 +59,7 @@ test("descent rate missing: low and lined up with a runway is landing, anything 
 });
 test("a rate that flickers does not alert twice; a real go-around keeps the alert", () => {
   const home = from(14, 258), a = rec(from(4, 78), { track: 258, alt_baro: 191 * M, gs: 200 });
-  const c = makeClient({ S: { alerts: ["over"], lead: 3, near: 3, me: home } });
+  const c = makeClient({ S: { alerts: ["narrow", "over"], lead: 3, near: 3, me: home } });
   for (const baro_rate of [0, -700, 0, -700, 0]) { c.ingest([{ ...a, baro_rate }]); c.enrich(c.planes.get(a.hex)); c.checkAlerts(); }
   assert.equal(c.fired.length, 1);
 });

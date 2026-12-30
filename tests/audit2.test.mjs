@@ -1,6 +1,7 @@
 // טסטי רגרסיה לביקורת החוזרת (A2): שחזור לפני תיקון, הוכחה אחריו.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+globalThis.window ??= globalThis; await import("../cats.js"); // landSec האמיתי
 import { readFile } from "node:fs/promises";
 import { pick } from "../lib/alerts.mjs";
 import { bestReport } from "../lib/flights.mjs";
@@ -87,7 +88,7 @@ test("A2-03/21 cleanRecord drops malformed, normalizes case, bounds sanity", () 
 test("A2-04/20/21 ingest: jump needs confirmation, stale flagged, missing vs unknown", () => {
   const planes = new Map();
   const kyAt = () => 111, kxAt = () => 94;
-  const ingest = extractFn("ingest", { alertedAt: new Map(), planes, cleanRecord: extractFn("cleanRecord", {}), dlon,
+  const ingest = extractFn("ingest", { landSec: a => globalThis.landSec(a), alertedAt: new Map(), planes, cleanRecord: extractFn("cleanRecord", {}), dlon,
     infoFor: () => ({ name: "x", cats: [] }), title: s => s || "", tracked: null, DEMO: false,
     map: { removeLayer() {} }, kyAt, kxAt, EXTRA: new Map(), picked: null, extraSweep: () => {}, sosOf: () => "", sosSeen: () => "", ghost: new Map(), onGround: () => false });
   const base = { hex: "abc123", flight: "ELY1", lat: 32, lon: 34.8, gs: 400, track: 90, alt_baro: 10000, seen_pos: 0 };
