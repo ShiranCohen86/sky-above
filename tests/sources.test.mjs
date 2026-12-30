@@ -49,8 +49,8 @@ test("the map keeps a short credit for the layer and the live sources, with the 
   for (const id of ["credit", "infobox"]) assert.match(els[id].innerHTML, /<a href="sources\.html"/);
   run([], "street"); assert.match(text(els.credit.innerHTML), /© OpenStreetMap contributors/);
 });
-test("the privacy page has the sections people look for, and no usage card", async () => {
-  for (const [lang, heads, card] of [["he", ["מה נשאר בטלפון", "מה נשמר בשרת", "מחיקה ועותקי גיבוי", "ילדים", "מי עוד מקבל מידע", "יצירת קשר"], /כרטיס שימוש/], ["en", ["What stays on your phone", "What the server keeps", "Deletion and backup copies", "Children", "Who else gets data", "Contact"], /usage card/i]]) {
-    const p = await page(["privacy.js", "privacy-card.js"], lang); for (const h of heads) assert.ok(p.includes(`<h2>${h}</h2>`), h); assert.doesNotMatch(p, card);
+test("the privacy page has the sections people look for", async () => {
+  for (const [lang, heads] of [["he", ["מה נשאר בטלפון", "מה נשמר בשרת", "מחיקה ועותקי גיבוי", "ילדים", "מי עוד מקבל מידע", "יצירת קשר"]], ["en", ["What stays on your phone", "What the server keeps", "Deletion and backup copies", "Children", "Who else gets data", "Contact"]]]) {
+    const p = await page(["privacy.js", "privacy-card.js"], lang); for (const h of heads) assert.ok(p.includes(`<h2>${h}</h2>`), h);
   }
 });

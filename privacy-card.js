@@ -7,22 +7,24 @@
   <li><b>התראות:</b> כתובת ההתראות של הדפדפן, המיקום האחרון המדויק (עם זמן ודיוק), עד 3 מקומות מופעלים (שם, מיקום ושעות), סוגי המטוסים והטיסות שבחרת, מטוסים שהשתקת (יום), ההגדרות (כולל אזור הזמן ושעות השקט), גרסת האפליקציה ותאריכי יצירה/עדכון.</li>
   <li><b>מונה התראות:</b> כמה נשלחו והוצגו, והאחרונה (כולל מספר טיסה).</li>
   <li><b>מכשיר:</b> סוג, מערכת הפעלה, דפדפן וגרסתו, שפה, ועיר, מדינה וספק אינטרנט לפי החיבור. בלי כתובת IP.</li>
-  <li><b>אוספים מהשדה והמראה:</b> הטיסה שבחרת, עד 30 שעות.</li>
+  <li><b>אוספים מהשדה והמראה:</b> הטיסה שבחרת, כ-30 שעות.</li>
   <li><b>סיכום ערב:</b> מספר המטוסים שעברו לידך, דגמים ושיאים, עד 3 ימים. <b>מתי הכי עמוס:</b> ממוצע מטוסים לפי שעה, כל עוד ההתראות פעילות.</li>
   <li><b>אתגר חברים:</b> השם שבחרת והניקוד, עד 90 יום או עד שיוצאים.</li>
   <li><b>תגובות:</b> עד 180 יום. נקראות אצל המנהל ונבדקות אוטומטית. לא לכתוב בהן פרטים אישיים.</li>
-  <li><b>נתוני שימוש (רק בהסכמה):</b> שגיאות, לחיצות בלי תגובה וטעינות איטיות, בלי מיקום ובלי מזהה, עד 14 יום.</li>
+  <li><b>נתוני שימוש (רק בהסכמה):</b> שגיאות, לחיצות בלי תגובה או חוזרות, טעינות איטיות, אילו מסכים נפתחו, סוג המכשיר, הדפדפן, השפה והגרסה. בלי מיקום ובלי מזהה, עד 14 יום.</li>
+  <li><b>כרטיס שימוש אישי:</b> הוסר ב-30.12.2026. כרטיס ישן של מי שאישר אותו נמחק כשהאפליקציה נפתחת, ולכל המאוחר אחרי 90 יום.</li>
   <li><b>נגד שימוש לרעה:</b> hash חד-כיווני של כתובת ה-IP, עד שעה (בכניסת מנהל: 30 יום).</li>
   <li><b>כניסות של המנהל:</b> נרשמות ביומן ביקורת, שנמחק אחרי 30 יום.</li></ul></details>`,
   `<details><summary>The full list</summary><ul>
   <li><b>Alerts:</b> your browser's push address, your exact last location (with time and accuracy), up to 3 enabled places (name, location, hours), plane types and flights you chose, planes you muted (a day), your settings (including time zone and quiet hours), app version and created/updated dates.</li>
   <li><b>Alert counter:</b> how many were sent and shown, and the last one (including flight number).</li>
   <li><b>Device:</b> type, operating system, browser and its version, language, and city, country and internet provider from your connection. No IP address.</li>
-  <li><b>Airport pickup and takeoff:</b> the flight you chose, up to 30 hours.</li>
+  <li><b>Airport pickup and takeoff:</b> the flight you chose, about 30 hours.</li>
   <li><b>Evening summary:</b> how many planes passed near you, models and records, up to 3 days. <b>Busiest times:</b> average planes per hour, while alerts are on.</li>
   <li><b>Friends challenge:</b> the name you chose and your scores, up to 90 days or until you leave.</li>
   <li><b>Feedback:</b> up to 180 days. Read by the admin and checked automatically. Please leave out personal details.</li>
-  <li><b>Usage data (only if you agree):</b> errors, taps that did nothing and slow loads, no location or ID, up to 14 days.</li>
+  <li><b>Usage data (only if you agree):</b> errors, taps that did nothing or were repeated, slow loads, which screens were opened, device type, browser, language and version. No location or ID, up to 14 days.</li>
+  <li><b>Personal usage card:</b> removed on 2026-12-30. An old card of someone who agreed to it is deleted when the app is opened, and after 90 days at the latest.</li>
   <li><b>Against abuse:</b> a one-way hash of your IP address, up to an hour (admin logins: 30 days).</li>
   <li><b>Admin visits:</b> written to an audit log, deleted after 30 days.</li></ul></details>`][n];
   const V = [
@@ -30,7 +32,7 @@
     ["Google, Apple, Mozilla, Microsoft", "שירות ההתראות של הדפדפן שלך מעביר את ההתראות, מוצפנות.", "Your browser's push service delivers the alerts, encrypted."],
     ["adsb.fi, adsb.lol, FlyItalyADSB, Vercel", "נתוני טיסות. מקבלים מהשרת אזור מעוגל, לא את המיקום המדויק ולא את ה-IP שלך.", "Flight data. They get a rounded area from our server, not your exact location or your IP."],
     ["OpenSky, adsbdb", "מקבלים מהשרת מזהה מטוס או מספר טיסה בלבד.", "Get only a plane ID or flight number from our server."],
-    ["Planespotters", "תמונות מטוסים. נטענות ישירות מהם, אז הם רואים את ה-IP שלך ואיזה מטוס פתחת.", "Plane photos. Loaded directly from them, so they see your IP and which plane you opened."],
+    ["Planespotters", "תמונות מטוסים. נטענות ישירות מהם, אז הם רואים את ה-IP שלך ואיזה מטוס פתחת, קיבלת עליו התראה או עומד לעבור לידך.", "Plane photos. Loaded directly from them, so they see your IP and which plane you opened, got an alert about or is about to pass near you."],
     ["Esri, OpenStreetMap, OpenTopoMap", "המפות. נטענות ישירות מהם, אז הם רואים את ה-IP שלך ואת האזור שעל המסך.", "Maps. Loaded directly from them, so they see your IP and the area on screen."],
     ["Open-Meteo", "מזג אוויר ואיכות אוויר. מהשרת: מיקום מעוגל לכ-1 ק\"מ, בלי IP. בחלק מהכלים ישירות מהמכשיר: מעוגל לכ-10 ק\"מ, עם ה-IP.", "Weather and air quality. From our server: location rounded to about 1 km, no IP. Some tools ask directly from your device: rounded to about 10 km, with your IP."],
     ["Microsoft Azure Speech", "קול מגדל, רק כשהוא מופעל בשרת. מקבל את משפט ההכרזה, כולל שם מקום שהגדרת, בלי קואורדינטות.", "Tower voice, only when it is enabled on the server. Gets the announcement text, including a saved place name, no coordinates."],

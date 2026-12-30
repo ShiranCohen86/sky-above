@@ -1376,14 +1376,17 @@ $("test-btn").addEventListener("click", async () => {
  } catch { el.textContent = t("testFail"); }
  setTimeout(() => { b.disabled = false; }, 20000);
 });
+// גם בלי מנוי בדפדפן (ההרשאה בוטלה, למשל) הרשומה בשרת נמחקת, לפי הטוקן של המכשיר
+async function unsub() {
+ const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+ if (!sub && !store.get("sky-push-token", "")) return;
+ const r = await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub?.endpoint, token: pushToken() }) });
+ if (!r.ok) throw new Error(r.status);
+ await sub?.unsubscribe();
+}
 $("push-off").addEventListener("click", async () => {
  try {
- const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
- if (sub) {
-  const r = await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint, token: pushToken() }) });
-  if (!r.ok) throw new Error(r.status);
-  await sub.unsubscribe();
- }
+ await unsub();
  } catch { $("push-status").textContent = t(TXT.en.pushOffFail ? "pushOffFail" : "deleteFail"); return; }
  pushLive = false; delete S.pushSent; S.pushOff = true; save(); pushStatus(); dropPushSync();
 });
@@ -1396,14 +1399,9 @@ $("delete-data").addEventListener("click", async e => {
  return;
  }
  try {
- const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
- if (sub) {
-  const r = await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint, token: pushToken() }) });
-  if (!r.ok) throw new Error(r.status);
-  await sub.unsubscribe();
- }
+ await unsub();
  if (store.get("sky-card")) await more(), await dropCard();
- if (store.get("sky-ideas", {})?.group) { await loadIdeas().catch(() => {}); try { await window.skyIdeas6?.leave?.(); } catch {} }
+ if (store.get("sky-ideas", {})?.group) await loadIdeas(), await window.skyIdeas6.leave(true);
  } catch { note(t("deleteFail"), false, "explain"); deleteArmed = 0; return; }
  try { await caches.delete("sky-recent"); const st = await caches.open("sky-static"); for (const r of await st.keys()) if (/arcgisonline|openstreetmap|opentopomap/.test(r.url)) await st.delete(r); } catch {}
  try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s).filter(k => k.startsWith("sky-"))) s.removeItem(k); } catch {}

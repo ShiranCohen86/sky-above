@@ -81,7 +81,7 @@ test("while the location is held, changed settings still reach the server, and t
   // הדפדפן החליף כתובת: אותו מכשיר לפי הטוקן. מכשיר לא מוכר לא נרשם בלי מיקום
   const moved = { ...x.posted, sub: { ...SB, endpoint: SB.endpoint + "2" } };
   assert.equal((await upsert(s, moved, T)).ok, true); assert.equal([...s.map.values()].find(v => v?.endpoint === moved.sub.endpoint).lat, 32.0853);
-  assert.equal((await upsert(mem(), x.posted, T)).error, "no location"); assert.equal((await upsert(s, { ...x.posted, token: "Z".repeat(24) }, T)).error, "bad token");
+  assert.equal((await upsert(mem(), x.posted, T)).error, "no location"); assert.equal((await upsert(s, { ...moved, token: "Z".repeat(24) }, T)).error, "bad token");
 });
 
 test("held location: every later opening of the app still sends the settings, up to turning everything off", async () => {

@@ -181,9 +181,10 @@
     try { const r = await post("/group/score", { id: g.id, mid: g.mid, name: g.name, scores: scores() }); if (r.status === 404) setIS("group", undefined); else if (r.ok) lastSent = k; return r; } catch { return null; }
   }
   // יציאה מהקבוצה מוחקת גם את השורה שלך בשרת (סריקה 6, ממצא 13). גם "למחוק את הנתונים שלי"
-  async function leave() {
+  // must: "למחוק את הנתונים שלי" לא ממשיך עד שהשרת מחק, אחרת המזהה אובד והשורה נשארת
+  async function leave(must) {
     const g = grp(); if (!g) return;
-    try { await post("/group/leave", { id: g.id, mid: g.mid }); } catch {}
+    try { const r = await post("/group/leave", { id: g.id, mid: g.mid }); if (must && !r.ok) throw new Error(r.status); } catch (e) { if (must) throw e; }
     setIS("group", undefined);
   }
   function table(members) {
