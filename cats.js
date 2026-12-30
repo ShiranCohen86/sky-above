@@ -78,9 +78,17 @@ if (typeof ft !== "number" || v != null && v > -1) return Infinity;
 const y = (APT[0] - a.lat) * 111, x = (APT[1] - a.lon) * 94.4, far = Math.hypot(x, y), h = ft * .3048 - (far < 40 ? APT_M : 0);
 if (far < 25 && a.gs > 50 && typeof tr === "number" && a.category !== "A7") {
 const r = tr * Math.PI / 180, along = x * Math.sin(r) + y * Math.cos(r), side = Math.abs(x * Math.cos(r) - y * Math.sin(r)), glide = along * 52;
-if (along > 1.5 && side < 2.5 && h < glide * 1.5 + 150 && h > glide * .5 - 100 && FINALS.some(f => Math.abs((f - tr + 540) % 360 - 180) <= 15)) return along / a.gs * 1943.84;
+if (along > 1.5 && side < 2.5 && h < glide * 1.5 + 150 && h > glide * .5 - 100 && FINALS.some(f => Math.abs((f - tr + 540) % 360 - 180) <= 15)) return (along - 1.5) / a.gs * 1943.84;
 }
-return v == null ? Infinity : Math.max(0, h) / -v;
+return v == null || h <= 0 && far > 25 ? Infinity : Math.max(0, h) / -v;
+};
+// נוחת בעוד T שניות: המסלול נגמר שם, והנקודה הקרובה היא מקום הנחיתה
+window.cpaLand = (x, y, k, tr, r, T) => {
+const c = cpaOf(x, y, k, tr, r);
+if (!(T < c[0])) return c;
+if (T <= 0) return [-1, Math.hypot(x, y)];
+const p = pathOf(k, tr, r, T).at(-1);
+return [T, Math.hypot(x + p[0], y + p[1])];
 };
 window.lookUpOf = (altM, km) => {
 if (!(altM > 0) || !(km > 0)) return "";

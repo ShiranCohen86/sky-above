@@ -15,7 +15,7 @@ vm.runInContext(app.match(/^const title = .*$/m)?.[0] || "const title = s => s |
 vm.runInContext(cut("function infoFor", "const sosFirst") + cut("const SHAPES = {", "const SIZE =") + "\nthis.infoFor = infoFor; this.SHAPES = SHAPES; this.planeShape = planeShape;", c);
 
 const TABLE = [ // דגם, צבאי, קטגוריית שידור, הציור הצפוי
-  ["F16", true, "A6", "fighter"], ["F35", true, "", "fighter"], ["EUFI", false, "", "fighter"],
+  ["F16", true, "A6", "fighter"], ["F35", true, "", "fighter"], ["EUFI", false, "", "fighter"], ["F18S", true, "", "fighter"], ["SU27", false, "", "fighter"], ["GRIF", true, "A6", "fighter"],
   ["C130", true, "", "wide"], ["C17", true, "A5", "wide"], ["P8", true, "", "jet"],
   ["ZZZZ", true, "", "jet"], ["", true, "A6", "jet"], ["ZZZZ", true, "A1", "prop"], ["ZZZZ", true, "A7", "heli"],
   ["BE20", true, "", "prop"], ["B200", false, "", "prop"], ["BE9L", true, "", "prop"], ["B350", true, "", "prop"], ["BE30", false, "", "prop"],
@@ -40,4 +40,8 @@ for (const [type, mil, category, want] of TABLE) test(`${type || "(no type)"}${m
 test("BE20 and A119 are known types with English names", () => {
   assert.match(c.ACINFO.BE20?.en || "", /King Air/);
   assert.match(c.ACINFO.A119?.en || "", /A119/);
+});
+test("a King Air still counts as a small plane, so its alerts do not change", () => {
+  const p = plane({ hex: "abc123", t: "BE20", category: "A1", lat: 32.05, lon: 34.8, alt_baro: 9000, gs: 200, track: 0 }, [32, 34.8]);
+  assert.ok(p.cats.includes("small"));
 });

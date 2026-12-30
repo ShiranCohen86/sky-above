@@ -3,6 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { pick, plane } from "../lib/alerts.mjs";
 import { makeClient } from "./client-harness.mjs";
+import { run } from "../lib/pushhub.mjs";
+import { cleanRecord } from "../lib/flights.mjs";
 
 const NOW = Date.now(), APT = [32.0114, 34.8867];
 // נקודה במרחק km מהשדה, בכיוון deg ממנו
@@ -25,7 +27,7 @@ test("landing from the east: no alert for a home behind the airport", () => {
   const r = both(a, from(12, 258), 4);
   assert.equal(r.alerted, false);
   assert.equal(r.p.cats.includes("over"), false, "not 'right over me'");
-  assert.ok(!(r.p.cpaT > 0), "next plane / good time to go out read cpaT and skip it");
+  assert.ok(r.p.cpaKm > 10, "the closest point is where it lands, so \"next plane\" and \"good time to go out\" skip it");
 });
 test("landing from the north: no alert for a home south of the airport", () => {
   assert.equal(both(rec(from(8, 26), { track: 206, alt_baro: 460 * M, baro_rate: -720 }), from(4, 206)).alerted, false);
@@ -62,4 +64,41 @@ test("a rate that flickers does not alert twice; a real go-around keeps the aler
   const c = makeClient({ S: { alerts: ["narrow", "over"], lead: 3, near: 3, me: home } });
   for (const baro_rate of [0, -700, 0, -700, 0]) { c.ingest([{ ...a, baro_rate }]); c.enrich(c.planes.get(a.hex)); c.checkAlerts(); }
   assert.equal(c.fired.length, 1);
+});
+
+// נחיתה לנתב"ג ממזרח, דקה אחרי דקה, עד הנגיעה במסלול (1.5 ק"מ לפני מרכז השדה)
+const final = (start, thr = 1.5) => { const v = 145 * 1.852 / 60, out = [];
+  for (let d = start; d > -3; d -= v) out.push(d > thr ? rec(from(d, 78), { track: 258, alt_baro: ((d - thr) * 52 + 40) * M, baro_rate: -750 }) : rec(from(Math.max(d, 0), 78), { track: 258, gs: 30, alt_baro: "ground" }));
+  return out; };
+function mem(seed) { const m = new Map(Object.entries(seed)), c = v => v === undefined ? v : structuredClone(v);
+  return { map: m, get: async k => c(m.get(k)), put: async (k, v) => { m.set(k, c(v)); }, delete: async k => m.delete(k), getAlarm: async () => null, setAlarm: async () => {}, list: async ({ prefix = "" } = {}) => new Map([...m].filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k, c(v)])) }; }
+async function pushes(home, o, recs, each) {
+  const s = mem({ "sub:aaaaaaaaaaaa": { endpoint: "https://fcm.googleapis.com/x", keys: { p256dh: "k", auth: "a" }, lat: home[0], lon: home[1], alerts: ["narrow", "over"], flights: [], lead: 3, near: 5, lang: "en", quiet: false, updated: NOW, locAt: NOW, created: NOW, ...o } }), sent = [], log = console.log; console.log = () => {};
+  try { for (const [i, a] of recs.entries()) { await run(s, async () => [cleanRecord(a)].filter(Boolean), async (_, p) => { sent.push(p.title); return 201; }, NOW + i * 60000); each?.(s, i); } } finally { console.log = log; }
+  return sent;
+}
+const clientHears = (home, S, recs) => recs.filter(a => a.alt_baro !== "ground").some(a => { const c = makeClient({ S: { lead: 3, near: 5, me: home, ...S } }); c.sosFirst.set(a.hex, Date.now() - 60000); /* קוד החירום כבר אושר */ c.ingest([a]); c.enrich(c.planes.get(a.hex)); c.checkAlerts(); return c.fired.length; });
+test("a flight you follow, or an emergency, that lands before you: one alert, without 'over you'", async () => {
+  for (const [name, home, o, recs] of [["followed", from(10, 258), { alerts: ["over"], flights: ["ELY001"] }, final(30)], ["followed, lead 5", from(14, 258), { alerts: ["over"], flights: ["ELY001"], lead: 5 }, final(30)],
+    ["emergency", from(10, 258), { alerts: ["sos", "over"] }, final(30).map(a => ({ ...a, squawk: "7700" }))]]) {
+    const sent = await pushes(home, o, recs); assert.equal(sent.length, 1, name); assert.doesNotMatch(sent[0], /over you|above you/i, name);
+    assert.equal(clientHears(home, o, recs), true, name + " in the app");
+  }
+});
+test("touching down inside the user's radius still alerts ahead of time", async () => {
+  for (let s = 18; s < 22.5; s += .75) {
+    const sent = await pushes(from(2, 258), {}, final(s)); assert.ok(sent.length > 0 && / in /.test(sent[0]), `start ${s}: ${sent}`);
+  }
+});
+test("no 'over you' when it touches down 3.5 km or more away", async () => {
+  for (let s = 18; s < 22.5; s += .75) for (const t of await pushes(from(3, 258), {}, final(s))) assert.doesNotMatch(t, /over you|above you/i);
+});
+test("one steep reading keeps the queued stages; two in a row cancel them", async () => {
+  const o = [31.2, 34.9], v = 200 * 1.852 / 60, at = (i, rate) => rec([o[0] + (4.6 * v - i * v) / 111.13, o[1]], { track: 180, gs: 200, alt_baro: 4500 - i * 780, baro_rate: rate });
+  const queued = async rates => { const n = []; await pushes(o, { lead: 5 }, rates.map((r, i) => at(i, r)), s => n.push([...s.map.keys()].filter(k => k.startsWith("q:")).length)); return n; };
+  const steady = await queued([-780, -780, -780]); assert.ok(steady[0] > 0);
+  assert.deepEqual(await queued([-780, -1900, -780]), steady); assert.equal((await queued([-780, -1900, -2600]))[2], 0);
+});
+test("below sea level, away from an airport, is not 'on the ground'", () => {
+  const o = [31.3, 35.45]; assert.equal(both(rec(from(9, 90, o), { track: 270, alt_baro: -600, baro_rate: -250 }), o).alerted, true);
 });

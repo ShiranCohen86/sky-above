@@ -39,6 +39,17 @@ test("missing data is not guessed: kept apart from the percentage", async () => 
   assert.deepEqual((await fly([at(20), "down", "down", "down", "down", "down", "down"])).pass, P({ none: 1 }), "the source is down");
   assert.deepEqual((await fly([at(20), at(12), null, at(-4), at(-12), at(-20)])).pass, P({ ok: 1 }), "one missing minute in the middle is bridged");
 });
+test("the distance in the alert counts, not the radius the user chose", async () => {
+  const side = { lon: ME[1] + 5 / 94.4 }, away = km => at(km, { track: 0, ...side });
+  for (const near of [6, 20]) assert.deepEqual((await fly([at(24, side), at(16, side), away(14), away(22), away(30), away(38), away(46)], { o: { near, alerts: ["narrow"] } })).pass, P({ far: 1 }), "near " + near);
+});
+test("the source goes down over a landing plane: unknown, not 'landed'", async () => {
+  assert.deepEqual((await fly([at(12, { alt_baro: 2200, baro_rate: -700 }), "down", "down", "down", "down", "down", "down"])).pass, P({ none: 1 }));
+});
+test("the user moved sideways: also not counted", async () => {
+  const move = async (s, i) => { if (i === 1) { const x = await s.get("sub:aaaaaaaaaaaa"); await s.put("sub:aaaaaaaaaaaa", { ...x, lon: x.lon + 6 / 94.4 }); } };
+  assert.deepEqual((await fly([at(20), at(12), at(4), at(-4), at(-12), at(-20)], { each: move })).pass, P({ none: 1 }));
+});
 test("an alert about a plane already here is not counted, so the percentage is not inflated", async () => {
   const r = await fly([at(1), at(-7), at(-15), at(-23), at(-31)]); assert.equal(r.sent.length, 1); assert.deepEqual(r.pass, P({}));
 });

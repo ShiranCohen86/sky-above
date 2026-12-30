@@ -75,7 +75,7 @@
   }
   // שורה בלוח: שעה מעודכנת גדולה, כמה דקות איחור או הקדמה, העיר, החברה והמספר, וסטטוס במילים
   function rowHtml(row, dir, lang, tx, nowMin, tk) {
-    const f = operatedBy(row), who = (n, a) => `${esc(titleCase(a))} · <bdi>${esc(n)}</bdi>`;
+    const f = operatedBy(row), on = !!tk && [f.flight, ...(f.also || [])].includes(tk), num = on ? tk : f.flight, who = (n, a) => `${esc(titleCase(a))} · <bdi>${esc(n)}</bdi>`;
     const st = statusOf(f, lang), est = f.est || f.sched, delta = Math.round(mins(est) - mins(f.sched));
     const was = `<div class="tb-delta c-muted">${esc(tx.was.replace("{t}", f.sched.slice(11, 16)))}</div>`;
     const deltaHtml = !Number.isFinite(delta) ? "" : delta >= 5 ? `<div class="tb-delta c-warn">${esc(tx.late.replace("{m}", dur(delta, tx)))}</div>${was}`
@@ -88,7 +88,7 @@
       + `<div class="tb-meta">${f.unsure ? [f.flight, ...f.also].map((n, i) => who(n, f.names?.[i])).join(" / ") : who(f.flight, f.airline)}${also}</div>${f.terminal ? `<div class="tb-meta">${esc(tx.term.replace("{t}", f.terminal))}</div>` : ""}</div>`
       + `<span class="tb-pill t-${st.tone}">${esc(st.text)}</span>`
       + (!(dir === "D" ? /DEPARTED|CANCEL/ : /LANDED|CANCEL/).test(String(f.status && f.status.en || "").toUpperCase()) && mins(est) >= nowMin - 5
-        ? `<button class="tb-tk" data-tk="${esc(f.flight)}" aria-pressed="${tk === f.flight}" aria-label="${esc(TX[lang][dir === "D" ? "tkLbl" : "pkLbl"].replace("{f}", f.flight))}">${esc(tk === f.flight ? TX[lang].tkOff : TX[lang][dir === "D" ? "tkOn" : "pkOn"])}</button>` : "")
+        ? `<button class="tb-tk" data-tk="${esc(num)}" aria-pressed="${on}" aria-label="${esc(TX[lang][dir === "D" ? "tkLbl" : "pkLbl"].replace("{f}", num))}">${esc(on ? TX[lang].tkOff : TX[lang][dir === "D" ? "tkOn" : "pkOn"])}</button>` : "")
       + `</div>`;
   }
 

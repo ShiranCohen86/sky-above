@@ -128,7 +128,7 @@ test("codeshare on the board: a live plane decides, otherwise an unsure row name
   const { mergeCodeshares } = await import("../lib/tlv.mjs");
   const src = (await readFile(new URL("../board.js", import.meta.url), "utf8")).replace("window.openTlvBoard =", "window.rowHtml = rowHtml; window.openTlvBoard =");
   const tx = { from: "From", to: "To", term: "T{t}", onTime: "on time", late: "{m}", early: "{m}", was: "{t}", min: "{n}", hr: "{h}:{n}", also: "also {f}" };
-  const html = (row, planes) => { const win = {}; vm.runInNewContext(src, { window: win, document: {}, Intl, Date, planes: new Map(planes.map(p => [p.call, p])), matchFlight: globalThis.matchFlight }); return win.rowHtml(row, "A", "en", tx, 0); };
+  const html = (row, planes, tk) => { const win = {}; vm.runInNewContext(src, { window: win, document: {}, Intl, Date, planes: new Map(planes.map(p => [p.call, p])), matchFlight: globalThis.matchFlight }); return win.rowHtml(row, "A", "en", tx, 0, tk); };
   const [unsure] = mergeCodeshares([EL, share("AF", "962", "AIR FRANCE")]), [sure] = mergeCodeshares([DLp, EL]);
   const none = html(unsure, []);
   for (const x of [/El Al · <bdi>LY316/, /Air France · <bdi>AF962/]) assert.match(none, x);
@@ -138,4 +138,11 @@ test("codeshare on the board: a live plane decides, otherwise an unsure row name
   assert.match(html(unsure, [{ call: "ELY316", stale: true }]), /Air France/, "an old report decides nothing");
   assert.match(html(sure, []), /El Al · <bdi>LY316<\/bdi> · also DL7001/);
   assert.match(html(sure, [{ call: "DAL7001" }]), /Delta · <bdi>DL7001<\/bdi> · also LY316/, "the plane in the air beats the rule");
+  // עוקבים אחרי מספר אחד, והמטוס החי מחליף את המספר שבראש השורה: הכפתור נשאר לחוץ ומכבה את מה שנשמר
+  assert.match(html(unsure, [{ call: "AFR962" }], "LY316"), /data-tk="LY316" aria-pressed="true"/);
+  assert.match(html(unsure, [{ call: "AFR962" }], "LY999"), /data-tk="AF962" aria-pressed="false"/);
+});
+test("two flights of airlines that do not share seats stay two rows", async () => {
+  const { mergeCodeshares } = await import("../lib/tlv.mjs");
+  assert.equal(mergeCodeshares([EL, share("W6", "4322", "WIZZ AIR")]).length, 2);
 });

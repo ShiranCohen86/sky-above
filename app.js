@@ -534,9 +534,8 @@ function alertLocs(fresh) {
 }
 function geom(p, ll) {
  const x = dlon(p.lon, ll[1]) * kxAt(ll[0]), y = (p.lat - ll[0]) * kyAt(ll[0]), km = Math.hypot(x, y);
- const [cpaT, cpaKm] = p.motionKnown ? cpaOf(x, y, p.kmh, p.hdg ?? p.track, p.rateNow ?? p.rate ?? 0) : [-1, km];
- const lands = cpaT > 0 && p.landS - Math.min((Date.now() - p.t0) / 1000, PREDICT_MAX_S) < cpaT;
- return { km, cpaT: lands ? -1 : cpaT, cpaKm: lands ? km : cpaKm, lands, bearing: (Math.atan2(x, y) * 180 / Math.PI + 360) % 360 };
+ const [cpaT, cpaKm] = p.motionKnown ? cpaLand(x, y, p.kmh, p.hdg ?? p.track, p.rateNow ?? p.rate ?? 0, p.landS - Math.min((Date.now() - p.t0) / 1000, PREDICT_MAX_S)) : [-1, km];
+ return { km, cpaT, cpaKm, bearing: (Math.atan2(x, y) * 180 / Math.PI + 360) % 360 };
 }
 function enrich(p) {
  const q = (Date.now() - p.t0) / 1000 > PREDICT_MAX_S && pos(p, PREDICT_MAX_S);
@@ -1138,7 +1137,7 @@ function checkAlerts() {
   p.ls = p.ls || {};
   for (const loc of locs) {
     const g = loc.id === "me" ? p : geom(p, loc.ll), st = p.ls[loc.id] ||= { alerted: loc.id === "me" ? p.alerted || 0 : 0, stages: loc.id === "me" ? p.alertStages || [] : [] };
-    if (st.alerted && g.km > nk + 10 && g.cpaT <= 0 && !g.lands) { st.alerted = 0; st.stages = []; st.sosAlerted = false; }
+    if (st.alerted && g.km > nk + 10 && g.cpaT <= 0) { st.alerted = 0; st.stages = []; st.sosAlerted = false; }
     if (p.motionKnown && g.cpaT > 0 && g.cpaT <= lead + 120 && g.cpaKm <= nk) loadPhoto(p.hex);
     if (nk > S.near && g.km > S.near && p.motionKnown && g.cpaT <= 0) continue;
     const sosDue = p.sos && !st.sosAlerted && (S.alerts.includes("sos") || p.followed) && g.km <= nk;

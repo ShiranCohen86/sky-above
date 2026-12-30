@@ -330,14 +330,16 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
 
   // ---------- מצב ילדים ----------
   let kidBox = null, kidBack = null;
+  // "ממש מעליך" לא נאמר על מטוס שנמוך באופק, אחרת השורה סותרת את עצמה
+  const kidWhere = p => p.km <= OVER_KM && lookUpOf(p.altM, p.km) !== "low" ? tx("kidOver") : tx("kidFar", { d: Math.max(1, Math.round(p.km)) });
   function kidCards() {
     const list = nearestPlanes().filter(p => !p.stale).slice(0, 3);
     if (!list.length) return `<p class="kid-none">${esc(tx("kidNone"))}</p>`;
     const p0 = list[0]; // חץ ענק למטוס הקרוב: אזימוט עולמי לפי צפון (N), בלי חיישן — כיול מצפן (camOff) לא חל כאן, הוא מתקן קריאת כיוון של הטלפון בלבד; הזזת החץ בו הייתה מצביעה למקום הלא נכון
-    const arrow = `<div class="kid-arrow" role="img" aria-label="${esc(tx("kidLook", { d: dir(p0.bearing) }))}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(${Math.round(p0.bearing)})"><path d="M0-44 14-14H5V40H-5V-14H-14Z"/></g><text x="38" y="-38" text-anchor="middle">N</text></svg><b>${esc(tx("kidLook", { d: dir(p0.bearing) }))}</b><small>${esc(p0.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p0.km) }))}</small></div>`;
+    const arrow = `<div class="kid-arrow" role="img" aria-label="${esc(tx("kidLook", { d: dir(p0.bearing) }))}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(${Math.round(p0.bearing)})"><path d="M0-44 14-14H5V40H-5V-14H-14Z"/></g><text x="38" y="-38" text-anchor="middle">N</text></svg><b>${esc(tx("kidLook", { d: dir(p0.bearing) }))}</b><small>${esc(kidWhere(p0))}</small></div>`;
     return arrow + list.map(p => {
       const g = planeGroup(p), up = lookUpOf(p.altM, p.km); // אותם ספים כמו בכרטיס; בלי גובה לא אומרים כלום
-      const see = [p.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p.km) }), up && tx({ low: "kidLow", mid: "kidMid", high: "kidHigh" }[up]), seeNote(p), window.skyCloudText4?.(p)].filter(Boolean).join(" · ");
+      const see = [kidWhere(p), up && tx({ low: "kidLow", mid: "kidMid", high: "kidHigh" }[up]), seeNote(p), window.skyCloudText4?.(p)].filter(Boolean).join(" · ");
       const kf = (S.lang === "en" ? KIDFACT_TYPE_EN : KIDFACT_TYPE)[p.t] || (S.lang === "en" ? KIDFACT_EN : KIDFACT)[p.info.c] || "";
       return `<div class="kid-row"><button class="kid-card" data-hex="${esc(p.hex)}"><svg viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${groupColor(g)}"><g transform="rotate(${Math.round(p.track || 0)})">${planeShape(p)}</g></svg>`
         + `<span><b><bdi>${esc(typeName(p))}</bdi></b><small>${esc(see)}</small>${kf ? `<em>${kf}</em>` : ""}</span></button><button class="kid-say" data-say="${esc(p.hex)}" aria-label="${esc(tx("kidSayLbl", { t: typeName(p) }))}">🔊</button></div>`;
@@ -350,7 +352,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
   function kidSay(hex) {
     const p = planes.get(hex); if (!p || typeof sayText !== "function") return;
     const r = EXTRA.get(hex)?.route, pl = a => a?.city || a?.name || "", a = pl(r?.from), b = pl(r?.to);
-    const tn = typeName(p), w = p.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p.km) });
+    const tn = typeName(p), w = kidWhere(p);
     sayText(a && b ? tx("kidSayRoute", { t: tn, a, b, w }) : tx("kidSayTxt", { t: tn, w }), true, false, S.lang === "en" ? "en" : "he");
   }
   function openKid(trigger) {

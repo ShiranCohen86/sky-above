@@ -42,6 +42,10 @@ for (const [name, p] of [
   assert.ok(kid.includes({ low: UP.low, mid: "באמצע השמיים", high: "גבוה מאוד" }[lvl]), `height ${lvl}: ${kid}`);
 });
 
+test("a plane low on the horizon is never 'right above you', also when it is close", () => {
+  const kid = kidSmall(load([plane("B407", 2.5, 300)])); assert.doesNotMatch(kid, /ממש מעליך/); assert.match(kid, /נמוך, קרוב לאופק/);
+  assert.match(kidSmall(load([plane("B738", 2.5, 3000)])), /ממש מעליך/);
+});
 test("unknown altitude: kid mode says nothing about height or visibility", () => {
   assert.doesNotMatch(kidSmall(load([plane("B738", 10, null)])), /נמוך|גבוה|שמיים|לראות/);
 });

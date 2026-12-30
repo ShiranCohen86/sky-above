@@ -239,7 +239,7 @@ function passPanel(d) {
   const all = (d.pass || []).map((p, i) => ({ p, day: d.days[i] })).filter(x => x.p && x.p.ok + x.p.land + x.p.far + x.p.none).reverse(), n = p => p.ok + p.land + p.far;
   const row = ({ p, day }) => [day === d.days.at(-1) ? "היום" : date(day + "T12:00:00Z"), [n(p) ? `${Math.floor(p.ok / n(p) * 100)}% (${num(p.ok)} מתוך ${num(n(p))})` : "אין מספיק נתונים", p.land ? `נחתו קודם: ${num(p.land)}` : "", p.far ? `לא עברו בטווח ובזמן: ${num(p.far)}` : "", n(p) && p.none ? `בלי מספיק נתונים: ${num(p.none)}` : ""].filter(Boolean).join(" · ")];
   return AK.panel(all.length ? AK.kv(all.map(row)) : h("p", { class: "ak-empty" }, "עוד אין מדידה."),
-    h("p", { class: "ak-note" }, "אחרי התראה על מטוס שמתקרב, השרת בודק אם הוא באמת עבר בטווח שהובטח, עד 2 דקות לפני או אחרי הזמן. התראות \"עכשיו\" ומטוסים שנעלמו מהקליטה לא נכנסים לאחוז. לא נשמר מיקום של אף משתמש."));
+    h("p", { class: "ak-note" }, "אחרי התראה על מטוס שמתקרב, השרת בודק אם הוא באמת עבר בטווח שכתוב בהתראה (עד 2 ק\"מ סטייה), עד 2 דקות לפני או אחרי הזמן. התראות \"עכשיו\" ומטוסים שנעלמו מהקליטה לא נכנסים לאחוז. לא נשמר מיקום של אף משתמש."));
 }
 const pct1 = (a, b) => `${num(a)} (${(a / b * 100).toFixed(1)}%)`;
 function drawSystem() {
