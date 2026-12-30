@@ -1,4 +1,5 @@
 // 2.14.0: כל הממצאים שנשארו - שרת, אבטחה, SOS, גיבוי, מהירות, נגישות וקבצים שנטענים רק כשצריך.
+import { createECDH } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, writeFile, mkdtemp } from "node:fs/promises";
@@ -14,7 +15,7 @@ import { SHELL_FILES } from "../scripts/check.mjs";
 const root = new URL("../", import.meta.url);
 const read = f => readFile(new URL(f, root), "utf8");
 const NOW = Date.UTC(2026, 11, 19, 12, 0);
-const p256dh = b64u(Uint8Array.from({ length: 65 }, (_, i) => (i === 0 ? 4 : i)));
+const p256dh = createECDH("prime256v1").generateKeys("base64url"); // מפתח חדש בכל הרצה, כמו של דפדפן
 const auth = b64u(new Uint8Array(16).fill(7));
 function memStorage(seed = {}) {
   const m = new Map(Object.entries(seed));

@@ -1,4 +1,5 @@
 // 2.18.0: סבב רעיונות שלישי - מתי הכי עמוס מעליך, שמיים ריקים מהרגיל, יומן הטיסות שלי
+import { createECDH } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -8,7 +9,7 @@ import { b64u } from "../lib/webpush.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = f => readFile(new URL(f, root), "utf8");
-const p256dh = b64u(Uint8Array.from({ length: 65 }, (_, i) => (i === 0 ? 4 : i)));
+const p256dh = createECDH("prime256v1").generateKeys("base64url"); // מפתח חדש בכל הרצה, כמו של דפדפן
 const auth = b64u(new Uint8Array(16).fill(7));
 function memStorage(seed = {}) {
   const m = new Map(Object.entries(seed));
