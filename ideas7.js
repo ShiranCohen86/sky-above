@@ -73,7 +73,7 @@
     const ll = at.map(x => x.toFixed(1)).join(","), c = wx[key];
     if (c && c.ll === ll && Date.now() - c.at < 3600000) return c.p;
     const q = key === "wind" ? "wind_direction_10m,wind_speed_10m" : "cloud_cover,temperature_250hPa,relative_humidity_250hPa";
-    const p = DEMO ? Promise.resolve(null) : fetch(`https://api.open-meteo.com/v1/forecast?latitude=${at[0].toFixed(1)}&longitude=${at[1].toFixed(1)}&hourly=${q}&timezone=auto&forecast_days=2`, { signal: AbortSignal.timeout(8000) })
+    const p = DEMO || globalThis.srcOff?.("Open-Meteo") ? Promise.resolve(null) : fetch(`https://api.open-meteo.com/v1/forecast?latitude=${at[0].toFixed(1)}&longitude=${at[1].toFixed(1)}&hourly=${q}&timezone=auto&forecast_days=2`, { signal: AbortSignal.timeout(8000) })
       .then(r => r.ok ? r.json() : null).then(j => j?.hourly && Array.isArray(j.hourly.time) ? j.hourly : null).catch(() => null);
     wx[key] = { ll, at: Date.now(), p };
     return p;

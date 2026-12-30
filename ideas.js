@@ -263,8 +263,9 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     const cands = shuffle([...planes.values()].filter(p => p.t && ACINFO[p.t] && !p.stale)).slice(0, 6);
     cands.forEach(p => { if (typeof loadExtra === "function") loadExtra(p.hex); else loadPhoto(p.hex); }); // תמונה וגם מסלול, ליעד ולמדינה
     let ready = [];
-    if (DEMO) ready = cands; // בדמו אין תמונות אמיתיות (hex לדוגמה): החידון רץ על צללית, לא מת תמיד ב-quizNone
-    for (let i = 0; !DEMO && i < 10; i++) {
+    const noPhotos = DEMO || !!globalThis.srcOff?.("Planespotters");
+    if (noPhotos) ready = cands; // בדמו אין תמונות אמיתיות (hex לדוגמה): החידון רץ על צללית, לא מת תמיד ב-quizNone
+    for (let i = 0; !noPhotos && i < 10; i++) {
       ready = cands.filter(c => EXTRA.get(c.hex)?.photo);
       if (ready.some(c => EXTRA.get(c.hex)?.route) || (ready.length && i >= 3)) break;
       await new Promise(r => setTimeout(r, 400));
@@ -292,7 +293,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       : `<div class="quiz-img quiz-sil" aria-hidden="true"><svg viewBox="-10 -10 20 20"><g transform="rotate(${Math.round(p.track || 0)})">${planeShape(p)}</g></svg></div>`;
     quizBox.innerHTML = `<div class="modal-card"><h2 id="quiz-h" tabindex="-1">${esc(tx("quizQ_" + q.kind))}</h2>${art}`
       + (q.clue ? `<p class="hint quiz-clue"><bdi lang="en" dir="ltr">${esc(q.clue)}</bdi></p>` : "")
-      + `<p class="hint">${esc(ph ? tx("photoBy", { n: ph.by || "Planespotters" }) : tx("quizDemo"))}</p><div class="quiz-opts">`
+      + `<p class="hint">${esc(ph ? tx("photoBy", { n: ph.by || "Planespotters" }) : DEMO ? tx("quizDemo") : "")}</p><div class="quiz-opts">`
       + q.opts.map(n => `<button class="quiz-opt" data-n="${esc(n)}"><bdi lang="en" dir="ltr">${esc(n)}</bdi></button>`).join("")
       + `</div><p class="quiz-res" role="status"></p><p class="hint quiz-score">${esc(tx("quizScore", { r: base.r || 0, n: base.n || 0 }) + " · " + tx("quizStreak", { s: base.streak || 0, b: base.best || 0 }))}</p>`
       + `<div class="quiz-lvl" role="group" aria-label="${esc(tx("quizLvl"))}">${["easy", "normal", "hard"].map(l => `<button data-lvl="${l}" aria-pressed="${l === level}">${esc(tx("quizLvl_" + l))}</button>`).join("")}</div>`

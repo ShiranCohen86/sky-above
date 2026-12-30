@@ -3,8 +3,8 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-6cbb1315a7";
-const VERSION = "2.59.0"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-f1ed59e929";
+const VERSION = "2.60.0"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "terms.html", "terms.js", "icons/icon-192.png?v=2.56.0", "icons/icon-512.png?v=2.56.0", "icons/icon-maskable-512.png?v=2.56.0", "icons/apple-touch-icon.png?v=2.56.0"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
@@ -102,7 +102,10 @@ self.addEventListener("activate", e => { e.waitUntil((async () => {
   // 2.56.2: אריחי opaque ישנים מנופחים למכסה; מפנים אותם ואת העודף מעל
   // התקרה בלבד — לא את כל האריחים בכל גרסה (פתיחה בלי רשת אחרי עדכון).
   try {
-    const tiles = (await st.keys()).filter(k => /arcgisonline|openstreetmap|opentopomap/.test(k.url));
+    const all = (await st.keys()).filter(k => /arcgis|openstreetmap|opentopomap/.test(k.url));
+    // מפות שהוסרו ב-2.60.0: לא נשארות בטלפון
+    const tiles = all.filter(k => /arcgis/.test(k.url));
+    await Promise.all(all.filter(k => !tiles.includes(k)).map(k => st.delete(k).catch(() => {})));
     const excess = tiles.slice(0, Math.max(0, tiles.length - 160));
     await Promise.all(excess.map(k => st.delete(k).catch(() => {})));
     for (const k of tiles.slice(excess.length)) {
@@ -132,7 +135,7 @@ self.addEventListener("fetch", e => {
     // שמירה ברקע ב-waitUntil עם try, ותקרה נמוכה בהרבה.
     // שים לב: fetch מכאן כפוף ל-CSP של sw.js, לכן מארחי האריחים חייבים
     // להיות גם ב-connect-src ב-_headers, לא רק ב-img-src.
-    if (/arcgisonline\.com|tile\.openstreetmap\.org|opentopomap\.org/.test(u.hostname)) {
+    if (/(^|\.)(arcgisonline|arcgis)\.com$/.test(u.hostname)) {
       e.respondWith((async () => {
         const c = await caches.open(STATIC);
         const hit = await c.match(e.request); if (hit) return hit;
@@ -144,7 +147,7 @@ self.addEventListener("fetch", e => {
         if (r.ok) {
           const copy = r.clone();
           e.waitUntil((async () => { try {
-            const tiles = (await c.keys()).filter(k => /arcgisonline|openstreetmap|opentopomap/.test(k.url));
+            const tiles = (await c.keys()).filter(k => /arcgis|openstreetmap|opentopomap/.test(k.url));
             if (tiles.length > 160) await Promise.all(tiles.slice(0, 60).map(k => c.delete(k)));
             await c.put(e.request, copy);
           } catch {} })());

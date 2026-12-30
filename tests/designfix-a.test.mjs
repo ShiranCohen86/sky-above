@@ -89,7 +89,7 @@ test("identifying borders and the off switch pass 3:1; switch state is not color
 test("source credit is visible in the map corner with links, FlyItalyADSB CC BY-SA included", async () => {
   const [app, ui8] = await Promise.all([read("app.js"), read("ui8.css")]);
   assert.match(app, /credit:"Flight data: FlyItalyADSB \(flyitalyadsb\.com\), CC BY-SA 4\.0"/);
-  assert.match(app, /\$\("credit"\)\.innerHTML = at \+ lk\(srcList, "name"\)/, "corner credit lists contributing sources");
+  assert.match(app, /put\("credit", at \+ lk\(srcList, "name"\)/, "corner credit lists contributing sources");
   assert.match(app, /<a href="\$\{s\.home\}"/, "credit entries are links");
   assert.match(ui8, /\.credit\{[^}]*color:var\(--credit-tx\);background:var\(--credit-bg\);border:var\(--bd\)/);
   assert.ok(cr("#334155", "#ffffff") >= 4.5, "credit text contrast");
