@@ -59,10 +59,11 @@ test("15+16: external monitor runbook exists; npm test runs check (CI needs no w
   assert.match(JSON.parse(pkg).scripts.test, /^node scripts\/check\.mjs && node --test/);
 });
 
-test("19: privacy no longer claims Google Fonts; audit retention stated he+en", () => {
+test("19: privacy no longer claims Google Fonts; audit retention stated he+en", async () => {
   assert.doesNotMatch(privacy, /Google Fonts/);
-  assert.match(privacy, /נמחק אחרי 30 יום/);
-  assert.match(privacy, /deleted after 30 days/);
+  const card = await read("privacy-card.js"); // הרשימה המלאה
+  assert.match(card, /נמחק אחרי 30 יום/);
+  assert.match(card, /deleted after 30 days/);
 });
 
 test("30: Azure voices fr/ru/ar are male neural, unknown lang still 400", async () => {

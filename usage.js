@@ -143,6 +143,7 @@
   document.head.appendChild(css);
   buildSetting();
   ask();
-  if (typeof loadJs === "function") loadJs("insights.js").catch(() => {}); // 2.49: כרטיס שימוש אישי, בהסכמה נפרדת
+  // כרטיס השימוש האישי הוסר: מי שאישר אותו פעם, הכרטיס נמחק מהשרת. בלי חיבור מנסים שוב בפתיחה הבאה
+  if (!DEMO && store.get("sky-card") && typeof more === "function") more().then(() => dropCard()).then(() => localStorage.removeItem("sky-card")).catch(() => {});
   window.skyUsage = { add, flush, tgt, kind, state: st, buffer: () => buf };
 })();

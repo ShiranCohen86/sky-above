@@ -1,26 +1,43 @@
+// דף הפרטיות: קצר, ומתאר רק מה שהקוד עושה. טיוטה עד לבדיקה של עורך דין. הרשימה המלאה, הספקים והכלים הזמניים ב-privacy-card.js (מחוץ לתקציב הטעינה).
 const HE = {
   t: "פרטיות",
-  body: `<p><b>במכשיר:</b> הגדרות, מיקום, סיכום מעברי מטוסים וכיול מצפן ב-localStorage. מחיקה בהגדרות ← "למחוק את הנתונים שלי".</p>
-  <p><b>מה נשלח לשרת ההתראות:</b> רק עם התראות לטלפון — כתובת ההתראות של הדפדפן, המיקום האחרון המדויק שלך (נקודה אחת עם זמן ודיוק; כל עדכון דורס את הקודם, אין היסטוריית מיקום), מקומות מופעלים (שם, מיקום ושעות, עד 3; נמחקים בכיבוי/מחיקה), סוגי המטוסים והטיסות שבחרת, ההגדרות (כולל אזור הזמן ושעות השקט) וגרסת האפליקציה, תאריכי יצירה/עדכון, ומונה התראות (נשלחו והוצגו) עם האחרונה (כולל מספר טיסה). מהבקשה האחרונה נשמרים גם מכשיר, מערכת הפעלה, דפדפן וגרסתו, שפה ועיר/מדינה/ספק מ-Cloudflare — בלי IP. ההתראות עוברות בשירות הפוש של הדפדפן. המנהל (אדם אחד, עם סיסמה) רואה את זה במסך ניהול פרטי, ובמקום המיקום רק עיר ואזור גדול; כניסות וקריאות (משתמשים, תגובות, שימוש) נרשמות ביומן ביקורת, שנמחק אחרי 30 יום. נמחק אחרי 45 יום בלי עדכון (לרוב אחרי תזכורת), או מיד בכיבוי התראות — אבל עותק גיבוי שהמנהל הוריד שורד מחיקה מהשרת. קובץ הגיבוי כולל את המיקומים (מעוגלים לכ-1 ק"מ), התגובות, מזהי קבוצות חברים ומפתח ההתראות, מוצפן בסיסמת המנהל, ונשמר רק במכשיר של המנהל. עותק לפני שחזור: עד 7 ימים.</p>
-  <p><b>נתוני טיסות:</b> אזור מעוגל (כ-5 ק"מ) נשלח לשרת ולמקורות (adsb.fi, adsb.lol, FlyItalyADSB, גם דרך Vercel), לא המיקום המדויק. OpenSky ו-adsbdb מקבלים רק מזהה מטוס או מספר טיסה.</p>
-  <p><b>כתובת IP:</b> נגד שימוש לרעה נשמר hash חד-כיווני שלה עד שעה (בכניסת מנהל: 30 יום), בלי הכתובת. Cloudflare רואה אותה ביומני הבקשות הרגילים.</p>
-  <p><b>נתוני שימוש (רק בהסכמה):</b> שגיאות, לחיצות בלי תגובה וטעינות איטיות, בלי מיקום ובלי מזהה, עד 14 יום.</p>
-  <p><b>תגובות:</b> עד 180 יום, רק המנהל קורא, ונשלחות גם לבדיקה אוטומטית אצל Anthropic (Claude). בלי פרטים אישיים.</p>
-  <p><b>צדדים שלישיים:</b> אריחי מפה (Esri, OpenStreetMap, OpenTopoMap) ותמונות מטוסים (Planespotters) נטענים מהשרתים שלהם ורואים את ה-IP שלך; שרתי המפה רואים גם את האזור המוצג. ל-Open-Meteo: מיקום מעוגל לכ-1 ק"מ דרך השרת (עננות/ראות ואיכות אוויר, בלי IP); בחלק מהתכונות מהמכשיר לכ-10 ק"מ. קול מגדל שולח הכרזות ל-Azure Speech, כולל שם מקום שהגדרת (בלי קואורדינטות).</p>
-  <p><b>מצלמה ואוספים מהשדה:</b> במצב מצלמה התמונה נשארת במכשיר. טיסת איסוף נשמרת בשרת עד 30 שעות (פוש לפני נחיתה). עם סיכום ערב נשמרים עד 3 ימים מספר מטוסים שעברו לידך, שמות דגמים ושורת שיאים/אתגר. עם התראות נשמר גם ממוצע מטוסים לידך בכל שעה ("מתי הכי עמוס"). יומן הטיסות רק בטלפון. גם נשמרים: מטוסים שהשתקת (יום), טיסת המראה (30 שעות), מצב שעון, ובאתגר חברים השם והניקוד שלך (עד 90 יום, נמחקים ביציאה).</p>
-  <p><b>מה אין:</b> חשבון, היסטוריית מיקום, fingerprinting, מעקב פרסומי, מכירת מידע. לא לניווט.</p>`
+  body: `<p>אין חשבון, אין פרסומות ואין מכירת מידע. עודכן: 30.12.2026.</p>
+  <h2>מה נשאר בטלפון</h2>
+  <p>ההגדרות, המיקום המדויק, יומן הטיסות, האלבום, הניקוד וכיול המצפן. במצב מצלמה התמונה לא יוצאת מהמכשיר.</p>
+  <h2>מה נשמר בשרת</h2>
+  <p>כדי להראות מטוסים ומזג אוויר, הטלפון שולח לשרת אזור מעוגל (כ-5 ק"מ למטוסים, כ-1 ק"מ למזג אוויר), גם של מקומות שמורים. הוא לא נשמר כמיקום שלך. בלי התראות, השרת לא שומר את המיקום שלך. עם התראות נשמרת הנקודה האחרונה בלבד: כל עדכון דורס את הקודם, ואין היסטוריית מיקום.</p>
+  <p>מנהל האפליקציה (אדם אחד) רואה במסך הניהול את ההגדרות, המכשיר, ספק האינטרנט, הטיסות שבחרת וההתראה האחרונה. במקום המיקום הוא רואה רק עיר ואזור גדול.</p>
+  <div id="stored"><p>הרשימה המלאה לא נטענה. צריך חיבור לרשת.</p></div>
+  <h2>מחיקה ועותקי גיבוי</h2>
+  <p>כיבוי ההתראות מוחק מיד מהשרת את כל הרשומות של המכשיר. "למחוק את הנתונים שלי" בהגדרות מוחק גם את מה שבטלפון ומוציא מאתגר החברים. אם השרת לא אישר את המחיקה, מופיעה הודעה לנסות שוב. בלי עדכון 45 יום הרשומה נמחקת לבד. תגובות ונתוני שימוש לא מחוברים אליך, ולכן נמחקים רק בתאריך שלהם.</p>
+  <p>המנהל מוריד מדי פעם עותק גיבוי, מוצפן בסיסמת המנהל, ושומר אותו אצלו. יש בו כל מה שנשמר בשביל ההתראות (כולל כתובת ההתראות, המכשיר, העיר, הטיסות שבחרת וההתראה האחרונה), אבל המיקום מעוגל לכ-1 ק"מ ואין מקומות שמורים. יש בו גם תגובות, מזהי קבוצות חברים ומפתח השליחה של השרת. <b>עותק גיבוי שהמנהל הוריד שורד מחיקה מהשרת</b>, אבל שחזור ממנו לא מחזיר את מי שמחק: השרת שומר סימן מחיקה (hash בלבד) 45 יום, ורשומה ישנה יותר נמחקת ממילא. חריג אחד: אם כל השרת אבד, גם הסימן אבד, והרשומה עלולה לחזור עד 45 יום מהעדכון האחרון שלה. עותק שנשמר בשרת לפני שחזור, גם הוא עם מיקום מעוגל, נמחק אחרי 7 ימים, ומחיקה שלך מוחקת אותך גם ממנו.</p>
+  <h2>ילדים</h2>
+  <p>לא מבקשים שם, גיל או כתובת. הניקוד, האלבום והמשחקים של הילדים נשמרים בטלפון. הורה הוא שמפעיל מיקום, התראות ואתגר חברים, ובאתגר עדיף כינוי ולא שם אמיתי, כי שאר הקבוצה רואה אותו. הורה יכול למחוק בהגדרות, כמו שכתוב למעלה.</p>
+  <div id="vendors"><p>רשימת השירותים החיצוניים לא נטענה. צריך חיבור לרשת.</p></div>
+  <h2>יצירת קשר</h2>
+  <p>שאלה או בקשה בנושא פרטיות: הגדרות ← "לכתוב תגובה". ההודעה מגיעה למנהל האפליקציה ונבדקת גם אוטומטית. היא אנונימית, ולכן אין תשובה אישית.</p>
+  <h2>מה אין</h2>
+  <p>היסטוריית מיקום, fingerprinting או מעקב פרסומי. <a href="terms.html">תנאי שימוש</a> · <a href="sources.html">מקורות ורישיונות</a></p>`
 };
 const EN = {
   t: "Privacy",
-  body: `<p><b>On device:</b> settings, location, a close-pass summary and compass calibration in localStorage. Delete in Settings → "Delete my data".</p>
-  <p><b>Sent to the alert server:</b> only with phone notifications — your push address, your exact last location (one point with time and accuracy; overwritten each update, no location history), enabled saved places (name, location, hours, up to 3; removed when turned off or deleted), plane types and flights you chose, your settings (including time zone and quiet hours) and app version, created/updated dates, and alert counters (sent and shown) with the last one (including flight number). From your last request: device, operating system, browser and its version, language and coarse city/country/provider from Cloudflare — no IP. Alerts pass through your browser's push service. The admin (one person, password-protected) sees this on a private admin screen, with only a city and a large area in place of your location; visits and reads (users, feedback, usage) are written to an audit log, deleted after 30 days. Deleted after 45 days without an update (usually after a reminder), or immediately when notifications are turned off — but a backup copy the admin downloaded survives server deletion. The backup file includes locations (rounded to about 1 km), feedback, friend-group IDs and the push key, is encrypted with the admin password, and is kept only on the admin's device. Pre-restore copy: up to 7 days.</p>
-  <p><b>Flight data:</b> a rounded area (about 5 km) goes to our server and flight sources (adsb.fi, adsb.lol, FlyItalyADSB, also via Vercel), not your exact location. OpenSky and adsbdb get only a plane or flight number.</p>
-  <p><b>IP address:</b> against abuse, a one-way hash of it is kept up to an hour (admin logins: 30 days), not the address. Cloudflare sees it in standard request logs.</p>
-  <p><b>Usage data (only if you agree):</b> errors, taps that did nothing and slow loads, no location or ID, up to 14 days.</p>
-  <p><b>Feedback:</b> up to 180 days, admin-only, also sent for an automatic Anthropic (Claude) check. No personal details.</p>
-  <p><b>Third parties:</b> map tiles (Esri, OpenStreetMap, OpenTopoMap) and plane photos (Planespotters) load from their servers and see your IP; map servers also see the area on screen. Open-Meteo: ~1 km rounded location via our server (clouds/visibility and air quality, no IP); some features send ~10 km from your device. Tower voice sends announcements to Azure Speech, including a saved place name (no coordinates).</p>
-  <p><b>Camera and airport pickup:</b> in camera mode the picture stays on your device. A pickup flight is kept up to 30 hours (push before landing). With the evening summary: up to 3 days of planes passed near you, model names, records/challenge line. With alerts: average planes near you per hour ("Busiest times"). Flights log only on your phone. Also kept: planes you muted (a day), a takeoff flight (30 hours), watch mode, and in a friends challenge your name and scores (up to 90 days, removed when you leave).</p>
-  <p><b>What there isn't:</b> an account, location history, fingerprinting, ad tracking, selling data. Not for navigation.</p>`
+  body: `<p>No account, no ads and no selling of data. Updated: 2026-12-30.</p>
+  <h2>What stays on your phone</h2>
+  <p>Settings, exact location, flight log, album, scores and compass calibration. In camera mode the picture never leaves your device.</p>
+  <h2>What the server keeps</h2>
+  <p>To show planes and weather, the phone sends our server a rounded area (about 5 km for planes, about 1 km for weather), also for saved places. It is not kept as your location. Without alerts, the server does not store your location. With alerts it keeps only the last point: each update overwrites the one before, with no location history.</p>
+  <p>The app's admin (one person) sees your settings, device, internet provider, chosen flights and last alert on the admin screen. In place of your location there is only a city and a large area.</p>
+  <div id="stored"><p>The full list did not load. A connection is needed.</p></div>
+  <h2>Deletion and backup copies</h2>
+  <p>Turning alerts off deletes all of this device's records from the server right away. "Delete my data" in Settings also clears your phone and takes you out of the friends challenge. If the server did not confirm the deletion, a message asks you to try again. After 45 days without an update the record is deleted by itself. Feedback and usage data are not linked to you, so they go only on their own date.</p>
+  <p>From time to time the admin downloads a backup, encrypted with the admin password, and keeps it. It holds everything kept for alerts (including the push address, device, city, chosen flights and last alert), but the location is rounded to about 1 km and saved places are left out. It also holds feedback, friend-group IDs and the server's sending key. <b>A backup copy the admin downloaded survives server deletion</b>, but restoring it does not bring back anyone who deleted: the server keeps a deletion mark (a hash only) for 45 days, and older records are deleted anyway. One exception: if the whole server is lost, the mark is lost too, and the record could return until 45 days after its last update. A copy kept on the server before a restore, also with a rounded location, is deleted after 7 days, and deleting your data removes you from it too.</p>
+  <h2>Children</h2>
+  <p>We don't ask for a name, age or address. Children's scores, album and games are kept on the phone. A parent should be the one to turn on location, alerts and the friends challenge, and a nickname is better than a real name there, because the rest of the group sees it. A parent can delete data in Settings, as described above.</p>
+  <div id="vendors"><p>The list of outside services did not load. A connection is needed.</p></div>
+  <h2>Contact</h2>
+  <p>A privacy question or request: Settings → "Write feedback". The message reaches the app's admin and is also checked automatically. It is anonymous, so there is no personal reply.</p>
+  <h2>What there isn't</h2>
+  <p>Location history, fingerprinting or ad tracking. <a href="terms.html">Terms</a> · <a href="sources.html">Sources and licenses</a></p>`
 };
 const lang = document.documentElement.lang === "he" ? "he" : "en", d = lang === "en" ? EN : HE;
 document.title = d.t + " · " + document.title;

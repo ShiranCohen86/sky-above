@@ -174,7 +174,7 @@ test("wiring: lazy file, shortcuts, camera permission, share preview and privacy
   const png = Buffer.from(await logoIcon("/icons/og.png").arrayBuffer());
   assert.equal(png.readUInt32BE(16), 1200); assert.equal(png.readUInt32BE(20), 630);
   assert.ok(png.length < 200000);
-  const privacy = await read("privacy.js");
+  const privacy = await read("privacy.js") + await read("privacy-card.js");
   assert.match(privacy, /מצב מצלמה/); assert.match(privacy, /camera mode/);
   for (const k of ["noise", "records", "pickup", "camera", "challenge", "dpTitle", "pkPush", "dpHint"]) {
     assert.equal((ideas2.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);

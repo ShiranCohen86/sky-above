@@ -1,4 +1,4 @@
-window.APP_VERSION = "2.58.0";
+window.APP_VERSION = "2.59.0";
 window.CHANGELOG = [
-  { version: "2.58.0", date: "2026-12-30", he: ["המנהל רואה רק עיר ואזור, ומטוסים לא נעלמים כשמקור נופל"], en: ["Admin sees only city and area; planes stay when a source fails"] },
+  { version: "2.59.0", date: "2026-12-30", he: ["דף פרטיות קצר וברור, דף מקורות, וכרטיס השימוש האישי הוסר ונמחק"], en: ["A short, clear privacy page, a sources page, and the personal usage card is gone and deleted"] },
 ];

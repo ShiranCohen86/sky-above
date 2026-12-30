@@ -1,20 +1,52 @@
-// דף הפרטיות, הפסקה על כרטיס השימוש האישי (2.49). קובץ נפרד, כי privacy.js נספר בתקציב הטעינה הראשונה של האפליקציה.
+// דף הפרטיות: הרשימה המלאה של מה שנשמר, מי עוד מקבל מידע, והכלים הזמניים. קובץ נפרד, כי privacy.js נספר בתקציב הטעינה הראשונה של האפליקציה.
+// שירות חדש בקוד חייב שורה כאן; tests/sources.test.mjs בודק את זה מול הכתובות שבקוד.
 (function () {
-  const body = document.getElementById("body"); if (!body) return;
-  const TX = {
-    he: { b: "כרטיס שימוש אישי (רק בהסכמה נפרדת):", t: "מתי נכנסת, לכמה זמן ומאיפה (התראה, מסך הבית או דפדפן), דגמי המטוסים שפתחת, חברות התעופה שלהם ומאיפה ולאן הם טסים, הכלים שהשתמשת בהם, הטיסות שהתחלת לעקוב אחריהן, סוג המכשיר, מערכת ההפעלה, הדפדפן והגרסה שלו, השפה, גרסת האפליקציה, והעיר והמדינה המשוערות לפי חיבור האינטרנט. אם ההתראות פעילות, הכרטיס מחובר אליהן. רק מנהל האפליקציה רואה אותו, והוא משמש להבנה איך ולמה משתמשים באפליקציה. בלי שם, בלי מיקום מדויק, בלי היסטוריית מיקומים ובלי טקסט שכתבת. כל פרט נמחק אחרי 90 יום. כיבוי בהגדרות, או \"למחוק את הנתונים שלי\", מוחק את הכרטיס מהשרת מיד." },
-    en: { b: "Personal usage card (only if you agree separately):", t: "when you came, for how long and how you got in (alert, home screen or browser), the plane types you opened with their airline and where they fly from and to, the tools you used, flights you started following, device type, operating system, browser and its version, language, app version, and an approximate city and country from your internet connection. If alerts are on, the card is linked to them. Only the app's admin sees it, to understand how and why people use the app. No name, no exact location, no location history and nothing you typed. Every detail is deleted after 90 days. Turning it off in Settings, or \"Delete my data\", deletes the card from the server right away." }
-  };
-  const x = TX[document.documentElement.lang === "he" ? "he" : "en"], p = document.createElement("p"), b = document.createElement("b");
-  b.textContent = x.b; p.append(b, " " + x.t);
-  const s = document.createElement("p"), sb = document.createElement("b");
-  sb.textContent = document.documentElement.lang === "he" ? "Sentry (ניסיון):" : "Sentry (trial):";
-  s.append(sb, document.documentElement.lang === "he" ? " כבוי כברירת מחדל. רק אם המנהל הפעיל אותו נשלחים סוג שגיאה ומיקום בקוד בלבד, בלי הודעת השגיאה עצמה, מיקום, טוקנים או פרטי משתמש; עובר דרך השרת שלנו, אז כתובת ה-IP שלך לא מגיעה ל-Sentry." : " off by default. Only if the admin enabled it: error type and code location only, with no error message, location, tokens or user data; it passes through our server, so your IP never reaches Sentry.");
-  const cl = document.createElement("p"), cb = document.createElement("b"), he = document.documentElement.lang === "he";
-  cb.textContent = he ? "Microsoft Clarity (ניסוי בלבד):" : "Microsoft Clarity (trial only):";
-  cl.append(cb, he ? " רק בניסיון מוגבל שהמנהל מפעיל במפורש (עד 7 ימים בכל פעם) נטען סקריפט של Microsoft שמקליט שימוש במסך (הקלטות הפעלה ומפות חום) לשיפור הממשק. שדות טקסט ואזורים רגישים (הגדרות, משוב, התראות, מקומות שמורים, חיפוש, גלו והאוסף, מרכז הילדים, לוח נתב״ג) ממוסכים ולא נשלחים, והמפה עצמה ממוסכת; לא נאספת הסכמה לעוגיות, אז Clarity פועל בלי עוגיות ובלי שיתוף לפרסום. מיקום מדויק לא נשלח בכוונה, ופרטים אישיים לא אמורים להיראות בהקלטה. Microsoft מקבלת IP, מכשיר ודפדפן (User-Agent) ונתוני שימוש כמעבדת מידע. כבוי או הסתיים — הסקריפט לא נטען. לא במסך הניהול ולא בדף הזה."
-    : " only during a limited trial the admin explicitly turns on (up to 7 days at a time) does a Microsoft script load and record screen use (session recordings and heatmaps) to improve the interface. Text fields and sensitive areas (settings, feedback, alerts, saved places, search, Discover and your collection, the kids center, the TLV board) are masked and not sent, and the map itself is masked; no cookie consent is collected, so Clarity runs cookieless with no ad sharing. Exact location is not intentionally sent, and personal details should not be visible in the recording. Microsoft receives your IP, device and browser (User-Agent) and usage data as a data processor. Off or over — the script does not load. Never on the admin screen or this page.");
-  const src = document.createElement("p");
-  src.textContent = he ? "מקורות נוספים: נתוני ISS מ-CelesTrak ולוח נתב״ג מ-data.gov.il (בלי פרטים אישיים)." : "More sources: ISS data from CelesTrak and the TLV board from data.gov.il (no personal details).";
-  const at = [...body.children].find(el => /נתוני שימוש|Usage data/.test(el.textContent)); if (at) at.after(p, s, cl, src); else body.append(p, s, cl, src);
+  const at = document.getElementById("vendors"); if (!at) return;
+  const he = document.documentElement.lang === "he", n = he ? 0 : 1;
+  document.getElementById("stored").innerHTML = [`<details><summary>הרשימה המלאה</summary><ul>
+  <li><b>התראות:</b> כתובת ההתראות של הדפדפן, המיקום האחרון המדויק (עם זמן ודיוק), עד 3 מקומות מופעלים (שם, מיקום ושעות), סוגי המטוסים והטיסות שבחרת, מטוסים שהשתקת (יום), ההגדרות (כולל אזור הזמן ושעות השקט), גרסת האפליקציה ותאריכי יצירה/עדכון.</li>
+  <li><b>מונה התראות:</b> כמה נשלחו והוצגו, והאחרונה (כולל מספר טיסה).</li>
+  <li><b>מכשיר:</b> סוג, מערכת הפעלה, דפדפן וגרסתו, שפה, ועיר, מדינה וספק אינטרנט לפי החיבור. בלי כתובת IP.</li>
+  <li><b>אוספים מהשדה והמראה:</b> הטיסה שבחרת, כ-30 שעות.</li>
+  <li><b>סיכום ערב:</b> מספר המטוסים שעברו לידך, דגמים ושיאים, עד 3 ימים. <b>מתי הכי עמוס:</b> ממוצע מטוסים לפי שעה, כל עוד ההתראות פעילות.</li>
+  <li><b>אתגר חברים:</b> השם שבחרת והניקוד, עד 90 יום או עד שיוצאים.</li>
+  <li><b>תגובות:</b> עד 180 יום. נקראות אצל המנהל ונבדקות אוטומטית. לא לכתוב בהן פרטים אישיים.</li>
+  <li><b>נתוני שימוש (רק בהסכמה):</b> שגיאות, לחיצות בלי תגובה או חוזרות, טעינות איטיות, אילו מסכים נפתחו, סוג המכשיר, הדפדפן, השפה והגרסה. בלי מיקום ובלי מזהה, עד 14 יום.</li>
+  <li><b>כרטיס שימוש אישי:</b> הוסר ב-30.12.2026. כרטיס ישן של מי שאישר אותו נמחק כשהאפליקציה נפתחת, ולכל המאוחר אחרי 90 יום.</li>
+  <li><b>נגד שימוש לרעה:</b> hash חד-כיווני של כתובת ה-IP, עד שעה (בכניסת מנהל: 30 יום).</li>
+  <li><b>כניסות של המנהל:</b> נרשמות ביומן ביקורת, שנמחק אחרי 30 יום.</li></ul></details>`,
+  `<details><summary>The full list</summary><ul>
+  <li><b>Alerts:</b> your browser's push address, your exact last location (with time and accuracy), up to 3 enabled places (name, location, hours), plane types and flights you chose, planes you muted (a day), your settings (including time zone and quiet hours), app version and created/updated dates.</li>
+  <li><b>Alert counter:</b> how many were sent and shown, and the last one (including flight number).</li>
+  <li><b>Device:</b> type, operating system, browser and its version, language, and city, country and internet provider from your connection. No IP address.</li>
+  <li><b>Airport pickup and takeoff:</b> the flight you chose, about 30 hours.</li>
+  <li><b>Evening summary:</b> how many planes passed near you, models and records, up to 3 days. <b>Busiest times:</b> average planes per hour, while alerts are on.</li>
+  <li><b>Friends challenge:</b> the name you chose and your scores, up to 90 days or until you leave.</li>
+  <li><b>Feedback:</b> up to 180 days. Read by the admin and checked automatically. Please leave out personal details.</li>
+  <li><b>Usage data (only if you agree):</b> errors, taps that did nothing or were repeated, slow loads, which screens were opened, device type, browser, language and version. No location or ID, up to 14 days.</li>
+  <li><b>Personal usage card:</b> removed on 2026-12-30. An old card of someone who agreed to it is deleted when the app is opened, and after 90 days at the latest.</li>
+  <li><b>Against abuse:</b> a one-way hash of your IP address, up to an hour (admin logins: 30 days).</li>
+  <li><b>Admin visits:</b> written to an audit log, deleted after 30 days.</li></ul></details>`][n];
+  const V = [
+    ["Cloudflare", "מארחת את האפליקציה והשרת. רואה כתובת IP ביומני הבקשות הרגילים.", "Hosts the app and the server. Sees your IP address in standard request logs."],
+    ["Google, Apple, Mozilla, Microsoft", "שירות ההתראות של הדפדפן שלך מעביר את ההתראות, מוצפנות.", "Your browser's push service delivers the alerts, encrypted."],
+    ["adsb.fi, adsb.lol, FlyItalyADSB, Vercel", "נתוני טיסות. מקבלים מהשרת אזור מעוגל, לא את המיקום המדויק ולא את ה-IP שלך.", "Flight data. They get a rounded area from our server, not your exact location or your IP."],
+    ["OpenSky, adsbdb", "מקבלים מהשרת מזהה מטוס או מספר טיסה בלבד.", "Get only a plane ID or flight number from our server."],
+    ["Planespotters", "תמונות מטוסים. נטענות ישירות מהם, אז הם רואים את ה-IP שלך ואיזה מטוס פתחת, קיבלת עליו התראה או עומד לעבור לידך.", "Plane photos. Loaded directly from them, so they see your IP and which plane you opened, got an alert about or is about to pass near you."],
+    ["Esri, OpenStreetMap, OpenTopoMap", "המפות. נטענות ישירות מהם, אז הם רואים את ה-IP שלך ואת האזור שעל המסך.", "Maps. Loaded directly from them, so they see your IP and the area on screen."],
+    ["Open-Meteo", "מזג אוויר ואיכות אוויר. מהשרת: מיקום מעוגל לכ-1 ק\"מ, בלי IP. בחלק מהכלים ישירות מהמכשיר: מעוגל לכ-10 ק\"מ, עם ה-IP.", "Weather and air quality. From our server: location rounded to about 1 km, no IP. Some tools ask directly from your device: rounded to about 10 km, with your IP."],
+    ["Microsoft Azure Speech", "קול מגדל, רק כשהוא מופעל בשרת. מקבל את משפט ההכרזה, כולל שם מקום שהגדרת, בלי קואורדינטות.", "Tower voice, only when it is enabled on the server. Gets the announcement text, including a saved place name, no coordinates."],
+    ["Anthropic (Claude)", "בדיקה אוטומטית של תגובות. מקבלת את הטקסט של התגובה.", "Automatic check of feedback. Gets the feedback text."],
+    ["CelesTrak, data.gov.il", "תחנת החלל ולוח נתב\"ג. לא מקבלים שום פרט עליך.", "Space station and the Ben Gurion board. They get nothing about you."]
+  ];
+  const T = [
+    ["Sentry (ניסיון):", "Sentry (trial):",
+      "כבוי כברירת מחדל. רק אם המנהל הפעיל אותו נשלחים סוג שגיאה ומיקום בקוד בלבד, בלי הודעת השגיאה עצמה, מיקום, טוקנים או פרטי משתמש; עובר דרך השרת שלנו, אז כתובת ה-IP שלך לא מגיעה ל-Sentry.",
+      "off by default. Only if the admin enabled it: error type and code location only, with no error message, location, tokens or user data; it passes through our server, so your IP never reaches Sentry."],
+    ["Microsoft Clarity (ניסוי בלבד):", "Microsoft Clarity (trial only):",
+      "רק בניסיון מוגבל שהמנהל מפעיל במפורש (עד 7 ימים בכל פעם) נטען סקריפט של Microsoft שמקליט שימוש במסך (הקלטות הפעלה ומפות חום) לשיפור הממשק. שדות טקסט ואזורים רגישים (הגדרות, משוב, התראות, מקומות שמורים, חיפוש, גלו והאוסף, מרכז הילדים, לוח נתב״ג) ממוסכים ולא נשלחים, והמפה עצמה ממוסכת; לא נאספת הסכמה לעוגיות, אז Clarity פועל בלי עוגיות ובלי שיתוף לפרסום. מיקום מדויק לא נשלח בכוונה, ופרטים אישיים לא אמורים להיראות בהקלטה. Microsoft מקבלת IP, מכשיר ודפדפן (User-Agent) ונתוני שימוש כמעבדת מידע. כבוי או הסתיים — הסקריפט לא נטען. לא במסך הניהול ולא בדף הזה.",
+      "only during a limited trial the admin explicitly turns on (up to 7 days at a time) does a Microsoft script load and record screen use (session recordings and heatmaps) to improve the interface. Text fields and sensitive areas (settings, feedback, alerts, saved places, search, Discover and your collection, the kids center, the TLV board) are masked and not sent, and the map itself is masked; no cookie consent is collected, so Clarity runs cookieless with no ad sharing. Exact location is not intentionally sent, and personal details should not be visible in the recording. Microsoft receives your IP, device and browser (User-Agent) and usage data as a data processor. Off or over — the script does not load. Never on the admin screen or this page."]
+  ];
+  at.innerHTML = `<h2>${["מי עוד מקבל מידע", "Who else gets data"][n]}</h2><ul>${V.map(v => `<li><b><bdi>${v[0]}</bdi>:</b> ${v[1 + n]}</li>`).join("")}</ul>`
+    + `<details><summary>${["כלים זמניים לשיפור האפליקציה", "Temporary tools for improving the app"][n]}</summary>${T.map(x => `<p><b>${x[n]}</b> ${x[2 + n]}</p>`).join("")}</details>`;
 })();

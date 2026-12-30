@@ -88,8 +88,8 @@ test("unsubscribe deletes the record and its derived data", async () => {
   const [k] = onlySub(s), id = k.slice(4);
   await s.put("bz:" + id, { s: [] }); await s.put(`cap:${id}:2023-11-14`, 3); await s.put(`q:${id}:abc:over`, {});
   assert.equal((await remove(s, "https://fcm.googleapis.com/fcm/send/u1")).ok, true);
-  // נשאר רק מונה ה-rate-limit (hash של IP, עד שעה) — לא נתוני המשתמש
-  assert.deepEqual([...s.map.keys()].filter(k => !k.startsWith("subrl:")), []);
+  // נשארים רק מונה ה-rate-limit (hash של IP, עד שעה) וסימן המחיקה (מספר בלבד, עד 45 יום, tests/privacy-delete.test.mjs) — לא נתוני המשתמש
+  assert.deepEqual([...s.map.keys()].filter(k => !k.startsWith("subrl:")), ["gone:" + id]); assert.equal(typeof s.map.get("gone:" + id), "number");
 });
 
 async function loadWorker() {
@@ -133,8 +133,9 @@ test("worker /admin/users fails closed, no-store, audited, no secrets", async ()
 
 test("privacy text matches the code (he+en), admin UI has no fingerprinting", async () => {
   const root = new URL("../", import.meta.url);
-  const [privacy, app, adminJs, adminHtml] = await Promise.all(
+  const [privacy0, app, adminJs, adminHtml] = await Promise.all(
     ["privacy.js", "app.js", "admin.js", "admin.html"].map(f => readFile(new URL(f, root), "utf8")));
+  const privacy = privacy0 + await readFile(new URL("privacy-card.js", root), "utf8"); // הדף בנוי משני קבצים
   for (const t of [privacy, app]) {
     assert.doesNotMatch(t, /מעוגל לכ-100|rounded to about 100/);
   }
@@ -182,11 +183,12 @@ test("invalid subscriber records are deleted after 45 days, kept while fresh", a
 
 test("backup warning and privacy completeness (activity, dates, versions, backup survival)", async () => {
   const root = new URL("../", import.meta.url);
-  const [privacy, adminJs] = await Promise.all(["privacy.js", "admin.js"].map(f => readFile(new URL(f, root), "utf8")));
+  const [privacy0, adminJs] = await Promise.all(["privacy.js", "admin.js"].map(f => readFile(new URL(f, root), "utf8")));
+  const privacy = privacy0 + await readFile(new URL("privacy-card.js", root), "utf8"); // הדף בנוי משני קבצים
   assert.match(adminJs, /מיקום מדויק/); assert.match(adminJs, /העותק נשאר אצלך גם אחרי מחיקה מהשרת/);
   for (const re of [/מונה התראות/, /מספר טיסה/, /תאריכי יצירה\/עדכון/, /גרסת האפליקציה/, /מערכת הפעלה/, /דפדפן וגרסתו/,
                     /עותק גיבוי שהמנהל הוריד שורד מחיקה/, /יומן ביקורת, שנמחק אחרי 30 יום/,
-                    /alert counter/, /flight number/, /created\/updated dates/, /app version/, /operating system/,
+                    /alert counter/i, /flight number/, /created\/updated dates/, /app version/, /operating system/,
                     /browser and its version/, /backup copy the admin downloaded survives/, /audit log, deleted after 30 days/])
     assert.match(privacy, re);
 });

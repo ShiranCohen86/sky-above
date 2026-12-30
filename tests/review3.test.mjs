@@ -37,6 +37,6 @@ test("small fixes: no demo button after 'just look at the map', shared link from
 });
 
 test("privacy page mentions the hashed IP, host logs, time zone and quiet hours", async () => {
-  const p = await read("privacy.js");
+  const p = await read("privacy.js") + await read("privacy-card.js");
   assert.match(p, /hash/); assert.match(p, /Cloudflare/); assert.match(p, /time zone and quiet hours/); assert.match(p, /אזור הזמן ושעות השקט/);
 });
