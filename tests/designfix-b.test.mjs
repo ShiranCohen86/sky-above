@@ -106,10 +106,11 @@ test("JS color constants mirror the tokens; theme-color mirrors --bg", async () 
 
 test("version 2.55.5, changelog HE/EN, 2.55.3 at head of lazy OLD_NEWS, shell keeps 90+ bytes free", async () => {
   const [cl, more, sw] = await Promise.all(["changelog.js", "more.js", "sw.js"].map(read));
-  assert.match(cl, /APP_VERSION = "2\.56\.4"/);
-  assert.match(cl, /version: "2\.56\.4"[^}]*he: \[[^\]]+\], en: \[[^\]]+\]/);
-  assert.match(more, /OLD_NEWS = \[\{"version": "2\.56\.2"/);
-  assert.match(sw, /const VERSION = "2\.56\.4"/);
+  // בלי מספר קבוע: תיקון דחוף שרק מעלה גרסה לא נחסם בשער הפריסה. הסדר והעקביות ב-version.test.mjs
+  const v = cl.match(/APP_VERSION = "(\d+\.\d+\.\d+)"/)[1].replaceAll(".", "\\.");
+  assert.match(cl, new RegExp(`version: "${v}"[^}]*he: \\[[^\\]]+\\], en: \\[[^\\]]+\\]`));
+  assert.match(more, /OLD_NEWS = \[\{"version": "\d+\.\d+\.\d+"/);
+  assert.match(sw, new RegExp(`const VERSION = "${v}"`));
   const { SHELL_FILES } = await import("../scripts/check.mjs");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL("../" + f, import.meta.url))).size;

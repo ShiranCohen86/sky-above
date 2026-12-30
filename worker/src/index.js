@@ -4,7 +4,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { vapid, upsert, remove, run, tidy, dropQueued, HELD, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, restorePre, RESTORE_MAX, stats, welcome, muteHex, noteShown, adminTest, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor } from "../../lib/pushhub.mjs";
 import { photoFor } from "../../lib/photo.mjs";
-import { handleApi } from "../../lib/api.mjs";
+import { handleApi, refreshTle, tleDue } from "../../lib/api.mjs";
 import { spendGlobal } from "../../lib/budget.mjs";
 import { planesCached } from "../../lib/flights.mjs";
 import { route } from "../../lib/route.mjs";
@@ -178,6 +178,9 @@ export class Hub extends DurableObject {
   async health() { const m = await liveMetrics(this.ctx.storage); return (await opsSettings(this.ctx.storage)).pushOn ? m : { ...m, paused: true }; }
   // תקציב גלובלי לקריאות upstream יקרות (ממצאים 7/13/17)
   async spend(entries) { return spendGlobal(this.ctx.storage, entries); }
+  // המסלול האחרון של תחנת החלל שהצליח (MKT-08)
+  async tleGet() { return (await this.ctx.storage.get("tle")) || null; }
+  async tlePut(v) { await this.ctx.storage.put("tle", v); }
   async check() {
     if ((await opsSettings(this.ctx.storage)).pushOn) await flushTests(this.ctx.storage).catch(() => {}); // שלבים שהגיע זמנם, בלי לעקוף מתג כיבוי
     await flushIncidents(this.ctx.storage).catch(() => {}); // לפני הסריקה, כי היא יכולה לזרוק
@@ -268,6 +271,7 @@ export class Hub extends DurableObject {
   }
 }
 const reportError = errorBatch();
+const tleStore = env => ({ get: () => hub(env).tleGet(), put: v => hub(env).tlePut(v) });
 const hub = env => env.HUB.get(env.HUB.idFromName("hub"));
 
 async function readJson(req, max = 4000) {
@@ -461,7 +465,7 @@ export default {
       if (!r.sent && !quiet) console.log(JSON.stringify({ event: "sentry-send-failed", code: r.code }));
       return json(req, { ok: r.sent || !!quiet, sent: r.sent, code: r.code, eventId: r.eventId || null, project: r.project || null }, r.sent || quiet ? 202 : 502);
     }
-    if (u.pathname.startsWith("/api/")) return handleApi(req, env, { spend: entries => hub(env).spend(entries) });
+    if (u.pathname.startsWith("/api/")) return handleApi(req, env, { spend: entries => hub(env).spend(entries), tle: tleStore(env) });
     if (u.pathname === "/health") {
       // SA-SEC-04: ציבורי = ok בלבד. מנויים/מכסות/זמנים לא נחשפים לתזמון שריפת מכסה;
       // הפירוט המלא ב-/admin/health מאחורי סיסמת המנהל.
@@ -479,6 +483,7 @@ export default {
     return json(req, { error: "not found" }, 404);
   },
   async scheduled(event, env, ctx) {
+    if (tleDue(event?.scheduledTime ?? Date.now())) ctx.waitUntil(refreshTle(tleStore(env)).catch(e => console.log(JSON.stringify({ event: "tle-failed", error: String(e?.name || "Error") }))));
     ctx.waitUntil(hub(env).check().then(r => console.log(JSON.stringify({ event: "check", ...r })), e => { console.log(JSON.stringify({ event: "check-failed", error: String(e?.name || "Error") })); return sentryOn(env) && workerCapOk("sched:" + (e?.name || "Error")) ? captureSentry(env, e, { path: "/scheduled" }) : null; }));
   }
 };

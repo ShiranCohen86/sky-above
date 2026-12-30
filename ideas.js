@@ -13,7 +13,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       placeUse: "להשתמש ב{n}", placeDel: "למחוק את {n}", placeNone: "עוד אין מקומות שמורים.", placeFull: "אפשר לשמור עד 6 מקומות.", placeNeed: "קודם צריך מיקום, מה-GPS או מהמפה.",
       placeSet: "המיקום החי עכשיו {n}. מקומות מופעלים ממשיכים במקביל.", placeOn: "התראות על {n}", placeHint: "מקום מופעל מקבל התראות במקביל למיקום החי, גם כשהאפליקציה סגורה. שם, מיקום ושעות פעילות של מקום מופעל נשלחים לשרת ההתראות ונמחקים בכיבוי או במחיקה. עד 3 מקומות מופעלים.", placeMaxOn: "אפשר להפעיל עד 3 מקומות. כבו אחד כדי להפעיל אחר.", placeSavedOn: "{n} נשמר וההתראות עליו פועלות במקביל למיקום החי.", placeSavedOff: "{n} נשמר. אפשר להפעיל עליו התראות במתג.", pickNote: "הקש על המפה במקום שבו תרצה לקבל התראות.", picked: "המיקום נבחר. ההתראות עכשיו לפי הנקודה הזו.",
       kidTitle: "✈️ מטוסים מעליי", kidBack: "חזרה למפה", kidAlbum: "📒 האלבום שלי", kidQuiz: "🎯 חידון", kidNone: "כרגע אין מטוסים קרובים. נחכה יחד!",
-      kidLook: "הסתכלו ל{d}", kidSayLbl: "להקריא על {t}", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. הוא טס מ-{a} ל-{b}. {w}", kidOver: "ממש מעליך!", kidFar: "במרחק {d} ק\"מ", kidHigh: "גבוה מאוד בשמיים", kidMid: "באמצע השמיים", kidLow: "נמוך, קל לראות",
+      kidLook: "הסתכלו ל{d}", kidSayLbl: "להקריא על {t}", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. הוא טס מ-{a} ל-{b}. {w}", kidOver: "ממש מעליך!", kidFar: "במרחק {d} ק\"מ", kidHigh: "גבוה מאוד בשמיים", kidMid: "באמצע השמיים", kidLow: "נמוך, קרוב לאופק",
       quiz: "🎯 נחש את המטוס", quizQ_model: "איזה דגם מטוס זה?", quizQ_airline: "איזו חברת תעופה זו?",
       quizQ_country: "לאיזו מדינה הוא טס?", quizQ_dest: "לאיזו עיר הוא טס?", quizQ_alt: "באיזה גובה הוא טס עכשיו?", quizQ_speed: "באיזו מהירות הוא טס עכשיו?",
       quizRight: "✅ נכון! התשובה: {n}", quizWrong: "❌ כמעט. התשובה: {n}", quizNext: "שאלה הבאה", quizClose: "סגירה", quizWait: "רגע…",
@@ -47,7 +47,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       placeUse: "Use {n}", placeDel: "Delete {n}", placeNone: "No saved places yet.", placeFull: "You can save up to 6 places.", placeNeed: "First set a location, from GPS or the map.",
       placeSet: "Your live location is now {n}. Enabled places keep alerting in parallel.", placeOn: "Alerts for {n}", placeHint: "An enabled place gets alerts in parallel with your live location, even when the app is closed. An enabled place's name, location and active hours are sent to the alert server and deleted when you turn it off or delete it. Up to 3 enabled places.", placeMaxOn: "Up to 3 places can be on. Turn one off to enable another.", placeSavedOn: "{n} saved — alerts for it are on, in parallel with your live location.", placeSavedOff: "{n} saved. Turn on its switch for alerts.", pickNote: "Tap the map where you want to get alerts.", picked: "Location picked. Alerts are now for this spot.",
       kidTitle: "✈️ Planes above me", kidBack: "Back to the map", kidAlbum: "📒 My album", kidQuiz: "🎯 Quiz", kidNone: "No planes nearby right now. Let's wait together!",
-      kidLook: "Look {d}", kidSayLbl: "Read about {t} aloud", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. It flies from {a} to {b}. {w}", kidOver: "Right above you!", kidFar: "{d} km away", kidHigh: "Very high in the sky", kidMid: "Halfway up the sky", kidLow: "Low and easy to see",
+      kidLook: "Look {d}", kidSayLbl: "Read about {t} aloud", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. It flies from {a} to {b}. {w}", kidOver: "Right above you!", kidFar: "{d} km away", kidHigh: "Very high in the sky", kidMid: "Halfway up the sky", kidLow: "Low, near the horizon",
       quiz: "🎯 Guess the plane", quizQ_model: "Which aircraft model is this?", quizQ_airline: "Which airline is this?",
       quizQ_country: "Which country is it flying to?", quizQ_dest: "Which city is it flying to?", quizQ_alt: "How high is it flying right now?", quizQ_speed: "How fast is it flying right now?",
       quizRight: "✅ Right! Answer: {n}", quizWrong: "❌ Almost. Answer: {n}", quizNext: "Next question", quizClose: "Close", quizWait: "One moment…",
@@ -77,7 +77,6 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
   const IS = () => { const o = store.get("sky-ideas", {}); return o && typeof o === "object" ? o : {}; };
   const setIS = (k, v) => store.set("sky-ideas", { ...IS(), [k]: v });
   const R = Math.PI / 180, shuffle = a => a.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-  const typeNm = t => (S.lang === "he" && ACINFO[t]?.n) || ACINFO[t]?.en || t;
 
   // ---------- אורח נדיר: דגם או חברה שהמכשיר הזה לא ראה 30 יום (אחרי שבוע של היסטוריה) ----------
   const day = () => Math.floor(Date.now() / 86400000);
@@ -111,7 +110,8 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       for (const [h, n] of RWY) { const diff = Math.abs(((p.track - h + 540) % 360) - 180); if (diff < bd) { bd = diff; best = n; } }
       if (best) c[ph][best] = (c[ph][best] || 0) + 1;
     }
-    const top = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0]?.[0];
+    // אותו סף כמו בלוח השמיים (topR ב-ideas4.js): שני מטוסים לפחות ובלי שוויון, אחרת שני המסכים סותרים זה את זה
+    const top = o => { const e = Object.entries(o).sort((a, b) => b[1] - a[1]); return e[0]?.[1] >= 2 && !(e[1]?.[1] >= e[0][1]) ? e[0][0] : ""; };
     const l = top(c.land), u = top(c.up);
     return [l ? tx("rwyLand", { r: l }) : "", u ? tx("rwyUp", { r: u }) : ""].filter(Boolean).join(" · ");
   };
@@ -143,11 +143,13 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     const el = Math.atan2(p.altM, p.km * 1000) / R;
     return p.km > 60 ? "far" : el < 8 ? "low" : sun < -6 ? "night" : cl != null && cl >= 80 && p.altM > 1200 ? "cloud" : "easy";
   };
-  window.seeLine = p => {
+  // כלל הראות של הכרטיס; גם מצב ילדים קורא אותו (MKT-07), כדי ששניהם יגידו אותו דבר
+  const seeNote = p => {
     const k = seeKind(p, sunAlt(me[0], me[1], Date.now()), clouds());
     if (k === "cloud" && window.skyCloud4?.(p)) return ""; // ideas4 אומר את זה מדויק יותר לפי שכבות — לא כפילות
-    return k && k !== "easy" ? `<p class="eta seeit">${esc(tx("see_" + k, { d: Math.round(Math.atan2(p.altM, p.km * 1000) / R) }))}</p>` : "";
+    return k && k !== "easy" ? tx("see_" + k, { d: Math.round(Math.atan2(p.altM, p.km * 1000) / R) }) : "";
   };
+  window.seeLine = p => { const s = seeNote(p); return s ? `<p class="eta seeit">${esc(s)}</p>` : ""; };
 
   // ---------- דרכון מדינות: כל מדינה במסלול של מטוס שנפתח ----------
   const flag = cc => String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0)));
@@ -328,16 +330,21 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
 
   // ---------- מצב ילדים ----------
   let kidBox = null, kidBack = null;
+  // "ממש מעליך" לא נאמר על מטוס שנמוך באופק, אחרת השורה סותרת את עצמה
+  const kidWhere = p => p.km <= OVER_KM && lookUpOf(p.altM, p.km) !== "low" ? tx("kidOver") : tx("kidFar", { d: Math.max(1, Math.round(p.km)) });
   function kidCards() {
     const list = nearestPlanes().filter(p => !p.stale).slice(0, 3);
     if (!list.length) return `<p class="kid-none">${esc(tx("kidNone"))}</p>`;
     const p0 = list[0]; // חץ ענק למטוס הקרוב: אזימוט עולמי לפי צפון (N), בלי חיישן — כיול מצפן (camOff) לא חל כאן, הוא מתקן קריאת כיוון של הטלפון בלבד; הזזת החץ בו הייתה מצביעה למקום הלא נכון
-    const arrow = `<div class="kid-arrow" role="img" aria-label="${esc(tx("kidLook", { d: dir(p0.bearing) }))}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(${Math.round(p0.bearing)})"><path d="M0-44 14-14H5V40H-5V-14H-14Z"/></g><text x="38" y="-38" text-anchor="middle">N</text></svg><b>${esc(tx("kidLook", { d: dir(p0.bearing) }))}</b><small>${esc(p0.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p0.km) }))}</small></div>`;
-    return arrow + list.map(p => {
-      const g = planeGroup(p), el = p.altM > 0 && p.km > 0 ? Math.atan2(p.altM, p.km * 1000) / R : 0;
+    const arrow = `<div class="kid-arrow" role="img" aria-label="${esc(tx("kidLook", { d: dir(p0.bearing) }))}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(${Math.round(p0.bearing)})"><path d="M0-44 14-14H5V40H-5V-14H-14Z"/></g><text x="38" y="-38" text-anchor="middle">N</text></svg><b>${esc(tx("kidLook", { d: dir(p0.bearing) }))}</b><small>${esc(kidWhere(p0))}</small></div>`;
+    // משפט הלילה זהה לכל המטוסים: פעם אחת מעל הרשימה
+    const night = tx("see_night"), dark = list.length > 1 && list.every(p => seeNote(p) === night) && night;
+    return arrow + (dark ? `<p class="kid-night">${esc(dark)}</p>` : "") + list.map(p => {
+      const note = seeNote(p), g = planeGroup(p), up = lookUpOf(p.altM, p.km); // אותם ספים כמו בכרטיס; בלי גובה לא אומרים כלום
+      const see = [kidWhere(p), up && note !== tx("see_low") && tx({ low: "kidLow", mid: "kidMid", high: "kidHigh" }[up]), note !== dark && note, window.skyCloudText4?.(p)].filter(Boolean).join(" · ");
       const kf = (S.lang === "en" ? KIDFACT_TYPE_EN : KIDFACT_TYPE)[p.t] || (S.lang === "en" ? KIDFACT_EN : KIDFACT)[p.info.c] || "";
       return `<div class="kid-row"><button class="kid-card" data-hex="${esc(p.hex)}"><svg viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${groupColor(g)}"><g transform="rotate(${Math.round(p.track || 0)})">${planeShape(p)}</g></svg>`
-        + `<span><b><bdi>${esc(typeNm(p.t) || typeName(p))}</bdi></b><small>${esc(p.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p.km) }))} · ${esc(tx(el >= 45 ? "kidHigh" : el >= 15 ? "kidMid" : "kidLow"))}</small>${kf ? `<em>${kf}</em>` : ""}</span></button><button class="kid-say" data-say="${esc(p.hex)}" aria-label="${esc(tx("kidSayLbl", { t: typeNm(p.t) || typeName(p) }))}">🔊</button></div>`;
+        + `<span><b><bdi>${esc(typeName(p))}</bdi></b><small>${esc(see)}</small>${kf ? `<em>${kf}</em>` : ""}</span></button><button class="kid-say" data-say="${esc(p.hex)}" aria-label="${esc(tx("kidSayLbl", { t: typeName(p) }))}">🔊</button></div>`;
     }).join("");
   }
   const kidBeeped = new Set();
@@ -347,7 +354,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
   function kidSay(hex) {
     const p = planes.get(hex); if (!p || typeof sayText !== "function") return;
     const r = EXTRA.get(hex)?.route, pl = a => a?.city || a?.name || "", a = pl(r?.from), b = pl(r?.to);
-    const tn = typeNm(p.t) || typeName(p), w = p.km <= OVER_KM ? tx("kidOver") : tx("kidFar", { d: Math.round(p.km) });
+    const tn = typeName(p), w = kidWhere(p);
     sayText(a && b ? tx("kidSayRoute", { t: tn, a, b, w }) : tx("kidSayTxt", { t: tn, w }), true, false, S.lang === "en" ? "en" : "he");
   }
   function openKid(trigger) {
@@ -656,9 +663,9 @@ window.alertDiag = (st = {}) => {
   css.textContent = `.seeit{margin-top:4px}
 .kid{position:fixed;inset:0;z-index:1500;background:var(--bg);display:flex;flex-direction:column;gap:14px;padding:calc(16px + var(--st)) 16px calc(16px + var(--sb));overflow-y:auto}
 .kid-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.kid-head h2{margin:0;font-size:var(--fs-lead);font-weight:800}
-.kid-list{display:grid;gap:12px}.kid-row{display:flex;gap:8px;align-items:stretch}.kid-row .kid-card{flex:1}.kid-say{min-width:64px;font-size:var(--fs-lead);border-radius:24px}.kid-card{display:flex;align-items:center;gap:16px;text-align:start;background:var(--solid);border:2px solid var(--line);border-radius:24px;padding:16px;min-height:110px}
-.kid-card svg{width:72px;height:72px;flex:none;fill:var(--c)}.kid-card span{display:flex;flex-direction:column;gap:4px}.kid-card b{font-size:var(--fs-6)}.kid-card small{font-size:var(--fs-4);color:var(--muted)}.kid-card em{font-style:normal;font-size:var(--fs-4)}
-.kid-none{font-size:var(--fs-5);text-align:center;margin:40px 0}.kid-arrow{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--acc-soft);border:2px solid var(--acc);border-radius:24px;padding:10px}.kid-arrow svg{width:120px;height:120px}.kid-arrow path{fill:var(--acc)}.kid-arrow text{font-size:var(--fs-2);font-weight:800;fill:var(--muted)}.kid-arrow b{font-size:var(--fs-lead)}.kid-arrow small{font-size:var(--fs-5);color:var(--muted);font-weight:700}.kid-card svg path,.kid-card svg ellipse{fill:var(--c);stroke:var(--outline);stroke-width:1}.quiz-sil svg path,.quiz-sil svg ellipse{fill:var(--plane);stroke:var(--outline);stroke-width:.9}.kid-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto}.kid-btns button{min-height:64px;font-size:var(--fs-5);font-weight:800;border-radius:20px}
+.kid-list{display:grid;gap:12px}.kid-row{display:flex;gap:8px;align-items:stretch}.kid-row .kid-card{flex:1;min-width:0}.kid-say{min-width:64px;font-size:var(--fs-lead);border-radius:24px}.kid-card{display:flex;align-items:center;gap:16px;text-align:start;background:var(--solid);border:2px solid var(--line);border-radius:24px;padding:16px;min-height:110px}
+.kid-card svg{width:72px;height:72px;flex:none;fill:var(--c)}.kid-card span{display:flex;flex-direction:column;gap:4px;min-width:0}.kid-card b{font-size:var(--fs-6)}.kid-card small{font-size:var(--fs-4);color:var(--muted)}.kid-card em{font-style:normal;font-size:var(--fs-4)}
+.kid-night{margin:0;font-size:var(--fs-4);text-align:center}.kid-none{font-size:var(--fs-5);text-align:center;margin:40px 0}.kid-arrow{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--acc-soft);border:2px solid var(--acc);border-radius:24px;padding:10px}.kid-arrow svg{width:120px;height:120px}.kid-arrow path{fill:var(--acc)}.kid-arrow text{font-size:var(--fs-2);font-weight:800;fill:var(--muted)}.kid-arrow b{font-size:var(--fs-lead)}.kid-arrow small{font-size:var(--fs-5);color:var(--muted);font-weight:700}.kid-card svg path,.kid-card svg ellipse{fill:var(--c);stroke:var(--outline);stroke-width:1}.quiz-sil svg path,.quiz-sil svg ellipse{fill:var(--plane);stroke:var(--outline);stroke-width:.9}.kid-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto}.kid-btns button{min-height:64px;font-size:var(--fs-5);font-weight:800;border-radius:20px}
 .quiz-lvl{display:flex;gap:6px;justify-content:center;margin-top:8px}.quiz-lvl button{min-height:48px;padding:4px 14px;border-radius:999px}.quiz-lvl [aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}.quiz-img{width:100%;max-height:42dvh;object-fit:cover;border-radius:16px;margin:8px 0 2px}.quiz-sil{display:grid;place-items:center;background:var(--acc-soft);min-height:180px}.quiz-sil svg{width:150px;height:150px;fill:var(--plane)}.quiz-clue{font-weight:700;text-align:center;font-size:var(--fs-4)}.quiz h2:focus{outline:none}.quiz-opts{display:grid;gap:8px;margin:10px 0}.quiz-opt{min-height:52px;font-weight:700;font-size:var(--fs-4);border-radius:14px}
 .quiz-opt.ok{background:var(--ok);border-color:var(--ok);color:var(--on-strong)}.quiz-opt.bad{background:var(--err);border-color:var(--err);color:var(--on-strong)}.quiz-res{font-size:var(--fs-5);font-weight:800;margin:4px 0}.quiz .row{display:flex;gap:8px}.quiz .row button{flex:1}
 .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:8px 0}.pp-flag{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}.pp-flag b{font-size:var(--fs-hero);line-height:1}.pp-flag small{font-size:var(--fs-1)}
@@ -674,6 +681,7 @@ window.alertDiag = (st = {}) => {
 .kids-card.wide{grid-column:1/-1;min-height:0}.kids-card.main{background:var(--acc-soft);border-color:var(--acc)}
 .kids .i2-ch{border:0;padding:0;background:none;color:var(--ink);gap:1px}.kids .i2-ch b{font-size:var(--fs-4)}.kids .i2-ch span{font-size:var(--fs-4)}.kids .i2-ch small{font-size:var(--fs-2)}
 .kids-set{margin-top:8px;border-top:1px solid var(--line);padding-top:4px}.kids-set h3{margin:2px 0 0;font-size:var(--fs-4)}.kids-set .line{padding:7px 0}.kids-set .hint{margin:0;font-size:var(--fs-3)}
+@media(max-width:360px){.kid-card{gap:10px;padding:12px}.kid-card svg{width:48px;height:48px}.kid-card b{font-size:var(--fs-4)}.kid-say{min-width:48px;padding:0}}
 @media(prefers-reduced-motion:reduce){.kid,.kids,.quiz .modal-card{animation:none}}`;
   document.head.appendChild(css);
 

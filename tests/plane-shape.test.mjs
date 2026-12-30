@@ -19,7 +19,7 @@ const is = (type, want) => {
 test("military aircraft are drawn as what they are, not all as fighters", () => {
   is("H60", "heli"); is("C130", "wide"); is("C17", "wide"); is("K35R", "wide"); is("G550", "jet"); is("P8", "jet"); // הכרעת בעלים 23.12.2026
   is("F16", "fighter"); is("F35", "fighter");
-  assert.equal(ctx.planeShape({ info: {}, pre: "", mil: true }), ctx.SHAPES.fighter, "military of unknown type stays a fighter");
+  assert.equal(ctx.planeShape({ info: {}, pre: "", mil: true }), ctx.SHAPES.jet, "military of unknown type is a regular plane (MKT-05)");
 });
 
 test("every drawing of a plane uses the shape rule, colour and filters keep the group", () => {

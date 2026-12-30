@@ -63,13 +63,27 @@ window.PREDICT_MAX_S=60;
 window.alertableOf=x=>!x?.dis&&x?.disputed!==1&&!(x?.rel<40);
 window.pathOf=(k,tr,r,secs,step=5)=>{r=Math.max(-3,Math.min(3,r||0));const pts=[[0,0]];let x=0,y=0;
 for(let t=0;t<secs;t+=step){const s=Math.min(step,secs-t),a=(tr+r*(1-.94**(t+s/2))/.061875)*Math.PI/180;x+=k*s*Math.sin(a)/3600;y+=k*s*Math.cos(a)/3600;pts.push([x,y]);}return pts;};
-window.cpaOf=(x,y,k,tr,r)=>{r=Math.max(-3,Math.min(3,r||0));const v=k/3600,a=tr*Math.PI/180,vx=v*Math.sin(a),vy=v*Math.cos(a);
+const cpa0=(x,y,k,tr,r)=>{r=Math.max(-3,Math.min(3,r||0));const v=k/3600,a=tr*Math.PI/180,vx=v*Math.sin(a),vy=v*Math.cos(a);
 if(!v||Math.abs(r)<.03){const t=v?-(x*vx+y*vy)/(v*v):0;return[t,t>0?Math.hypot(x+vx*t,y+vy*t):Math.hypot(x,y)];}
 let best=[0,Math.hypot(x,y)],prev=best[1],px=0,py=0,t=0;
 for(;t<900;t+=2){const h=(tr+r*(1-.94**(t+1))/.061875)*Math.PI/180;px+=v*2*Math.sin(h);py+=v*2*Math.cos(h);
 const d=Math.hypot(x+px,y+py);if(d<best[1])best=[t+2,d];if(t>180&&d>prev)break;prev=d;}
 if(best[0]>=898){const h=(tr+r/.061875)*Math.PI/180,ux=v*Math.sin(h),uy=v*Math.cos(h),s=-((x+px)*ux+(y+py)*uy)/(v*v);
 if(s>0)return[900+s,Math.hypot(x+px+ux*s,y+py+uy*s)];}return best;};
+// T: שניות עד הנחיתה, ושם המסלול נגמר
+window.cpaOf=(x,y,k,tr,r,T)=>{const c=cpa0(x,y,k,tr,r);if(!(T<c[0]))return c;if(T<=0)return[-1,Math.hypot(x,y)];const p=pathOf(k,tr,r,T).at(-1);return[T,Math.hypot(x+p[0],y+p[1]),1];};
+// שניות עד הקרקע. בנתב"ג לפי המסלול
+const FINALS = [117, 297, 78, 258, 26, 206];
+window.landSec = a => {
+const vs = a.baro_rate ?? a.geom_rate, v = vs == null ? null : vs * .00508, ft = a.alt_geom ?? a.alt_baro, tr = a.track ?? a.true_heading;
+if (typeof ft !== "number" || v != null && v > -1) return Infinity;
+const y = (32.0114 - a.lat) * 111, x = (34.8867 - a.lon) * 94.4, far = Math.hypot(x, y), h = ft * .3048 - (far < 40 ? 40 : 0);
+if (far < 25 && a.gs > 50 && typeof tr === "number" && a.category !== "A7") {
+const r = tr * Math.PI / 180, along = x * Math.sin(r) + y * Math.cos(r), side = Math.abs(x * Math.cos(r) - y * Math.sin(r)), glide = along * 52;
+if (along > 1.5 && side < 2.5 && h < glide * 1.5 + 150 && h > glide * .5 - 100 && FINALS.some(f => Math.abs((f - tr + 540) % 360 - 180) <= 15)) return (along - 1.5) / a.gs * 1943.84;
+}
+return v == null || h <= 0 && far > 25 ? Infinity : Math.max(0, h) / -v;
+};
 window.lookUpOf = (altM, km) => {
 if (!(altM > 0) || !(km > 0)) return "";
 const deg = Math.atan2(altM, km * 1000) * 180 / Math.PI;
@@ -81,7 +95,7 @@ window.SOS_CONFIRM_MS = 20000;
 window.OVER_KM = 3;
 window.onGround = a => a.alt_baro === "ground" || a.gs < 40 && a.alt_baro < 2000 && a.category !== "A7" && ACINFO[a.t]?.c !== "heli";
 window.alertShape = p => { const c = p?.info?.c;
-return c === "heli" ? "heli" : c === "wide" || c === "giant" || p?.info?.cargo || CARGO.has(p?.pre) ? "wide" : c === "small" || c === "prop" ? "prop" : c === "fighter" || !c && (p?.mil || p?.info?.mil) ? "fighter" : "jet"; };
+return c === "heli" ? "heli" : c === "wide" || c === "giant" || p?.info?.cargo || CARGO.has(p?.pre) ? "wide" : c === "small" || c === "prop" ? "prop" : c === "fighter" ? "fighter" : "jet"; };
 window.SOS_ONCE_MS = 24 * 3600000;
 window.FIRE = new Set(["AT8T","AT6T","CL2T","CL4T","DC3","C47","B17","P51","SPIT","AN2","JU52","B25","T6","L749","CONI"]);
 let flyC = [-1, false];

@@ -429,3 +429,17 @@ test("app: 'delete my data' reaches the card without insights.js, and an unfinis
   await run({ id: "new", del: ["old"] }, true); assert.deepEqual(calls, ["old", "new"]); await assert.rejects(run({ id: "new" }, false));
   assert.match(ins, /function agree\(\) \{ const del = owed\(st\(\)\);[^\n]*\{ del \}/); assert.match(ins, /button\[data-u8\]/);
 });
+
+test("worker: the scheduled run saves the space station's orbit, and /api/iss serves it when the source is down", async () => {
+  const { W, env, go, s, hub } = await worker(), real = globalThis.fetch, log = console.log; hub.check = async () => ({});
+  const l1 = "1 25544U 98067A   24001.50000000  .00016717  00000-0  30035-3 0  9993", l2 = "2 25544  51.6416 247.4627 0006703 130.5360 325.0288 15.50064687432791";
+  const cron = async min => { const w = []; await W.default.scheduled({ scheduledTime: Date.UTC(2026, 11, 30, 0, min) }, env, { waitUntil: p => w.push(p) }); await Promise.all(w); };
+  let calls = 0; console.log = () => {};
+  try {
+    globalThis.fetch = async () => { calls++; return { ok: true, text: async () => `ISS\n${l1}\n${l2}` }; };
+    await cron(16); assert.equal(calls, 0); await cron(17); assert.equal(calls, 1); assert.equal((await s.get("tle")).l1, l1);
+    globalThis.fetch = async () => { calls++; throw new Error("down"); };
+    await cron(137); assert.equal((await s.get("tle")).l1, l1, "a failed try keeps the last good one");
+    const r = await go("/api/iss", undefined, null); assert.equal(r.status, 200); assert.equal((await r.json()).l2, l2); assert.equal(calls, 2);
+  } finally { globalThis.fetch = real; console.log = log; }
+});

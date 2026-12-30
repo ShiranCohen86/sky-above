@@ -55,9 +55,9 @@ test("2: location banner has accessible X, never in demo, hidden over sheets", (
   assert.match(app, /armTop\(\$\("note"\), 864e5, 864e5/);
 });
 
-test("3: alert banner at the top edge, 4 lines, look line separate, silhouette not emoji", () => {
+test("3: alert banner at the top edge, nothing clamped, look line separate, silhouette not emoji", () => {
   assert.match(css, /\.alerts\{[^}]*top:calc\(8px \+ var\(--st\)\);inset-inline:10px 70px/);
-  assert.match(css, /\.alert-txt\{[^}]*-webkit-line-clamp:4;[^}]*max-height:5\.4em/);
+  assert.doesNotMatch(css, /\.alert-txt\{[^}]*(?:line-clamp|max-height)/);
   assert.match(app, /const planeShape = p => SHAPES\[alertShape\(p\)\]/);
   assert.doesNotMatch(app, /<bdi>📍/);
   assert.match(app, /g\.km >= 2 \? "<br>" \+ esc\(t\("look", \{ d: dir\(g\.bearing\) \}\)\)/);

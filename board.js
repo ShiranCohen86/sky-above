@@ -1,6 +1,6 @@
 // Ben Gurion arrivals and departures board, from the Israel Airports Authority's open data.
 // Loaded only when the button is tapped, so it doesn't weigh on the first load.
-// openTlvBoard({ api, lang, onClose })
+// openTlvBoard({ api, lang, onClose, runway })
 (function () {
   const TX = {
     he: { title: "לוח נתב\"ג", arr: "נחיתות", dep: "המראות", from: "מוצא", to: "יעד", close: "סגור", refresh: "רענון", loading: "טוען את הלוח…", none: "אין טיסות בשעות הקרובות", noMatch: "לא נמצאה טיסה כזו", fail: "הלוח לא זמין כרגע. נסה שוב בעוד כמה דקות.", term: "טרמינל {t}", src: "רשות שדות התעופה · עודכן ב-{t}", search: "חיפוש עיר, חברה או מספר טיסה", fAll: "הכל", fIl: "חברות ישראליות", fLate: "מתעכבות ובוטלו", fHour: "בשעה הקרובה", fLbl: "סינון", tkOn: "🔔 להתריע כשהיא ממריאה", tkOff: "🔕 לא להתריע", tkLbl: "התראה כש-{f} ממריאה", tkSet: "נודיע לך לפני ש-{f} ממריאה וכשהיא המריאה.", pkOn: "🔔 להתריע כשהיא נוחתת", pkLbl: "התראה כש-{f} נוחתת", pkSet: "נודיע לך לפני ש-{f} נוחתת וכשהיא נחתה.", tkNoPush: "כדי לקבל את ההתראה גם כשהאפליקציה סגורה, צריך להפעיל התראות לטלפון בהגדרות.", now: "עכשיו", late: "באיחור של {m}", early: "מוקדם ב-{m}", onTime: "בזמן", was: "במקום {t}", min: "{n} דק'", hr: "{h} שע' {n} דק'", also: "גם {f}" },
@@ -36,7 +36,7 @@
 .tlvboard .tb-delta{font-size:var(--fs-1);font-weight:600;margin-top:4px}
 .tlvboard .tb-city{font-size:var(--fs-5);font-weight:700;line-height:1.25}
 .tlvboard .tb-dirlbl{display:block;font-size:var(--fs-1);font-weight:400;color:var(--muted)}
-.tlvboard .tb-meta{font-size:var(--fs-2);color:var(--muted);margin-top:2px}
+.tlvboard .tb-air{display:block}.tb-meta{font-size:var(--fs-2);color:var(--muted);margin-top:2px}
 .tlvboard .tb-pill{font-size:var(--fs-2);font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
 .tlvboard .t-ok{background:var(--ok-soft);color:var(--ok-tx)}.tlvboard .t-info{background:var(--acc-soft);color:var(--acc)}.tlvboard .t-muted{background:var(--acc-soft);color:var(--muted)}
 .tlvboard .t-warn{background:var(--warn-soft);color:var(--warn-tx)}.tlvboard .t-bad{background:var(--err-soft);color:var(--err-tx)}
@@ -50,7 +50,7 @@
 .tlvboard .tb-tk[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc)}
 .tlvboard .tb-note{margin:0 2px 8px;font-size:var(--fs-2);color:var(--muted)}
 .tlvboard .tb-msg{text-align:center;color:var(--muted);padding:32px 12px}`;
-  let el = null, timer = 0, lastFocus = null, onKey = null;
+  let el = null, timer = 0, rwyTimer = 0, lastFocus = null, onKey = null;
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // "WIZZ AIR MALTA" -> "Wizz Air Malta"
   const titleCase = s => String(s || "").toLowerCase().replace(/(^|[\s\-/(])([a-z])/g, (m, a, b) => a + b.toUpperCase());
@@ -63,21 +63,32 @@
   // סריקה 6, 93: גם בנחיתות יש "להתריע כשהיא נוחתת" (אותה התראת "אוספים מהשדה"), בלי לחפש את הכפתור בשורת הכלים
   const pickupNow = () => { try { const o = JSON.parse(localStorage.getItem("sky-ideas")) || {}, t = o.pickup; return t && typeof t.f === "string" && Date.now() - t.at < 30 * 3600000 ? t.f : ""; } catch { return ""; } };
   const IL_AIR = /^(EL AL|ISRAIR|ARKIA|AIR HAIFA|SUNDOR)/i;
+  // טיסה עם כמה מספרים (codeshare): מטוס חי שמשדר אחד מהם הוא של החברה המטיסה. בלי מטוס כזה נשאר הכלל של השרת (lib/tlv.mjs)
+  const liveCalls = () => { try { return [...planes.values()].filter(p => !p.stale && p.call).map(p => p.call); } catch { return []; } };
+  function operatedBy(f, calls = liveCalls()) {
+    const all = [f.flight, ...(Array.isArray(f.also) ? f.also : [])];
+    if (all.length < 2 || typeof matchFlight !== "function") return f;
+    const hit = all.filter(x => calls.some(c => matchFlight(c, [x])));
+    if (hit.length !== 1) return f;
+    const i = all.indexOf(hit[0]), names = Array.isArray(f.names) ? f.names : [f.airline], rest = a => a.filter((_, j) => j !== i);
+    return { ...f, flight: hit[0], airline: names[i] || "", also: rest(all), names: [names[i] || "", ...rest(names)], unsure: false };
+  }
   // שורה בלוח: שעה מעודכנת גדולה, כמה דקות איחור או הקדמה, העיר, החברה והמספר, וסטטוס במילים
-  function rowHtml(f, dir, lang, tx, nowMin, tk) {
+  function rowHtml(row, dir, lang, tx, nowMin, tk) {
+    const f = operatedBy(row), on = !!tk && [f.flight, ...(f.also || [])].includes(tk), num = on ? tk : f.flight, who = (n, a) => `${esc(titleCase(a))} · <bdi>${esc(n)}</bdi>`;
     const st = statusOf(f, lang), est = f.est || f.sched, delta = Math.round(mins(est) - mins(f.sched));
     const was = `<div class="tb-delta c-muted">${esc(tx.was.replace("{t}", f.sched.slice(11, 16)))}</div>`;
     const deltaHtml = !Number.isFinite(delta) ? "" : delta >= 5 ? `<div class="tb-delta c-warn">${esc(tx.late.replace("{m}", dur(delta, tx)))}</div>${was}`
       : delta <= -5 ? `<div class="tb-delta c-ok">${esc(tx.early.replace("{m}", dur(-delta, tx)))}</div>${was}` : `<div class="tb-delta c-muted">${esc(tx.onTime)}</div>`;
     const city = lang === "he" ? (f.city && f.city.he) || titleCase(f.city && f.city.en) : titleCase(f.city && f.city.en);
-    const also = Array.isArray(f.also) && f.also.length ? ` · ${esc(tx.also.replace("{f}", f.also.join(", ")))}` : "";
+    const also = !f.unsure && Array.isArray(f.also) && f.also.length ? ` · ${esc(tx.also.replace("{f}", f.also.join(", ")))}` : "";
     const past = mins(est) < nowMin - 10 && st.tone === "ok";
     return `<div class="tb-row${past ? " past" : ""}"><div><div class="tb-time">${esc(est.slice(11, 16))}</div>${deltaHtml}</div>`
       + `<div><div class="tb-city"><span class="tb-dirlbl">${esc(dir === "A" ? tx.from : tx.to)}</span>${esc(city)}</div>`
-      + `<div class="tb-meta">${esc(titleCase(f.airline))} · <bdi>${esc(f.flight)}</bdi>${also}</div>${f.terminal ? `<div class="tb-meta">${esc(tx.term.replace("{t}", f.terminal))}</div>` : ""}</div>`
+      + `<div class="tb-meta">${f.unsure ? [f.flight, ...f.also].map((n, i) => `<span class="tb-air">${who(n, f.names?.[i])}</span>`).join("") : who(f.flight, f.airline)}${also}</div>${f.terminal ? `<div class="tb-meta">${esc(tx.term.replace("{t}", f.terminal))}</div>` : ""}</div>`
       + `<span class="tb-pill t-${st.tone}">${esc(st.text)}</span>`
       + (!(dir === "D" ? /DEPARTED|CANCEL/ : /LANDED|CANCEL/).test(String(f.status && f.status.en || "").toUpperCase()) && mins(est) >= nowMin - 5
-        ? `<button class="tb-tk" data-tk="${esc(f.flight)}" aria-pressed="${tk === f.flight}" aria-label="${esc(TX[lang][dir === "D" ? "tkLbl" : "pkLbl"].replace("{f}", f.flight))}">${esc(tk === f.flight ? TX[lang].tkOff : TX[lang][dir === "D" ? "tkOn" : "pkOn"])}</button>` : "")
+        ? `<button class="tb-tk" data-tk="${esc(num)}" aria-pressed="${on}" aria-label="${esc(TX[lang][dir === "D" ? "tkLbl" : "pkLbl"].replace("{f}", f.unsure ? [f.flight, ...f.also].join(", ") : num))}">${esc(on ? TX[lang].tkOff : TX[lang][dir === "D" ? "tkOn" : "pkOn"])}</button>` : "")
       + `</div>`;
   }
 
@@ -96,7 +107,7 @@
     el.innerHTML = `<style>${CSS}</style><div class="tb-head"><h2>${esc(tx.title)}<span class="tb-sub"></span></h2>`
       + `<button class="tb-icon tb-refresh" aria-label="${esc(tx.refresh)}">↻</button><button class="tb-icon tb-x" aria-label="${esc(tx.close)}">✕</button></div>`
       + `<div class="tb-tabs" role="tablist"><button role="tab" class="tb-tab" aria-controls="tb-panel" data-d="A">🛬 ${esc(tx.arr)}</button><button role="tab" class="tb-tab" aria-controls="tb-panel" data-d="D">🛫 ${esc(tx.dep)}</button></div>`
-      + (opts.runway ? `<p class="tb-rwy">${esc(opts.runway)}</p>` : "") // המסלול הפעיל לפי המטוסים שעל המפה (ideas.js)
+      + `<p class="tb-rwy" hidden></p>` // המסלול הפעיל לפי המטוסים שעל המפה (ideas.js)
       + `<div class="tb-chips" role="group" aria-label="${esc(tx.fLbl)}">${[["", tx.fAll], ["il", tx.fIl], ["late", tx.fLate], ["hour", tx.fHour]].map(([k, n]) => `<button class="tb-chip" data-f="${k}" aria-pressed="${k === ""}">${esc(n)}</button>`).join("")}</div>`
       + `<p class="tb-note" role="status"></p>`
       + `<input class="tb-q" type="search" enterkeyhint="search" placeholder="${esc(tx.search)}" aria-label="${esc(tx.search)}">`
@@ -106,14 +117,17 @@
     const close = () => { closeTlvBoard(); opts.onClose && opts.onClose(); };
     // סריקה 6, 69: tabindex מתגלגל וחיצים בין הלשוניות, כמו ש-role="tab" מבטיח
     const tabs = () => el.querySelectorAll(".tb-tab").forEach(b => { b.setAttribute("aria-selected", b.dataset.d === dir); b.tabIndex = b.dataset.d === dir ? 0 : -1; });
+    // המסלול מתעדכן עם הלוח, כדי שלא יסתור את לוח השמיים אחרי שנתב"ג מחליף מסלול
+    const drawRunway = () => { const r = (typeof window.runwayNow === "function" ? window.runwayNow() : opts.runway) || "", e = el.querySelector(".tb-rwy"); e.hidden = !r; if (e.textContent !== r) e.textContent = r; };
     function draw(scrollToNow) {
+      drawRunway();
       const j = data[dir];
       if (!j) return;
       if (j.error) { list.innerHTML = `<p class="tb-msg">${esc(tx.fail)}</p>`; return; }
       const words = q.trim().toLowerCase();
       const nowMin = mins(ilNow(j.now || Date.now())), tk = dir === "A" ? pickupNow() : takeoffNow();
-      const keep = f => !flt || (flt === "il" ? IL_AIR.test(String(f.airline || "")) : flt === "late" ? ["warn", "bad"].includes(statusOf(f, lang).tone) : (d => d >= -5 && d <= 60)(mins(f.est || f.sched) - nowMin));
-      const rows = (Array.isArray(j.flights) ? j.flights : []).filter(f => keep(f) && (!words || [f.flight, f.airline, f.city && f.city.en, f.city && f.city.he, ...(f.also || [])].join(" ").toLowerCase().includes(words)));
+      const keep = f => !flt || (flt === "il" ? (o => (o.unsure ? o.names || [] : [o.airline]).some(a => IL_AIR.test(String(a || ""))))(operatedBy(f)) : flt === "late" ? ["warn", "bad"].includes(statusOf(f, lang).tone) : (d => d >= -5 && d <= 60)(mins(f.est || f.sched) - nowMin));
+      const rows = (Array.isArray(j.flights) ? j.flights : []).filter(f => keep(f) && (!words || [f.flight, f.airline, ...(f.names || []), f.city && f.city.en, f.city && f.city.he, ...(f.also || [])].join(" ").toLowerCase().includes(words)));
       let html = "", nowShown = false;
       for (const f of rows) {
         if (!nowShown && mins(f.est || f.sched) >= nowMin) { if (html) html += `<div class="tb-now">${esc(tx.now)}</div>`; nowShown = true; }
@@ -160,10 +174,11 @@
     document.addEventListener("keydown", onKey, true);
     tabs(); load(true);
     timer = setInterval(() => { if (!document.hidden) load(false); }, 120000);
+    rwyTimer = setInterval(() => { if (!document.hidden) drawRunway(); }, 5000);
     el.querySelector(".tb-x").focus();
   };
   window.closeTlvBoard = function () {
-    clearInterval(timer); timer = 0;
+    clearInterval(timer); clearInterval(rwyTimer); timer = rwyTimer = 0;
     if (onKey) { document.removeEventListener("keydown", onKey, true); onKey = null; }
     const wasOpen = !!el;
     if (el) { el.remove(); el = null; }

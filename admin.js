@@ -234,6 +234,13 @@ const NT = { feedback: "תגובה חדשה", fault: "תקלה", quota: "מכס�
 const LOG = { login: "כניסה", overview: "צפייה בסקירה", users: "צפייה במשתמשים", notes: "צפייה בתגובות", usage: "צפייה בהצעות", fixed: "תגובה סומנה כתוקנה", unfixed: "תגובה נפתחה מחדש", "delete-note": "תגובה נמחקה", backup: "גיבוי", restore: "שחזור", "restore-pre": "חזרה למצב שלפני השחזור", "passkey-add": "נוסף מכשיר לטביעת אצבע", "passkey-drop": "הוסרו מכשירי טביעת אצבע", "card-drop": "נמחק כרטיס שימוש", "hint:done": "הצעה סומנה כטופלה", "hint:ignore": "הצעה הוסתרה", "hint:show": "הצעה חזרה" };
 const logText = a => { const [k, b, c] = String(a.action).split(":"), who = id => people.find(u => u.id === id)?.nick || "משתמש שנמחק";
   return k === "switch" ? `${SW[b]?.[0] || b}: ${c === "on" ? "הופעל" : "כובה"}` : k === "notify" ? `${NT[b] || b}: ${MODE[c] || c}` : k === "exact-loc" ? "מיקום מדויק של " + who(b) : k === "test-push" ? "בדיקה אל " + who(b) : LOG[a.action] || a.action; };
+// MKT-09: כמה מהמטוסים שהבטחנו באמת עברו, לכל יום. בלי נתון מספיק לא נכנסים לאחוז
+function passPanel(d) {
+  const all = (d.pass || []).map((p, i) => ({ p, day: d.days[i] })).filter(x => x.p && x.p.ok + x.p.land + x.p.far + x.p.none).reverse(), n = p => p.ok + p.land + p.far;
+  const row = ({ p, day }) => [day === d.days.at(-1) ? "היום" : date(day + "T12:00:00Z"), [n(p) ? `${Math.floor(p.ok / n(p) * 100)}% (${num(p.ok)} מתוך ${num(n(p))})` : "אין מספיק נתונים", p.land ? `נחתו קודם: ${num(p.land)}` : "", p.far ? `לא עברו בטווח ובזמן: ${num(p.far)}` : "", n(p) && p.none ? `בלי מספיק נתונים: ${num(p.none)}` : ""].filter(Boolean).join(" · ")];
+  return AK.panel(all.length ? AK.kv(all.map(row)) : h("p", { class: "ak-empty" }, "עוד אין מדידה."),
+    h("p", { class: "ak-note" }, "אחרי התראה על מטוס שמתקרב, השרת בודק אם הוא באמת עבר בטווח שכתוב בהתראה (עד 2 ק\"מ סטייה), עד 2 דקות לפני או אחרי הזמן. התראות \"עכשיו\" ומטוסים שנעלמו מהקליטה לא נכנסים לאחוז. לא נשמר מיקום של אף משתמש."));
+}
 const pct1 = (a, b) => `${num(a)} (${(a / b * 100).toFixed(1)}%)`;
 function drawSystem() {
   const d = data, s = d.settings, H = d.health, set = async (patch, done) => { try { await post("/admin/settings", patch); toast(done); } catch (e) { toast(human(e), "bad"); } await load(true); };
@@ -246,6 +253,7 @@ function drawSystem() {
       ["סריקה אחרונה", H.lastRunAgeSec == null ? "עוד לא" : "לפני " + secs(H.lastRunAgeSec)], ["מקור הטיסות", yes(...src)], ["אזורים", H.groups == null ? null : num(H.groups)],
       ["התראה אחרונה", H.lastPushAgeSec == null ? "עוד לא" : "לפני " + span(H.lastPushAgeSec * 1000)], ["בדיקת תגובות ב-AI", yes(d.ai && s.aiCheck, d.ai ? s.aiCheck ? "פעילה" : "כבויה" : "לא מוגדרת")]]))),
     AK.section("מכסות", AK.panel(AK.meter({ label: "מקומות למנויים", used: d.subs.n, cap: d.subs.max }), AK.meter({ label: "מקור הגיבוי היום", used: d.source.used, cap: d.source.daily }), h("p", { class: "ak-note" }, "המקור הראשי בלי מכסה יומית."))),
+    AK.section("דיוק ההתראות", passPanel(d)),
     AK.section("איכות המיקומים", AK.panel(d.posq?.n ? AK.kv([["דיווחי מיקום", `${num(d.posq.n)} ב-${count(d.posq.days, "יום אחד", "ימים")}`], ["בדיוק נמוך", d.posq.n > d.posq.est ? pct1(d.posq.low, d.posq.n - d.posq.est) : "אין"], ["בלי דיווח דיוק", pct1(d.posq.est, d.posq.n)], ["נפסלו כקפיצה", pct1(d.posq.jump, d.posq.n)]]) : h("p", { class: "ak-empty" }, "עוד אין מדידה."), h("p", { class: "ak-note" }, "דיוק נמוך: המטוס עצמו מדווח שהמיקום שלו לא אמין, מתוך המטוסים ששידרו מיקום בעצמם. בלי דיווח דיוק: המיקום לא הגיע בשידור הרגיל של המטוס, לרוב תחנות על הקרקע חישבו אותו. זו מדידה בלבד, וההתראות לא משתנות לפיה."))),
     AK.section("התראות", AK.rank({ title: "נשלחו ב-14 ימים, לפי סוג", rows: cats.filter(([, v]) => v.ok).map(([k, v]) => ({ label: cat(k), n: v.ok })), empty: "הספירה לפי סוג מתחילה מגרסה 2.49." }),
       cats.some(([, v]) => v.bad) ? AK.rank({ title: "נכשלו ב-14 ימים, לפי סוג", rows: cats.filter(([, v]) => v.bad).map(([k, v]) => ({ label: cat(k), n: v.bad })) }) : null, AK.bars({ title: "התראות שנכשלו", days: d.days, values: d.series.failed }),

@@ -652,7 +652,7 @@
   showAlert = function (p, cat, when, soon, stage, g = p, loc = null) {
     const r = baseShow.apply(this, arguments);
     const b = $("alerts").firstElementChild;
-    try { glance(b, p, when, soon, g, loc); } catch (e) { if (window.skyUi8Debug) console.error(e); }
+    try { glance(b, p, when, g, loc); } catch (e) { if (window.skyUi8Debug) console.error(e); }
     if (b?.dataset.hex === p.hex) b.__live = { p, loc, sos: p.sos, at: Date.now(), near: nearFor(p), km: g.km, min: g.km, minAt: Date.now(), coming: true, // near: הרדיוס שהיה כשההתראה נוצרה
       pass: p.motionKnown && p.kmh >= 50 ? Date.now() + Math.max(0, g.cpaT || 0) * 1000 : NaN }; // pass: מתי הוא אמור לעבור הכי קרוב; בלי תנועה ידועה אין צפי
     if (b?.__live) b.__say = () => say(b.__live);
@@ -726,7 +726,7 @@
     const late = (Date.now() - l.pass) / 1000, ago = n ? passedSec(l, n) : late > 0 && (l.coming || l.min <= l.near) && !cur.gnd ? late : null;
     const when = sos ? (n ? t("now") : tx("noData")) : n?.here ? t("now") : n?.coming ? t("in", { t: mins(n.g.cpaT) }) : ago != null ? tx("passed", { t: mins(ago) }) : tx(n || cur.gnd ? "notComing" : "noData");
     b.classList.toggle("over", !!n?.here && !sos);
-    glance(b, p, when, !!n?.coming && !sos, n?.g || null, l.loc);
+    glance(b, p, when, n?.g || null, l.loc);
     return !!n || !planes.has(l.p.hex);
   }
   // שינוי חלון נתפס לפני הציור, כדי שהטקסט הישן לא יהבהב; הטיימר מכסה סיבוב מסך וחלונות שמוסיפים ומסירים אלמנטים
@@ -735,15 +735,14 @@
     new MutationObserver(reveal).observe($("alerts"), { childList: true });
   }
   document.addEventListener("visibilitychange", reveal); addEventListener("resize", reveal); setInterval(reveal, 500);
-  function glance(b, p, when, soon, g, loc) {
+  function glance(b, p, when, g, loc) {
     if (!b || b.dataset.hex !== p.hex) return;
     const txt = b.querySelector(".alert-txt"); if (!txt) return;
-    const d = g && (soon ? g.cpaKm : g.km), far = g && g.km >= 2; // בלי g: המטוס כבר לא ברשימה, אין מרחק, כיוון או גובה להראות
-    const alt = g && p.altM > 0 ? fmt(p.altM) + " " + t("m") : "";
-    const where = [far ? `${num((d < 10 ? d.toFixed(1) : Math.round(d)) + " " + t("km"))} ${esc(dir(g.bearing))}` : g ? esc(tx("over")) : "", alt ? num(alt) : "", ""].filter(Boolean).join(" · ");
+    // "לאן להסתכל": המרחק והכיוון של המטוס עכשיו. בלי g הוא כבר לא ברשימה, ואין מה להראות
+    const d = g?.km, where = !g ? "" : d >= 2 ? `${num((d < 10 ? d.toFixed(1) : Math.round(d)) + " " + t("km"))} ${esc(dir(g.bearing))}` : esc(tx("over"));
     const sos = p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b>` : "";
     const place = !single() && loc ? `<span class="u8-place"><bdi>${esc(loc.name || t("myLoc"))}</bdi></span>` : "";
-    const html = `${sos}${place}<b class="u8-g1"><bdi>${esc(typeName(p))}</bdi> · ${num(when)}</b><span class="u8-g2">${where}</span>`;
+    const html = `${sos}<b class="u8-g1"><bdi>${esc(typeName(p))}</bdi> · ${num(when)}</b><span class="u8-low">${place}<span class="u8-g2">${where}</span></span>`;
     if (b.__html !== html) txt.innerHTML = b.__html = html; // אותו טקסט לא נכתב שוב: קורא מסך היה מקריא אותו מחדש
     if (!b.querySelector(".u8-mute")) {
       b.querySelector(".alert-x")?.insertAdjacentHTML("beforebegin", `<button class="u8-mute" aria-label="${esc(tx("mute"))}" title="${esc(tx("mute"))}">${svg("mute")}</button>`);

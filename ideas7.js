@@ -18,7 +18,7 @@
       eta: "🛬 לפי המיקום עכשיו: נחיתה בעוד כ-{m} דקות (בערך {t}).",
       day: "🧳 יום הטיסה שלי", dayT: "🧳 יום הטיסה שלי", dayHint: "מספר טיסה שממריאה מנתב\"ג היום, וכמה דקות לוקח לך להגיע לשדה.", dayPh: "למשל LY001", dayDrive: "דקות נסיעה לשדה", dayGo: "לבדוק", dayRow: "{f} ל{c}", dayTimes: "מתוכננת {s} · מעודכנת {e}", dayLeave: "כדאי לצאת מהבית עד {t} (3 שעות לפני ההמראה, ועוד {d} דקות נסיעה).", dayAir: "✈️ הטיסה באוויר עכשיו, {km} ק\"מ ממך.", dayNot: "הטיסה לא נמצאה בלוח ההמראות של השעות הקרובות.", dayFail: "לא הצלחנו לקרוא את לוח נתב\"ג. כדאי לנסות שוב עוד רגע.", dayBad: "צריך מספר טיסה, כמו LY001.", dayLoading: "בודק בלוח נתב\"ג…", dayRm: "לנקות",
       link: "📍 קישור לטיסה", linkT: "📍 קישור \"איפה הטיסה\"", linkHint: "מי שפותח את הקישור רואה את המטוס על המפה, בלי להתקין כלום.", linkShare: "📤 לשתף קישור", linkCopied: "הקישור הועתק.", linkMsg: "איפה הטיסה {f} עכשיו:", linkFound: "📍 הטיסה {f} על המפה.", linkGone: "הטיסה {f} לא באוויר כרגע, או שהיא מחוץ לאזור הכיסוי.",
-      iss: "🛰️ תחנת החלל", issT: "🛰️ מתי רואים את תחנת החלל", issHint: "מעברים בשלושת הימים הקרובים, רק כשחשוך אצלך והתחנה מוארת בשמש. נראית כמו כוכב בהיר שזז מהר.", issRow: "{d}, {t}: מה{a} אל ה{b}, הכי גבוה {e}°, כ-{m} דקות", issNone: "אין מעבר נראה בשלושת הימים הקרובים.", issLoading: "מחשב מסלול…", issFail: "לא הצלחנו להביא את מסלול התחנה. כדאי לנסות שוב מאוחר יותר.", issNoLoc: "צריך מיקום כדי לחשב מעברים.",
+      iss: "🛰️ תחנת החלל", issT: "🛰️ מתי רואים את תחנת החלל", issHint: "מעברים בשלושת הימים הקרובים, רק כשחשוך אצלך והתחנה מוארת בשמש. נראית כמו כוכב בהיר שזז מהר.", issRow: "{d}, {t}: מה{a} אל ה{b}, הכי גבוה {e}°, כ-{m} דקות", issNone: "אין מעבר נראה בשלושת הימים הקרובים.", issLoading: "מחשב מסלול…", issAge0: "נתוני המסלול מהיממה האחרונה.", issAge1: "נתוני המסלול מלפני יום.", issAge2: "נתוני המסלול מלפני יומיים.", issAge: "נתוני המסלול מלפני {n} ימים.", issOld: "ייתכן הבדל של כמה דקות.", issFail: "לא הצלחנו להביא את מסלול התחנה. כדאי לנסות שוב מאוחר יותר.", issNoLoc: "צריך מיקום כדי לחשב מעברים.",
       wall: "🖥️ קיר שמיים", wallClose: "סגירה", wallN: "{n} מטוסים עד 30 ק\"מ", wallNone: "אין כרגע מטוסים קרובים",
       spots: "📍 איפה רואים נחיתות", spotsT: "📍 איפה מטוסים עוברים נמוך ליד נתב\"ג", spotsHint: "מחושב מהמטוסים שעברו מתחת ל-700 מטר ליד השדה, כשהאפליקציה פתוחה. לא כל נקודה היא מקום ציבורי: כדאי לבדוק בשטח, ולא לעצור בכביש מהיר.", spotsRow: "כ-{km} ק\"מ מנתב\"ג ל{dir}, גובה טיפוסי {m} מטר ({n} מעברים)", spotsFew: "עוד אין מספיק מעברים נמוכים. הנתונים נאספים כשהמפה כוללת את אזור נתב\"ג.", spotsMap: "במפה",
       replay: "⏪ 30 הדקות האחרונות", replayAgo: "לפני {m} דקות", replayNow: "עכשיו", replayPlay: "▶️ לנגן", replayStop: "⏸️ לעצור", replayClose: "סגירה", replayFew: "עוד אין מספיק היסטוריה. השידור החוזר נאסף כשהאפליקציה פתוחה.", replayLbl: "זמן בשידור החוזר",
@@ -38,7 +38,7 @@
       eta: "🛬 From where it is now: landing in about {m} minutes (around {t}).",
       day: "🧳 My flight day", dayT: "🧳 My flight day", dayHint: "A flight number leaving Ben Gurion today, and how many minutes it takes you to get to the airport.", dayPh: "e.g. LY001", dayDrive: "Minutes to the airport", dayGo: "Check", dayRow: "{f} to {c}", dayTimes: "Scheduled {s} · updated {e}", dayLeave: "Leave home by {t} (3 hours before takeoff, plus {d} minutes on the road).", dayAir: "✈️ The flight is in the air now, {km} km from you.", dayNot: "That flight isn't on the departures board for the next few hours.", dayFail: "Couldn't read the Ben Gurion board. Try again in a moment.", dayBad: "Enter a flight number, like LY001.", dayLoading: "Checking the Ben Gurion board…", dayRm: "Clear",
       link: "📍 Flight link", linkT: "📍 \"Where's the flight\" link", linkHint: "Whoever opens the link sees the plane on the map, with nothing to install.", linkShare: "📤 Share link", linkCopied: "Link copied.", linkMsg: "Where flight {f} is now:", linkFound: "📍 Flight {f} is on the map.", linkGone: "Flight {f} isn't in the air right now, or it's outside the covered area.",
-      iss: "🛰️ Space station", issT: "🛰️ When to see the space station", issHint: "Passes in the next three days, only when it's dark where you are and the station is lit by the sun. It looks like a bright star moving fast.", issRow: "{d}, {t}: from the {a} to the {b}, highest {e}°, about {m} minutes", issNone: "No visible pass in the next three days.", issLoading: "Working out the orbit…", issFail: "Couldn't get the station's orbit. Try again later.", issNoLoc: "I need your location to work out passes.",
+      iss: "🛰️ Space station", issT: "🛰️ When to see the space station", issHint: "Passes in the next three days, only when it's dark where you are and the station is lit by the sun. It looks like a bright star moving fast.", issRow: "{d}, {t}: from the {a} to the {b}, highest {e}°, about {m} minutes", issNone: "No visible pass in the next three days.", issLoading: "Working out the orbit…", issAge0: "Orbit data from the last 24 hours.", issAge1: "Orbit data from a day ago.", issAge2: "Orbit data from 2 days ago.", issAge: "Orbit data from {n} days ago.", issOld: "Times may be off by a few minutes.", issFail: "Couldn't get the station's orbit. Try again later.", issNoLoc: "I need your location to work out passes.",
       wall: "🖥️ Sky wall", wallClose: "Close", wallN: "{n} planes within 30 km", wallNone: "No planes nearby right now",
       spots: "📍 Where to watch landings", spotsT: "📍 Where planes pass low near Ben Gurion", spotsHint: "Worked out from planes that passed below 700 meters near the airport while the app was open. Not every spot is public: check on site, and never stop on a highway.", spotsRow: "About {km} km {dir} of Ben Gurion, usually {m} meters up ({n} passes)", spotsFew: "Not enough low passes yet. They're collected while the map covers the Ben Gurion area.", spotsMap: "Map",
       replay: "⏪ Last 30 minutes", replayAgo: "{m} minutes ago", replayNow: "Now", replayPlay: "▶️ Play", replayStop: "⏸️ Pause", replayClose: "Close", replayFew: "Not enough history yet. The replay is collected while the app is open.", replayLbl: "Replay time",
@@ -474,6 +474,12 @@
     if (cur) out.push(cur);
     return out;
   }
+  // גיל המסלול לפי התאריך שכתוב בו (epoch בשורה הראשונה: שנה דו-ספרתית ויום בשנה)
+  function tleDays(l1, now = Date.now()) {
+    const y = +l1.slice(18, 20), d = +l1.slice(20, 32);
+    return Math.max(0, Math.floor((now - (Date.UTC(y < 57 ? 2000 + y : 1900 + y, 0, 1) + (d - 1) * 864e5)) / 864e5));
+  }
+  const tleAge = (l1, now) => { const n = tleDays(l1, now); return tx(n < 3 ? "issAge" + n : "issAge", { n }) + (n >= 7 ? " " + tx("issOld") : ""); };
   async function iss() {
     const box = M()?.(tx("issT"), `<p class="hint">${esc(tx("issHint"))}</p><div class="i7-iss" role="status">${esc(tx("issLoading"))}</div>`); if (!box) return;
     const el = box.querySelector(".i7-iss");
@@ -485,6 +491,7 @@
       if (!tle?.l1 || !window.satellite) throw new Error("tle");
       const ps = issPasses(tle, me);
       el.innerHTML = ps.length ? `<ul class="i7-ul">${ps.map(p => { const d = new Date(p.start); return `<li>${esc(tx("issRow", { d: L7().days[d.getDay()], t: hhmm(p.start), a: dir8(p.az0), b: dir8(p.az1), e: Math.round(p.max), m: Math.max(1, Math.round((p.end - p.start) / 60000)) }))}</li>`; }).join("")}</ul>` : esc(tx("issNone"));
+      el.insertAdjacentHTML("beforeend", `<p class="hint">${esc(tleAge(tle.l1))}</p>`);
     } catch { el.textContent = tx("issFail"); }
   }
 
@@ -671,5 +678,5 @@
   setInterval(() => { collect(); refreshWx(); saverNote(); }, 60000);
   setInterval(() => { if (!document.hidden) { noiseRec(); lowRec(); trackHist(); detect(); watchFlip(); snap(); linkTry(); } }, 5000);
   setTimeout(collect, 5000);
-  window.skyIdeas7 = { TX, visible, saver, autoSave, contrailClass, bestHour, issPasses, sunEci, sunlit, etaFor, linkOf, shareFlight, linkOpen, linkTry, yearStats, yearGet, collect, noiseRec, lowRec, trackHist, detect, turnSum, snap, snaps, replay, wall, wallClose, flyover, FLYOVER, goNow, skyToday, noiseReport, myDay, iss, spots, buildSettings, buildButtons, watchFlip };
+  window.skyIdeas7 = { TX, visible, saver, autoSave, contrailClass, bestHour, issPasses, tleAge, sunEci, sunlit, etaFor, linkOf, shareFlight, linkOpen, linkTry, yearStats, yearGet, collect, noiseRec, lowRec, trackHist, detect, turnSum, snap, snaps, replay, wall, wallClose, flyover, FLYOVER, goNow, skyToday, noiseReport, myDay, iss, spots, buildSettings, buildButtons, watchFlip };
 })();

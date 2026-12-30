@@ -103,14 +103,19 @@ test("active runway at Ben Gurion from low planes near the field", async () => {
     ["a", { hex: "a", lat: 32.03, lon: 34.95, altM: 600, vs: -4, track: 297, trackKnown: true }],
     ["b", { hex: "b", lat: 32.02, lon: 34.93, altM: 400, vs: -3, track: 300, trackKnown: true }],
     ["c", { hex: "c", lat: 32.0, lon: 34.85, altM: 500, vs: 8, track: 258, trackKnown: true }],
+    ["c2", { hex: "c2", lat: 32.01, lon: 34.82, altM: 900, vs: 9, track: 260, trackKnown: true }],
     ["d", { hex: "d", lat: 32.3, lon: 35.2, altM: 500, vs: -4, track: 297, trackKnown: true }] // רחוק מהשדה
   ]);
   const w = await loadIdeas(planes);
   assert.equal(w.runwayNow(), "🛬 נוחתים עכשיו במסלול 30 · 🛫 ממריאים ממסלול 26");
   assert.equal((await loadIdeas(new Map())).runwayNow(), "");
+  // MKT-06: אותו סף כמו לוח השמיים. מטוס אחד, או מטוס אחד על כל מסלול, לא קובעים מסלול פעיל
+  const { a, c, b } = Object.fromEntries(planes);
+  assert.equal((await loadIdeas(new Map([["a", a], ["c", c]]))).runwayNow(), "");
+  assert.equal((await loadIdeas(new Map([["a", a], ["b", b], ["x", { ...a, track: 117 }], ["y", { ...a, track: 118 }]]))).runwayNow(), "", "a tie is not an answer");
   const app = await read("app.js"), board = await read("board.js");
   assert.match(app, /runway: window\.runwayNow\?\.\(\)/);
-  assert.match(board, /opts\.runway \?/);
+  assert.match(board, /window\.runwayNow\(\)/); // הלוח שואל שוב בכל ציור, לא רק בפתיחה
 });
 
 test("will I see it: angle, night and clouds", async () => {
