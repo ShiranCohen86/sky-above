@@ -5,16 +5,16 @@ import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import { makeClient } from "./client-harness.mjs";
 import { cleanRecord } from "../lib/flights.mjs";
-import { run } from "../lib/pushhub.mjs";
+import { run, upsert } from "../lib/pushhub.mjs";
 import { overview, assess, shownGap } from "../lib/adminops.mjs";
 import { handleApi, clearApiMemCache } from "../lib/api.mjs";
 import { captureBrowser, workerCapOk } from "../lib/sentry.mjs";
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8"), ui8 = readFileSync(new URL("../ui8.js", import.meta.url), "utf8");
 const seg = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return s.slice(i, j); };
 
-function sky() {
+function sky(alerts = ["narrow", "over"]) {
   let now = Date.UTC(2026, 11, 30, 12); class D extends Date { static now() { return now; } }
-  const c = makeClient({ Date: D, S: { alerts: ["narrow", "over"], near: 5, lead: 3 } });
+  const c = makeClient({ Date: D, S: { alerts, near: 5, lead: 3 } });
   const a = hex => ({ hex, flight: "ELY1", t: "B738", lat: 32.2, lon: 34.7818, track: 180, gs: 250, alt_baro: 9000, seen_pos: 0 });
   return { c, a, go: s => { now += s * 1000; }, see: () => [...c.planes.keys()].sort() };
 }
@@ -31,26 +31,37 @@ test("a full answer without the plane: removed after 20 seconds as before, also 
   go(15); c.ingest([a("bbb222")]); assert.equal(see().length, 2); go(10); c.ingest([a("bbb222")], 0, true, true); assert.equal(see().length, 2);
   go(5); c.ingest([a("bbb222")]); assert.deepEqual(see(), ["bbb222"]);
 });
+test("a plane reported on the ground isn't kept because another source failed", () => {
+  const { c, a, go, see } = sky(), down = { ...a("aaa111"), alt_baro: "ground" }; c.ingest([a("aaa111"), a("bbb222")]);
+  for (let i = 0; i < 3; i++) { go(15); c.ingest([down, a("bbb222")], 0, true, true); } assert.deepEqual(see(), ["bbb222"]);
+});
+test("an emergency plane that is missing during a failure and comes back is announced once", () => {
+  const { c, a, go } = sky(["sos"]), sos = { ...a("aaa111"), squawk: "7700" }, step = (l, lost) => { c.ingest(l, 0, true, lost); for (const x of c.planes.values()) c.enrich(x); c.checkAlerts(); };
+  for (let i = 0; i < 4; i++) { step([sos]); go(15); } for (let i = 0; i < 3; i++) { step([a("bbb222")], true); go(15); } step([sos]); go(5); step([sos]);
+  assert.equal(c.fired.filter(f => f.hex === "aaa111" && f.cat === "sos").length, 1);
+});
 test("only a source that was asked and failed counts, not a source that isn't used", async () => {
-  const ask = async (...bodies) => {
-    const sb = { API_URL: "/api", PUSH_URL: "", location: { origin: "" }, SOURCES: [{ name: "fi" }, { name: "lol" }], srcList: [], drawInfo() {}, cleanRecord: x => x, cacheAgeSec: () => 0, anySignal: () => null, Date, Math, Number, Set, Map, Object, Error, Promise, S: { me: [32, 34.8] }, me: [32, 34.8],
+  const ask = async (srcOk, ...bodies) => {
+    const sb = { srcOk, API_URL: "/api", PUSH_URL: "", location: { origin: "" }, SOURCES: [{ name: "fi" }, { name: "lol" }], srcList: [], drawInfo() {}, cleanRecord: x => x, cacheAgeSec: () => 0, anySignal: () => null, Date, Math, Number, Set, Map, Object, Error, Promise, S: { me: [32, 34.8] }, me: [32, 34.8],
       alertLocs: () => bodies.map((_, i) => ({ ll: [32 + i, 34.8] })), fetch: async () => { const b = bodies.shift(); if (!b) throw new TypeError("net"); return { ok: true, headers: { get: () => null }, json: async () => b }; } };
     vm.createContext(sb); vm.runInContext(seg(app, "async function fetchServer(", "const title = ") + "\nvar go = fetchLive;", sb); return !!(await sb.go()).lost;
   };
-  assert.equal(await ask({ ac: [], sources: ["fi"], failed: [] }), false); assert.equal(await ask({ ac: [], sources: ["fi"], failed: ["lol"] }), true);
-  assert.equal(await ask({ ac: [], sources: ["fi"] }, null), true, "one of the areas didn't load");
+  assert.equal(await ask({}, { ac: [], sources: ["fi"], failed: [] }), false); assert.equal(await ask({ lol: Date.now() - 30000 }, { ac: [], sources: ["fi"], failed: ["lol"] }), true);
+  assert.equal(await ask({}, { ac: [], sources: ["fi"], failed: ["lol"] }), false, "a source that never worked isn't a new failure"); assert.equal(await ask({ lol: Date.now() - 130000 }, { ac: [], sources: ["fi"], failed: ["lol"] }), false, "failing for a long time");
+  assert.equal(await ask({}, { ac: [], sources: ["fi"] }, null), true, "one of the areas didn't load");
 });
 
 // פתיחה אמיתית: gpsFake ו-pushSend מ-app.js, וההסבר מ-ui8.js
-async function open(S0, ok = 0) {
-  const S = { me: [33.82, 35.49], meManual: false, pushOff: false, ...S0 }, calls = [], notes = [], sub = { options: {}, toJSON: () => ({ endpoint: "e" }), unsubscribe: async () => {} };
-  const sb = { S, DEMO: false, store: { get: (k, d) => k === "sky-gps" ? ok : d, set() {} }, safe: f => f, zoneName: () => "Asia/Jerusalem", $: id => id === "note" ? { append() {} } : { hidden: true }, Date, Math, JSON, Error, note: t => notes.push(t), hideNote() {}, pushSync() {}, setInterval() {}, locate() {},
-    document: { createElement: () => ({ addEventListener() {} }), addEventListener() {} }, tx: (k, v) => k + ":" + (v?.p ?? ""), L8: () => ({ gpsAt: ["Beirut", "Cairo", "Amman"] }), PushManager: 1, pushApi: () => "https://api", canNotify: () => true, movedKm: () => 9, keyBytes: () => [], syncBody: () => ({}), savePushSync: async () => {}, dropPushSync: async () => {},
+const SB = { endpoint: "https://fcm.googleapis.com/fcm/send/abc", keys: { p256dh: "BA" + "a".repeat(85), auth: "a".repeat(22) } };
+async function open(S0, ok = 0, full) {
+  const S = { me: [33.82, 35.49], meManual: false, pushOff: false, flights: [], watchHex: [], ...S0 }, calls = [], notes = [], sub = { options: {}, toJSON: () => SB, unsubscribe: async () => {} }; let posted, cached;
+  const sb = { S, DEMO: false, store: { get: (k, d) => k === "sky-gps" ? ok : k === "sky-push-token" ? "T".repeat(24) : d, set() {} }, safe: f => f, zoneName: () => "Asia/Jerusalem", $: id => id === "note" ? { append() {} } : { hidden: true }, Date, Math, JSON, Error, note: t => notes.push(t), hideNote() {}, pushSync() {}, setInterval() {}, locate() {},
+    document: { createElement: () => ({ addEventListener() {} }), addEventListener() {} }, tx: (k, v) => k + ":" + (v?.p ?? ""), L8: () => ({ gpsAt: ["Beirut", "Cairo", "Amman"] }), PushManager: 1, pushApi: () => "https://api", canNotify: () => true, movedKm: () => 9, keyBytes: () => [], dropPushSync: async () => {}, APP_VERSION: "2.58.0", caches: { open: async () => ({ put: async (k, r) => { cached = JSON.parse(await r.text()); } }) }, Response,
     navigator: { serviceWorker: { ready: Promise.resolve({ pushManager: { getSubscription: async () => sub, subscribe: async () => sub } }) } }, pushStatus() {}, save() {}, pushLive: false, pushFull: false, pushSrv: null,
-    fetch: async u => { calls.push(u); return u.endsWith("/key") ? { json: async () => ({ key: "k" }) } : { status: 200, ok: true, json: async () => ({}) }; } };
+    fetch: async (u, o) => { calls.push(u); if (o?.body) posted = JSON.parse(o.body); return u.endsWith("/key") ? { json: async () => ({ key: "k" }) } : { status: 200, ok: true, json: async () => ({}) }; } };
   sb.window = sb; vm.createContext(sb);
-  vm.runInContext(seg(app, "const gpsFake", "function locate(").replaceAll("const ", "var ") + seg(app, "async function pushSend(", '$("push-btn").addEventListener') + "\nvar go = pushSend;" + seg(ui8, "  let gpsTold = false;", "  // ---------- הפעלה"), sb);
-  await Promise.resolve(sb.go(true)).catch(() => {}); return { sent: calls.some(u => /\/push\/sub/.test(u)), notes };
+  vm.runInContext(seg(app, "const gpsFake", "function locate(").replaceAll("const ", "var ") + seg(app, "const syncPlaces", "const pushApi") + seg(app, "async function pushSend(", '$("push-btn").addEventListener') + "\nvar go = pushSend;" + seg(ui8, "  let gpsTold = false;", "  // ---------- הפעלה"), sb);
+  await Promise.resolve(sb.go(true)).catch(() => {}); return { sent: calls.some(u => /\/push\/sub/.test(u)), notes, ...(full ? { posted, cached, S } : {}) };
 }
 test("a saved location in a disrupted area isn't sent to the server, and the reason is explained when the app opens", async () => {
   assert.deepEqual(await open({}), { sent: false, notes: ["gpsSaved:Beirut"] });
@@ -58,6 +69,19 @@ test("a saved location in a disrupted area isn't sent to the server, and the rea
   assert.deepEqual(await open({}, Date.now() + 60000), { sent: true, notes: [] }, "approved: I'm really there");
   assert.deepEqual(await open({ me: [32.08, 34.78] }), { sent: true, notes: [] }, "a normal place");
   assert.deepEqual(await open({ me: null }), { sent: false, notes: [] });
+});
+
+test("while the location is held, changed settings still reach the server, and the last good place stays", async () => {
+  const s = mem(), T = Date.now(), good = { sub: SB, token: "T".repeat(24), lat: 32.0853, lon: 34.7818, acc: 9, locAt: T - 60000, alerts: ["narrow"], flights: [], lead: 3, near: 5, lang: "en", quiet: false, places: [{ n: "work", lat: 32.3, lon: 34.9 }] };
+  await upsert(s, good, T - 60000); const rec = () => [...s.map].find(([k]) => k.startsWith("sub:"))[1];
+  const x = await open({ alerts: ["heli"], flights: [], watchHex: [], lead: 3, near: 5, lang: "en", pushSent: { at: T, lat: 32.0853, lon: 34.7818 } }, 0, true);
+  for (const b of [x.posted, x.cached.body]) { assert.equal(b.hold, true); assert.doesNotMatch(JSON.stringify(b), /33\.8|35\.4|"lat"|"lon"/); }
+  assert.equal((await upsert(s, x.posted, T)).ok, true); const r = rec(); assert.deepEqual([r.alerts, r.places, r.lat, r.lon, r.locAt], [["heli"], undefined, 32.0853, 34.7818, T - 60000]); assert.equal(r.updated, T);
+  const back = await open({ me: [32.09, 34.78], alerts: ["heli"], flights: [], watchHex: [], pushSent: x.S.pushSent }, 0, true); assert.equal(back.posted.lat, 32.09, "a good place is sent as soon as it returns");
+  // הדפדפן החליף כתובת: אותו מכשיר לפי הטוקן. מכשיר לא מוכר לא נרשם בלי מיקום
+  const moved = { ...x.posted, sub: { ...SB, endpoint: SB.endpoint + "2" } };
+  assert.equal((await upsert(s, moved, T)).ok, true); assert.equal([...s.map.values()].find(v => v?.endpoint === moved.sub.endpoint).lat, 32.0853);
+  assert.equal((await upsert(mem(), x.posted, T)).error, "no location"); assert.equal((await upsert(s, { ...x.posted, token: "Z".repeat(24) }, T)).error, "bad token");
 });
 
 const N = Date.UTC(2026, 11, 24, 12), SUB = { endpoint: "https://fcm.googleapis.com/x", keys: { p256dh: "k", auth: "a" }, lat: 32.08, lon: 34.78, alerts: ["over"], flights: [], lead: 3, near: 5, lang: "en", quiet: false, updated: N, locAt: N, created: N };

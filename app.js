@@ -352,7 +352,7 @@ function showLocExplain() {
  noteTimer = armTop($("note"), 864e5, 864e5, () => hideNote());
 }
 const SOURCES=[{name:"adsb.fi",home:"https://adsb.fi"},{name:"adsb.lol",home:"https://adsb.lol"},{name:"FlyItalyADSB",home:"https://flyitalyadsb.com",credit:"Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0"}];
-let fails=0,failWhy="", lastDataAt = 0, dataPartial = false, dataStale = false;
+const srcOk={};let fails=0,failWhy="", lastDataAt = 0, dataPartial = false, dataStale = false;
 const dataState = () => DEMO ? "demo" : lastDataAt ? "ready" : fails ? "error" : "loading";
 const planes = new Map();
 function cleanRecord(a) {
@@ -389,9 +389,10 @@ async function fetchServer(la, lo, signal) {
  const r=await fetch(b+q,{cache:"no-store",signal:anySignal(signal,b===bases[0]?13000:6000)});
  if(!r.ok)throw Object.assign(new Error(r.status),{code:r.status});
  const j=await r.json(),ok=SOURCES.filter(x=>(j.sources||[]).includes(x.name));
+   if(!j.stale)for(const x of ok)srcOk[x.name]=Date.now();
  if(!j.stale&&ok.map(x=>x.name).join()!==srcList.map(x=>x.name).join()){srcList=ok;drawInfo()}
  const age=Math.max(cacheAgeSec(r.headers.get("Age"),j.now,Date.now()),Math.min(180,Number(j.age)||0));
- return{ac:(j.ac||[]).map(cleanRecord).filter(Boolean).map(a=>({...a,_age:age,_stale:!!j.stale})),now:j.now||Date.now(),lost:!!j.failed?.length,partial:!!j.failed?.length||ok.length<2,stale:!!j.stale,age};
+ return{ac:(j.ac||[]).map(cleanRecord).filter(Boolean).map(a=>({...a,_age:age,_stale:!!j.stale})),now:j.now||Date.now(),lost:(j.failed||[]).some(n=>Date.now()-srcOk[n]<12e4),partial:!!j.failed?.length||ok.length<2,stale:!!j.stale,age};
  } catch (e) {
  if(signal?.aborted)throw e;
  e.code||=Date.now()-t0>12000||e.name==="TimeoutError"?"slow":e.name==="TypeError"?"net":"err";
@@ -434,7 +435,8 @@ function ingest(list, extraAge = 0, fresh = true, lost) {
  for (const raw of Array.isArray(list) ? list : []) {
  try {
  const a = cleanRecord(raw);
- if (!a || a.alt_baro === "ground") continue;
+ if (!a) continue;
+  if (a.alt_baro === "ground") { const g = lost && planes.get(a.hex); if (g) g.seen = Math.min(g.seen, now - 7e4); continue; } // נחת: לא מחכים למקור שנפל
  const recAge = raw._age ?? extraAge, recFresh = fresh && !raw._stale;
  const call = (a.flight || "").trim();
  let p = planes.get(a.hex);
@@ -500,7 +502,7 @@ async function load(force) {
  ingest(res.ac, res.age || 0, !res.stale, res.lost);
  if (!DEMO && res.ac.length) store.set("sky-last-planes", { at: Date.now() - (res.age || 0) * 1e3, ac: res.ac.slice(0, 120) });
  const hadFails = fails > 0;
- fails = 0; nextLoadAt = Date.now() + (picked || res.stale || [...planes.values()].some(p => p.approaching) ? 5000 : 15000); lastDataAt = Date.now() - (res.age || 0) * 1e3; dataPartial = !!res.partial; dataStale = !!res.stale;
+ fails = 0; nextLoadAt = Date.now() + (picked || res.stale || [...planes.values()].some(p => p.approaching && !p.stale) ? 5000 : 15000); lastDataAt = Date.now() - (res.age || 0) * 1e3; dataPartial = !!res.partial; dataStale = !!res.stale;
  if (noteKind === "data") $("note").hidden = true;
  if (hadFails && $("data-live")) $("data-live").textContent = t("dataBack");
  } catch (e) {
@@ -1291,7 +1293,7 @@ function pushStatus() {
 let pushLive=false,pushTimer=0,pushForce=false,pushRetryMs=60000,pushFull=false,pushErr=false,pushBusy=0;
 const syncPlaces = () => [store.get("sky-ideas", {})?.places].flat().filter(x => x?.on && x.n && x.ll?.every(Number.isFinite)).slice(0, 3)
  .map(x => ({ n: String(x.n).slice(0, 20), lat: +x.ll[0].toFixed(4), lon: +x.ll[1].toFixed(4), ...(x.h0 != null && x.h1 != null && x.h0 !== x.h1 ? { h0: x.h0, h1: x.h1 } : {}) }));
-const syncBody = () => ({ places: syncPlaces(), token: pushToken(), lat: +S.me[0].toFixed(4), lon: +S.me[1].toFixed(4), acc: S.meAcc ?? null, manual: S.meManual, locAt: S.meAt || Date.now(), alerts: S.alerts, flights: S.flights, hexes: S.watchHex.map(w => w.h), lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, quietFrom: S.quietFrom, quietTo: S.quietTo, sound: S.sound, voice: S.voice, ver: APP_VERSION, tz: -new Date().getTimezoneOffset(), zone: zoneName(), ...(({ digest, pickup, takeoff, dx, watch, vis }) => ({ digest: !!digest, pickup, takeoff, dx, watch, vis }))(store.get("sky-ideas", {}) || {}) });
+const syncBody = () => ({ places: syncPlaces(), token: pushToken(), ...(savedFake() ? { hold: true } : { lat: +S.me[0].toFixed(4), lon: +S.me[1].toFixed(4) }), acc: S.meAcc ?? null, manual: S.meManual, locAt: S.meAt || Date.now(), alerts: S.alerts, flights: S.flights, hexes: S.watchHex.map(w => w.h), lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, quietFrom: S.quietFrom, quietTo: S.quietTo, sound: S.sound, voice: S.voice, ver: APP_VERSION, tz: -new Date().getTimezoneOffset(), zone: zoneName(), ...(({ digest, pickup, takeoff, dx, watch, vis }) => ({ digest: !!digest, pickup, takeoff, dx, watch, vis }))(store.get("sky-ideas", {}) || {}) });
 async function savePushSync(key) {
  try {
  const body = syncBody();
@@ -1326,8 +1328,9 @@ function pushSync(force, now) {
 document.addEventListener("visibilitychange", () => { if (document.hidden) pushSync(false, true); });
 addEventListener("pagehide", () => pushSync(false, true));
 async function pushSend(force) {
- if (DEMO || S.pushOff || !pushApi() || !S.me || !("PushManager" in window) || !canNotify() || savedFake()) return;
- const sent = S.pushSent || {}, moved = !sent.at || movedKm(S.me, [sent.lat, sent.lon]) > .5;
+ if (DEMO || S.pushOff || !pushApi() || !S.me || !("PushManager" in window) || !canNotify()) return;
+ const sent = S.pushSent || {}, held = savedFake(), moved = !sent.at || !held && !(movedKm(S.me, [sent.lat, sent.lon]) <= .5);
+ if (held && !sent.at) return;
  if (!force && !moved && Date.now() - sent.at < 6 * 3600000 && pushLive) return;
  const reg = await navigator.serviceWorker.ready;
  let sub = await reg.pushManager.getSubscription();
