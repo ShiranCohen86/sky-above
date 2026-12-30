@@ -29,12 +29,13 @@ test("no other server file keeps its own copy of the formula", () => {
   // srccompare: באמצע מדידה (MKT-10), לא משנים אותו עד הסוף
   const files = readdirSync(new URL("../lib/", import.meta.url)).filter(f => f.endsWith(".mjs") && !["geo.mjs", "srccompare.mjs"].includes(f));
   assert.ok(files.length > 20);
-  for (const f of files) assert.doesNotMatch(readFileSync(new URL("../lib/" + f, import.meta.url), "utf8"), /\* ?(111|110\.\d|94)\b|\b11[01]\.\d/, f);
+  for (const f of files) assert.doesNotMatch(readFileSync(new URL("../lib/" + f, import.meta.url), "utf8"), /\* ?(111|110\.\d|94)\b|\b11[01]\.\d|\b111 ?\*|\b6371/, f);
 });
 test("a queued stage survives the date line and stops when the user moved over 2 km", () => {
   const ok = (a, b) => queuedStillWanted({ lead: 3, lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] }, "abc123", 1e12);
   assert.equal(ok([-17.7, 179.996], [-17.7, -179.996]), true);
   assert.equal(ok([32.08 + 0.018, 34.78], [32.08, 34.78]), true);
+  assert.equal(ok([32.08 + 0.01802, 34.78], [32.08, 34.78]), true); // הקירוב הישן נתן כאן 2.0002
   assert.equal(ok([32.08 + 0.0181, 34.78], [32.08, 34.78]), false);
 });
 test("busy hours stay after a 7 km move far north, and restart after a real move", async () => {
