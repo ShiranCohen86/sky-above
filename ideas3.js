@@ -463,6 +463,7 @@
     const b = $("search-btn");
     if (b && b.getAttribute("aria-label") !== tx("srchBtn")) { b.setAttribute("aria-label", tx("srchBtn")); b.title = tx("srchBtn"); b.querySelector("span").textContent = tx("srchBtn"); }
   };
+  $("lang")?.addEventListener("change", searchBtnLabel); // עם שאר המסך, לא עד שנייה אחר כך
   addEventListener("click", e => { // לחיצה מחוץ לפאנל סוגרת, בלי לגנוב את הפעולה
     if (searchBox && !document.querySelector(".modal-backdrop.i2") && !e.target.closest("#search-panel,#search-btn")) closeSearch(false);
   }, true);
