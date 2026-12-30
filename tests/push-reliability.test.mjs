@@ -1,11 +1,12 @@
 // אמינות התראות: מנוי שבור לא מת בשקט ולא מרעיל את health לנצח.
+import { createECDH } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { upsert, run, healthOf, authPauseMs, AUTH_DEAD_STREAK } from "../lib/pushhub.mjs";
 import { b64u } from "../lib/webpush.mjs";
 
 const NOW = 1_700_000_000_000;
-const p256dh = b64u(Uint8Array.from({ length: 65 }, (_, i) => (i === 0 ? 4 : i)));
+const p256dh = createECDH("prime256v1").generateKeys("base64url"); // מפתח חדש בכל הרצה, כמו של דפדפן
 const auth = b64u(new Uint8Array(16).fill(7));
 const sub = { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh, auth }, lat: 32, lon: 34.8, alerts: ["over"], lead: 3, near: 5, lang: "he", quiet: false, updated: NOW };
 const plane = [{ hex: "abc123", flight: "ELY1", t: "B738", lat: 32, lon: 34.8, alt_baro: 10000, gs: 0, track: 0 }];

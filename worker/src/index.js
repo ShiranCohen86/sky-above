@@ -11,7 +11,7 @@ import { begin, store, report, tick, FI } from "../../lib/srccompare.mjs";
 import { route } from "../../lib/route.mjs";
 import { tlvBoard } from "../../lib/tlv.mjs";
 import { groupNew, groupScore, groupView, groupLeave } from "../../lib/groups.mjs";
-import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, auditUsersLog, listUsersAudit, saveNote, listNotes, deleteNote, markFixed, unmarkFixed, groupNotes, fixedOf, hashIp, sameKey, VIEWS } from "../../lib/feedback.mjs";
+import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, auditUsersLog, listUsersAudit, saveNote, dayRoom, listNotes, deleteNote, markFixed, unmarkFixed, groupNotes, fixedOf, hashIp, sameKey, VIEWS } from "../../lib/feedback.mjs";
 import { requestMeta, adminUsers } from "../../lib/adminusers.mjs";
 import { forgetCard, pruneCards, people } from "../../lib/insights.mjs";
 import { errorBatch } from "../../lib/errbatch.mjs";
@@ -49,6 +49,7 @@ export class Hub extends DurableObject {
     if (!(await opsSettings(this.ctx.storage)).feedbackOpen) return { error: "closed" };
     if (!(await allowed(this.ctx.storage, who))) return { error: "too many" };
     if (!(await allowed(this.ctx.storage, "all-notes", Date.now(), NOTES_PER_HOUR))) return { error: "too many" };
+    if (!(await dayRoom(this.ctx.storage))) return { error: "too many" };
     const id = await saveNote(this.ctx.storage, text, lang);
     // הבדיקה האוטומטית וההתראה למנהל רצות מיד אחרי השמירה, ב-alarm, בלי לעכב את המשתמש
     if (worthTriage(text)) await this.wake(await enqueue(this.ctx.storage, id)); // ספאם/קצר לא שורף AI (סריקת עומק 52)
@@ -59,7 +60,7 @@ export class Hub extends DurableObject {
   async markFixed(ids, ver, who) { let n = 0; for (const id of ids) if (await markFixed(this.ctx.storage, id, ver)) n++; if (n) await auditUsersLog(this.ctx.storage, who, Date.now(), "fixed"); return n > 0 && n === ids.length; }
   async unmarkFixed(id, who) { const ok = await unmarkFixed(this.ctx.storage, id); if (ok) await auditUsersLog(this.ctx.storage, who, Date.now(), "unfixed"); return ok; }
   async forget(id) { return forgetCard(this.ctx.storage, id); }
-  async groupNew() { return groupNew(this.ctx.storage); }
+  async groupNew(who) { return groupNew(this.ctx.storage, Date.now(), who); }
   async groupScore(b) { return groupScore(this.ctx.storage, b.id, b.mid, b.name, b.scores); }
   async groupView(b) { return groupView(this.ctx.storage, b.id, b.mid); }
   async groupLeave(b) { return groupLeave(this.ctx.storage, b.id, b.mid); }
@@ -376,7 +377,7 @@ export default {
       if (!["new", "score", "view", "leave"].includes(kind)) return json(req, { error: "not found" }, 404);
       if (!allow("grp:" + kind + ":" + ipKey(clientIp(req)), kind === "new" ? 3 : 20, kind === "new" ? 3600000 : 300000)) return json(req, { error: "too many" }, 429, { "Retry-After": "300" });
       const body = (await readJson(req)) || {};
-      const r = kind === "new" ? await hub(env).groupNew() : kind === "score" ? await hub(env).groupScore(body) : kind === "leave" ? await hub(env).groupLeave(body) : await hub(env).groupView(body);
+      const r = kind === "new" ? await hub(env).groupNew(await hashIp(req.headers.get("CF-Connecting-IP"), env.IP_HASH_SECRET)) : kind === "score" ? await hub(env).groupScore(body) : kind === "leave" ? await hub(env).groupLeave(body) : await hub(env).groupView(body);
       return json(req, r, r.ok ? 200 : r.error === "not found" ? 404 : r.error === "full" ? 409 : r.error === "too many" ? 429 : 400, { "Cache-Control": "no-store" });
     }
     // "תוקן בגרסה X" למי שכתב: רק לפי מזהי התגובות שנשמרו אצלו בטלפון (175)

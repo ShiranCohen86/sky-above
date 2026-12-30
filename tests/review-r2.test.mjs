@@ -1,4 +1,5 @@
 // סבב 2 של הסוכנים (19.12, 2.17.1): שלבי התראה, מכסה, שלבים מתוזמנים, נדיר, קצב פנייה, מה חדש ותפעול
+import { createECDH } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -12,7 +13,7 @@ await import("../cats.js");
 const { alertStageDue, CATS } = globalThis;
 const read = p => readFile(new URL("../" + p, import.meta.url), "utf8");
 const NOW = 1_700_000_000_000;
-const p256dh = b64u(Uint8Array.from({ length: 65 }, (_, i) => (i === 0 ? 4 : i)));
+const p256dh = createECDH("prime256v1").generateKeys("base64url"); // מפתח חדש בכל הרצה, כמו של דפדפן
 const auth = b64u(new Uint8Array(16).fill(7));
 const ME = [32, 34.8];
 const sub = (x = {}) => ({ endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh, auth }, lat: ME[0], lon: ME[1], alerts: ["narrow"], flights: [], lead: 3, near: 5, lang: "he", quiet: false, updated: NOW, ...x });

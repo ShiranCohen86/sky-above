@@ -1,6 +1,7 @@
 // קבוצה A (שרת, גבוה) 2026-12-22: ממצאים 4-8.
 // 4 סריקה טורית/תקציב קריאות חותך קבוצות, 5 נראות fallback ב-health,
 // 6 דילול/שריפת תקציב adsb.lol, 7 יתומים תחת MAX_SUBS, 8 מרוצי DO.
+import { createECDH } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { run, healthOf, pacingFor, upsert, remove, notePush, flushTests, vapid,
@@ -8,7 +9,7 @@ import { run, healthOf, pacingFor, upsert, remove, notePush, flushTests, vapid,
 import { b64u } from "../lib/webpush.mjs";
 
 const NOW = Date.parse("2026-12-20T10:00:00Z"), DAY = "2026-12-20";
-const p256dh = b64u(Uint8Array.from({ length: 65 }, (_, i) => (i === 0 ? 4 : i)));
+const p256dh = createECDH("prime256v1").generateKeys("base64url"); // מפתח חדש בכל הרצה, כמו של דפדפן
 const auth = b64u(new Uint8Array(16).fill(7));
 const mem = seed => { const m = new Map(Object.entries(seed || {})); return { map: m,
   get: async k => m.get(k), put: async (k, v) => m.set(k, v), delete: async k => m.delete(k),

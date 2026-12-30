@@ -1,5 +1,6 @@
 // תקציב מקורות, מגבלת הקריאות של Cloudflare,
 // מינויים מזויפים, והצפה של adsb.fi.
+import { createECDH } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -8,7 +9,7 @@ import { b64u } from "../lib/webpush.mjs";
 import { fromSource, retryAfterMs, coolingUntil } from "../lib/flights.mjs";
 
 const NOW = Date.UTC(2026, 11, 19, 12, 0);
-const p256dh = b64u(Uint8Array.from({ length: 65 }, (_, i) => (i === 0 ? 4 : i)));
+const p256dh = createECDH("prime256v1").generateKeys("base64url"); // מפתח חדש בכל הרצה, כמו של דפדפן
 const auth = b64u(new Uint8Array(16).fill(7));
 const body = n => ({ sub: { endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, keys: { p256dh, auth } }, lat: 32, lon: 34.8, alerts: ["over"], lead: 3, near: 5, lang: "he", quiet: false });
 const sub = (lat, lon) => ({ endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh, auth }, lat, lon, alerts: ["over"], lead: 3, near: 5, lang: "he", quiet: false, updated: NOW });

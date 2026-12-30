@@ -20,5 +20,6 @@
   "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
   // יומני ריצה ב-Cloudflare, כדי לראות תקלות של ה-cron
-  "observability": { "enabled": true }
+  // נשמר רק מה שהקוד רושם ב-console, בלי יומן אוטומטי של כל בקשה
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
 }
