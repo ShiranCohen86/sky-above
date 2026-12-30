@@ -211,7 +211,7 @@
     const list = mine();
     mapObj = L.map(el, { zoomControl: false, attributionControl: true, worldCopyJump: true });
     const l = (typeof LAYERS === "object" && (LAYERS[S.layer] || LAYERS.terrain)) || null;
-    if (l) L.tileLayer(l.url, { maxZoom: 8, attribution: l.attr || "" }).addTo(mapObj);
+    if (l) tiles(l.url, 8, l.k, l.attr).addTo(mapObj);
     const all = [];
     for (const x of list) { const pts = gcPath(x.from, x.to); all.push(...pts); L.polyline(pts, { color: "#b96a00", weight: 3, opacity: .9 }).addTo(mapObj); for (const a of [x.from, x.to]) L.circleMarker([a.lat, a.lon], { radius: 4, color: "#1e3a8a", fillOpacity: 1 }).addTo(mapObj).bindTooltip(a.iata || place(a)); }
     if (all.length) mapObj.fitBounds(all, { padding: [16, 16], maxZoom: 6 }); else mapObj.setView([32, 34.8], 3);

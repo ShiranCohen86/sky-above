@@ -217,19 +217,19 @@ function applyLang() {
  drawLegend(); drawVoiceHint();
  if (pendingVersion && !$("update-bar").hidden) showUpdateBar(pendingVersion);
 }
-const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/", ATTR = "Powered by Esri | HERE, Garmin, © OpenStreetMap contributors";
 const LAYERS = {
- terrain: { url: ESRI + "World_Topo_Map/MapServer/tile/{z}/{y}/{x}", attr: "Powered by Esri | HERE, Garmin, FAO, NOAA, USGS", max: 19, k: "topographic" },
- street: { url: ESRI + "World_Street_Map/MapServer/tile/{z}/{y}/{x}", attr: "Powered by Esri | HERE, Garmin, USGS", max: 19, k: "streets" },
+ terrain: { url: ESRI + "World_Topo_Map/MapServer/tile/{z}/{y}/{x}", attr: ATTR, max: 19, k: "topographic" },
+ street: { url: ESRI + "World_Street_Map/MapServer/tile/{z}/{y}/{x}", attr: ATTR, max: 19, k: "streets" },
  sat: { url: ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}", attr: "Powered by Esri | Maxar, Earthstar Geographics", max: 19, labels: ESRI + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", lk: "imagery/labels" },
  dark: { url: ESRI + "Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", attr: "Powered by Esri | HERE, Garmin", max: 16, k: "dark-gray", labels: ESRI + "Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}" }
 };
 const tilesOff = () => !!globalThis.srcOff?.("Esri");
-function tiles(url, max, k) {
+function tiles(url, max, k, attribution = "") {
  const key = globalThis.ESRI_KEY;
  if (tilesOff()) return L.layerGroup();
- if (key && k) return L.tileLayer(`https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/${k}/static/tile/{z}/{y}/{x}?token=${key}`, { maxZoom: max, tileSize: 512, zoomOffset: -1 });
- return L.tileLayer(key ? url.replace("server.arcgisonline.com/ArcGIS", "ibasemaps-api.arcgis.com/arcgis") + "?token=" + key : url, { maxZoom: max });
+ if (key && k) return L.tileLayer(`https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/${k}/static/tile/{z}/{y}/{x}?token=${key}`, { attribution, maxZoom: max, tileSize: 512, zoomOffset: -1 });
+ return L.tileLayer(key ? url.replace("server.arcgisonline.com/ArcGIS", "ibasemaps-api.arcgis.com/arcgis") + "?token=" + key : url, { attribution, maxZoom: max });
 }
 let booted;const failRoute=()=>{if(booted)return;const s=location.hash==="#settings";$("settings").hidden=!s;$("main").hidden=s;setNav(s?"nav-settings":"nav-map");if(s)scrollTo(0,0)};
 addEventListener("hashchange",failRoute);
@@ -259,7 +259,7 @@ if (RM) {
  map.flyTo = (a, z, o) => map.setView(a, z, o);
 }
 let base = null, over = null, srcList = [], curLayer = null;
-const autoTried = new Set();
+const autoTried = new Set(); let mapRetry = 0, mapDown = false;
 function setLayer(id, persist = true) {
  if (!LAYERS[id]) id = "terrain";
  const l = LAYERS[id];
@@ -268,12 +268,16 @@ function setLayer(id, persist = true) {
  curLayer = id;
  let fails = 0, loaded = false;
  base = tiles(l.url, l.max, l.k).addTo(map);
- base.on("tileload", () => { loaded = true; fails = 0; });
+ base.on("tileload", () => { loaded = true; fails = 0; mapDown = false; });
  base.on("tileerror", () => {
   if (curLayer !== id || ++fails < (loaded ? 8 : 4)) return;
   autoTried.add(id);
   const next = ["street", "terrain", "sat"].find(x => x !== id && !autoTried.has(x));
   if (next) setLayer(next, false);
+  else if (!mapRetry) {
+   if (!mapDown && navigator.onLine !== false) more().then(() => note(t("tilesFail"), false, "explain")).catch(() => {});
+   mapDown = true; mapRetry = setTimeout(() => { mapRetry = 0; autoTried.clear(); setLayer(S.layer, false); }, 6e4);
+  }
  });
  if (l.labels && !(globalThis.ESRI_KEY && l.k)) over = tiles(l.labels, l.max, l.lk).addTo(map);
  $("layers-btn").hidden = $("layer").disabled = tilesOff();
@@ -440,7 +444,7 @@ function sosSeen(a, now, fresh = true) {
  return DEMO || now - sosFirst.get(a.hex) >= SOS_CONFIRM_MS ? k : "";
 }
 function dropOld(now, ms) {
- for (const [hex, p] of planes) if (now - p.seen > (p.down ? 2e4 : ms)) { if (p.marker) map.removeLayer(p.marker); const tl = p.trail?.length > 1 && !p.down; if (p.alerted || p.ls || tl) ghost.set(hex, [now, p.alerted, p.alertStages, p.ls, ...(tl ? [p.trail] : [])]); planes.delete(hex); sosFirst.delete(hex); if (hex !== picked) EXTRA.delete(hex); }
+ for (const [hex, p] of planes) if (now - p.seen > (p.down ? 2e4 : ms)) { if (p.marker) map.removeLayer(p.marker); const tl = p.trail?.length > 1 && !p.down; if (p.alerted || p.ls || tl) ghost.set(hex, [now, p.alerted, p.alertStages, p.ls, ...(tl ? [[p.trail, p.seen, p.call]] : [])]); planes.delete(hex); sosFirst.delete(hex); if (hex !== picked) EXTRA.delete(hex); }
 }
 function ingest(list, extraAge = 0, fresh = true, lost) {
  const now = Date.now();
@@ -452,7 +456,7 @@ function ingest(list, extraAge = 0, fresh = true, lost) {
  const recAge = raw._age ?? extraAge, recFresh = fresh && !raw._stale;
  const call = (a.flight || "").trim();
  let p = planes.get(a.hex);
- if (!p) { const g = ghost.get(a.hex) || []; p = { hex: a.hex, alerted: g[1] || 0, alertStages: g[2], ls: g[3], ...(now - g[0] < 3e5 && g[4] ? { trail: g[4] } : {}) }; planes.set(a.hex, p); }
+ if (!p) { const g = ghost.get(a.hex) || [], tl = g[4]; if (tl) g.length = 4; p = { hex: a.hex, alerted: g[1] || 0, alertStages: g[2], ls: g[3], ...(tl && now - tl[1] < 12e4 && tl[2] === call ? { trail: tl[0] } : {}) }; planes.set(a.hex, p); }
  let t0 = now - ((a.seen_pos || 0) + recAge) * 1000;
  if(p.lat0===a.lat&&p.lon0===a.lon&&a.gs>30&&p.t0<t0)t0=p.t0;
  if (p.lat0 != null) {
@@ -498,7 +502,7 @@ function ingest(list, extraAge = 0, fresh = true, lost) {
  }
  if (lost) for (const p of planes.values()) if (now - p.seen > 2e4) p.stale = true;
  dropOld(now, lost ? 9e4 : 2e4);
- for (const [hex, g] of ghost) if (now - g[0] > 72e5) ghost.delete(hex);
+ for (const [hex, g] of ghost) if (now - g[0] > 72e5) ghost.delete(hex); else if (g[4] && now - g[4][1] > 12e4) g.length = 4;
  extraSweep(now);
 }
 let loadSeq = 0, loadCtl = null, loadInFlight = false, nextLoadAt = 0, loadTimer = 0;
@@ -911,7 +915,7 @@ function loadExtra(hex) {
  if (!x.route && now - x.routeAt > retryMs && typeof API_URL === "string" && API_URL && /^[A-Z0-9]{3,8}$/.test(call)) {
  x.routeAt = now;
  fetch(`${API_URL.replace(/\/$/, "")}/route?call=${call}`, { signal: globalThis.AbortSignal?.timeout?.(6000) }).then(r => r.ok ? r.json() : null)
-  .then(j => { if (!j) return; const ok = !!(j.route?.from && j.route.to), was = x.noRoute; x.noRoute = !ok; if (ok) x.route = j.route; if (ok || !was) redraw(); }).catch(() => {});
+  .then(j => { if (!j || x.routeCall !== call) return; const ok = !!(j.route?.from && j.route.to), was = x.noRoute; x.noRoute = !ok; if (ok) x.route = j.route; if (ok || !was) redraw(); }).catch(() => {});
  }
 }
 function drawExtra() {
@@ -1401,14 +1405,7 @@ $("delete-data").addEventListener("click", async e => {
  setTimeout(() => { b.textContent = t("deleteData"); }, 5000);
  return;
  }
- try {
- if (store.get("sky-card")) await more(), await dropCard();
- if (store.get("sky-ideas", {})?.group) await loadIdeas(), await window.skyIdeas6.leave(true);
- await unsub(); // אחרון: אם משהו לפניו נכשל, ההתראות עוד רשומות ואפשר לנסות שוב
- } catch { note(t("deleteFail"), false, "explain"); deleteArmed = 0; return; }
- try { await caches.delete("sky-recent"); const st = await caches.open("sky-static"); for (const r of await st.keys()) if (/arcgis|openstreetmap|opentopomap/.test(r.url)) await st.delete(r); } catch {}
- try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s).filter(k => k.startsWith("sky-"))) s.removeItem(k); } catch {}
- location.href = "./";
+ try { await more(); await wipeData(); } catch { note(t("deleteFail"), false, "explain"); deleteArmed = 0; }
 });
 $("fb-open-settings").addEventListener("click", e => more().then(() => openFeedback(e.currentTarget)).catch(lazyFail));
 navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.hex) enterFromAlert(e.data.hex, e.data.ctx); });
@@ -1662,7 +1659,10 @@ function checkArea() {
 map.on("moveend", checkArea);
 $("area-back").addEventListener("click", () => map.setView(me, Math.max(map.getZoom(), 9)));
 function loadPhoto(hex, redraw) {
- if (!DEMO && !globalThis.srcOff?.("Planespotters") && /^[0-9a-f]{6}$/.test(hex)) more().then(() => fetchPhoto(hex, redraw)).catch(() => {});
+ if (DEMO || globalThis.srcOff?.("Planespotters") || !/^[0-9a-f]{6}$/.test(hex)) return;
+ const x = extraGet(hex), now = Date.now();
+ if (x.photo || now - x.photoAt <= 3e5) return;
+ x.photoAt = now; more().then(() => fetchPhoto(hex, x, redraw)).catch(() => {});
 }
 document.body.classList.toggle("nolabels", !S.labels);
 applyLang();

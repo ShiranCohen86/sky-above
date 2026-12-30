@@ -169,7 +169,7 @@ function makeBoot({ seed = {}, sessionSeed = {}, fetchImpl } = {}) {
     for (const f of ["lang.js", "data.js", "config.js", "cats.js", "changelog.js", "app.js"]) await run(f);
     await flush();
   };
-  return { sandbox, els, timers, fetches, geo, cacheDeletes, docListeners, getEl, boot, flush,
+  return { sandbox, els, timers, fetches, geo, cacheDeletes, docListeners, getEl, boot, run, flush,
     wasUnsubscribed: () => unsubscribed,
     settings: () => JSON.parse(sandbox.localStorage.getItem("sky-settings") || "{}") };
 }
@@ -256,7 +256,7 @@ test("35: delete-my-data wipes every sky-* key on the device and nothing else", 
     : noData(url, opts);
   const b = makeBoot({ fetchImpl, seed,
     sessionSeed: { "sky-updated-to": "{}", "sky-admin": "secret", "other-session": "keep" } });
-  await b.boot();
+  await b.boot(); await b.run("more.js"); vm.runInContext('lazyJs["more.js"] = Promise.resolve()', b.sandbox); // המחיקה עצמה נטענת מ-more.js
   const btn = b.getEl("delete-data");
   btn.click(); // לחיצה ראשונה רק מחמשת
   await b.flush();
@@ -285,7 +285,7 @@ test("35: delete-my-data keeps everything when the server does not confirm", asy
     "sky-ideas": "{}", "sky-push-token": JSON.stringify("tokentokentoken1234"),
     "sky-welcomed": "true", "sky-seen-version": JSON.stringify(APP_VERSION),
   } });
-  await b.boot();
+  await b.boot(); await b.run("more.js"); vm.runInContext('lazyJs["more.js"] = Promise.resolve()', b.sandbox); // המחיקה עצמה נטענת מ-more.js
   const btn = b.getEl("delete-data");
   btn.click(); btn.click();
   await b.flush();

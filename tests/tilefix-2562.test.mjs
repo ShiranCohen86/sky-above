@@ -31,7 +31,7 @@ test("one tile error does not switch or persist the layer", async () => {
   const app = await read("app.js");
   assert.match(app, /function setLayer\(id, persist = true\)/);
   assert.match(app, /loaded \? 8 : 4/, "fallback only after several failures");
-  assert.match(app, /base\.on\("tileload", \(\) => \{ loaded = true; fails = 0; \}\)/, "a loaded tile cancels fallback");
+  assert.match(app, /base\.on\("tileload", \(\) => \{ loaded = true; fails = 0; mapDown = false; \}\)/, "a loaded tile cancels fallback");
   assert.match(app, /setLayer\(next, false\)/, "auto fallback is temporary, not saved");
   assert.match(app, /if \(persist\) \{ S\.layer = id; save\(\); autoTried\.clear\(\); \}/);
   assert.ok(!/tileerror.*setLayer\("street"\)/.test(app), "old single-error street switch is gone");

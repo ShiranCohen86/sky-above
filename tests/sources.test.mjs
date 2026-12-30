@@ -44,7 +44,7 @@ test("the map keeps a short credit for the layer and the live sources, with the 
   const run = (srcList, layer) => new Function("$", "esc", "t", "S", "curLayer", "srcList", cut("const ESRI =", "\n};") + "\n};\n" + cut("const SOURCES=", "\n") + "\n" + cut("const tilesOff", "\n") + "\n" + cut("function drawInfo()", "\nconst PANELS") + "\ndrawInfo(); return SOURCES;")(id => els[id] ||= {}, x => x, k => k, { layer }, null, srcList);
   const S = run([], "terrain"); run([S[0], S[2]], "terrain");
   const text = x => x.replace(/<[^>]+>/g, "");
-  assert.equal(text(els.credit.innerHTML), "Powered by Esri | HERE, Garmin, FAO, NOAA, USGS · adsb.fi · FlyItalyADSB · sources");
+  assert.equal(text(els.credit.innerHTML), "Powered by Esri | HERE, Garmin, © OpenStreetMap contributors · adsb.fi · FlyItalyADSB · sources");
   assert.ok(text(els.infobox.innerHTML).includes("Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0"));
   for (const id of ["credit", "infobox"]) assert.match(els[id].innerHTML, /<a href="sources\.html"/);
   run([], "street"); assert.match(text(els.credit.innerHTML), /^Powered by Esri/);

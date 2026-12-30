@@ -1,7 +1,7 @@
 // MKT-15: מתג אחד (config.js) מכבה כל מקור שאין לנו אישור אליו, בשרת ובאפליקציה, והאפליקציה נשארת שלמה
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { planesCached, clearPlanesCache } from "../lib/flights.mjs";
 import { handleApi } from "../lib/api.mjs";
 import { route } from "../lib/route.mjs";
@@ -57,7 +57,7 @@ test("a layer that was removed falls back to the default map", () => {
   assert.ok(layerRun("topo").made[0][0].includes("World_Topo_Map"));
 });
 test("card: no photo request, and a drawing of the model instead", () => off(() => {
-  const calls = []; new Function("DEMO", "more", cut("\nfunction loadPhoto(", "\n}\n") + "\n}\n" + 'loadPhoto("abc123");')(false, async () => { calls.push("photo"); });
+  const calls = []; new Function("DEMO", "more", "extraGet", cut("\nfunction loadPhoto(", "\n}\n") + "\n}\n" + 'loadPhoto("abc123");')(false, async () => { calls.push("photo"); }, () => ({ photoAt: 0 }));
   assert.deepEqual(calls, []);
   const box = { dataset: {}, innerHTML: "" };
   new Function("$", "EXTRA", "picked", "planes", "planeShape", "SELECTED_COLOR", "esc", "label", "t", cut("function drawExtra()", "function unpick()") + "drawExtra();")(() => ({ querySelector: () => box }), new Map(), "abc123", new Map([["abc123", {}]]), () => "<path d='M0 0'/>", "#f00", x => x, () => "", k => k);
@@ -73,10 +73,11 @@ test("card: a flight with no known route is remembered as unknown, and a new fli
 test("trail: a plane that drops out for a moment keeps the points the app collected", () => {
   const ctx = { planes: new Map(), ghost: new Map(), sosFirst: new Map(), EXTRA: new Map(), picked: null, map: { removeLayer() {} } };
   const drop = new Function(...Object.keys(ctx), cut("function dropOld(", "function ingest(") + "return dropOld;")(...Object.values(ctx)), pts = [[32, 34, 900], [32.1, 34, 950]];
-  ctx.planes.set("a1", { hex: "a1", seen: 0, trail: pts }); ctx.planes.set("b2", { hex: "b2", seen: 0, trail: pts, down: 1 }); drop(1e6, 2e4);
-  assert.deepEqual(ctx.ghost.get("a1")?.[4], pts); assert.equal(ctx.ghost.has("b2"), false, "a landed plane starts a new trail");
-  const back = new Function("ghost", "planes", "a", "now", "let p;" + cut(" if (!p) { const g = ghost.get(a.hex)", "\n") + "return p;");
-  assert.deepEqual(back(ctx.ghost, new Map(), { hex: "a1" }, 1e6 + 6e4).trail, pts); assert.equal(back(ctx.ghost, new Map(), { hex: "a1" }, 1e6 + 6e5).trail, undefined);
+  const T = 1e7; ctx.planes.set("a1", { hex: "a1", call: "ELY1", seen: T - 3e4, trail: pts }); ctx.planes.set("b2", { hex: "b2", seen: T - 3e4, trail: pts, down: 1 }); drop(T, 2e4);
+  assert.equal(ctx.ghost.get("a1")?.[4][0], pts); assert.equal(ctx.ghost.has("b2"), false, "a landed plane starts a new trail");
+  const back = (now, call = "ELY1") => new Function("ghost", "planes", "a", "now", "call", "let p;" + cut(" if (!p) { const g = ghost.get(a.hex)", "\n") + "return p;")(new Map([["a1", [...ctx.ghost.get("a1")]]]), new Map(), { hex: "a1" }, now, call).trail;
+  assert.equal(back(T + 6e4), pts); assert.equal(back(T + 6e4, "ELY2"), undefined, "another flight"); assert.equal(back(T + 6e5), undefined, "too long ago");
+  ctx.planes.set("c3", { hex: "c3", call: "ELY1", seen: T - 72e5, trail: pts }); drop(T, 2e4); ctx.ghost.set("a1", ctx.ghost.get("c3")); assert.equal(back(T + 6e4), undefined, "the phone slept: measured from the last report, not from the removal");
 });
 test("sources and privacy pages list only what is in use", async () => {
   const page = async (files, lang) => { const els = {}, el = id => els[id] ||= { innerHTML: "", textContent: "" };
@@ -96,4 +97,31 @@ test("status: one allowed live source is not called a partial answer", async () 
     ("/api", null, async () => new Response(JSON.stringify({ ac: [], sources, failed: [], now: Date.now() })), () => {}, x => x);
   assert.equal((await ask(["FlyItalyADSB"])).partial, true); assert.equal((await ask(["adsb.fi", "FlyItalyADSB"])).partial, false);
   await off(async () => assert.equal((await ask(["FlyItalyADSB"])).partial, false));
+});
+test("card: a late answer for the previous flight number is ignored", async () => {
+  const x = { photoAt: 0, routeAt: 0, route: null }, p = { call: "ELY1" }, wait = {};
+  const load = new Function("planes", "extraGet", "DEMO", "S", "picked", "drawExtra", "drawSheet", "drawTrackSoon", "loadPhoto", "API_URL", "fetch", "let trailDirty;" + cut("function loadExtra(", "function drawExtra()") + "return loadExtra;")(new Map([["abc123", p]]), () => x, false, {}, "", () => {}, () => {}, () => {}, () => {}, "/api", u => new Promise(r => { wait[u.split("call=")[1]] = route => r({ ok: true, json: async () => ({ route }) }); }));
+  const tick = () => new Promise(r => setTimeout(r)); load("abc123"); p.call = "ELY2"; load("abc123");
+  wait.ELY2({ from: {}, to: { iata: "LHR" } }); await tick(); wait.ELY1({ from: {}, to: { iata: "JFK" } }); await tick(); assert.equal(x.route.to.iata, "LHR");
+  x.route = null; x.routeAt = 0; load("abc123"); p.call = "ELY3"; load("abc123"); wait.ELY2(null); await tick(); assert.equal(x.noRoute, false);
+});
+test("the small maps (my flights, heat map) go through the same switch", async () => {
+  for (const f of (await readdir(new URL("../", import.meta.url))).filter(f => f.endsWith(".js"))) {
+    let s = await read(f); if (f === "app.js") s = s.replace(cut("function tiles(", "\n}\n"), ""); assert.doesNotMatch(s, /L\.tileLayer/, f + " must use tiles()");
+  }
+  const i3 = await read("ideas3.js"), fn = i3.slice(i3.indexOf("function drawMap(box)"), i3.indexOf("// ייצוא היומן"));
+  const run = () => { const made = [], lay = () => ({ addTo() { return this; }, bindTooltip() {} }), L = { map: () => ({ setView() {}, fitBounds() {} }), tileLayer: (u, o) => { made.push([u, o]); return lay(); }, layerGroup: lay };
+    new Function("L", "S", "mine", cut("const ESRI =", "let booted;") + "let mapObj = null;" + fn + "drawMap({ querySelector: () => ({}) });")(L, { layer: "terrain" }, () => []); return made; };
+  assert.match(run()[0][0], /server\.arcgisonline/); assert.match(run()[0][1].attribution, /Esri.*OpenStreetMap/);
+  await off(() => assert.deepEqual(run(), [])); await off(() => assert.match(run()[0][0], /token=KEY$/), "KEY");
+});
+test("map: when every layer fails it goes back to the chosen one, says so once and retries", async () => {
+  const notes = [], timers = [], S = { layer: "dark" }, ref = {}; let live = null;
+  const layer = u => { const h = {}, l = { u, h, addTo() { if (!/Reference/.test(u)) live = l; return l; }, on(e, f) { h[e] = f; return l; } }; return l; };
+  const go = new Function("L", "map", "$", "S", "save", "esc", "t", "navigator", "more", "note", "setTimeout", "let base = null, over = null, srcList = [], curLayer = null;" + cut("const autoTried =", "\n") + "\n" + cut("const ESRI =", "let booted;") + cut("const SOURCES=", "\n") + "\n" + cut("function setLayer(", "const PANELS") + "return setLayer;")
+    ({ tileLayer: layer, layerGroup: layer }, { removeLayer() {} }, i => ref[i] ||= { children: [] }, S, () => {}, x => x, k => k, { onLine: true }, async () => {}, k => notes.push(k), f => timers.push(f));
+  const failAll = () => { for (let i = 0; i < 40; i++) live.h.tileerror(); };
+  go("dark"); failAll(); await 0; await new Promise(r => setTimeout(r)); assert.deepEqual(notes, ["tilesFail"]); assert.equal(timers.length, 1);
+  timers.shift()(); assert.match(live.u, /Dark_Gray/); assert.equal(S.layer, "dark");
+  failAll(); await new Promise(r => setTimeout(r)); assert.equal(notes.length, 1, "no second message"); assert.equal(timers.length, 1, "still retrying");
 });

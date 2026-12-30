@@ -34,7 +34,7 @@
 - `ADSB_LOL_API_KEY`: בקשת מפתח חינמי באתר adsb.lol, מכפיל מכסה יומית 500→1,000. מוגדר כ-secret ב-Worker: Cloudflare Dashboard → Workers & Pages → `sky-above` → Settings → Variables and Secrets. נשלח כ-`x-api-key` רק מהשרת ורק אם מוגדר; לא מגיע ללקוח ולא לריפו.
 - `FLYITALYADSB_API_KEY`: מפתח חינמי של FlyItalyADSB, secret ב-Worker (וגם ב-Vercel ליציאת ה-fallback). נשלח כ-`X-Api-Key` רק מהשרת; בלי מפתח המקור כבוי בשקט. חינמי 30/דקה ו-300K/חודש, רדיוס בק"מ; שער גלובלי ב-DO (20/דקה, 8,000/יום, `FLYITALY_DAY` עוקף את היומי) סופר ישיר+fallback יחד. קרדיט באפליקציה: Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0.
 - השובל מצויר מנקודות שהאפליקציה אספה מאז שנפתחה. `/api/track` נשאר בתשובה ריקה לגרסאות ישנות.
-- מתג המקורות ב-`config.js` (הסבר ב-`lib/licensed.mjs`): `LICENSED_ONLY = true` מכבה כל מקור שברשימת `NEEDS_OK`, ואת אריחי המפה עד שיש `ESRI_KEY`. צריך גרסה חדשה כדי שיגיע לטלפונים.
+- מתג המקורות ב-`config.js` (הסבר ב-`lib/licensed.mjs`): `LICENSED_ONLY = true` מכבה כל מקור שברשימת `NEEDS_OK`, ואת אריחי המפה עד שיש `ESRI_KEY`. צריך גרסה חדשה כדי שיגיע לטלפונים. **לא מדליקים לפני `MKT-11`, בלי מפתח FlyItalyADSB או בלי מפתח Esri:** ההתראות ייחלשו כשהמכסה תיגמר, ולמפה לא יהיה רקע.
 - airplanes.live הוסר ב-2026-12-19: ה-API החינמי נסגר באוגוסט 2026 ומחזיר 403 בלי מפתח.
 
 ## תקלת שליחה אצלנו (מפתח VAPID/JWT)

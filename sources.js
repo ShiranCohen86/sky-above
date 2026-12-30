@@ -13,7 +13,7 @@
       ["data.gov.il", "https://data.gov.il", "https://data.gov.il/terms", ["לוח הטיסות של נתב\"ג, מרשות שדות התעופה", "The Ben Gurion flight board, from the Israel Airports Authority"], SITE],
       ["Planespotters.net", "https://www.planespotters.net", "https://www.planespotters.net/photo/api", ["תמונות מטוסים. הזכויות של הצלם, ששמו מופיע ליד התמונה", "Plane photos. © the photographer named next to each photo"], SITE]]],
     [["מפות", "Maps"], [
-      ["Powered by Esri", "https://www.esri.com", "https://www.esri.com/en-us/legal/terms/data-attributions", ["מפת שטח, רחובות, לוויין ומפה כהה. מקורות: HERE, Garmin, FAO, NOAA, USGS, Maxar, Earthstar Geographics", "Terrain, street, satellite and dark maps. Sources: HERE, Garmin, FAO, NOAA, USGS, Maxar, Earthstar Geographics"], SITE]]],
+      ["Powered by Esri", "https://www.esri.com", "https://www.esri.com/en-us/legal/terms/data-attributions", ["מפת שטח, רחובות, לוויין ומפה כהה. מקורות: HERE, Garmin, FAO, NOAA, USGS, © OpenStreetMap contributors (ODbL), Maxar, Earthstar Geographics", "Terrain, street, satellite and dark maps. Sources: HERE, Garmin, FAO, NOAA, USGS, © OpenStreetMap contributors (ODbL), Maxar, Earthstar Geographics"], SITE]]],
     [["מזג אוויר וחלל", "Weather and space"], [
       ["Weather data by Open-Meteo.com", "https://open-meteo.com", "https://open-meteo.com/en/license", ["עננים, ראות, רוח ואיכות אוויר. איכות האוויר מבוססת על CAMS של Copernicus", "Clouds, visibility, wind and air quality. Air quality is based on CAMS (Copernicus)"], ["CC BY 4.0. הנתונים מעובדים", "CC BY 4.0. Data is processed"]],
       ["CelesTrak", "https://celestrak.org", "https://celestrak.org/usage-policy.php", ["מסלול תחנת החלל", "The space station's orbit"], SITE]]],
