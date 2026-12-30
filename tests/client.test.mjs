@@ -171,7 +171,7 @@ test("client: missing track/speed means no invented motion or CPA", () => {
   assert.equal(p.gsKnown, false);
   const pos = extractFn("pos", { kyAt, kxAt });
   assert.deepEqual([...pos(p)], [31.9, 34.78]); // לא זז צפונה
-  const geom = extractFn("geom", { cpaLand: globalThis.cpaLand, PREDICT_MAX_S: globalThis.PREDICT_MAX_S, dlon, kxAt, kyAt, cpaOf: () => [-1, 0] });
+  const geom = extractFn("geom", { PREDICT_MAX_S: globalThis.PREDICT_MAX_S, dlon, kxAt, kyAt, cpaOf: () => [-1, 0] });
   const enrich = extractFn("enrich", { EXTRA: new Map(), PREDICT_MAX_S: 60, dlon, pos, geom, alertLocs: () => [{ id: "me", ll: [32.0853, 34.7818] }], me: [32.0853, 34.7818], CATS: [], S: { alerts: [], flights: [], lead: 3 }, KX: () => 94, kyAt, kxAt, KY: () => kyAt(32.0853), matchFlight: () => "", nearFor: () => 5 });
   enrich(p);
   assert.equal(p.motionKnown, false);

@@ -534,7 +534,7 @@ function alertLocs(fresh) {
 }
 function geom(p, ll) {
  const x = dlon(p.lon, ll[1]) * kxAt(ll[0]), y = (p.lat - ll[0]) * kyAt(ll[0]), km = Math.hypot(x, y);
- const [cpaT, cpaKm] = p.motionKnown ? cpaLand(x, y, p.kmh, p.hdg ?? p.track, p.rateNow ?? p.rate ?? 0, p.landS - Math.min((Date.now() - p.t0) / 1000, PREDICT_MAX_S)) : [-1, km];
+ const [cpaT, cpaKm] = p.motionKnown ? cpaOf(x, y, p.kmh, p.hdg ?? p.track, p.rateNow ?? p.rate ?? 0, p.landS - Math.min((Date.now() - p.t0) / 1000, PREDICT_MAX_S)) : [-1, km];
  return { km, cpaT, cpaKm, bearing: (Math.atan2(x, y) * 180 / Math.PI + 360) % 360 };
 }
 function enrich(p) {
