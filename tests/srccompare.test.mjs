@@ -29,6 +29,7 @@ test("a difference in age or in category is not a difference in coverage", () =>
   assert.deepEqual(total(C.compare([ac("aaaaa1", { seen_pos: 61 })], [ac("aaaaa1", { seen_pos: 59 })], center)), [0, 0, 0, 0, 1]);
   assert.deepEqual(total(C.compare([ac("aaaaa1")], [ac("aaaaa1", { seen_pos: 90 })], center)), [0, 0, 0, 1, 0]);
   assert.deepEqual(total(C.compare([ac("aaaaa1", { category: "C2" })], [ac("aaaaa1")], center)), [0, 0, 0, 0, 0], "a vehicle by one source is a vehicle");
+  assert.deepEqual(total(C.compare([ac("aaaaa1")], [ac("aaaaa1", { category: "C1" })], center)), [0, 0, 0, 0, 0]);
   const r = C.compare([ac("aaaaa1")], [ac("aaaaa1", { seen_pos: undefined }), ac("aaaaa2", { seen_pos: undefined })], center);
   assert.deepEqual([r.src.fi.seen, r.src.fly.seen], [[1, 0], [2, 2]], "planes without an age are visible in the summary");
 });
@@ -48,7 +49,7 @@ test("missing fields and age are measured only on planes both sources see", () =
 test("a source that fails, is stale or answers with nothing is counted apart, not as an empty sky", async () => {
   const s = mem(), some = [ac("aaaaa1"), ac("aaaaa2"), ac("aaaaa3")], put = async p => C.store(s, "center", await C.sample(center, p), T0);
   await put(from(some, { sources: [], ac: [] })); await put(async () => { throw new Error("x"); }); await put(from({ ac: some, stale: true }, some)); await put(from(some, [])); await put(from([], some));
-  const h = s.m.get("cmp:center").hours[12]; assert.deepEqual(h.fail, [0, 2, 2, 1, 1]); assert.equal(h.n, 0); assert.deepEqual(h.bands, []);
+  const h = s.m.get("cmp:center").hours[12]; assert.deepEqual(h.fail, [0, 2, 2, 1, 1]); assert.equal(h.n, 0); assert.deepEqual(h.alone, [3, 3], "how many the other source saw"); assert.deepEqual(h.bands, []);
   await put(from(some.slice(0, 2), [])); assert.equal(s.m.get("cmp:center").hours[12].n, 1, "a quiet sky is still a sample");
 });
 test("sums grow by Israel hour and hold no plane, user or position", async () => {
@@ -85,8 +86,8 @@ async function worker() {
     .replace('import Anthropic from "@anthropic-ai/sdk";', "class Anthropic {}").replace(/from "\.\.\/\.\.\/lib\//g, `from "${new URL("lib/", root).href}`);
   const f = join(await mkdtemp(join(tmpdir(), "sky-cmp-")), "w.mjs"); await writeFile(f, src); return import(pathToFileURL(f).href);
 }
-async function rig(answer) {
-  const W = await worker(), s = mem(), H = new W.Hub({ storage: s }, {}), x = { s, urls: [], waits: [], logs: [], checks: 0, broken: false };
+async function rig(answer, hubEnv = {}) {
+  const W = await worker(), s = mem(), H = new W.Hub({ storage: s }, hubEnv), x = { s, urls: [], waits: [], logs: [], checks: 0, broken: false };
   const stub = { check: async () => { x.checks++; return {}; }, cmpBegin: id => H.cmpBegin(id), cmpStore: (id, d) => H.cmpStore(id, d), cmpReport: () => { if (x.broken) throw new Error("x"); return H.cmpReport(); } };
   x.env = { HUB: { idFromName: () => 1, get: () => stub }, FLYITALYADSB_API_KEY: "k", PLANES_API: "https://backup.example/api/planes" };
   x.start = async (min, e = x.env) => { const w = []; await W.default.scheduled({ scheduledTime: T0 + min * MIN }, e, { waitUntil: p => w.push(p) }); return Promise.all(w); };
@@ -107,7 +108,7 @@ test("the scheduled run: the alert scan starts at once, the sources are asked 25
     assert.deepEqual(total(x.s.m.get("cmp:center").hours[12] || Object.values(x.s.m.get("cmp:center").hours)[0]), [1, 0, 0, 0, 0]);
     x.urls.length = 0; await x.run(0); await x.run(2, { ...x.env, FLYITALYADSB_API_KEY: "" }); assert.equal(x.urls.length, 0);
     const at = Array.from({ length: 360 }, (_, i) => i).find(i => C.reportDue(T0 + i * MIN)); await x.run(at);
-    const line = x.logs.map(l => JSON.parse(l)).find(l => l.event === "source-compare"); assert.equal(line.area, "center"); assert.equal(line.done, false); assert.ok(line.hours);
+    const line = x.logs.map(l => JSON.parse(l)).find(l => l.event === "source-compare"); assert.equal(line.area, "center"); assert.equal(line.done, false); assert.ok(line.hours); assert.deepEqual(line.cols.fail, C.FAILS); assert.equal(line.cols.band.length, 5);
     x.broken = true; const n = x.checks; await x.run(at); assert.equal(x.checks, n + 1, "a failure never touches the scan"); assert.ok(x.logs.some(l => /source-compare-failed/.test(l)));
   } finally { x.done(); }
 });
@@ -117,4 +118,8 @@ test("only the source without a quota may use the backup exit", async () => {
     await x.run(2); const b = x.urls.filter(u => /backup\.example/.test(u)); assert.equal(b.length, 1); assert.match(b[0], /src=fi$/); assert.equal(x.urls.filter(u => /flyitalyadsb/.test(u)).length, 1);
     assert.deepEqual(Object.values(x.s.m.get("cmp:center").hours)[0].fail, [0, 0, 1, 0, 0]);
   } finally { x.done(); }
+});
+test("the owner's daily cap reaches the measurement through the server", async () => {
+  const x = await rig(() => ok({ ac: [] }), { FLYITALY_DAY: "4000" }); x.s.m.set("gb", { "fly-day": { n: 3000, at: Date.now() } });
+  try { await x.run(2); assert.equal(x.urls.length, 0); assert.equal(Object.values(x.s.m.get("cmp:center").hours)[0].fail[0], 1); } finally { x.done(); }
 });
