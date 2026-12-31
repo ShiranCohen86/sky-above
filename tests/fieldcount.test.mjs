@@ -28,12 +28,12 @@ test("present and missing fields are counted from the raw answer, and emergency 
   assert.equal(await x.run(2), "ok"); await x.run(REPORT);
   const l = lineOf(x);
   assert.deepEqual(l.fi, [3, 2, 2, 3]); assert.deepEqual(l.fly, [3, 2, 1, 3], "a broken record is not a plane");
-  assert.deepEqual(l.both, [2, 2, 1]); assert.deepEqual(l.alarm, [0, 1, 0], "an emergency only adsb.fi reported"); assert.deepEqual(l.n, [1]); assert.equal(l.cols.src.length, 4);
+  assert.deepEqual(l.both, [2, 2, 1]); assert.deepEqual(l.alarm, [0, 1, 0, 0, 0], "an emergency only adsb.fi reported"); assert.deepEqual(l.n, [1]); assert.equal(l.cols.src.length, 4);
 });
 test("adsb.fi through the backup exit was already cleaned: only squawk is counted there", async () => {
   const x = rig(u => /opendata/.test(u) ? new Response("no", { status: 403 }) : /backup/.test(u) ? ok({ ac: fi, sources: ["adsb.fi"], now: Date.now() }) : ok({ ac: fi }));
   await x.run(2); await x.run(REPORT);
-  assert.deepEqual(lineOf(x).fi, [3, 2, 0, 0]); assert.deepEqual(lineOf(x).fly, [3, 2, 2, 3]); assert.deepEqual(lineOf(x).alarm, [1, 0, 0]);
+  assert.deepEqual(lineOf(x).fi, [3, 2, 0, 0]); assert.deepEqual(lineOf(x).fly, [3, 2, 2, 3]); assert.deepEqual(lineOf(x).alarm, [1, 0, 0, 0, 0]);
 });
 test("the count makes no request of its own and leaves the running comparison exactly as it was", async () => {
   const a = rig(both(fi)), b = rig(both(fi)); await a.run(2, true); await b.run(2, false);
@@ -55,4 +55,7 @@ test("the server runs it, and the numbers never reach the app", async () => {
   const w = await readFile(new URL("../worker/src/index.js", import.meta.url), "utf8"), api = await readFile(new URL("../lib/api.mjs", import.meta.url), "utf8");
   assert.match(w, /withFields\(p => tick\(hub\(env\), p,/); assert.match(w, /async fieldsAdd\(s\)/); assert.match(w, /async fieldsReport\(\)/);
   assert.match(api, /\(\{ srcStats, \.\.\.rest \}\) => rest/, "the counts live only inside srcStats, which the client API drops");
+});
+test("an emergency on a plane the other source does not see at all is counted apart", async () => {
+  const x = rig(both([ac("aaaaa1"), ac("bbbbb1", { squawk: "7600" })])); await x.run(2); await x.run(REPORT); assert.deepEqual(lineOf(x).alarm, [0, 0, 0, 1, 1]);
 });

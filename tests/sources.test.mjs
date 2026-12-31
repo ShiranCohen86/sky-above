@@ -41,7 +41,7 @@ test("every outside server in the code is on the sources page and in the privacy
 });
 test("the map keeps a short credit for the layer and the live sources, with the full wording and the sources page one tap away", async () => {
   const app = await read("app.js"), els = {}, cut = (a, b) => app.slice(app.indexOf(a), app.indexOf(b, app.indexOf(a)));
-  const run = (srcList, layer) => new Function("$", "esc", "t", "S", "curLayer", "srcList", cut("const LAYERS =", "function tiles(") + cut("const SOURCES=", "\n") + "\n" + cut("function drawInfo()", "\nconst PANELS") + "\ndrawInfo(); return SOURCES;")(id => els[id] ||= {}, x => x, k => k, { layer }, null, srcList);
+  const run = (srcList, layer) => new Function("$", "esc", "t", "S", "curLayer", "srcList", "let base = null;" + cut("const HERE =", "function tiles(") + cut("const SOURCES=", "\n") + "\n" + cut("function drawInfo()", "\nconst PANELS") + "\ndrawInfo(); return SOURCES;")(id => els[id] ||= {}, x => x, k => k, { layer }, null, srcList);
   const S = run([], "terrain"); run([S[0], S[2]], "terrain");
   const text = x => x.replace(/<[^>]+>/g, "");
   assert.equal(text(els.credit.innerHTML), "© OpenStreetMap contributors · adsb.fi · FlyItalyADSB · sources"); // בלי מפתח: גיבוי OSM

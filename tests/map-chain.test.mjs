@@ -6,17 +6,17 @@ const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
 const app = await read("app.js"), i3 = await read("ideas3.js"), cut = (s, a, b) => s.slice(s.indexOf(a), s.indexOf(b, s.indexOf(a)));
 const ESRI_K = "fake-esri-key-000000000", STATIC = /static-map-tiles-api/, SAT = /World_Imagery/, OSM = /tile\.openstreetmap/, CARTO = /basemaps\.cartocdn\.com/;
 // הקוד האמיתי של המפה, עם Leaflet מדומה. bad = כתובות שנכשלות
-function boot({ esri = ESRI_K, carto = "", layer = "terrain", bad = [], cfg } = {}) {
-  const made = [], on = new Map(), els = {}, timers = [], notes = [], el = i => els[i] ||= { children: [], innerHTML: "" };
-  const mk = () => { const live = new Set(); return { live, removeLayer: x => live.delete(x) }; }, map = mk();
-  const L = { tileLayer: (url, o) => { const h = {}, x = { url, o, on: (e, f) => { h[e] = f; return x; }, addTo: m => { m.live.add(x); x.m = m; return x; }, fire: e => h[e]?.({}) }; made.push(x); return x; } };
+function boot({ esri = ESRI_K, carto = "", layer = "terrain", bad = [], cfg, tiles = 4 } = {}) {
+  const made = [], on = new Map(), els = {}, timers = [], notes = [], ev = {}, el = i => els[i] ||= { children: [], innerHTML: "" };
+  const mk = () => { const live = new Set(); return { live, hasLayer: x => live.has(x), removeLayer: x => live.delete(x) }; }, map = mk();
+  const L = { tileLayer: (url, o) => { const h = {}, x = { url, o, options: o, on: (e, f) => { h[e] = f; return x; }, addTo: m => { m.live.add(x); x.m = m; return x; }, fire: e => h[e]?.({}) }; made.push(x); return x; } };
   const S = { layer }, g = { ESRI_KEY: esri, CARTO_KEY: carto };
-  const code = cut(app, "const LAYERS =", "let booted;") + cut(app, "let base = null, over", "const PANELS") + cut(app, "let esriAsked", "globalThis.addEventListener") + cut(app, "const SOURCES=", "\n") + "\n" + cut(i3, "  function smallMap(", "\n  }\n") + "\n  }\n";
-  const api = new Function("globalThis", "L", "map", "$", "S", "save", "esc", "t", "addEventListener", "setTimeout", "clearTimeout", "extra", "mapNote", "fetch", code + "return { setLayer, smallMap, loadEsriKey, remap };")
-    (g, L, map, el, S, () => {}, x => x, k => k, () => {}, f => timers.push(f), () => {}, async () => {}, () => notes.push(1), async () => ({ ok: true, json: async () => cfg }));
+  const code = cut(app, "const HERE =", "let booted;") + cut(app, "let base = null, over", "const PANELS") + cut(app, "let esriAsked", "globalThis.addEventListener") + cut(app, "const SOURCES=", "\n") + "\n" + cut(i3, "  function smallMap(", "\n  }\n") + "\n  }\n";
+  const api = new Function("globalThis", "L", "map", "$", "S", "save", "esc", "t", "addEventListener", "setTimeout", "clearTimeout", "extra", "mapNote", "fetch", "queueMicrotask", code + "return { setLayer, drawInfo, smallMap, loadEsriKey, remap };")
+    (g, L, map, el, S, () => {}, x => x, k => k, (e, f) => { ev[e] = f; }, f => timers.push(f), () => {}, async () => {}, () => notes.push(1), async () => ({ ok: true, json: async () => cfg }), f => f());
   // כל שכבה שעל המפה נכשלת או נטענת, עד שהמצב יציב
-  const settle = m => { for (let i = 0; i < 12; i++) { const x = [...m.live].find(x => !x.done); if (!x) return; if (bad.some(r => r.test(x.url))) { for (let k = 0; k < 4 && m.live.has(x); k++) x.fire("tileerror"); if (m.live.has(x)) x.done = 1; } else { x.fire("tileload"); x.done = 1; } } };
-  return { ...api, g, S, map, made, timers, mk, settle, shown: m => [...(m || map).live].map(x => x.url), credit: () => els.credit.innerHTML.replace(/<[^>]+>/g, "").split(" · ")[0], html: () => els.credit.innerHTML,
+  const settle = m => { for (let i = 0; i < 12; i++) { const x = [...m.live].find(x => !x.done); if (!x) return; if (bad.some(r => r.test(x.url))) { for (let k = 0; k < tiles && m.live.has(x); k++) x.fire("tileerror"); x.fire("load"); if (m.live.has(x)) x.done = 1; } else { x.fire("tileload"); x.fire("load"); x.done = 1; } } };
+  return { ...api, g, S, map, ev, bad, made, timers, mk, settle, shown: m => [...(m || map).live].map(x => x.url), credit: () => els.credit.innerHTML.replace(/<[^>]+>/g, "").split(" · ")[0], html: () => els.credit.innerHTML,
     show(id = layer) { api.setLayer(id, false); settle(map); return this; } };
 }
 
@@ -56,9 +56,27 @@ test("small maps (my flights, heat map) are never blank, and show the credit of 
   }
   const x = boot({ layer: "sat", carto: "fake-carto", bad: [SAT] }), m = x.mk(); x.smallMap(m, 8); x.settle(m); assert.match(x.shown(m)[0], OSM);
 });
+test("one or two tiles on screen are enough to notice a refused map, big or small", () => {
+  for (const tiles of [1, 2, 3]) for (const [carto, want] of [["fake-carto", CARTO], ["", OSM]]) {
+    const x = boot({ carto, tiles, bad: carto ? [STATIC] : [STATIC, SAT] }).show(); assert.match(x.shown()[0], want, `main, ${tiles}`);
+    const y = boot({ carto, tiles, bad: [STATIC] }), m = y.mk(); y.smallMap(m, 8); y.settle(m); assert.match(y.shown(m)[0], want, `small, ${tiles}`);
+  }
+});
+test("after a short loss of network the chosen map comes back", () => {
+  const x = boot({ carto: "fake-carto", layer: "dark" }).show(); assert.match(x.shown()[0], STATIC);
+  x.bad.push(STATIC, CARTO); const [t] = x.map.live; for (let i = 0; i < 9; i++) t.fire("tileerror"); x.settle(x.map); assert.match(x.shown()[0], OSM);
+  x.bad.length = 0; x.ev.online(); x.settle(x.map); assert.match(x.shown()[0], STATIC); assert.match(x.credit(), /^Powered by Esri/); assert.equal(x.S.layer, "dark");
+  const n = x.made.length; x.ev.online(); assert.equal(x.made.length, n, "a working map is left alone");
+});
+test("the credit follows the tiles on screen, also after a small map moved on, and a closed small map is left alone", () => {
+  const x = boot({ carto: "fake-carto" }).show(), m = x.mk(); x.bad.push(STATIC); x.smallMap(m, 8); x.settle(m); assert.match(x.shown(m)[0], CARTO);
+  x.drawInfo(); assert.match(x.shown()[0], STATIC); assert.match(x.credit(), /^Powered by Esri/);
+  const y = boot({ carto: "fake-carto" }), c = y.mk(); y.smallMap(c, 8); const [t] = c.live; c.live.clear(); for (let i = 0; i < 4; i++) t.fire("tileerror"); assert.equal(c.live.size, 0); assert.equal(y.made.length, 1);
+});
 test("both small maps use it", async () => { assert.match(i3, /smallMap\(mapObj, 8\);/); assert.match(await read("ideas6.js"), /smallMap\?\.\(heatMap, 13\)/); });
 test("the credit on the small maps is not hidden by the styles; the main map has its own credit line", async () => {
   for (const f of ["style.css", "ui8.css", "ideas3.js", "ideas6.js"]) assert.doesNotMatch(await read(f), /leaflet-control-attribution[^{]*\{[^}]*display:none/, f);
+  assert.match(i3, /\.leaflet-container \.leaflet-control-attribution\{[^}]*color:var\(--ink\);background:var\(--solid\)/, "strong enough to beat Leaflet's own white background in the dark theme");
   assert.match(app, /L\.map\("map", \{[^}]*attributionControl: false/);
 });
 test("tiles are allowed by the page policy, never stored by us, and unused map hosts are gone", async () => {
