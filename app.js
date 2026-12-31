@@ -847,8 +847,8 @@ function pick(hex, ctx) {
 }
 function distKm(a, b) { return Math.hypot((a[0] - b[0]) * kyAt(a[0]), dlon(a[1], b[1]) * kxAt(a[0])); }
 function routeProgress(from, to, here, kmh) {
- const done = distKm(from, here), left = distKm(here, to), total = done + left;
- return { pct: total > 0 ? Math.min(100, Math.max(0, Math.round(done / total * 100))) : 0,
+ const done = distKm(from, here), left = distKm(here, to), total = done + Math.round(left);
+ return { pct: total > 0 ? Math.floor(done / total * 100) : 0,
      leftKm: left, etaSec: kmh > 50 ? left / kmh * 3600 : null };
 }
 function drawSheet() {

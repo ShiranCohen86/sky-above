@@ -11,7 +11,7 @@
       loadT: "מחפשים מטוסים מעליך", loadS: "זה לוקח כמה שניות.",
       offT: "אין חיבור לנתוני הטיסות", offS: "ננסה שוב לבד. המטוסים יחזרו לשמיים כשיהיה חיבור.", retry: "לנסות שוב",
       emptyT: "השמיים שלך ריקים עכשיו", emptyS: "ברגע שמטוס יתקרב הוא יופיע כאן.", toMap: "לפתוח את המפה",
-      locT: "איפה להסתכל?", locS: "עם המיקום שלך נראה איזה מטוס עובר מעליך ולאן להסתכל.", gps: "להשתמש במיקום שלי", city: "לבחור עיר",
+      locT: "איפה להסתכל?", locS: "עם המיקום שלך נראה איזה מטוס עובר מעליך ולאן להסתכל.", gps: "להשתמש במיקום שלי", city: "לבחור יישוב", cityL: "שם היישוב",
       deg: "{d} מעלות מעל האופק", sky: "השמיים עכשיו"
     },
     en: {
@@ -22,7 +22,7 @@
       loadT: "Looking for planes above you", loadS: "This takes a few seconds.",
       offT: "No connection to flight data", offS: "We'll keep trying. The planes come back to the sky when there is a connection.", retry: "Try again",
       emptyT: "Your sky is empty right now", emptyS: "As soon as a plane gets close it will show up here.", toMap: "Open the map",
-      locT: "Where should you look?", locS: "With your location we can show which plane passes above you and where to look.", gps: "Use my location", city: "Choose a city",
+      locT: "Where should you look?", locS: "With your location we can show which plane passes above you and where to look.", gps: "Use my location", city: "Choose a town", cityL: "Town name",
       deg: "{d} degrees above the horizon", sky: "The sky now"
     }
   };
@@ -227,13 +227,26 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
     src.hidden = st !== "ok"; const age = $("status").textContent; if (src.firstChild.textContent !== age) src.firstChild.textContent = age; // גיל הנתון, "חלק מהמקורות", ובלחיצה המקורות
     drawSky(list);
     if (main) loadRoute(main.p);
-    const html = st === "loc" ? plain("locT", "locS", btn("gps", "gps", 1) + btn("city", "city")) : st === "load" ? plain("loadT", "loadS") : st === "off" ? plain("offT", "offS", btn("retry", "retry", 1))
+    const html = st === "loc" ? cityOn ? plain("locT", "locS", btn("gps", "gps", 1)).replace('<div class="now-b">', `<div class="welcome-city"><label><span>${esc(tx("cityL"))}</span><select id="now-city" hidden></select></label></div>$&`) : plain("locT", "locS", btn("gps", "gps", 1) + btn("city", "city")) : st === "load" ? plain("loadT", "loadS") : st === "off" ? plain("offT", "offS", btn("retry", "retry", 1))
       : main ? planeCard(main) : plain("emptyT", "emptyS", btn("map", "toMap", 1));
+    if (st !== "loc") cityOn = false;
     const f = document.activeElement?.closest?.("#now [data-a]")?.dataset.a;
     if (put(card, html) && f) (card.querySelector(`[data-a="${f}"]`) || card.querySelector("[data-a]"))?.focus({ preventScroll: true });
+    if (cityOn) towns();
     // קורא מסך שומע רק כשמתחלף המטוס או המצב, ולא כל שנייה
     const key = st + (main ? main.p.hex + main.kind : ""); if (key !== said) { said = key; live.textContent = card.querySelector(main ? ".look" : "h2") ? [...card.querySelectorAll("p,h2")].map(x => x.textContent).join(", ") : ""; }
   }
+  // בחירת יישוב בתוך המסך: אותו חיפוש של ההגדרות. בחירה מציגה מיד את המטוסים של אותו מקום. בלי הקובץ עוברים להגדרות
+  let cityOn = false;
+  function towns(focus) {
+    const sel = card.querySelector("select"); if (!sel || card.querySelector(".town-q")) return;
+    loadJs("towns.js").then(() => {
+      if (!sel.isConnected) return;
+      skyTowns.mount(sel, ll => { cityOn = false; setManual(ll); draw(); (card.querySelector("[data-a]") || nav).focus({ preventScroll: true }); return false; });
+      if (focus) card.querySelector(".town-q")?.focus();
+    }).catch(() => { if (cityOn) { cityOn = false; draw(); citySettings(); } });
+  }
+  function citySettings() { location.hash = "#settings"; setTimeout(() => { const c = $("city-q") || $("city"); for (let d = c.closest("details"); d; d = d.parentNode.closest("details")) d.open = true; c.scrollIntoView({ block: "center" }); c.focus({ preventScroll: true }); }, 350); }
   // המטוס שנבחר כאן נפתח על המפה, באמצע השטח שנשאר מעל הכרטיס שלו
   function onMap(hex) {
     const p = planes.get(hex); if (!p) return;
@@ -249,7 +262,7 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
     else if (a === "more" && main) onMap(main.p.hex);
     else if (a === "map") { show(false); $("nav-map").focus(); }
     else if (a === "gps") { window.gpsHeld = 0; locate(true, ok => { draw(); if (!ok && !$("gps-ok")) note(t("gpsFail"), false, "explain"); }); }
-    else if (a === "city") { location.hash = "#settings"; setTimeout(() => { const c = $("city-q") || $("city"); for (let d = c.closest("details"); d; d = d.parentNode.closest("details")) d.open = true; c.scrollIntoView({ block: "center" }); c.focus({ preventScroll: true }); }, 350); }
+    else if (a === "city") { cityOn = true; draw(); towns(true); }
     else if (a === "src") $("info-btn").click();
     else if (a === "retry" && !trying) { trying = true; draw(); const end = () => { trying = false; draw(); }; Promise.all([load(true).catch(() => {}), new Promise(r => setTimeout(r, 800))]).then(end, end); }
   });
