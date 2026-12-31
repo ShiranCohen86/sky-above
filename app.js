@@ -267,8 +267,8 @@ if (RM) {
 }
 let base = null, over = null, srcList = [], curLayer = null;
 const autoTried = new Set(); let mapRetry;
-const mapOk = () => { clearTimeout(mapRetry); mapRetry = 0; autoTried.clear(); }, remap = () => { if (!mapRetry) return; mapRetry = 0; if (anyKey()) osmMode = false; setLayer(S.layer, false); }, osmFb=()=>{osmMode=true;setLayer(S.layer,false); extra().then(()=>mapNote()).catch(()=>{});if(!mapRetry) mapRetry = setTimeout(remap, 6e4); };
-addEventListener("online", () => { if (carto > 1) carto = 0, mapRetry ||= 1; remap(); });
+const mapOk = () => { clearTimeout(mapRetry); mapRetry = 0; autoTried.clear(); }, remap = () => { if (!mapRetry) return; mapRetry = 0; if (carto > 1) carto = 0; if (anyKey()) osmMode = false; setLayer(S.layer, false); }, osmFb=()=>{osmMode=true;setLayer(S.layer,false); extra().then(()=>mapNote()).catch(()=>{});if(!mapRetry) mapRetry = setTimeout(remap, 6e4); };
+addEventListener("online", () => { if (carto > 1) mapRetry ||= 1; remap(); });
 function setLayer(id, persist = true) {
  if (!LAYERS[id]) id = "terrain";
  if (persist && (anyKey())) { osmMode = false; if (carto > 1) carto = 1; }

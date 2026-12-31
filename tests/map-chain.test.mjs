@@ -66,6 +66,8 @@ test("after a short loss of network the chosen map comes back", () => {
   const x = boot({ carto: "fake-carto", layer: "dark" }).show(); assert.match(x.shown()[0], STATIC);
   x.bad.push(STATIC, CARTO); const [t] = x.map.live; for (let i = 0; i < 9; i++) t.fire("tileerror"); x.settle(x.map); assert.match(x.shown()[0], OSM);
   x.bad.length = 0; x.ev.online(); x.settle(x.map); assert.match(x.shown()[0], STATIC); assert.match(x.credit(), /^Powered by Esri/); assert.equal(x.S.layer, "dark");
+  const z = boot({ carto: "fake-carto", layer: "dark" }).show(); z.bad.push(STATIC, CARTO, OSM); const [d] = z.map.live; for (let i = 0; i < 9; i++) d.fire("tileerror"); z.settle(z.map);
+  assert.equal(z.timers.length, 1); z.bad.length = 0; z.timers[0](); z.settle(z.map); assert.match(z.shown()[0], STATIC, "also on the timed retry, when the phone never reported being offline");
   const n = x.made.length; x.ev.online(); assert.equal(x.made.length, n, "a working map is left alone");
 });
 test("the credit follows the tiles on screen, also after a small map moved on, and a closed small map is left alone", () => {
