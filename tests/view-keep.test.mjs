@@ -13,7 +13,7 @@ function tab({ ses = box(), local = phone, list = false, view = [[32, 34], 9], p
   const map = { getCenter: () => ({ lat: x.view[0][0], lng: x.view[0][1] }), getZoom: () => x.view[1], setView: (c, z) => { x.view = [c, z]; } };
   Object.assign(x, new Function("DEMO", "sessionStorage", "localStorage", "map", "$", "document", "location", "planes", "pick", "filterSettings", "scrollTo", "setTimeout", "Date", "window", "Event", "g",
     "with (g) {" + code + "return { keepView, backView }; }")(demo, ses, local, map, i => els[i] || { hidden: !list }, { querySelectorAll: s => /\[open\]/.test(s) ? det.filter(d => d.open) : det }, { hash, search }, planes,
-    h => { x.picked = h; }, () => { x.filtered = true; }, (a, b) => { x.scrolled = b; }, (f, ms, n) => x.timers.push(() => f(n)), { now: () => x.clock }, x.win, class {}, { get picked() { return x.picked; }, get scrollY() { return x.y; }, get lastAct() { return x.act; }, me: [31.5, 34.6], at0: [32, 34], LISTS: ["nearlist"] }));
+    h => { x.picked = h; }, () => { x.filtered = true; }, (a, b) => { x.scrolled = b; }, (f, ms, n) => x.timers.push(() => f(n)), { now: () => x.clock }, x.win, class {}, { get picked() { return x.picked; }, get scrollY() { return x.y; }, get lastAct() { return x.act; }, me: [31.5, 34.6], at0: [32, 34], LISTS: ["nearlist"], addEventListener: (e, f) => { x[e] = f; } }));
   x.run = n => { for (let i = 0; i < n; i++) x.timers.splice(0).forEach(f => f()); };
   return x;
 }
@@ -56,4 +56,10 @@ test("a map that already moved, a plane already picked or an open list are left 
   for (const o of [{ view: [[31.7, 35.2], 9] }, { view: [[32, 34], 11] }, { picked: "ffffff" }, { list: true }]) {
     const b = tab({ ses: box({ "sky-view": raw }), planes, ...o }); b.backView(); b.run(5); assert.deepEqual(b.view, o.view || [[32, 34], 9], JSON.stringify(o)); assert.equal(b.picked, o.picked || null);
   }
+});
+test("a settings group the user opens right after the refresh stays open, and after a touch the scroll is not pulled back", () => {
+  const a = tab({ hash: "#settings" }); a.det[1].open = true; a.y = 640; a.keepView();
+  const b = tab({ ses: a.ses, hash: "#settings" }); b.y = 640; b.backView(); b.det[0].open = true; b.det[1].open = false; b.run(1); b.click(); b.scrolled = null; b.run(30);
+  assert.deepEqual(b.det.map(d => d.open), [true, false, false]); assert.equal(b.scrolled, null);
+  const c = tab({ ses: box({ "sky-view": JSON.stringify({ ...JSON.parse(a.ses.getItem("sky-view") || "{}") }) }), hash: "#settings" }); c.backView(); assert.deepEqual(c.det.map(d => d.open), [false, false, false], "the saved place is used once");
 });

@@ -232,13 +232,14 @@
     // הקובץ נטען מאוחר. אם המפה כבר זזה מהמקום שבו האפליקציה נפתחת, נבחר מטוס או נפתחה רשימה (גם מקיצור דרך), לא נוגעים
     const c = map.getCenter(), home = map.getZoom() === 9 && Math.abs(c.lat - at0[0]) < .01 && Math.abs(c.lng - at0[1]) < .01; // at0: איפה המפה נפתחה. me כבר יכול להתעדכן מה-GPS
     const set = location.hash === "#settings"; if (!set && (!home || picked || LISTS.some(id => !$(id).hidden))) return;
-    const start = Date.now(), late = () => lastAct > start; // נגיעה של המשתמש קודמת לשחזור
+    const start = Date.now(), late = () => hit || lastAct > start, did = new Set(); let hit = false; addEventListener("click", () => { hit = true; }, { capture: true, once: true }); // קורא מסך שולח רק click
+    // נגיעה של המשתמש קודמת לשחזור, וכל קבוצה משוחזרת פעם אחת
     if (home && !picked) map.setView(v.c, v.z || 9, { animate: false });
     const settle = n => { // המטוסים וההגדרות מגיעים אחרי הטעינה
       let more = false;
       if (v.p && !picked && !late()) { if (planes.get(v.p)?.km != null) { pick(v.p); $("sheet").classList.toggle("min", !!v.min); map.setView(v.c, v.z || 9, { animate: false }); } else more = true; }
       if (v.y != null && location.hash === "#settings" && !late()) {
-        for (const d of document.querySelectorAll("#settings details")) d.open = v.open.includes(setKey(d));
+        for (const d of document.querySelectorAll("#settings details")) if (!did.has(d)) { did.add(d); d.open = v.open.includes(setKey(d)); }
         const q = $("set-search"); if (q && v.q && q.value !== v.q) { q.value = v.q; filterSettings(); }
         scrollTo(0, v.y); more ||= n < 4;
       }
