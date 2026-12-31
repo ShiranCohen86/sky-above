@@ -18,6 +18,12 @@ test("קבוצה דולקת ונכבית כולה, ולא נוגעת בשאר ה
   const more = L.groupSet(on, big, true); assert.equal(L.groupState(more, big), "on"); assert.equal(new Set(more).size, more.length);
   assert.deepEqual(plain(L.groupSet(more, big, false)), ["over", "heli"]);
 });
+test("הקשה על קבוצה חלקית משלימה אותה ולא מוחקת את הבחירה", () => {
+  const mil = ["fighter", "mil"]; assert.equal(L.groupWant(["fighter"], mil), true); assert.equal(L.groupWant([], mil), true); assert.equal(L.groupWant(mil, mil), false);
+});
+test("מי שנמצא בקבוצת חברים עדיין מגיע אליה, כדי לצאת", () => {
+  const a = ITEMS(), b = ITEMS(); L.items(a, true); L.items(b, false); assert.ok(a.some(i => i[0] === "grp")); assert.ok(!b.some(i => i[0] === "grp"));
+});
 test("מה שיצא מהאוסף יצא, ומה שאוחד נמצא בתוך כלי אחר", () => {
   const it = ITEMS(); L.items(it); const ids = it.map(i => i[0]);
   assert.deepEqual([...ids].sort(), ["album", "fly", "go", "iss", "kids", "my", "noise", "replay", "tlv", "year"]);

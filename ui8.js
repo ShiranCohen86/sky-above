@@ -1128,6 +1128,10 @@
     };
   }
 
+  // MKT-31b: תזכורת (מעקב עם תוקף) נגמרת גם כשהעיצוב החדש כובה באמצע ו-now.js לא נטען
+  const endReminder = safe(() => { const l = S.watchHex.filter(w => !(w.till <= Date.now())); if (l.length < S.watchHex.length) { S.watchHex = l; save(); pushSync(true); } });
+  setTimeout(endReminder, 5000); setInterval(endReminder, 60000);
+
   // ---------- שיבוש GPS וסנכרון ----------
   // gpsFake ב-app.js: טלפון עם שעון ישראל שמראה ביירות, קהיר או עמאן, הוא כנראה בשיבוש GPS, והמיקום לא מתקבל; כאן מסבירים פעם אחת בכל פתיחה, ונותנים למי שבאמת שם לאשר ליממה
   let gpsTold = false;
@@ -1148,10 +1152,6 @@
   // המנוי בשרת מתעדכן גם כשהאפליקציה נשארה פתוחה ברקע או על טאבלט ולא זזה, אחרת הוא נמחק אחרי 45 יום. pushSend מגביל לפעם ב-6 שעות
   const renew = safe(() => { if (!document.hidden && !DEMO) pushSync(); });
   document.addEventListener("visibilitychange", renew); setInterval(renew, 3600000);
-
-  // MKT-31b: תזכורת (מעקב עם תוקף) נגמרת גם כשהעיצוב החדש כובה באמצע ו-now.js לא נטען
-  const endReminder = safe(() => { const l = S.watchHex.filter(w => !(w.till <= Date.now())); if (l.length < S.watchHex.length) { S.watchHex = l; save(); pushSync(true); } });
-  setTimeout(endReminder, 5000); setInterval(endReminder, 60000);
 
   // ---------- הפעלה ----------
   const boot = safe(() => {

@@ -609,7 +609,7 @@ if (moreOnce) $("welcome-go").addEventListener("click", async () => {
     const real = gpsAsked; if (real) store.set("sky-gps", Date.now() + 864e5); window.gpsHeld = 0; gpsAsked = false; // אחרי ההסבר על שיבוש GPS הכפתור הוא "אני באמת שם"
     // חלון ההרשאה פתוח ולא נענה: getCurrentPosition לא קורא לאף אחד, וגם ה-timeout שלו עוד לא התחיל. אחרי 12 שניות מופיעה דרך להמשיך
     let answered = false;
-    setTimeout(() => { if (answered || !go.disabled || !welcomeLocApplies(welcomeStep, $("welcome").hidden)) return; go.disabled = false; welcomeMsg = t("welcomeLocNoAnswer"); drawWelcome(); }, 12000);
+    setTimeout(() => { if (answered || !go.disabled || !welcomeLocApplies(welcomeStep, $("welcome").hidden)) return; go.disabled = false; welcomeMsg = t("welcomeLocNoAnswer"); drawWelcomeMsg(); }, 12000);
     locate(true, (ok, code) => {
       answered = true;
       if (real && !ok) store.set("sky-gps", 0); // לא התקבל מיקום: האישור לא נשאר

@@ -269,7 +269,7 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
   function arrange() {
     const u = globalThis.skyUi8, d = $("nav-disc"), set = $("nav-settings"); if (arranged || !u?.SECS || !d || !set) return;
     if (!window.skyLess && Date.now() - born < 8000) return; // מחכים לרשימה המצומצמת; בלי הקובץ נשארים כל הכלים
-    arranged = true; collection(u); window.skyLess?.items(u.ITEMS); u.drawDisc();
+    arranged = true; collection(u); window.skyLess?.items(u.ITEMS, !!store.get("sky-ideas", null)?.group?.id); u.drawDisc();
     d.querySelector("span").textContent = tx("coll"); d.querySelector("svg").innerHTML = '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>';
     set.classList.add("now-set"); document.body.insertBefore(set, $("main"));
     // יוצאים מההגדרות: הפוקוס חוזר לכפתור שפתח אותן, אחרי שהמסך חזר

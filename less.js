@@ -6,24 +6,26 @@
   const OUT = new Set(["mom", "guess", "sky7", "heat", "link", "grp", "wall", "camera", "spots", "busy", "res", "cd", "say", "challenge", "sky4", "departs", "pickup", "day", "records", "week"]);
   // כלי שנכנס לתוך כלי אחר: כפתור בתוך החלון שלו
   const INSIDE = { tlv: ["i4:sky", "i2:departs"], "i3:my": ["i7:day", "i2:pickup"], album: ["i2:records"], "i7:year": ["i6:week"] };
-  function items(ITEMS) {
-    for (let i = ITEMS.length - 1; i >= 0; i--) if (OUT.has(ITEMS[i][0])) ITEMS.splice(i, 1);
+  // מי שכבר בקבוצת חברים רואה אותה: משם יוצאים ממנה
+  function items(ITEMS, inGroup) {
+    for (let i = ITEMS.length - 1; i >= 0; i--) if (OUT.has(ITEMS[i][0]) && !(inGroup && ITEMS[i][0] === "grp")) ITEMS.splice(i, 1);
     for (const it of ITEMS) { if (it[1] === "labs") it[1] = "special"; if (it[0] === "noise") it[2] = "i7:noise"; if (it[0] === "go") it[1] = "special"; }
   }
   // 13 סוגים הפכו לחמש קבוצות. כל סוג נמצא בקבוצה אחת בדיוק, ושאר התנאים תחת "מתקדם"
   const GROUPS = [["mil", ["fighter", "mil"]], ["heli", ["heli"]], ["big", ["giant", "wide", "four", "cargo"]], ["pax", ["narrow", "il", "prop"]], ["small", ["small", "biz"]]];
   const TOP = ["over", "sos"], MORE = ["special", "rare", "low", "land", "up"];
   const groupState = (on, ids) => { const n = ids.filter(i => on.includes(i)).length; return !n ? "off" : n === ids.length ? "on" : "part"; };
+  const groupWant = (on, ids) => groupState(on, ids) !== "on";
   const groupSet = (on, ids, want) => want ? [...new Set([...on, ...ids])] : on.filter(x => !ids.includes(x));
   const noteOk = (kind, acted, waiting) => kind !== "win" || acted || waiting;
-  window.skyLess = { noteOk, items, GROUPS, TOP, MORE, INSIDE, OUT, groupState, groupSet };
+  window.skyLess = { noteOk, items, GROUPS, TOP, MORE, INSIDE, OUT, groupState, groupSet, groupWant };
   if (typeof document === "undefined" || !document.getElementById?.("nav-closest")) return;
 
   const TX = {
     he: { g_mil: "צבאיים", g_heli: "מסוקים", g_big: "גדולים וענקים", g_pax: "מטוסי נוסעים", g_small: "קטנים ומנהלים", d_mil: "מטוסי קרב ומטוסים צבאיים", d_big: "רחבי גוף, ג'מבו, 4 מנועים ומטען", d_pax: "כולל חברות ישראליות ומטוסי מדחף", d_small: "מטוסים קטנים ומטוסי מנהלים",
-      part: "חלק מהסוגים", types: "סוגי מטוסים", adv: "מתקדם", advH: "רדיוס, תנאים נוספים ובדיקת התראות", filter: "סינון", only: "רק הסוגים שלי", up: "עולה", down: "יורד", more: "עוד כאן" },
+      part: "רק: {x}", types: "סוגי מטוסים", adv: "מתקדם", advH: "רדיוס, תנאים נוספים ובדיקת התראות", filter: "סינון", only: "רק הסוגים שלי", up: "עולה", down: "יורד", more: "עוד כאן" },
     en: { g_mil: "Military", g_heli: "Helicopters", g_big: "Large and giant", g_pax: "Airliners", g_small: "Small and business", d_mil: "Fighter jets and military aircraft", d_big: "Wide-body, jumbo, 4 engines and cargo", d_pax: "Including Israeli airlines and propeller planes", d_small: "Small planes and business jets",
-      part: "Some of these types", types: "Plane types", adv: "Advanced", advH: "Distance, more conditions and alert checks", filter: "Filter", only: "Only my types", up: "climbing", down: "descending", more: "Also here" }
+      part: "Only: {x}", types: "Plane types", adv: "Advanced", advH: "Distance, more conditions and alert checks", filter: "Filter", only: "Only my types", up: "climbing", down: "descending", more: "Also here" }
   };
   window.skyLess.TX = TX;
   const tx = k => TX[S.lang][k] ?? k, safe = f => function () { try { return f.apply(this, arguments); } catch (e) { if (window.skyUi8Debug) console.error(e); } };
@@ -32,7 +34,7 @@
 html.sky3 .less3,html.sky3 #sheet :is(.follow,.u8-solo-b,.ics,.trailkey,.sdet .tags,.stats>div[title]),html.sky3 #layers [data-lx=legend],html.sky3 #gb-kid-btn,html.sky3 #gb-class-btn,html.sky3 #gb-voice-now{display:none!important}
 html.sky3 #layers [data-id]:is([data-id=street],[data-id=dark])[aria-checked=false]{display:none}
 html.sky3 .sheet-btns button.watch:not([hidden]){order:-1;grid-column:1/-1;background:var(--sky);color:var(--on-sky)}
-html.sky3 .ac:not(.sel){--c:var(--yellow)!important}
+html.sky3:not(.less-ct) .ac:not(.sel){--c:var(--yellow)!important}
 html.sky3 .u8-chips:not(.open){display:none}
 html.sky3 button.less-f.less-f{grid-column:1/-1;justify-self:start;min-height:48px;padding:0 16px;border-radius:var(--rad-full);background:var(--paper);border:0;box-shadow:var(--shadow);font:600 var(--fs-3)/1 var(--f-head);color:var(--text)}
 html.sky3 .less-f[aria-expanded=true]{background:var(--sky);color:var(--on-sky)}
@@ -47,14 +49,16 @@ html.sky3 .less-f[aria-expanded=true]{background:var(--sky);color:var(--on-sky)}
   const baseCats = drawCats;
   drawCats = function () {
     baseCats.apply(this, arguments);
-    const grp = ([k, ids]) => { const st = groupState(S.alerts, ids), d = st === "part" ? tx("part") : TX[S.lang]["d_" + k] || ""; return `<label class="cat"><span class="nm">${esc(tx("g_" + k))}${d ? `<small class="less-d">${esc(d)}</small>` : ""}</span><input type="checkbox" class="sw" data-grp="${k}"${st === "off" ? "" : " checked"}></label>`; };
+    const grp = ([k, ids]) => { const st = groupState(S.alerts, ids), d = st === "part" ? tx("part").replace("{x}", ids.filter(i => S.alerts.includes(i)).map(i => catName(byId(i))).join(", ")) : TX[S.lang]["d_" + k] || ""; return `<label class="cat"><span class="nm">${esc(tx("g_" + k))}${d ? `<small class="less-d">${esc(d)}</small>` : ""}</span><input type="checkbox" class="sw" data-grp="${k}"${st === "off" ? "" : " checked"}></label>`; };
     $("cats").innerHTML = TOP.map(id => catRow(byId(id))).join("") + `<p class="hint">${esc(t("sosNote"))}</p><h3 class="cat-h">${esc(tx("types"))}</h3>` + GROUPS.map(grp).join("");
+    for (const [k, ids] of GROUPS) { const b = $("cats").querySelector(`[data-grp="${k}"]`); if (b) b.indeterminate = groupState(S.alerts, ids) === "part"; }
     const m = $("less-cats"); if (m) m.innerHTML = MORE.map(id => catRow(byId(id))).join("");
   };
   document.addEventListener("change", safe(e => {
     const g = e.target.dataset?.grp, c = e.target.closest?.("#less-cats") && e.target.dataset.cat; if (!g && !c) return;
     const ids = g ? GROUPS.find(x => x[0] === g)[1] : [c];
-    S.alerts = groupSet(S.alerts, ids, e.target.checked); save(); pushSync(true); drawCats();
+    S.alerts = groupSet(S.alerts, ids, groupWant(S.alerts, ids)); // קבוצה חלקית: ההקשה משלימה אותה, ולא מוחקת את מה שנבחר
+    save(); pushSync(true); drawCats();
     document.querySelector(g ? `[data-grp="${g}"]` : `#less-cats [data-cat="${c}"]`)?.focus();
   }));
 
@@ -71,9 +75,10 @@ html.sky3 .less-f[aria-expanded=true]{background:var(--sky);color:var(--on-sky)}
     for (const id of ["near", "gb-win", "i7-vis", "i7-flip"]) { const el = line(id); if (el && !a.contains(el)) { const h = hintOf(el); a.insertBefore(el, $("less-cats")); if (h) a.insertBefore(h, $("less-cats")); } }
     const d = $("diag-box"); if (d && !a.contains(d)) a.appendChild(d);
   }
+  const shown = new Set();
   const settings = safe(() => {
     advanced(); news();
-    for (const id of ["colorByType", "only", "i6-night", "i7-save", "i6-watch"]) hide(id, !$(id)?.checked);
+    for (const id of ["colorByType", "only", "i6-night", "i7-save", "i6-watch"]) { if ($(id)?.checked) shown.add(id); hide(id, !shown.has(id)); } // נשאר עד שיוצאים מההגדרות, כדי שאפשר יהיה להתחרט
     hide("u8-labs", true); hide("u8-quiet", !!$("u8-quiet")?.checked); hide("voice-lang", (S.voiceLang || "auto") === "auto");
     for (const o of $("layer")?.options || []) o.hidden = o.disabled = (o.value === "street" || o.value === "dark") && o.value !== S.layer;
   });
@@ -112,10 +117,12 @@ html.sky3 .less-f[aria-expanded=true]{background:var(--sky);color:var(--on-sky)}
 
   // ---------- הודעות ----------
   // הודעת הישג לא קופצת לפני שהמשתמש עשה משהו בעצמו. מסך הפתיחה לא נחשב, ומי שמחכה לטיסה בשדה תמיד מקבל את ההודעה עליה
-  let acted = false;
-  for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, e => { if (!e.target.closest?.("#welcome")) acted = true; }, true);
+  let acted = false, held = null;
+  for (const ev of ["pointerdown", "keydown", "click"]) addEventListener(ev, e => {
+    if (acted || e.target.closest?.("#welcome")) return; acted = true;
+  }, true);
   const baseNote = note;
-  note = function (text, retry, kind) { if (!noteOk(kind, acted, !!store.get("sky-ideas", null)?.pickup)) return; return baseNote.apply(this, arguments); };
+  note = function (text, retry, kind) { if (!noteOk(kind, acted, !!store.get("sky-ideas", null)?.pickup)) { held = [...arguments]; return; } return baseNote.apply(this, arguments); };
   function news() {
     const v = $("version"); if (!v || typeof CHANGELOG === "undefined") return;
     let d = $("less-news"); if (!d) { v.insertAdjacentHTML("beforebegin", `<details class="sub" id="less-news"><summary></summary><ul></ul></details>`); d = $("less-news"); }
@@ -134,7 +141,7 @@ html.sky3 .less-f[aria-expanded=true]{background:var(--sky);color:var(--on-sky)}
     w.addEventListener("click", e => {
       const k = e.target.closest("[data-less]")?.dataset.less; if (!k) return; e.stopPropagation();
       if (id === "tlv") document.querySelector(".tlvboard .tb-x")?.click(); else if (id === "album") $("album-x").click(); else w.closest(".modal-backdrop")?.querySelector(".i2-x")?.click();
-      setTimeout(() => skyTools[k].run(), 60);
+      setTimeout(() => { $("nav-disc").focus(); skyTools[k].run(); }, 60); // בסגירה הפוקוס חוזר לאוסף
     });
     return true;
   }
@@ -142,7 +149,8 @@ html.sky3 .less-f[aria-expanded=true]{background:var(--sky);color:var(--on-sky)}
   addEventListener("skytool", e => setTimeout(() => attach(e.detail), 0));
   $("tlv-open")?.addEventListener("click", () => attach("tlv"));
 
-  const beat = safe(() => { oneLine(); filter(); if (!$("settings").hidden) settings(); });
+  const beat = safe(() => { oneLine(); filter(); if (acted && held && $("note").hidden) { const h = held; held = null; note(...h); } // ההודעה חיכתה, לא נעלמה
+    document.documentElement.classList.toggle("less-ct", !!S.colorByType); if (!$("settings").hidden) settings(); else shown.clear(); });
   addEventListener("hashchange", () => setTimeout(beat, 120)); addEventListener("skylang", () => setTimeout(() => { safe(drawCats)(); beat(); }, 120));
   setInterval(() => { if (!document.hidden) beat(); }, 1000);
   safe(drawCats)(); beat();
