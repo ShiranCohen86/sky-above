@@ -1205,7 +1205,9 @@
   for (const t of all) { t.k = [...t.he, ...t.en].map(norm); t.g = new Set(t.he.filter(h => /^[^\s-]{1,3}'/.test(h) && norm(h).length < 4).map(norm)); } // ג'ת אינה גת: שם קצר עם גרש הוא רק הצעה
   // מדרג: שם מלא, תחילת השם, תחילת מילה, ואז אותו דבר בלי ו' ו-י' באמצע
   const score = (k, q) => k === q || squash(k) === squash(q) ? 0 : k.startsWith(q) || squash(k).startsWith(squash(q)) ? 1 : k.includes(" " + q) ? 2 : 9;
-  const name = t => S.lang === "en" ? t.en[0] : t.he[0] || t.en[0];
+  // שני מקומות באותו שם: הצפוני והדרומי מסומנים, אחרת אי אפשר לדעת על מי לוחצים
+  const twin = new Map(); for (const t of all) for (const n of new Set([t.en[0], t.he[0] || t.en[0]])) twin.set(n, [...(twin.get(n) || []), t]);
+  const name = t => { const n = S.lang === "en" ? t.en[0] : t.he[0] || t.en[0], o = twin.get(n).find(x => x !== t); return !o ? n : `${n} (${o.ll[0] < t.ll[0] ? S.lang === "en" ? "north" : "צפון" : S.lang === "en" ? "south" : "דרום"})`; };
   function find(text, max = 6) {
     const q = norm(text), l = lax(q); if (!squash(q)) return [];
     return all.map((t, i) => { let s = 9; for (const k of t.k) { s = Math.min(s, Math.max(score(k, q), t.g.has(k) && !/['׳’]/.test(text) ? 3 : 0)); if (s > 3 && l.length > 1) { const x = score(lax(k), l); if (x < 9) s = Math.min(s, 3 + x); } } return [s, i]; })
@@ -1228,12 +1230,12 @@
     };
     const choose = h => { if (!h) return; clear(); q.value = h.n; say.textContent = tx("המיקום נקבע: ", "Location set: ") + h.n; say.focus({ preventScroll: true }); if (pick(h.ll) === false) say.textContent = ""; };
     q.addEventListener("input", draw);
-    q.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (hits[0]?.exact) choose(hits[0]); else list.querySelector("button")?.focus(); } // Enter קובע רק שם מלא: שם דומה יכול להיות במרחק 100 ק"מ
+    q.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (hits[0]?.exact && !hits[1]?.exact) choose(hits[0]); else list.querySelector("button")?.focus(); } // Enter קובע רק שם מלא אחד: שם דומה יכול להיות במרחק 100 ק"מ
       else if (e.key === "ArrowDown" && hits.length) { e.preventDefault(); list.querySelector("button").focus(); } });
     list.addEventListener("keydown", e => { const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0; if (!d) return; e.preventDefault(); const b = [...list.querySelectorAll("button")]; (b[b.indexOf(document.activeElement) + d] || (d < 0 ? q : b[0])).focus(); });
     list.addEventListener("click", e => choose(hits[+e.target.closest("button")?.dataset.i]));
     document.addEventListener("change", e => { if (e.target.id === "lang") { q.value = say.textContent = ""; clear(); } }, true); // שפה חדשה: בלי שאריות בשפה הקודמת
-    sel.before(q); sel.hidden = true; box.append(list, say); (sel.closest("label") || sel).after(box);
+    sel.before(q); sel.hidden = true; box.append(say, list); (sel.closest("label") || sel).after(box);
     if (had) q.focus({ preventScroll: true });
   }
   if (typeof document !== "undefined") document.head.append(Object.assign(document.createElement("style"), { textContent: ".town-q{flex:1;min-width:0;max-width:60%;min-height:48px;font:inherit;padding:0 12px;border:1px solid var(--field-line);border-radius:var(--r-sm);background:var(--bg);color:inherit}.welcome-city .town-q{display:block;width:100%;max-width:none;box-sizing:border-box;margin-top:4px}select[hidden]{display:none!important}[hidden]+.town-box{display:none}.town-list{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}.town-list button{width:100%;min-height:48px;text-align:start;padding:0 14px;font-weight:600}.town-box .hint{margin:4px 0;outline:0}.town-box .hint:empty{display:none}" }));
