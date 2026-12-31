@@ -600,7 +600,7 @@ function catById(id) {
 const dir = deg => tx("dirs")[Math.round(deg / 45) % 8];
 const airline = p => AIRLINES_EN[p.pre] || (p.mil ? t("mil") : p.owner) || "";
 const code = p => p.call || p.reg || p.hex.toUpperCase();
-const label = p => airline(p) || EXTRA.get(p.hex)?.route?.airline || code(p);
+const label = (p, out) => airline(p) || (!out || globalThis.ROUTE_OUT) && EXTRA.get(p.hex)?.route?.airline || code(p);
 const GROUPS = {
  narrow:  { color: "#eda100", he: "מטוס נוסעים", en: "Airliner" },
  wide:    { color: "#d35400", he: "רחב גוף / ענק", en: "Wide-body / giant" },

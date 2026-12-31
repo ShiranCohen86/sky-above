@@ -158,7 +158,7 @@ if (moreOnce) $("whatsnew-ok").addEventListener("click", () => {
 });
 
 function shareText(p) {
-  const r = EXTRA.get(p.hex)?.route, pl = a => a?.city || a?.name || a?.iata || "", n = x => Math.round(x).toLocaleString("en-US"), name = label(p);
+  const r = globalThis.ROUTE_OUT ? EXTRA.get(p.hex)?.route : null, pl = a => a?.city || a?.name || a?.iata || "", n = x => Math.round(x).toLocaleString("en-US"), name = label(p, 1);
   return [t("shareHead", { name }), typeName(p) + (p.call && p.call !== name ? " · " + p.call : ""),
     r && pl(r.from) && pl(r.to) ? t("pnRoute", { a: pl(r.from), b: pl(r.to) }) : "",
     Number.isFinite(p.km) ? t("pnDist", { km: p.km.toFixed(1) }) : "",
@@ -168,7 +168,7 @@ function shareText(p) {
 // תמיד צללית ולא צילום: לפי התנאים של Planespotters אסור לשמור תמונה לקובץ.
 // לא ב-shell. שמות חברה/דגם/טיסה תמיד באנגלית; כיוון הטקסט לפי שפת הממשק.
 function shareCardData(p) {
-  const r = EXTRA.get(p.hex)?.route;
+  const r = globalThis.ROUTE_OUT ? EXTRA.get(p.hex)?.route : null; // ROUTE_OUT: ראו lib/licensed.mjs
   const place = a => a ? { code: a.iata || a.icao || "", city: [a.city || a.name, a.country].filter(Boolean).join(", ") } : null;
   const from = place(r?.from), to = place(r?.to);
   let pct = null;
@@ -177,7 +177,7 @@ function shareCardData(p) {
   const n = v => Math.round(v).toLocaleString("en-US");
   const shape = [...(p.info ? planeShape(p) : SHAPES.jet).matchAll(/ d="([^"]+)"/g)].map(m => m[1]).join(""); // במסוק הרוטור והגוף הם שני paths
   return {
-    lang: S.lang, name: label(p),
+    lang: S.lang, name: label(p, 1),
     sub: [typeName(p), p.call, p.reg].filter((v, i, a) => v && a.indexOf(v) === i).join(" · "),
     sos: p.sos ? t("sos_" + p.sos) : "",
     route: from && to && (from.code || from.city) && (to.code || to.city) ? { from, to, pct } : null,
@@ -271,7 +271,7 @@ function canvasBlob(c) {
 }
 async function sharePlane(hex) {
   const url = location.origin + location.pathname + "?focus=" + encodeURIComponent(hex);
-  const p = planes.get(hex), title = p ? label(p) : t("title"), text = p ? shareText(p) : "";
+  const p = planes.get(hex), title = p ? label(p, 1) : t("title"), text = p ? shareText(p) : "";
   const btn = document.querySelector("#sheet .share");
   if (btn) btn.disabled = true;
   try {

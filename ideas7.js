@@ -53,7 +53,12 @@
   const IS = () => { const o = store.get("sky-ideas", {}); return o && typeof o === "object" ? o : {}; };
   const setIS = (k, v) => { const o = { ...IS() }; if (v === undefined) delete o[k]; else o[k] = v; store.set("sky-ideas", o); };
   const live = () => [...planes.values()].filter(p => !p.stale && Number.isFinite(p.km));
-  const nameOf = p => (typeof label === "function" ? label(p) : p.call) || typeName(p);
+  const nameOf = (p, out) => (typeof label === "function" ? label(p, out) : p.call) || typeName(p);
+  // שם למה שיוצא מהאפליקציה (ROUTE_OUT, lib/licensed.mjs): חברה שידועה רק מהמסלול לא יוצאת.
+  // בשמירה: o = השם שמותר להוציא, רק כשהוא לא מובן מאליו. רשומה ישנה בלי o ועם שם לא מוכר יוצאת בלי שם.
+  const plain = n => /\d/.test(n) || typeof AIRLINES_EN === "object" && Object.values(AIRLINES_EN).includes(n);
+  const names = p => { const n = String(nameOf(p) || "").slice(0, 40), o = String(nameOf(p, 1) || "").slice(0, 40); return o === n && plain(n) ? { n } : { n, o }; };
+  const outName = x => globalThis.ROUTE_OUT ? x.n : x.o ?? (plain(x.n) ? x.n : "");
   const fresh = () => !DEMO && typeof lastDataAt !== "undefined" && Date.now() - lastDataAt < 120000;
   const API = () => (typeof API_URL === "string" ? API_URL : "").replace(/\/$/, "");
   const R = Math.PI / 180, TLV = [32.0114, 34.8867];
@@ -153,9 +158,9 @@
     for (const p of l) {
       if (p.km > 15) continue;
       if (!y.seen.includes(p.hex) && y.seen.length < 800) { y.seen.push(p.hex); if (p.t && /^[A-Z0-9]{2,4}$/.test(p.t) && (y.types[p.t] || Object.keys(y.types).length < 200)) y.types[p.t] = (y.types[p.t] || 0) + 1; }
-      const nm = String(nameOf(p) || "").slice(0, 40);
-      if (!y.near || p.km < y.near.km) y.near = { km: Math.round(p.km * 10) / 10, n: nm, at: now };
-      if (p.km <= 5 && p.altM > 0 && !p.gnd && (!y.low || p.altM < y.low.m)) y.low = { m: Math.round(p.altM), n: nm, at: now };
+      const nm = names(p);
+      if (!y.near || p.km < y.near.km) y.near = { km: Math.round(p.km * 10) / 10, ...nm, at: now };
+      if (p.km <= 5 && p.altM > 0 && !p.gnd && (!y.low || p.altM < y.low.m)) y.low = { m: Math.round(p.altM), ...nm, at: now };
     }
     y.days[today.slice(5)] = y.seen.length;
     store.set(YK, y);
@@ -177,7 +182,7 @@
       if (db < 65 || now - (noiseAt.get(p.hex) || 0) < 900000) continue;
       noiseAt.set(p.hex, now);
       list = list || (Array.isArray(store.get(NK, [])) ? store.get(NK, []) : []);
-      list.push({ t: now, n: String(nameOf(p) || "").slice(0, 40), ty: String(typeName(p) || "").slice(0, 40), db, km: Math.round(p.km * 10) / 10, m: Math.round(p.altM) });
+      list.push({ t: now, ...names(p), ty: String(typeName(p) || "").slice(0, 40), db, km: Math.round(p.km * 10) / 10, m: Math.round(p.altM) });
     }
     if (list) store.set(NK, list.filter(x => now - x.t < 62 * 864e5).slice(-3000));
   }
@@ -359,7 +364,7 @@
     M()?.(tx("noiseT", { m: mName }), body + `<p class="hint">${esc(tx("noiseNote"))}</p>`, e => {
       if (!e.target.closest(".i7-csv")) return;
       const q = v => `"${String(v ?? "").replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`; // לא נוסחה בגיליון
-      const csv = "\uFEFF" + ["time,plane,type,db_estimate,km,altitude_m", ...list.map(x => [new Date(x.t).toISOString(), q(x.n), q(x.ty), x.db, x.km, x.m].join(","))].join("\n");
+      const csv = "\uFEFF" + ["time,plane,type,db_estimate,km,altitude_m", ...list.map(x => [new Date(x.t).toISOString(), q(outName(x)), q(x.ty), x.db, x.km, x.m].join(","))].join("\n");
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = `sky-noise-${mk}.csv`;
       document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     });
@@ -622,7 +627,7 @@
     g.font = font(150, 800); g.fillText(s.n.toLocaleString("en-US"), 540, 470);
     g.font = font(54, 500); g.fillText(tx("yearCardN", { n: "" }).replace(/^\s*/, "").trim(), 540, 560);
     g.font = font(40, 500);
-    const extra = [s.types[0] && tx("yearTypes", { list: s.types.slice(0, 2).join(", ") }), s.near && tx("yearNear", { n: s.near.n, km: s.near.km })].filter(Boolean);
+    const extra = [s.types[0] && tx("yearTypes", { list: s.types.slice(0, 2).join(", ") }), s.near && outName(s.near) && tx("yearNear", { n: outName(s.near), km: s.near.km })].filter(Boolean);
     extra.forEach((x, i) => g.fillText(x.slice(0, 48), 540, 680 + i * 70));
     g.font = font(36, 500); g.fillText("✈ " + (document.title || "Sky Above"), 540, 1000);
     const blob = await new Promise(r => c.toBlob(r, "image/png"));
@@ -673,5 +678,5 @@
   setInterval(() => { collect(); refreshWx(); saverNote(); }, 60000);
   setInterval(() => { if (!document.hidden) { noiseRec(); lowRec(); trackHist(); detect(); watchFlip(); snap(); linkTry(); } }, 5000);
   setTimeout(collect, 5000);
-  window.skyIdeas7 = { TX, visible, saver, autoSave, contrailClass, bestHour, issPasses, tleAge, sunEci, sunlit, etaFor, linkOf, shareFlight, linkOpen, linkTry, yearStats, yearGet, collect, noiseRec, lowRec, trackHist, detect, turnSum, snap, snaps, replay, wall, wallClose, flyover, FLYOVER, goNow, skyToday, noiseReport, myDay, iss, spots, buildSettings, watchFlip };
+  window.skyIdeas7 = { TX, visible, saver, autoSave, contrailClass, bestHour, issPasses, tleAge, sunEci, sunlit, etaFor, linkOf, shareFlight, linkOpen, linkTry, yearStats, yearView, yearGet, collect, noiseRec, lowRec, trackHist, detect, turnSum, snap, snaps, replay, wall, wallClose, flyover, FLYOVER, goNow, skyToday, noiseReport, myDay, iss, spots, buildSettings, watchFlip };
 })();

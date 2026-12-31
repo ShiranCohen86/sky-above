@@ -407,7 +407,7 @@
   async function icsPicked() {
     const p = typeof picked !== "undefined" && planes.get(picked);
     if (!p) return;
-    const ev = icsEventFor(p, typeof EXTRA !== "undefined" ? EXTRA.get(p.hex)?.route : null);
+    const ev = icsEventFor(p, globalThis.ROUTE_OUT && typeof EXTRA !== "undefined" ? EXTRA.get(p.hex)?.route : null); // ROUTE_OUT: ראו lib/licensed.mjs
     const ics = buildIcs({ ...ev, desc: tx("icsDesc"), uid: `sky-${p.hex}-${Math.round(ev.startMs / 60000)}@sky-above` });
     const file = typeof File !== "undefined" ? new File([ics], "sky-above-flight.ics", { type: "text/calendar" }) : null;
     try { // שיתוף קובץ פותח יומן בטלפון; בלי זה הורדה רגילה

@@ -21,6 +21,7 @@ const TXT = {
   en: { dist: "Distance", alt: "Altitude", speed: "Speed", km: "km", m: "m", kmh: "km/h", photoBy: "Photo: {n}", title: "Sky Above", shareNow: "In the sky right now" }
 };
 const dataSandbox = (lang, extra) => ({
+  ROUTE_OUT: true, // כשהמתג כבוי: tests/routes-out.test.mjs
   EXTRA: new Map([["abc123", extra]]),
   S: { lang },
   t: (k, v = {}) => (TXT[lang][k] || k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? ""),
