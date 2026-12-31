@@ -206,6 +206,7 @@
   // רקע למפה קטנה (הטיסות שלי, מפת החום). מקור שלא עונה מתחלף: Esri, אחריו CARTO כשיש מפתח, ובסוף OpenStreetMap. המפה לא נשארת ריקה
   function smallMap(m, max, last) {
     if (typeof LAYERS !== "object") return;
+    m.attributionControl?.setPrefix?.(false); // רק הקרדיט של המפה. Leaflet רשום במסך המקורות
     const l = LAYERS[S.layer] || LAYERS.terrain, was = mapSrc(l.k), t = tiles(l, max, last); let bad = 0, got = false;
     t.on("tileload", () => { got = true; });
     t.on("tileerror", () => {
@@ -662,6 +663,7 @@ body:has(.kid) .alerts{display:none}
   const css = document.createElement("style");
   css.textContent = `.i3-chart{width:100%;height:auto;color:var(--muted);margin:6px 0}.i3-muted{color:var(--muted)}
 .i3-form{display:flex;gap:8px;flex-wrap:wrap}.i3-form input{flex:1 1 120px;min-height:48px;border-radius:12px;border:1px solid var(--line);padding:0 10px;font-size:var(--fs-4);background:var(--bg);color:inherit}.i3-form button,#i3-add{min-height:48px;border-radius:12px;font-weight:700;padding:0 14px}
+.leaflet-control-attribution{font-size:var(--fs-1);line-height:1.5;padding:2px 6px;color:var(--ink);background:var(--solid);direction:ltr}.leaflet-control-attribution a{color:var(--acc)}
 .i3-map{height:220px;border-radius:16px;overflow:hidden;margin:8px 0;border:1px solid var(--line)}
 .i3-row{flex-direction:row!important;justify-content:space-between;align-items:center}.i3-del{min-width:48px;min-height:48px;border-radius:50%}
 .srch-btn{display:flex;align-items:center;gap:7px;min-height:48px;font-weight:800}

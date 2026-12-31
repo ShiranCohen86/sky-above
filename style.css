@@ -113,7 +113,6 @@ input.sw{appearance:none;width:54px;height:48px;border-radius:999px;background:t
 input.sw::after{content:"";position:absolute;top:14px;inset-inline-start:7px;width:20px;height:20px;border-radius:50%;background:var(--on-strong);box-shadow:0 1px 3px var(--ol-a30);transition:inset-inline-start .2s}
 input.sw:checked::after{inset-inline-start:27px}
 @media(prefers-reduced-motion:reduce){.ac svg,.alert,.note,.sheet,input.sw::after{transition:none;animation:none}}
-.leaflet-control-attribution{display:none}
 .info{position:absolute;z-index:1000;bottom:72px;inset-inline-start:16px;width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;font:700 var(--fs-1)/1 Georgia,serif;background:var(--solid);border:0;box-shadow:var(--shadow)} .infobox{position:absolute;z-index:1000;bottom:34px;inset-inline-start:8px;margin:0;max-width:80%;background:var(--panel);border:var(--bd);border-radius:10px;padding:6px 10px;font-size:var(--fs-1);color:var(--muted)}
 .photo{position:relative;margin:0;width:78px;flex:none}
 .photo a{display:block}

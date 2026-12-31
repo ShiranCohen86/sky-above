@@ -57,6 +57,10 @@ test("small maps (my flights, heat map) are never blank, and show the credit of 
   const x = boot({ layer: "sat", carto: "fake-carto", bad: [SAT] }), m = x.mk(); x.smallMap(m, 8); x.settle(m); assert.match(x.shown(m)[0], OSM);
 });
 test("both small maps use it", async () => { assert.match(i3, /smallMap\(mapObj, 8\);/); assert.match(await read("ideas6.js"), /smallMap\?\.\(heatMap, 13\)/); });
+test("the credit on the small maps is not hidden by the styles; the main map has its own credit line", async () => {
+  for (const f of ["style.css", "ui8.css", "ideas3.js", "ideas6.js"]) assert.doesNotMatch(await read(f), /leaflet-control-attribution[^{]*\{[^}]*display:none/, f);
+  assert.match(app, /L\.map\("map", \{[^}]*attributionControl: false/);
+});
 test("tiles are allowed by the page policy, never stored by us, and unused map hosts are gone", async () => {
   const h = await read("_headers"), sw = await read("sw.js"); assert.match(h, /img-src [^;]*https:\/\/\*\.basemaps\.cartocdn\.com/);
   assert.doesNotMatch(sw, /cartocdn/, "the service worker does not touch CARTO tiles"); assert.doesNotMatch(h, /server\.arcgisonline/);
