@@ -72,7 +72,14 @@ test("eight colours, three corners, five spaces, 52px buttons, one yellow and on
   assert.ok(css.includes(`[style*="${y}"]{--c:var(--yellow)!important}`)); assert.ok(css.includes(`[style*="${s}"]{--c:var(--pick)!important}`));
 });
 
-test("the new files work offline once loaded: the worker keeps them on demand and never downloads them up front", () => {
+test("a second visit without a network gets the whole design: its two scripts are kept at install", () => {
+  const src = read("sw.js"), cut = src.slice(0, src.indexOf("self.addEventListener")), g = { self: { addEventListener() {}, location: { origin: "https://x" } } };
+  const pre = [...vm.runInNewContext(cut + ";PRELOAD_LAZY", g)]; for (const f of ["ui8.js", "now.js", "less.js"]) assert.ok(pre.includes(f), f);
+});
+test("the bottom bar gets four columns only after Settings has left it, so it never wraps to two rows", () => {
+  const rule = read("now.js").match(/^(.*)\{grid-template-columns:repeat\(4,1fr\)\}$/m)[1]; assert.match(rule, /:not\(:has\(#nav-settings\)\)$/);
+});
+test("the new files work offline once loaded, and never block the first load", () => {
   const src = read("sw.js"), cut = src.slice(0, src.indexOf("self.addEventListener")), g = { self: { addEventListener() {}, location: { origin: "https://x" } } };
   const { LAZY, SHELL } = vm.runInNewContext(cut + ";({LAZY:[...LAZY],SHELL:typeof SHELL==='undefined'?[]:[...SHELL]})", g);
   for (const f of ["now.js", "less.js", "fonts/fredoka-hebrew-wght-normal.woff2", "fonts/fredoka-latin-wght-normal.woff2"]) { assert.ok(LAZY.includes(f), f); assert.ok(!SHELL.some(x => x.includes(f)), f); }

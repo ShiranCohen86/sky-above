@@ -308,7 +308,7 @@ const SCENARIOS = {
     }],
     ["map-type", "מחליף סוג מפה", async (page, a) => {
       await a.press("#layers-btn"); await waitVisible(page, "#layers");
-      await a.press('#layers [role=menuitemradio][aria-checked="false"]:visible');
+      await a.press('#layers [data-id="sat"][aria-checked="false"]');
       await waitHidden(page, "#layers").catch(() => warn("תפריט סוג המפה נשאר פתוח אחרי בחירה"));
     }],
     ["swipe-sheet", "בוחר מטוס וגורר את החלון למטה ובחזרה", async (page, a) => {

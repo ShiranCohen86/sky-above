@@ -3,7 +3,7 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-13293fd2f2";
+const CACHE = "sky-9ed1189884";
 const VERSION = "2.62.0"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "terms.html", "terms.js", "icons/icon-192.png?v=2.56.0", "icons/icon-512.png?v=2.56.0", "icons/icon-maskable-512.png?v=2.56.0", "icons/apple-touch-icon.png?v=2.56.0"];
@@ -34,7 +34,7 @@ for (const f of ["now.js", "less.js", "fonts/fredoka-hebrew-wght-normal.woff2", 
 // precache מצומצם (46): רק ה-lazy הראשונים שנטענים כמעט תמיד. השאר
 // (ideas4/usage/pointer/board/voice, ~108KB) נטענים על דרישה ונשמרים
 // ב-STATIC אחרי שימוש ראשון — התקנה/עדכון לא מורידים אותם מראש.
-const PRELOAD_LAZY = ["ui8.js", "back.js"]; // PERF-01: ideas/more נטענים על דרישה/ב-idle, לא בהתקנה
+const PRELOAD_LAZY = ["ui8.js", "back.js", "now.js", "less.js"]; // PERF-01: ideas/more נטענים על דרישה/ב-idle, לא בהתקנה
 const relOf = url => { const scope = new URL(self.registration.scope).pathname, p = new URL(url).pathname; return p.startsWith(scope) ? p.slice(scope.length) : p.replace(/^\//, ""); };
 // מעבר מגרסה ישנה: Leaflet/lazy/אייקונים שישבו במטמון הגרסה הישן עוברים ל-STATIC
 // לפני שה-activate מוחק אותו, כדי שהעדכון הראשון עם המבנה החדש לא יאבד אותם.
