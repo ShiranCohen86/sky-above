@@ -119,7 +119,8 @@ self.addEventListener("activate", e => { e.waitUntil((async () => {
   await self.clients.claim();
 })()); });
 // clone לפני כל await: אחרת הדף עלול לצרוך את הגוף וה-clone ייכשל
-async function keep(key, r) { if (r.ok) { const copy = r.clone(), c = await caches.open(STATIC); await c.put(key, copy); } return r; }
+// שמירה שנכשלה (אחסון מלא, הדף נסגר באמצע) לא מפילה את הקובץ שכבר הגיע מהרשת
+async function keep(key, r) { if (r.ok) { const copy = r.clone(); try { const c = await caches.open(STATIC); await c.put(key, copy); } catch {} } return r; }
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET") return;
