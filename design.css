@@ -1,4 +1,4 @@
-/* MKT-30: מערכת העיצוב החדשה. ui8.js טוען את הקובץ רק במכשיר שהדליק אותה (?design=new); בלי זה שום דבר כאן לא חל.
+/* MKT-30: מערכת העיצוב החדשה. חלה רק כשעל html יש sky3 (lang.js, ui8.js); בלי זה שום דבר כאן לא חל.
    שמונה צבעים בלבד. כל גוון אחר נגזר מהם, ומסכים חדשים משתמשים רק בשמות האלה. */
 @font-face{font-family:Fredoka;font-style:normal;font-weight:300 700;font-display:swap;src:url(fonts/fredoka-hebrew-wght-normal.woff2) format("woff2");unicode-range:U+307-308,U+5B0-5BC,U+5BE-5BF,U+5C1-5C2,U+5C7,U+5D0-5EA,U+5F3-5F4,U+20AA,U+FB2A-FB36,U+FB38-FB3C,U+FB3E,U+FB40-FB41,U+FB43-FB44,U+FB46-FB4B}
 @font-face{font-family:Fredoka;font-style:normal;font-weight:300 700;font-display:swap;src:url(fonts/fredoka-latin-wght-normal.woff2) format("woff2");unicode-range:U+20-7E,U+A0-AC,U+AE-FF,U+131,U+152-153,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212}

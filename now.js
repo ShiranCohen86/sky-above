@@ -1,5 +1,5 @@
 // MKT-31: מסך "עכשיו". השמיים הם המסך: המטוס הבא מצויר בכיוון ובגובה שבהם באמת רואים אותו, בלי מצפן ובלי הרשאה.
-// ui8.js טוען את הקובץ רק כשהעיצוב החדש דלוק (MKT-30). בלעדיו האפליקציה עובדת כמו קודם.
+// ui8.js טוען את הקובץ עם העיצוב החדש (MKT-30). בלעדיו האפליקציה עובדת כמו קודם.
 (function () {
   if (typeof window === "undefined" || window.skyNow) return;
   const TX = {
@@ -124,8 +124,9 @@ html.sky3 .now-p.main{z-index:1;width:88px;height:88px;margin:-44px 0 0 -44px}
 #nav-settings.now-set svg{width:24px;height:24px}
 #nav-settings.now-set span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 body:has(#settings:not([hidden]),.modal-backdrop:not([hidden]),.kid,.tlvboard,.skyptr:not([hidden]),.i2-cam,.i7-wall,.gb-class-x,#welcome:not([hidden]),#layers:not([hidden]),#legend:not([hidden]),#search-panel:not([hidden])) #nav-settings.now-set{display:none}
-html.sky3 .bottomnav.u8-5{grid-template-columns:repeat(4,1fr)}
+html.sky3 .bottomnav.u8-5:not(:has(#nav-settings)){grid-template-columns:repeat(4,1fr)}
 html.sky3 .top-end{top:calc(68px + var(--st))}
+@media(orientation:landscape) and (max-height:480px){html.sky3 .top-end{top:calc(12px + var(--st));inset-inline-end:68px;flex-direction:row-reverse}html.sky3 #layers{top:calc(68px + var(--st))}}
 html.sky3 .u8-dhead .x{display:none}
 body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:none!important}html.u8-kid body.now-on #kids-btn{visibility:visible}
 @media(prefers-reduced-motion:reduce){html.sky3 .now-p{transition:none}}`;

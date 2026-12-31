@@ -247,10 +247,19 @@ const SCENARIOS = {
       } else await pickPlaneOnMap(page, a);
       const txt = (await page.locator("#sheet").innerText()).trim();
       if (txt.length < 10) throw new Error("חלון הפרטים נפתח ריק");
+      const thin = await page.evaluate(() => [...document.querySelectorAll("#sheet button")].filter(b => b.offsetWidth && b.offsetWidth < 44).map(b => `${b.textContent.trim()} ${b.offsetWidth}px`));
+      if (thin.length) throw new Error("כפתורים מעוכים בכרטיס המטוס: " + thin.join(", "));
     }],
     ["close-plane", "סוגר את חלון המטוס", async (page, a) => { await closeSheet(page, a); }],
-    ["closest-list", "פותח 'הכי קרוב אליי' ובוחר מטוס מהרשימה", async (page, a) => {
-      await a.press("#nav-closest");
+    ["now", "פותח 'עכשיו' ורואה את המטוס על המפה", async (page, a) => {
+      await a.press("#nav-closest"); await waitVisible(page, "#now");
+      await waitVisible(page, '#now [data-a="more"]', 10000);
+      if (await visible(page, "#nearlist")) throw new Error("רשימת הקרובים נפתחה מתחת ל'עכשיו'");
+      await a.press('#now [data-a="more"]'); await waitHidden(page, "#now"); await waitVisible(page, "#sheet");
+      await closeSheet(page, a);
+    }],
+    ["closest-list", "לוחץ על מונה המטוסים ובוחר מטוס מהרשימה", async (page, a) => {
+      await a.press("#count");
       await waitVisible(page, "#nearlist .near-row");
       await a.press("#nearlist .near-row");
       await waitVisible(page, "#sheet");
@@ -289,20 +298,21 @@ const SCENARIOS = {
       await waitHidden(page, "#welcome");
       await page.waitForFunction(() => document.querySelectorAll(".leaflet-marker-icon .ac").length > 0, null, { timeout: 15000 });
     }],
-    ["legend", "פותח וסוגר את המקרא (מתפריט השכבות, 2.47)", async (page, a) => {
+    ["map-info", "פותח וסוגר את 'על המפה והמקורות' (מתפריט השכבות)", async (page, a) => {
       await a.press("#layers-btn"); await waitVisible(page, "#layers");
-      await page.waitForSelector('#layers [data-lx="legend"]', { timeout: 8000 }).catch(() => { throw new Error("אין 'מקרא' בתפריט השכבות"); });
-      await a.press('#layers [data-lx="legend"]'); await waitVisible(page, "#legend");
-      await a.press("#layers-btn"); await waitHidden(page, "#legend");
+      await page.waitForSelector('#layers [data-lx="info"]', { timeout: 8000 }).catch(() => { throw new Error("אין 'על המפה והמקורות' בתפריט השכבות"); });
+      if (await visible(page, '#layers [data-lx="legend"]')) throw new Error("המקרא הוסר ועדיין מופיע בתפריט");
+      await a.press('#layers [data-lx="info"]'); await waitVisible(page, "#infobox");
+      await a.press("#layers-btn"); await waitHidden(page, "#infobox");
       await a.press("#layers-btn"); await waitHidden(page, "#layers");
     }],
     ["map-type", "מחליף סוג מפה", async (page, a) => {
       await a.press("#layers-btn"); await waitVisible(page, "#layers");
-      await a.press('#layers [role=menuitemradio][aria-checked="false"]');
+      await a.press('#layers [data-id="sat"][aria-checked="false"]');
       await waitHidden(page, "#layers").catch(() => warn("תפריט סוג המפה נשאר פתוח אחרי בחירה"));
     }],
     ["swipe-sheet", "בוחר מטוס וגורר את החלון למטה ובחזרה", async (page, a) => {
-      if (a.tv) { await a.press("#nav-closest"); await waitVisible(page, "#nearlist .near-row"); await a.press("#nearlist .near-row"); await waitVisible(page, "#sheet"); }
+      if (a.tv) { await a.press("#count"); await waitVisible(page, "#nearlist .near-row"); await a.press("#nearlist .near-row"); await waitVisible(page, "#sheet"); }
       else await pickPlaneOnMap(page, a);
       if (!a.touch && !a.tv) { // עכבר: לחיצה על הידית ממזערת ומחזירה
         const min = () => page.evaluate(() => document.getElementById("sheet").classList.contains("min"));
@@ -326,7 +336,7 @@ const SCENARIOS = {
       await closeSheet(page, a);
     }],
     ["one-panel", "פותח מטוס ואז את הרשימה: רק חלון אחד פתוח", async (page, a) => {
-      await a.press("#nav-closest"); await waitVisible(page, "#nearlist .near-row");
+      await a.press("#count"); await waitVisible(page, "#nearlist .near-row");
       await a.press("#nearlist .near-row"); await waitVisible(page, "#sheet");
       await a.press("#nav-alerts"); await waitVisible(page, "#alerts-sheet");
       if (await visible(page, "#sheet")) throw new Error("חלון המטוס נשאר פתוח מתחת לרשימת ההתראות");

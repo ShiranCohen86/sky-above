@@ -1,4 +1,4 @@
-// MKT-33: פחות כלים על המסך. now.js טוען את הקובץ רק כשהעיצוב החדש דלוק. שום נתון שמור לא משתנה ולא נמחק,
+// MKT-33: פחות כלים על המסך. now.js טוען את הקובץ עם העיצוב החדש. שום נתון שמור לא משתנה ולא נמחק,
 // והגדרה שהוסתרה נשארת גלויה למי שהיא דלוקה אצלו, כדי שתמיד אפשר יהיה לכבות אותה.
 (function () {
   if (typeof window === "undefined" || window.skyLess) return;
@@ -33,6 +33,7 @@
   css.textContent = `
 html.sky3 .less3,html.sky3 #sheet :is(.follow,.u8-solo-b,.ics,.trailkey,.sdet .tags,.stats>div[title]),html.sky3 #layers [data-lx=legend],html.sky3 #gb-kid-btn,html.sky3 #gb-class-btn,html.sky3 #gb-voice-now{display:none!important}
 html.sky3 #layers [data-id]:is([data-id=street],[data-id=dark])[aria-checked=false]{display:none}
+html.sky3 .sheet-btns{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 html.sky3 .sheet-btns button.watch:not([hidden]){order:-1;grid-column:1/-1;background:var(--sky);color:var(--on-sky)}
 html.sky3:not(.less-ct) .ac:not(.sel){--c:var(--yellow)!important}
 html.sky3 .u8-chips:not(.open){display:none}

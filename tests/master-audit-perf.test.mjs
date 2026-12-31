@@ -24,6 +24,6 @@ test("PERF-01: feature layer loads on idle or demand, not always at open; instal
   assert.match(app, /globalThis\.requestIdleCallback\?\?\(f=>setTimeout\(f,3000\)\)\)\(\(\)=>loadIdeas\(\),\{timeout:4000\}\)/);
   assert.match(app, /if \(set\) \{ shutPanels\(\); drawCats\(\); pushStatus\(\); globalThis\.loadIdeas\?\.\(\);/, "settings opens ideas on demand");
   assert.match(ui8, /function openDisc\(\) \{\n    globalThis\.loadIdeas\?\.\(\);/, "Discover opens ideas on demand");
-  assert.match(sw, /PRELOAD_LAZY = \["ui8\.js", "back\.js"\]/);
+  assert.match(sw, /PRELOAD_LAZY = \["ui8\.js", "back\.js", "now\.js", "less\.js"\]/);
   assert.doesNotMatch(app, /setTimeout\(\(\) => \["ideas\.js"/, "no fixed 1.5s ideas chain at open");
 });

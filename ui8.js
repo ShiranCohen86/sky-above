@@ -5,14 +5,14 @@
 (function () {
   const loose = el => el?.closest("[data-keep]") ? null : el; // MKT-33: מה שעבר ל"מתקדם" נשאר שם
   if (typeof window === "undefined" || window.skyUi8) return;
-  // MKT-30: מערכת העיצוב החדשה, כבויה אצל כולם. ?design=new מדליק אותה במכשיר הזה בלבד, ו-?design=old מכבה
+  // MKT-30: העיצוב החדש, דלוק אצל כולם מ-2.62.0. ?design=old מחזיר במכשיר הזה את הקודם, ו-?design=new מבטל את זה.
+  // lang.js שם את sky3 לפני הציור הראשון. אם design.css לא הגיע (--btn מוגדר רק בו), נשארים בעיצוב הקודם ולא בחצי עיצוב
   try {
-    const q = new URLSearchParams(location.search).get("design");
-    if (q === "new") localStorage.setItem("sky-design", q); else if (q === "old") localStorage.removeItem("sky-design");
-    if (localStorage.getItem("sky-design") === "new") {
-      const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "design.css";
-      l.onload = () => { document.documentElement.classList.add("sky3"); if (typeof loadJs === "function") loadJs("now.js").catch(() => {}); }; document.head.appendChild(l); // בלי הקובץ נשאר העיצוב הקיים
-    }
+    const q = new URLSearchParams(location.search).get("design"), root = document.documentElement;
+    let old = q === "old"; try { if (old || q === "new") localStorage.setItem("sky-design", q); old = localStorage.getItem("sky-design") === "old"; } catch {}
+    root.classList.add("sky3");
+    if (old || !getComputedStyle(root).getPropertyValue("--btn")) root.classList.remove("sky3");
+    else if (typeof loadJs === "function") loadJs("now.js").catch(() => {});
   } catch {}
   const TX = {
     he: {
@@ -1011,7 +1011,7 @@
       const min = el.classList.contains("min");
       b.setAttribute("aria-expanded", String(!min));
       b.setAttribute("aria-label", tx(min ? "sheetMax" : "sheetMin"));
-      for (const c of el.children) if (c !== b) c.inert = min; // מכווץ: אין טאב לתוכן מוסתר
+      for (const c of el.children) if (c !== b) c.inert = min && !c.matches(".x"); // מכווץ: אין טאב לתוכן מוסתר
     };
     b._sync = sync;
     b.addEventListener("click", e => { e.stopPropagation(); if (Date.now() < (b.dataset.sup || 0)) return; el.classList.toggle("min"); sync(); });
