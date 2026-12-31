@@ -227,3 +227,36 @@ test("quiz: deck cycles every kind once, never the same kind twice in a row", as
   assert.equal(got.kind, "alt");
   assert.deepEqual([...got.deck], ["dest"]);
 });
+
+test("PHOTO-credit-link: the quiz photo itself links to its page, unchanged, and the photographer stays beside it", async () => {
+  const link = "https://www.planespotters.net/photo/1234567/4x-eda-el-al?utm_source=api&x=1", made = [];
+  const el = () => ({ setAttribute() {}, addEventListener() {}, classList: { contains: () => false }, querySelector: () => ({ focus() {} }), querySelectorAll: () => [], focus() {}, remove() {} });
+  const p = { hex: "abc123", t: "B738", pre: "ELY", altM: 10668, kmh: 850, gsKnown: true };
+  const w = await loadIdeas(new Map([["abc123", p]]), {
+    EXTRA: new Map([["abc123", { photo: { src: "https://t.plnspttrs.net/2.jpg", link, by: "Jane Doe" }, route: null }]]),
+    esc: s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;"), loadExtra() {}, setTimeout: f => f(),
+    document: { hidden: false, activeElement: null, createElement: () => { const e = el(); made.push(e); return e; }, head: { appendChild() {} }, body: { appendChild() {} }, addEventListener() {} }
+  });
+  await w.skyIdeas.quiz(el());
+  const html = made.find(e => /quiz-opts/.test(e.innerHTML || ""))?.innerHTML;
+  assert.ok(html, "a question was asked");
+  const [, href, inside] = /<a [^>]*href="([^"]+)"[^>]*target="_blank"[^>]*>(.*?)<\/a>/.exec(html);
+  assert.equal(href.replace(/&amp;/g, "&"), link);
+  assert.match(inside, /^<img [^>]*src="https:\/\/t\.plnspttrs\.net\/2\.jpg"/);
+  assert.match(html, /צילום: Jane Doe/);
+  assert.doesNotMatch(/alt="([^"]*)"/.exec(inside)[1], /737|Boeing|El Al/, "the link text does not give the answer away");
+});
+
+test("quiz focus trap: Shift+Tab from the photo and from the heading stays inside", async () => {
+  const doc = { hidden: false, activeElement: null, head: { appendChild() {} }, body: { appendChild() {} }, addEventListener() {} }, keys = [];
+  const item = n => ({ n, offsetParent: {}, focus() { doc.activeElement = this; } }), h = item("h"), a = item("a"), b = item("b"), z = item("z");
+  const box = { setAttribute() {}, classList: { contains: () => false }, remove() {}, addEventListener: (ev, f) => { if (ev === "keydown") keys.push(f); }, querySelector: s => s === "h2" || s === "#quiz-h" ? h : null,
+    querySelectorAll: s => [...(/\[tabindex\](?!:not)/.test(s) ? [h] : []), ...(/a\[href\]/.test(s) ? [a] : []), b, z] };
+  doc.createElement = () => box;
+  const w = await loadIdeas(new Map([["abc123", { hex: "abc123", t: "B738", pre: "ELY", altM: 10668, kmh: 850, gsKnown: true }]]), {
+    EXTRA: new Map([["abc123", { photo: { src: "https://t.plnspttrs.net/2.jpg", link: "https://www.planespotters.net/photo/1", by: "J" }, route: null }]]),
+    esc: String, loadExtra() {}, setTimeout: f => f(), document: doc });
+  await w.skyIdeas.quiz({ focus() {} });
+  const press = (from, shiftKey) => { doc.activeElement = from; let stopped = false; keys.at(-1)({ key: "Tab", shiftKey, preventDefault() { stopped = true; } }); return [stopped, doc.activeElement.n]; };
+  assert.deepEqual(press(a, true), [true, "z"]); assert.deepEqual(press(h, true), [true, "z"]); assert.deepEqual(press(z, false), [true, "a"]); assert.deepEqual(press(b, true), [false, "b"]);
+});

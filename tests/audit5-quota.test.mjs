@@ -55,7 +55,7 @@ test("groupCap is the lol slot cap only: 0 when spent, fi scanning is not capped
   // אבל הסריקה עצמה לא עוצרת: fi סורק גם כשתקציב ה-lol נגמר לגמרי
   const s = mem({ "sub:a": subAt(32, 34.8), metrics: { day: DAY, upstream: 450 } });
   const seen = [];
-  const r = await run(s, fakePlanes({ seen }), async () => 201, NOW, null, null, 45, { daily: 450 });
+  const r = await run(s, fakePlanes({ seen }), async () => 201, NOW, null, 45, { daily: 450 });
   assert.equal(r.fetchOk, 1);
   assert.equal(r.scanState, "ok");
   assert.deepEqual(seen[0].sources, ["adsb.fi"]); // בלי lol כשהתקציב נגמר
@@ -219,7 +219,7 @@ test("full day: fi every minute for every group, lol enrichment within 450", asy
   let fiCalls = 0, lolCalls = 0, okRuns = 0;
   for (let min = 0; min < 1440; min++) {
     const now = start + min * 60000, before = seen.length;
-    const r = await run(s, fakePlanes({ seen }), async () => 201, now, null, null, 45, { daily: 450 });
+    const r = await run(s, fakePlanes({ seen }), async () => 201, now, null, 45, { daily: 450 });
     const thisMin = seen.slice(before);
     assert.equal(thisMin.length, 3, `minute ${min}: every group scanned`);
     assert.ok(thisMin.every(x => x.sources.includes("adsb.fi")), `minute ${min}: fi for every group`);
@@ -251,7 +251,7 @@ test("full day with fi dead: lol rescue paced by budget still delivers all day",
   let lolCalls = 0, okMins = 0, lastOkHour = -1;
   for (let min = 0; min < 1440; min++) {
     const r = await run(s, fakePlanes({ fiOk: false }), async () => 201,
-      start + min * 60000, null, null, 45, { daily: 450 });
+      start + min * 60000, null, 45, { daily: 450 });
     lolCalls += r.lolCalls;
     if (r.fetchOk) { okMins++; lastOkHour = Math.floor(min / 60); }
     assert.ok(r.sourceUsed <= 450);
@@ -265,7 +265,7 @@ test("fi failure activates lol: enrichment slot, and rescue for a non-enriched g
   // קבוצה אחת, fi נכשל, סלוט lol פנוי: lol מופעל באותה דקה
   const s = mem({ "sub:a": subAt(32, 34.8) });
   const seen = [];
-  const r = await run(s, fakePlanes({ fiOk: false, seen }), async () => 201, NOW, null, null, 45, { daily: 450 });
+  const r = await run(s, fakePlanes({ fiOk: false, seen }), async () => 201, NOW, null, 45, { daily: 450 });
   assert.equal(r.fetchOk, 1);
   assert.equal(r.lolCalls, 1);
   assert.ok(seen.some(x => x.sources.includes("adsb.lol")));
@@ -278,14 +278,14 @@ test("fi failure activates lol: enrichment slot, and rescue for a non-enriched g
     lolAt: { [gKey(groupOf(31, 35))]: NOW - 60000, [gKey(groupOf(32, 34.8))]: NOW - 3600000 }
   });
   const seen2 = [];
-  const r2 = await run(s2, fakePlanes({ fiOk: false, seen: seen2 }), async () => 201, NOW, null, null, 45, { daily: 450 });
+  const r2 = await run(s2, fakePlanes({ fiOk: false, seen: seen2 }), async () => 201, NOW, null, 45, { daily: 450 });
   assert.equal(r2.lolCalls, 1, "exactly one lol call this minute");
   assert.equal(r2.fetchOk, 1, "the enriched group still gets lol data");
   assert.ok(seen2.some(x => x.enrich && x.sources.includes("adsb.lol")));
   // בלי סלוט פנוי אין lol גם בחילוץ: הקבוצה מחכה, התקציב לא נשרף
   const s3 = mem({ "sub:a": subAt(32, 34.8), lolPace: { nextAt: NOW + 180000 } });
   const seen3 = [];
-  const r3 = await run(s3, fakePlanes({ fiOk: false, seen: seen3 }), async () => 201, NOW, null, null, 45, { daily: 450 });
+  const r3 = await run(s3, fakePlanes({ fiOk: false, seen: seen3 }), async () => 201, NOW, null, 45, { daily: 450 });
   assert.equal(r3.fetchOk, 0);
   assert.equal(r3.lolCalls, 0);
   assert.equal(r3.scanState, "slowed");
@@ -316,7 +316,7 @@ test("failed lol attempts are counted; route and board never touch the lol budge
   // run(): כשל fetchPlanes עם ספירה מפורשת נכנס למונה ה-lol היומי
   const s = mem({ "sub:a": subAt(32, 34.8) });
   const r = await run(s, async () => { const e = new Error("down"); e.fiCalls = 1; e.lolCalls = 1; throw e; },
-    async () => 201, NOW, null, null, 45, { daily: 450 });
+    async () => 201, NOW, null, 45, { daily: 450 });
   assert.equal(r.fetchFail, 1);
   assert.equal(r.upstream, 1);
   assert.equal((await s.get("metrics")).upstream, 1);
@@ -326,7 +326,7 @@ test("failed lol attempts are counted; route and board never touch the lol budge
   const s2 = mem({ "sub:a": subAt(32, 34.8, { pickup: { f: "LY1", at: NOW } }) });
   let routes = 0, boards = 0;
   const r2 = await run(s2, async () => plane, async () => 201, NOW,
-    async () => { routes++; return { from: "TLV", to: "LHR" }; }, null, 45,
+    async () => { routes++; return { from: "TLV", to: "LHR" }; }, 45,
     { daily: 450, fetchBoard: async () => { boards++; return []; } });
   assert.equal(routes, 1); assert.equal(boards, 1);
   assert.equal(r2.upstream, 1, "only the lol enrichment counts");
@@ -335,7 +335,7 @@ test("failed lol attempts are counted; route and board never touch the lol budge
 test("health: stopped only when fi fails and lol budget is gone; slowed is visible", async () => {
   // תקציב lol נגמר + fi נכשל = אין נתונים, health אדום
   const s = mem({ "sub:a": subAt(32, 34.8), metrics: { day: DAY, upstream: 450 } });
-  const r = await run(s, fakePlanes({ fiOk: false }), async () => 201, NOW, null, null, 45, { daily: 450 });
+  const r = await run(s, fakePlanes({ fiOk: false }), async () => 201, NOW, null, 45, { daily: 450 });
   assert.equal(r.fetchOk, 0);
   assert.equal(r.scanState, "stopped");
   const h = healthOf(await s.get("metrics"), NOW + 1000, 450);
@@ -362,7 +362,7 @@ test("fair rotation: urgent group first under groupCap, enrichment rotates over 
   const seen = [];
   for (let i = 0; i < 3; i++)
     await run(s, async (la, lo) => { seen.push(la + "," + lo); return []; },
-      async () => 201, NOW + i * 60000, null, null, 45, { groupCap: 1 });
+      async () => 201, NOW + i * 60000, null, 45, { groupCap: 1 });
   assert.equal(new Set(seen).size, 3);
   assert.equal(seen[0], "30.90,35.10"); // הדחופה (sos) ראשונה
   // בלי groupCap כל הקבוצות נסרקות fi כל דקה, וההעשרה מתחלפת בין קבוצות
@@ -373,7 +373,7 @@ test("fair rotation: urgent group first under groupCap, enrichment rotates over 
   });
   const seen2 = [];
   for (let i = 0; i < 6; i++)
-    await run(s2, fakePlanes({ seen: seen2 }), async () => 201, NOW + i * 4 * 60000, null, null, 45, { daily: 450 });
+    await run(s2, fakePlanes({ seen: seen2 }), async () => 201, NOW + i * 4 * 60000, null, 45, { daily: 450 });
   const enriched = seen2.filter(x => x.sources.includes("adsb.lol")).map(x => x.la + "," + x.lo);
   assert.equal(enriched.length, 6, "one lol slot per run at 4-minute spacing");
   assert.equal(new Set(enriched).size, 3, "enrichment rotates, nobody starves");

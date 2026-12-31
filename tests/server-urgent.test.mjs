@@ -70,11 +70,11 @@ test("Source budget: fi scans every group every minute, lol is paced by the dail
   // groupCap מפורש (טסטים/הגבלה ידנית) עדיין מגביל ומסובב הוגן
   const s2 = memStorage({ "sub:a": sub(32, 34.8), "sub:b": sub(31, 35), "sub:c": sub(33, 35.5) });
   const seen2 = [];
-  const r2 = await run(s2, async (la, lo) => { seen2.push(la + "," + lo); return []; }, async () => 201, NOW, null, null, 45, { groupCap: 1 });
+  const r2 = await run(s2, async (la, lo) => { seen2.push(la + "," + lo); return []; }, async () => 201, NOW, null, 45, { groupCap: 1 });
   assert.equal(seen2.length, 1);
   assert.equal(r2.capHit, true);
   assert.equal(r2.more, false);
-  const r3 = await run(s2, async (la, lo) => { seen2.push(la + "," + lo); return []; }, async () => 201, NOW + 60000, null, null, 45, { groupCap: 1 });
+  const r3 = await run(s2, async (la, lo) => { seen2.push(la + "," + lo); return []; }, async () => 201, NOW + 60000, null, 45, { groupCap: 1 });
   assert.equal(new Set(seen2).size, 2);
   assert.equal(r3.capHit, true);
 });
@@ -87,12 +87,12 @@ test("Cloudflare call limit: a run stays under 50 calls and the next one picks u
   const seen = [];
   const fp = async (la, lo) => { seen.push(la + "," + lo); return []; };
   // תקציב שמספיק לשתי קבוצות בכל קריאה (fi+fallback=2, העשרה=3, + רזרבת שליחה)
-  let r = await run(s, fp, async () => 201, NOW, null, null, 6, { groupCap: 99 });
+  let r = await run(s, fp, async () => 201, NOW, null, 6, { groupCap: 99 });
   assert.equal(r.more, true);
   assert.ok(r.calls <= 6);
   // המשכים כמו ב-Worker (עד 4 באותה דקה), כל אחד בתקציב קריאות חדש
   for (let i = 1; i <= 4 && r.more; i++) {
-    r = await run(s, fp, async () => 201, NOW + i * 1000, null, null, 6, { cont: true, groupCap: 99 });
+    r = await run(s, fp, async () => 201, NOW + i * 1000, null, 6, { cont: true, groupCap: 99 });
     assert.ok(r.calls <= 6);
   }
   assert.equal(new Set(seen).size, 6); // כל הקבוצות נבדקו, בלי לחזור על אותה קבוצה

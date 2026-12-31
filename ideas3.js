@@ -200,7 +200,7 @@
     if (!list.length) return `<p class="i3-muted">${esc(tx("myEmpty"))}</p>`;
     const st = myStats(list);
     return `<p class="i2-rec"><b>${esc(tx("myStats", { n: st.n, km: fmt(st.km), c: st.countries.length }))}</b>${st.countries.length ? `<small>${esc(tx("myCountries", { c: st.countries.join(", ") }))}</small>` : ""}</p>
-      <div class="i3-form"><button id="i3-share">${esc(tx("myShare"))}</button><button id="i3-csv">${esc(tx("myCsv"))}</button></div>
+      ${globalThis.ROUTE_OUT ? `<div class="i3-form"><button id="i3-share">${esc(tx("myShare"))}</button><button id="i3-csv">${esc(tx("myCsv"))}</button></div>` : ""}
       <div id="i3-map" class="i3-map"></div>` + list.map(x => `<p class="i2-rec i3-row"><span><b><bdi>${esc(x.f)}</bdi></b> · ${esc(x.date || "")}<br><bdi dir="ltr">${esc(place(x.from))} (${esc(x.from.iata)}) → ${esc(place(x.to))} (${esc(x.to.iata)})</bdi></span><button class="i3-del" data-del="${esc(x.id)}" aria-label="${esc(tx("myDel", { f: x.f }))}">✕</button></p>`).join("");
   }
   let mapObj = null;
@@ -216,7 +216,7 @@
     for (const x of list) { const pts = gcPath(x.from, x.to); all.push(...pts); L.polyline(pts, { color: "#b96a00", weight: 3, opacity: .9 }).addTo(mapObj); for (const a of [x.from, x.to]) L.circleMarker([a.lat, a.lon], { radius: 4, color: "#1e3a8a", fillOpacity: 1 }).addTo(mapObj).bindTooltip(a.iata || place(a)); }
     if (all.length) mapObj.fitBounds(all, { padding: [16, 16], maxZoom: 6 }); else mapObj.setView([32, 34.8], 3);
   }
-  // ייצוא היומן (163): קובץ CSV שנפתח באקסל, ותמונה לשיתוף ב-WhatsApp
+  // ייצוא היומן (163): קובץ CSV שנפתח באקסל, ותמונה לשיתוף ב-WhatsApp. הכפתורים מוסתרים כש-ROUTE_OUT כבוי
   function logCsv() {
     const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const rows = mine().sort((a, b) => String(a.date).localeCompare(String(b.date)));

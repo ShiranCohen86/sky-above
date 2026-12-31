@@ -142,7 +142,7 @@
     const asked = new Set();
     // מסלולים נטענים קודם למטוסים הקרובים, כמו בחידון (סריקה 6, ממצא 19)
     const near = live().filter(x => x.km <= 40).sort((a, b) => a.km - b.km).slice(0, 6);
-    if (typeof loadExtra === "function") { near.forEach(x => loadExtra(x.hex)); for (let i = 0; i < 8 && !near.some(x => route(x)?.to?.city); i++) await new Promise(r => setTimeout(r, 400)); }
+    if (typeof loadExtra === "function") { near.forEach(x => loadExtra(x.hex, true)); /* מסלול בלי תמונה: המשחק לא מציג אותה */ for (let i = 0; i < 8 && !near.some(x => route(x)?.to?.city); i++) await new Promise(r => setTimeout(r, 400)); }
     const pickQ = () => {
       const build = window.skyIdeas?.buildQuiz;
       const cands = live().filter(x => x.km <= 40 && route(x)?.to?.city && !asked.has(x.hex)).sort((a, b) => a.km - b.km);

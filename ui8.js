@@ -771,7 +771,7 @@
   }), true);
   // תיקון 21: בהתראה לטלפון, השורה "המיקום שלי" רק כשיש יותר ממקום אחד
   const basePush = pushNote;
-  pushNote = function (p, cat, when, photo, credit, soon, g = p, loc = null) {
+  pushNote = function (p, cat, when, soon, g = p, loc = null) {
     const r = basePush.apply(this, arguments);
     try { if (single() && r?.[1]?.body) r[1].body = r[1].body.split("\n").slice(1).join("\n"); } catch {}
     return r;

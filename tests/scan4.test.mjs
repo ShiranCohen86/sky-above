@@ -85,10 +85,6 @@ test("24: an old subscription without a token is claimed only with its browser k
   assert.ok((await upsert(s, { ...body(9), token: "y".repeat(20) }, NOW)).ok);
 });
 
-test("25: plane photos only over https", async () => {
-  assert.match(await read("lib/photo.mjs"), /x\.protocol === "https:"/);
-});
-
 test("26-31: map motion fixes are wired", async () => {
   const [more, css] = await Promise.all(["more.js", "style.css"].map(read));
   assert.match(more, /const here = shown\(p\);/); // 30

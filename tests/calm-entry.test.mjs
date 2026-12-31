@@ -142,3 +142,16 @@ test("מטוסים שנשמרו 'בעתיד' (השעון הוזז כשהאפלי
   const line = app.split("\n").find(l => l.includes('store.get("sky-last-planes"')), go = at => { let n = 0; vm.runInNewContext(line, { store: { get: () => ({ at, ac: [1] }) }, DEMO: false, ingest: () => n++, lastDataAt: 0, dataStale: false }); return n; };
   assert.deepEqual([go(Date.now() - 6e4), go(Date.now() + 12e5), go(Date.now() - 36e5)], [1, 0, 0]);
 });
+test("PHOTO-credit-link: מטוס מתקרב מתריע בלי שנטענת עליו תמונה מראש", () => {
+  const p = phone([leaving, coming]), asked = []; p.c.sb.loadPhoto = h => asked.push(h); p.run(0, 8);
+  assert.ok(p.hexes().includes("bbbbb1")); assert.deepEqual(asked, []);
+});
+
+test("PHOTO-credit-link: what the phone is asked to show for an alert has no photo, even when one is loaded", async () => {
+  const c = boot(), shown = [], k = app.indexOf("function pushNote(");
+  Object.assign(c.g, { S: { lang: "en" }, canNotify: () => true, classOn: () => false, store: { get: () => true }, alertShape: () => "jet", lookLine: () => "", EXTRA: new Map([["abc123", { photo: { src: "https://t.plnspttrs.net/1.jpg", link: "https://www.planespotters.net/photo/1", by: "Jane Doe" } }]]),
+    swReg: { getNotifications: async () => [], showNotification: async (h, o) => { shown.push([h, o]); } } });
+  vm.runInContext(app.slice(k, app.indexOf("\n}\n", k) + 3), c.g);
+  c.show("abc123", { altM: 0 }); await new Promise(r => setTimeout(r, 5));
+  assert.equal(shown.length, 1); assert.equal("image" in shown[0][1], false); assert.doesNotMatch(JSON.stringify(shown), /plnspttrs|planespotters|Jane Doe/);
+});

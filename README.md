@@ -91,7 +91,7 @@ Daily counts (`ug:` keys, 14 days) become a numbered report for the admin page a
   (`flights.mjs`), route lookup (`route.mjs`, adsbdb), alert decision
   (`alerts.mjs`, must match `app.js`), push subscriptions/VAPID/queue
   (`pushhub.mjs`, `webpush.mjs`), feedback + admin lockout/audit
-  (`feedback.mjs`), photo lookup (`photo.mjs`), the source switch
+  (`feedback.mjs`), the source switch
   (`licensed.mjs`, values in `config.js`), CORS allowlist and rate limits.
 - `lib/api.mjs` — the flight-data API (`/api/planes`, `/api/route`,
   `/api/track`, `/api/tlv`), served by the same Worker: per-IP rate limits,
@@ -173,7 +173,7 @@ paid features or large scale requires re-checking each source's terms first.
 | [adsb.fi](https://adsb.fi), [adsb.lol](https://adsb.lol) | live ADS-B positions | free community feeds; credited in-app; ~1 req/s per source, cached per location cell |
 | [FlyItalyADSB](https://flyitalyadsb.com) | live ADS-B positions (third source, keyed) | free 30/min, 300K/month; Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0; off without `FLYITALYADSB_API_KEY` |
 | [adsbdb](https://www.adsbdb.com) | flight route (from/to) | free API |
-| [Planespotters](https://www.planespotters.net) | plane photos | hotlinked, photographer credit + link shown, never re-hosted |
+| [Planespotters](https://www.planespotters.net) | plane photos | hotlinked in the plane card and the quiz only, photographer credit + link to the photo page, never re-hosted, saved to a file or put in a notification |
 | [Open-Meteo](https://open-meteo.com) | current clouds/visibility/rain via `/api/weather` (location rounded to ~1 km, cached 15 min, silent `{ok:false}` on failure); hourly wind, 250 hPa temperature/humidity direct from device (contrails, quiet night, best hour) | CC BY 4.0, free non-commercial, no key |
 | [CelesTrak](https://celestrak.org) | space station orbit (TLE), via `/api/iss`; often does not answer Cloudflare, so the cron retries every 2 h and the last good orbit is kept in the Durable Object (shown with its age, up to 30 days) | public orbital data |
 | [satellite.js](https://github.com/shashwatak/satellite-js) 5.0.0 | space station pass math, vendored as `sat.js` | MIT, license header kept in the file |

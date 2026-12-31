@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { OFFICIAL_ORIGINS } from "../lib/cors.mjs";
 import { fromSource, planesCached } from "../lib/flights.mjs";
-import { photoFor } from "../lib/photo.mjs";
 import { route } from "../lib/route.mjs";
 import { sendAndNote } from "../lib/pushhub.mjs";
 
@@ -20,10 +19,9 @@ test("every data source gets a contact link to a page on the app's own site", as
   const fetcher = async (url, opt) => { seen.push([new URL(url).host, opt.headers["User-Agent"]]); throw new Error("stop"); };
   await fromSource({ name: "contact-test", url: () => "https://source.example/x" }, 32, 34.8, fetcher).catch(() => {});
   await planesCached(32, 34.8, { fetcher, sources: ["adsb.fi"], fallback: "https://fallback.example/api" }).catch(() => {});
-  await photoFor("c0a7ac", fetcher);
   await route("ELY517", fetcher).catch(() => {});
   assert.deepEqual([...new Set(seen.map(s => s[0]))].sort(),
-    ["api.adsbdb.com", "api.planespotters.net", "fallback.example", "opendata.adsb.fi", "source.example"]);
+    ["api.adsbdb.com", "fallback.example", "opendata.adsb.fi", "source.example"]);
   for (const [, ua] of seen) ownUA(ua);
 });
 

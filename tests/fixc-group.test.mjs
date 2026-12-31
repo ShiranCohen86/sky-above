@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { validatePrBody } from "../scripts/check-pr-body.mjs";
 import { explorerExitCode } from "../scripts/explorer-exit.mjs";
 import { parseJsonc, bundleFiles } from "../scripts/wrangler-check.mjs";
-import { cleanPlaces, sourceDailyFor, callBudgetFor, envInt, PHOTO_MAX_PER_RUN } from "../lib/pushhub.mjs";
+import { cleanPlaces, sourceDailyFor, callBudgetFor, envInt } from "../lib/pushhub.mjs";
 
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
 const GOOD = "- Author: fixer\n- Reviewer: qa-tester (not the author)\n- Reviewed commit: abc1234\n- What was checked: full diff\n- Findings: none critical/high\n- Not checked: real device\n";
@@ -111,12 +111,11 @@ test("46: immutable fonts/icons, trimmed lazy precache", async () => {
   assert.doesNotMatch(sw, /\[\.\.\.LAZY\]\.map/);
 });
 
-test("47: 64-bit place id, photo budget, env validation", async () => {
+test("47: 64-bit place id, env validation", async () => {
   const [p] = cleanPlaces([{ n: "בית", lat: 32.08, lon: 34.78 }]);
   assert.match(p.id, /^p[0-9a-f]{16}$/, "64-bit place id");
   const [q] = cleanPlaces([{ n: "בית", lat: 32.081, lon: 34.78 }]);
   assert.notEqual(p.id, q.id);
-  assert.equal(PHOTO_MAX_PER_RUN, 6);
   assert.equal(envInt("123", 1, 500), 123);
   assert.equal(envInt("12.5", 1, 500), null);
   assert.equal(envInt("999999", 1, 500), null);

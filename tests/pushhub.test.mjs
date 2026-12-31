@@ -114,21 +114,20 @@ test("run cleans up expired rate-limit keys", async () => {
   assert.ok(await s.get("fbm:keep")); // תגובות לא נמחקות בניקוי מפתחות הקצב
 });
 
-test("run puts the plane photo in the payload, and falls back without one", async () => {
-  const payloads = [];
-  const send = async (s, payload) => { payloads.push(payload); return 201; };
-  const photo = { icon: "https://t.plnspttrs.net/1.jpg", image: "https://t.plnspttrs.net/2.jpg", by: "Someone" };
-  const r1 = await run(memStorage({ "sub:test1": sub }), async () => plane, send, NOW, null, async () => photo);
-  assert.equal(r1.pushed, 1);
-  assert.match(payloads[0].icon, /^icons\/n-[a-z]+\.png$/); // הסמל הקטן הוא צורת כלי הטיס, התמונה בגדול
-  assert.match(payloads[0].badge, /^icons\/b-[a-z]+\.png$/);
-  assert.equal(payloads[0].image, photo.image);
-  assert.match(payloads[0].body, /צילום: Someone/);
-  // כשל בהבאת תמונה לא מפיל את השליחה, וה-payload בלי תמונה, עם צורת כלי הטיס
-  const r2 = await run(memStorage({ "sub:test1": sub }), async () => plane, send, NOW, null, async () => { throw new Error("down"); });
-  assert.equal(r2.pushed, 1);
-  assert.match(payloads[1].icon, /^icons\/n-/);
-  assert.equal(payloads[1].image, undefined);
+test("PHOTO-credit-link: the server sends no plane photo and no photographer line, now or in the queued stages", async () => {
+  const asked = [], real = globalThis.fetch; globalThis.fetch = async u => { asked.push(String(u)); throw new Error("no network"); };
+  const payloads = [], st = memStorage({ "sub:test1": sub });
+  try {
+    const r = await run(st, async () => plane, async (s, payload) => { payloads.push(payload); return 201; }, NOW, async () => ({ airline: "El Al", from: { city: "Tel Aviv" }, to: { city: "London" } }));
+    assert.equal(r.pushed, 1);
+  } finally { globalThis.fetch = real; }
+  const queued = [...(await st.list({ prefix: "q:" })).values()].map(v => v.p);
+  for (const p of [...payloads, ...queued]) {
+    assert.ok(!("image" in p), "no image"); assert.doesNotMatch(p.body, /צילום|Photo/);
+    assert.match(p.icon, /^icons\/n-[a-z]+\.png$/); assert.match(p.badge, /^icons\/b-[a-z]+\.png$/);
+  }
+  assert.match(payloads[0].body, /Tel Aviv/, "the rest of the text is still there");
+  assert.deepEqual(asked, [], "nothing is fetched for a photo");
 });
 
 test("upsert only accepts real push service endpoints", async () => {
@@ -149,7 +148,7 @@ test("run stops at the external call budget and reports it", async () => {
     "sub:b": { ...sub, lat: 33, lon: 35.5 }
   });
   let fetches = 0;
-  const r = await run(s, async () => { fetches++; return []; }, async () => 201, NOW, null, null, 4);
+  const r = await run(s, async () => { fetches++; return []; }, async () => 201, NOW, null, 4);
   assert.equal(fetches, 1); // רק קבוצת מיקום אחת נמשכה (2 קריאות מקור), ונשאר מקום לשליחה
   assert.equal(r.budgetHit, true);
   assert.equal(r.calls, 2);

@@ -3,8 +3,8 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-df8141dfb6";
-const VERSION = "2.63.2"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-8a1b9c60cc";
+const VERSION = "2.63.3"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "terms.html", "terms.js", "icons/icon-192.png?v=2.56.0", "icons/icon-512.png?v=2.56.0", "icons/icon-maskable-512.png?v=2.56.0", "icons/apple-touch-icon.png?v=2.56.0"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
@@ -214,7 +214,7 @@ self.addEventListener("fetch", e => {
 });
 // רטט שונה לכל סוג התראה (166) ולכל סוג כלי טיס (2.46): מסוק תקתוק מהיר, ענק שניים ארוכים, מדחף שניים קצרים
 const VIB = { sos: [600, 200, 600, 200, 600], flight: [150, 100, 150, 100, 150], over: [700], fighter: [100, 80, 100, 80, 400], heli: [80, 60, 80, 60, 80, 60, 80], giant: [500, 150, 500], four: [500, 150, 500], wide: [400, 150, 400], mil: [100, 60, 100, 60, 100], cargo: [250, 100, 250, 100, 250], prop: [200, 100, 200], small: [200, 100, 200], low: [120, 80, 500] };
-// פוש מהשרת: {title, body, hex, icon?, badge?, image?} — image היא תמונת המטוס עצמו כשיש
+// פוש מהשרת: {title, body, hex, icon?, badge?}. תמונה (image) לא מוצגת גם אם הגיעה
 self.addEventListener("push", e => {
   let d = {}; try { d = e.data.json(); } catch {}
   // היסטוריית התראות גם מהפוש כשהאפליקציה סגורה: נשמר ב-cache, האפליקציה ממזגת בפתיחה
@@ -229,14 +229,13 @@ self.addEventListener("push", e => {
   // סמל ההתראה הוא צורת כלי הטיס (icons/n-*.png), וסמל שורת המצב צללית לבנה שלו (icons/b-*.png).
   // אנדרואיד מצייר את סמל שורת המצב בצבע אחד, ולכן אייקון מלא נראה שם כריבוע לבן.
   // האייקון הראשי הוא תמיד צללית סוג כלי הטיס (מסוק/קרב/רחב/מדחף/סילון), לעולם לא לוגו האפליקציה ולא תמונה מבחוץ.
-  // תמונת המטוס עצמו (Planespotters) נשארת image גדול בלבד, ורק מה-CDN שלהם.
+  // בלי צילום (image), גם אם הגיע במטען: בהתראה אי אפשר לקשר אותו לדף של הצלם.
   const icon = (/^icons\/n-(jet|wide|fighter|prop|heli)\.png(\?v=[\d.]+)?$/.test(d.icon || "") ? d.icon : "icons/n-jet.png").split("?")[0] + "?v=2.56.0";
   const badge = (/^icons\/b-(jet|wide|fighter|prop|heli)\.png(\?v=[\d.]+)?$/.test(d.badge || "") ? d.badge : "icons/b-jet.png").split("?")[0] + "?v=2.56.0";
-  const imgOk = u => { try { const h = new URL(u).hostname; return u.startsWith("https://") && (h.endsWith(".plnspttrs.net") || h.endsWith(".planespotters.net")); } catch { return false; } };
   const tag = d.tag || d.hex || "test", st = typeof d.st === "string" ? d.st : "";
   // כיוון מפורש מהשרת; מטען ישן בלי dir נגזר מהשפה, ורק בלי שניהם auto
   const dir = d.dir === "rtl" || d.dir === "ltr" ? d.dir : d.lang === "he" ? "rtl" : d.lang === "en" ? "ltr" : "auto";
-  const o = { body: d.body || "", tag, renotify: true, vibrate: VIB[d.ctx?.sos ? "sos" : d.ctx?.cat] || [300, 150, 300], timestamp: Date.now(), dir, ...(d.lang === "he" || d.lang === "en" ? { lang: d.lang } : {}), icon, ...(imgOk(d.image) ? { image: d.image } : {}), badge, data: { hex: d.hex, st, ctx: d.ctx, url: d.url === "admin.html" ? "admin.html" : "" } };
+  const o = { body: d.body || "", tag, renotify: true, vibrate: VIB[d.ctx?.sos ? "sos" : d.ctx?.cat] || [300, 150, 300], timestamp: Date.now(), dir, ...(d.lang === "he" || d.lang === "en" ? { lang: d.lang } : {}), icon, badge, data: { hex: d.hex, st, ctx: d.ctx, url: d.url === "admin.html" ? "admin.html" : "" } };
   // האפליקציה הפתוחה כבר הציגה את אותו שלב: מחליפים בשקט, בלי רטט שני.
   // גם כשסגרת אותו כבר (ממצא 60): סגירות מ-5 הדקות האחרונות נשמרות
   // כפתורים בהתראה על מטוס (160): הצגה במפה, והשתקת המטוס ל-24 שעות

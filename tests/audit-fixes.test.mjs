@@ -319,12 +319,12 @@ test("review 4: five runs with no adsb.fi (direct or Vercel) turn health red eve
   const { run } = await import("../lib/pushhub.mjs");
   const st2 = mem5({ "sub:a": sub5({ alerts: ["heli"] }) });
   const lolOnly = async () => Object.assign([], { sources: ["adsb.lol"], via: "direct", calls: 1, lolCalls: 1 });
-  { const l = console.log; console.log = () => {}; try { for (let i = 0; i < 5; i++) await run(st2, lolOnly, async () => 201, N5 + i * 60000, null, null, undefined, { groupCap: 99 }); } finally { console.log = l; } }
+  { const l = console.log; console.log = () => {}; try { for (let i = 0; i < 5; i++) await run(st2, lolOnly, async () => 201, N5 + i * 60000, null, undefined, { groupCap: 99 }); } finally { console.log = l; } }
   const m2 = await st2.get("metrics");
   assert.ok(m2.fiDownStreak >= 5, `fiDownStreak ${m2.fiDownStreak}`);
   assert.equal(healthOf(m2, N5 + 4 * 60000 + 1000).via.fiPath, "down");
   const st3 = mem5({ "sub:a": sub5({ alerts: ["heli"] }) });
-  { const l = console.log; console.log = () => {}; try { await run(st3, async () => Object.assign([], { sources: ["adsb.fi"], via: "fallback" }), async () => 201, N5, null, null, undefined, { groupCap: 99 }); } finally { console.log = l; } }
+  { const l = console.log; console.log = () => {}; try { await run(st3, async () => Object.assign([], { sources: ["adsb.fi"], via: "fallback" }), async () => 201, N5, null, undefined, { groupCap: 99 }); } finally { console.log = l; } }
   assert.equal((await st3.get("metrics")).fiDownStreak, 0);
   const { runChecks } = await import("../scripts/live-check.mjs");
   const f = body => async url => { const p = new URL(url).pathname, b = p === "/health" ? body : p === "/" ? '<script src="app.js"></script>' : { ac: [], sources: ["adsb.fi"] };

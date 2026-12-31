@@ -106,11 +106,11 @@ async function pushToSw(payload) {
   return notes[0];
 }
 
-test("SW: Hebrew payload keeps dir/lang and heli silhouette; photo stays large image only", async () => {
+test("SW: Hebrew payload keeps dir/lang and heli silhouette; no photo, even when an older server sends one", async () => {
   const [, o] = await pushToSw({ title: "\u200Fמסוק מעליך", body: "\u200Fעכשיו במרחק 2 ק\"מ", hex: "abc123", dir: "rtl", lang: "he", icon: "icons/n-heli.png", badge: "icons/b-heli.png", image: "https://t.plnspttrs.net/2.jpg" });
   assert.equal(o.dir, "rtl"); assert.equal(o.lang, "he");
   assert.equal(o.icon, "icons/n-heli.png?v=2.56.0"); assert.equal(o.badge, "icons/b-heli.png?v=2.56.0");
-  assert.equal(o.image, "https://t.plnspttrs.net/2.jpg");
+  assert.ok(!("image" in o));
 });
 
 test("SW: missing/foreign/app-logo icon falls back to generic silhouette, never the app logo", async () => {
@@ -146,7 +146,7 @@ function localNote(lang) {
     S: { lang }, OVER_KM: 3,
     label: () => "El Al",
     t: (k, v = {}) => ({ pnOverIn: `El Al יעבור מעליך ${v.when}`, pnDist: `עכשיו במרחק ${v.km} ק"מ`, pnAlt: `גובה ${v.m} מ' · ${v.kmh} קמ"ש`, pnRoute: `\u2068${v.a}\u2069 ← \u2068${v.b}\u2069`, photoBy: `צילום: ${v.n}`, myLoc: lang === "en" ? "My location" : "המיקום שלי" })[k] || k,
-    EXTRA: new Map([["abc123", { route: { from: { city: "Tel Aviv" }, to: { city: "London" } } }]]),
+    EXTRA: new Map([["abc123", { route: { from: { city: "Tel Aviv" }, to: { city: "London" } }, photo: { src: "https://t.plnspttrs.net/2.jpg", by: "Someone" } }]]),
     lookLine: () => "הסתכל לכיוון צפון",
     typeName: () => "Boeing 787-9",
     reasonLine: () => "בחרת: מטוסים גדולים (רחבי גוף)",
@@ -155,14 +155,14 @@ function localNote(lang) {
     alertCtxByHex: new Map()
   };
   const pushNote = vm.runInNewContext(fn + "\npushNote;", sandbox);
-  return pushNote({ hex: "abc123", km: 22, cpaKm: 1, altM: 3200, kmh: 640, gsKnown: true }, { id: "wide" }, "בעוד 3 דקות", "https://t.plnspttrs.net/2.jpg", "Someone", true);
+  return pushNote({ hex: "abc123", km: 22, cpaKm: 1, altM: 3200, kmh: 640, gsKnown: true }, { id: "wide" }, "בעוד 3 דקות", true);
 }
 
-test("local notification: Hebrew rtl + silhouette icon + photo as image, route after altitude", () => {
+test("local notification: Hebrew rtl + silhouette icon, no photo or photographer, route after altitude", () => {
   const [title, o] = localNote("he");
   assert.equal(o.dir, "rtl"); assert.equal(o.lang, "he");
   assert.equal(o.icon, "icons/n-wide.png?v=2.56.0"); assert.equal(o.badge, "icons/b-wide.png?v=2.56.0");
-  assert.equal(o.image, "https://t.plnspttrs.net/2.jpg");
+  assert.ok(!("image" in o)); assert.equal(o.body.split("\n").length, 5); assert.doesNotMatch(o.body, /צילום|Someone/);
   assert.match(title, /^\u200FEl Al יעבור מעליך/);
   const lines = o.body.split("\n");
   assert.ok(lines.every(l => l.startsWith("\u200F")), o.body);
@@ -178,7 +178,7 @@ test("local notification: English ltr", () => {
   assert.equal(o.dir, "ltr"); assert.equal(o.lang, "en");
 });
 
-test("staged t60/over payloads carry the photo credit with the image", async () => {
+test("staged t60/over payloads keep language and direction", async () => {
   const { run } = await import("../lib/pushhub.mjs");
   const { b64u } = await import("../lib/webpush.mjs");
   const NOW = 1_700_000_000_000;
@@ -186,16 +186,12 @@ test("staged t60/over payloads carry the photo credit with the image", async () 
   const m = new Map([["sub:test1", { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys, lat: ME[0], lon: ME[1], alerts: ["narrow"], lead: 3, near: 5, lang: "he", quiet: false, updated: NOW }]]);
   const storage = { map: m, get: async k => m.get(k), put: async (k, v) => { m.set(k, v); }, delete: async k => m.delete(k), list: async ({ prefix }) => new Map([...m].filter(([k]) => k.startsWith(prefix))) };
   const sent = [];
-  const photo = { icon: "https://t.plnspttrs.net/1.jpg", image: "https://t.plnspttrs.net/2.jpg", by: "Someone" };
   const r = await run(storage, async () => [inbound()], async (s, payload) => { sent.push(payload); return 201; }, NOW,
-    async () => ({ airline: "El Al", from: { city: "Tel Aviv" }, to: { city: "London" } }), async () => photo);
+    async () => ({ airline: "El Al", from: { city: "Tel Aviv" }, to: { city: "London" } }));
   assert.equal(r.pushed, 1);
-  assert.match(sent[0].body, /צילום: Someone/);
   const queued = [...m.entries()].filter(([k]) => k.startsWith("q:")).map(([, v]) => v.p);
   assert.ok(queued.length >= 1, "staged alerts queued");
   for (const p of queued) {
-    assert.equal(p.image, photo.image, "staged payload shows the photo");
-    assert.match(p.body, /צילום: Someone/, "and its credit");
     assert.equal(p.dir, "rtl"); assert.equal(p.lang, "he");
   }
 });

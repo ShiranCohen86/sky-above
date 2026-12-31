@@ -94,3 +94,12 @@ test("19: 'guess where' asks a different plane each time and gives points once p
   box.onClick({ target: { closest: s => s === ".i6-gnext" ? {} : null } }, box);
   assert.match(box.inner, /ELY002/, "next question is another plane");
 });
+
+test("PHOTO-credit-link: guess-where asks for routes only, never for photos it does not show", async () => {
+  const asked = [], x = load({ planes: [{ hex: "abc123", km: 5, call: "ELY1", altM: 3000, stale: false }] });
+  x.sb.loadExtra = (...a) => asked.push(a); await x.I.guess();
+  assert.deepEqual(asked, [["abc123", true]]);
+  const app = await read("app.js"), i = app.indexOf("function loadExtra("), body = app.slice(i, app.indexOf("\n}\n", i) + 3), photos = [];
+  const f = new Function("planes", "extraGet", "DEMO", "loadPhoto", "API_URL", "let picked = null;" + body + "return loadExtra;")(new Map([["abc123", { call: "ELY1" }]]), () => ({ noRoute: true, routeAt: Date.now() }), false, h => photos.push(h), "");
+  f("abc123", true); assert.deepEqual(photos, []); f("abc123"); assert.deepEqual(photos, ["abc123"]);
+});

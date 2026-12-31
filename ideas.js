@@ -17,7 +17,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       quiz: "🎯 נחש את המטוס", quizQ_model: "איזה דגם מטוס זה?", quizQ_airline: "איזו חברת תעופה זו?",
       quizQ_country: "לאיזו מדינה הוא טס?", quizQ_dest: "לאיזו עיר הוא טס?", quizQ_alt: "באיזה גובה הוא טס עכשיו?", quizQ_speed: "באיזו מהירות הוא טס עכשיו?",
       quizRight: "✅ נכון! התשובה: {n}", quizWrong: "❌ כמעט. התשובה: {n}", quizNext: "שאלה הבאה", quizClose: "סגירה", quizWait: "רגע…",
-      quizScore: "צדקת ב-{r} מתוך {n}", quizStreak: "🔥 רצף: {s} · שיא: {b}", quizLvl: "רמת קושי", quizLvl_easy: "קל", quizLvl_normal: "רגיל", quizLvl_hard: "קשה", quizNone: "צריך מטוס קרוב עם תמונה. ננסה שוב עוד רגע.", quizDemo: "מצב הדגמה: צללית במקום תמונה", quizAlt: "צילום של המטוס בשאלה. הרמז כתוב מתחת לתמונה", photoBy: "צילום: {n}",
+      quizScore: "צדקת ב-{r} מתוך {n}", quizStreak: "🔥 רצף: {s} · שיא: {b}", quizLvl: "רמת קושי", quizLvl_easy: "קל", quizLvl_normal: "רגיל", quizLvl_hard: "קשה", quizNone: "צריך מטוס קרוב עם תמונה. ננסה שוב עוד רגע.", quizDemo: "מצב הדגמה: צללית במקום תמונה", quizAlt: "צילום של המטוס בשאלה. הרמז כתוב מתחת לתמונה. לחיצה פותחת את דף התמונה בלשונית חדשה", photoBy: "צילום: {n}",
       passport: "🛂 הדרכון שלי", passportHint: "כל מדינה שמטוס שפתחת טס ממנה או אליה נכנסת לדרכון.", passportEmpty: "עוד אין מדינות. פתחו מטוס עם מסלול כדי לקבל דגל.",
       passportNew: "דגל חדש בדרכון: {f}", passportN: "{n} מדינות",
       see_easy: "👀 קל לראות: {d}° מעל האופק", see_low: "👀 קשה לראות: נמוך מדי באופק", see_night: "👀 בלילה רואים רק את האורות המהבהבים",
@@ -51,7 +51,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       quiz: "🎯 Guess the plane", quizQ_model: "Which aircraft model is this?", quizQ_airline: "Which airline is this?",
       quizQ_country: "Which country is it flying to?", quizQ_dest: "Which city is it flying to?", quizQ_alt: "How high is it flying right now?", quizQ_speed: "How fast is it flying right now?",
       quizRight: "✅ Right! Answer: {n}", quizWrong: "❌ Almost. Answer: {n}", quizNext: "Next question", quizClose: "Close", quizWait: "One moment…",
-      quizScore: "{r} right out of {n}", quizStreak: "🔥 Streak: {s} · Best: {b}", quizLvl: "Difficulty", quizLvl_easy: "Easy", quizLvl_normal: "Normal", quizLvl_hard: "Hard", quizNone: "We need a nearby plane with a photo. Let's try again in a moment.", quizDemo: "Demo mode: a silhouette instead of a photo", quizAlt: "Photo of the plane in question. The clue is written below it", photoBy: "Photo: {n}",
+      quizScore: "{r} right out of {n}", quizStreak: "🔥 Streak: {s} · Best: {b}", quizLvl: "Difficulty", quizLvl_easy: "Easy", quizLvl_normal: "Normal", quizLvl_hard: "Hard", quizNone: "We need a nearby plane with a photo. Let's try again in a moment.", quizDemo: "Demo mode: a silhouette instead of a photo", quizAlt: "Photo of the plane in question. The clue is written below it. Opens the photo page in a new tab", photoBy: "Photo: {n}",
       passport: "🛂 My passport", passportHint: "Every country a plane you opened flies from or to goes into the passport.", passportEmpty: "No countries yet. Open a plane with a route to get a flag.",
       passportNew: "New flag in your passport: {f}", passportN: "{n} countries",
       see_easy: "👀 Easy to see: {d}° above the horizon", see_low: "👀 Hard to see: too low on the horizon", see_night: "👀 At night you only see the blinking lights",
@@ -258,6 +258,8 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     }
   }
   function closeQuiz() { quizBox?.remove(); quizBox = null; if (quizBack?.isConnected && !quizBack.closest("[hidden]")) quizBack.focus(); else $("nav-map")?.focus(); }
+  // התמונה עצמה מובילה לדף שלה אצל Planespotters, בקישור כמו שהתקבל. הטקסט לקורא מסך לא מגלה את הדגם
+  const quizPhoto = ph => `<a class="quiz-ph" href="${esc(ph.link)}" target="_blank" rel="noopener"><img class="quiz-img" src="${esc(ph.src)}" alt="${esc(tx("quizAlt"))}"></a>`;
   async function quizInner(trigger) {
     quizBack = trigger || document.activeElement;
     const cands = shuffle([...planes.values()].filter(p => p.t && ACINFO[p.t] && !p.stale)).slice(0, 6);
@@ -289,7 +291,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     closeQuiz();
     quizBox = document.createElement("div");
     quizBox.className = "modal-backdrop quiz"; quizBox.setAttribute("role", "dialog"); quizBox.setAttribute("aria-modal", "true"); quizBox.setAttribute("aria-labelledby", "quiz-h");
-    const art = ph ? `<img class="quiz-img" src="${esc(ph.src)}" alt="${esc(tx("quizAlt"))}">`
+    const art = ph ? quizPhoto(ph)
       : `<div class="quiz-img quiz-sil" aria-hidden="true"><svg viewBox="-10 -10 20 20"><g transform="rotate(${Math.round(p.track || 0)})">${planeShape(p)}</g></svg></div>`;
     quizBox.innerHTML = `<div class="modal-card"><h2 id="quiz-h" tabindex="-1">${esc(tx("quizQ_" + q.kind))}</h2>${art}`
       + (q.clue ? `<p class="hint quiz-clue"><bdi lang="en" dir="ltr">${esc(q.clue)}</bdi></p>` : "")
@@ -320,10 +322,10 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     });
     quizBox.addEventListener("keydown", e => { // מלכודת פוקוס בתוך הדיאלוג
       if (e.key !== "Tab") return;
-      const els = [...quizBox.querySelectorAll("button:not(:disabled), [tabindex]")].filter(el => el.offsetParent !== null);
+      const els = [...quizBox.querySelectorAll('a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])')].filter(el => el.offsetParent !== null);
       if (!els.length) return;
       const first = els[0], last = els[els.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      if (e.shiftKey && (document.activeElement === first || !els.includes(document.activeElement))) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
     quizBox.querySelector("#quiz-h").focus(); // הפוקוס על השאלה, לא על תשובה שנראית נבחרה
@@ -667,7 +669,7 @@ window.alertDiag = (st = {}) => {
 .kid-list{display:grid;gap:12px}.kid-row{display:flex;gap:8px;align-items:stretch}.kid-row .kid-card{flex:1;min-width:0}.kid-say{min-width:64px;font-size:var(--fs-lead);border-radius:24px}.kid-card{display:flex;align-items:center;gap:16px;text-align:start;background:var(--solid);border:2px solid var(--line);border-radius:24px;padding:16px;min-height:110px}
 .kid-card svg{width:72px;height:72px;flex:none;fill:var(--c)}.kid-card span{display:flex;flex-direction:column;gap:4px;min-width:0}.kid-card b{font-size:var(--fs-6)}.kid-card small{font-size:var(--fs-4);color:var(--muted)}.kid-card em{font-style:normal;font-size:var(--fs-4)}
 .kid-night{margin:0;font-size:var(--fs-4);text-align:center}.kid-none{font-size:var(--fs-5);text-align:center;margin:40px 0}.kid-arrow{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--acc-soft);border:2px solid var(--acc);border-radius:24px;padding:10px}.kid-arrow svg{width:120px;height:120px}.kid-arrow path{fill:var(--acc)}.kid-arrow text{font-size:var(--fs-2);font-weight:800;fill:var(--muted)}.kid-arrow b{font-size:var(--fs-lead)}.kid-arrow small{font-size:var(--fs-5);color:var(--muted);font-weight:700}.kid-card svg path,.kid-card svg ellipse{fill:var(--c);stroke:var(--outline);stroke-width:1}.quiz-sil svg path,.quiz-sil svg ellipse{fill:var(--plane);stroke:var(--outline);stroke-width:.9}.kid-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto}.kid-btns button{min-height:64px;font-size:var(--fs-5);font-weight:800;border-radius:20px}
-.quiz-lvl{display:flex;gap:6px;justify-content:center;margin-top:8px}.quiz-lvl button{min-height:48px;padding:4px 14px;border-radius:999px}.quiz-lvl [aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}.quiz-img{width:100%;max-height:42dvh;object-fit:cover;border-radius:16px;margin:8px 0 2px}.quiz-sil{display:grid;place-items:center;background:var(--acc-soft);min-height:180px}.quiz-sil svg{width:150px;height:150px;fill:var(--plane)}.quiz-clue{font-weight:700;text-align:center;font-size:var(--fs-4)}.quiz h2:focus{outline:none}.quiz-opts{display:grid;gap:8px;margin:10px 0}.quiz-opt{min-height:52px;font-weight:700;font-size:var(--fs-4);border-radius:14px}
+.quiz-lvl{display:flex;gap:6px;justify-content:center;margin-top:8px}.quiz-lvl button{min-height:48px;padding:4px 14px;border-radius:999px}.quiz-lvl [aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}.quiz-ph{display:block}.quiz-img{width:100%;max-height:42dvh;object-fit:cover;border-radius:16px;margin:8px 0 2px}.quiz-sil{display:grid;place-items:center;background:var(--acc-soft);min-height:180px}.quiz-sil svg{width:150px;height:150px;fill:var(--plane)}.quiz-clue{font-weight:700;text-align:center;font-size:var(--fs-4)}.quiz h2:focus{outline:none}.quiz-opts{display:grid;gap:8px;margin:10px 0}.quiz-opt{min-height:52px;font-weight:700;font-size:var(--fs-4);border-radius:14px}
 .quiz-opt.ok{background:var(--ok);border-color:var(--ok);color:var(--on-strong)}.quiz-opt.bad{background:var(--err);border-color:var(--err);color:var(--on-strong)}.quiz-res{font-size:var(--fs-5);font-weight:800;margin:4px 0}.quiz .row{display:flex;gap:8px}.quiz .row button{flex:1}
 .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:8px 0}.pp-flag{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}.pp-flag b{font-size:var(--fs-hero);line-height:1}.pp-flag small{font-size:var(--fs-1)}
 .place-hours{display:flex;align-items:center;gap:8px;padding:0 6px 6px;font-size:var(--fs-3);color:var(--muted)}.place-hours select{min-height:48px}

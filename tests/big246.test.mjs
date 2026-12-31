@@ -24,14 +24,14 @@ test("idea 2: three planes in the same minute make one buzz that names the other
   const heli = (hex, call, dLat) => ({ hex, flight: call, t: "A139", category: "A7", lat: ME[0] + dLat, lon: ME[1], gs: 60, alt_baro: 900, track: 180, seen_pos: 0 });
   const planes = [heli("aaa001", "HEL1", 0.030), heli("aaa002", "HEL2", 0.034), heli("aaa003", "HEL3", 0.038)]; // 3-4 ק"מ, בדרך אליך: יקבלו גם שלב "בדקה לפני"
   const st = mem({ "sub:a": sub() }), out = [];
-  await quiet(() => run(st, async () => planes, async (s, p) => { out.push(p); return 201; }, N, null, null, undefined, { groupCap: 99 }));
+  await quiet(() => run(st, async () => planes, async (s, p) => { out.push(p); return 201; }, N, null, undefined, { groupCap: 99 }));
   assert.equal(out.length, 1, "one push, not three");
   assert.match(out[0].body, /Also on the way: /);
   const q = [...st.map.keys()].filter(k => k.startsWith("q:"));
   assert.ok(q.some(k => k.includes("aaa002")) && q.some(k => k.includes("aaa003")), "the joined planes keep their own later alert");
   // מטוסים בלי שלב מאוחר (כבר ממש קרובים) לא מתאחדים: כל אחד מקבל פוש משלו
   const st2 = mem({ "sub:a": sub() }), out2 = [];
-  await quiet(() => run(st2, async () => [heli("bbb001", "HEL4", 0.004), heli("bbb002", "HEL5", 0.005)], async (s, p) => { out2.push(p); return 201; }, N, null, null, undefined, { groupCap: 99 }));
+  await quiet(() => run(st2, async () => [heli("bbb001", "HEL4", 0.004), heli("bbb002", "HEL5", 0.005)], async (s, p) => { out2.push(p); return 201; }, N, null, undefined, { groupCap: 99 }));
   assert.equal(out2.length, 2);
   // שלב עם מצוקה לא מצטרף לאיחוד ותמיד מקבל פוש משלו
   const src = read("lib/pushhub.mjs");
@@ -303,7 +303,7 @@ test("2.55.9: batching joins up to BATCH_MAX planes with no daily cap", async ()
   const { run } = await import("../lib/pushhub.mjs");
   const heli = (hex, call, dLat) => ({ hex, flight: call, t: "A139", category: "A7", lat: ME[0] + dLat, lon: ME[1], gs: 60, alt_baro: 900, track: 180, seen_pos: 0 });
   const st = mem({ "sub:a": sub(), "cap:a:2026-12-22": 999 }), out = [];
-  await quiet(() => run(st, async () => [heli("ccc001", "HEL1", 0.030), heli("ccc002", "HEL2", 0.034), heli("ccc003", "HEL3", 0.038)], async (s, p) => { out.push(p.body); return 201; }, N, null, null, undefined, { groupCap: 99 }));
+  await quiet(() => run(st, async () => [heli("ccc001", "HEL1", 0.030), heli("ccc002", "HEL2", 0.034), heli("ccc003", "HEL3", 0.038)], async (s, p) => { out.push(p.body); return 201; }, N, null, undefined, { groupCap: 99 }));
   assert.equal(out.length, 1);
   assert.equal((out[0].match(/Also on the way: (.*)/)?.[1] || "").split(", ").length, 2, "both extra planes join");
   assert.doesNotMatch(out[0], /last alert today/);
