@@ -83,6 +83,17 @@ test("in landscape the map menu opens under its button: a second tap closes it a
   const m = read("now.js").match(/@media\(orientation:landscape\) and \(max-height:480px\)\{(.*)\}\n/)[1], top = s => +m.split(s + "{")[1].match(/top:calc\((\d+)px/)[1];
   assert.ok(top("#layers") >= top(".top-end") + 48, "48px is the button height");
 });
+test("the privacy, terms and sources pages wear the same design, after the older style files", () => {
+  for (const f of ["privacy", "terms", "sources"]) {
+    const css = [...read(f + ".html").matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map(m => m[1]); assert.equal(css.at(-1), "design.css", f);
+    assert.match(read(f + ".html"), /<script src="lang\.js">/, "lang.js sets the class");
+  }
+});
+test("in landscape an alert ends before the row of map buttons, also with the kids button", () => {
+  const m = read("now.js").match(/@media\(orientation:landscape\) and \(max-height:480px\)\{(.*)\}\n/)[1], end = s => +m.split(s + "{")[1].match(/inset-inline-end:(\d+)px/)[1];
+  const row = n => end("html.sky3 .top-end") + n * 48 + (n - 1) * 8; // כפתורים של 48px ורווח של 8px
+  assert.ok(end("html.sky3 .alerts") >= row(2)); assert.ok(end("html.sky3.u8-kid .alerts") >= row(3));
+});
 test("the new files work offline once loaded, and never block the first load", () => {
   const src = read("sw.js"), cut = src.slice(0, src.indexOf("self.addEventListener")), g = { self: { addEventListener() {}, location: { origin: "https://x" } } };
   const { LAZY, SHELL } = vm.runInNewContext(cut + ";({LAZY:[...LAZY],SHELL:typeof SHELL==='undefined'?[]:[...SHELL]})", g);
