@@ -1155,7 +1155,7 @@
     nextLoadAt = 0; calm = n + 6e4; calmTo = {}; okAt = back(okAt); lastDataAt = back(lastDataAt); voiceCancelledAt = back(voiceCancelledAt); placesAt = 0;
     for (const [k, v] of sosFirst) sosFirst.set(k, back(v)); // אישור מצוקה דורש שהזמן יעבור
     for (const p of planes.values()) { p.seen = back(p.seen); p.t0 = back(p.t0); p.pending = null; }
-    for (const { __top: q } of [...$("alerts").children, $("note")]) if (q && q.cap - d <= n + 60000) { q.born = back(q.born); q.last = back(q.last); q.cap = Math.min(q.cap, n + 60000); q.remain = Math.min(q.remain, 15000); } // כרטיס והודעה נסגרים בזמן, חוץ מהודעה שאמורה להישאר
+    for (const { __top: q } of [...$("alerts").children, $("note")]) if (q) { q.born = back(q.born); q.last = back(q.last); if (q.cap - d > n + 120000) continue; q.cap = Math.min(q.cap, n + 60000); q.remain = Math.min(q.remain, 15000); } // כרטיס והודעה נסגרים בזמן, חוץ מהודעה שאמורה להישאר
   });
   setInterval(clockBack, 2000);
 

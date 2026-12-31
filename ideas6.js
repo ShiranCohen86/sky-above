@@ -235,7 +235,7 @@
   // סריקה 6, ממצא 26: הסימון ב-data-res ולא במחלקה (tick() בונה מחדש את className כל שנייה ומחק אותו),
   // טבעת בטורקיז בלי הבהוב כדי שלא תיראה כמו מצוקה, ושורה במקרא כשהסימון פעיל
   function markRescue() {
-    const on = marked();
+    const on = marked() && !window.skyLess; // בעיצוב החדש הכלי הוסר, ובלעדיו אין איפה לכבות את הטבעת. הבחירה עצמה נשמרת
     for (const p of planes.values()) { const ac = p.marker?.getElement()?.firstChild; if (!ac?.dataset) continue; if (on && resKind(p)) ac.dataset.res = "1"; else delete ac.dataset.res; }
     const lg = $("legend"), row = lg?.querySelector(".lg-res");
     if (lg && on && !row) lg.insertAdjacentHTML("beforeend", `<div class="lg-row lg-res"><span class="i6-lgring" aria-hidden="true"></span>${esc(tx("resLg"))}</div>`);

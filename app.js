@@ -708,7 +708,7 @@ function tick() {
 function layoutLabels() {
  const zoom = map.getZoom();
  document.body.classList.toggle("zlow", zoom < 10);
- const items = [];
+ const items=[],placed=[];
  for (const p of planes.values()) {
  const el = p.marker?.getElement(), ac = el?.firstChild;
  if (!ac) continue;
@@ -718,10 +718,10 @@ function layoutLabels() {
  if (!must && (pt.x < -40 || pt.y < -40 || pt.x > sz.x + 40 || pt.y > sz.y + 40)) continue;
  const name = label(p), detail = zoom >= 10 ? labelDetail(p) : "";
  const w = Math.max(name.length, detail.length) * 7 + 16, h = detail ? 34 : 20;
- items.push({ ac, must, force: picked === p.hex, km: p.km, boxR: [pt.x + 11, pt.y - h / 2, pt.x + 11 + w, pt.y + h / 2], boxL: [pt.x - 11 - w, pt.y - h / 2, pt.x - 11, pt.y + h / 2] });
+ const{x,y}=pt;placed.push([x-10,y-16,x+10,y+16]);
+ items.push({ac,must,force:picked===p.hex,km:p.km,boxR:[x+11,y-h/2,x+11+w,y+h/2],boxL:[x-11-w,y-h/2,x-11,y+h/2]});
  }
  items.sort((a, b) => (b.force - a.force) || (b.must - a.must) || (a.km - b.km));
- const placed = [];
  const mapRect = map.getContainer().getBoundingClientRect();
  for (const el of document.querySelectorAll(".hud,.alerts,.zoomctl,.areanote,.me,.u8-apt")) {
  if (el.hidden || !el.children.length && el.classList.contains("alerts")) continue;

@@ -110,7 +110,8 @@ test("השעון של הטלפון הוזז אחורה: מיקום המטוס נ
   assert.deepEqual([g.nextLoadAt, { ...g.calmTo }, g.calm, g.planes.get("a").seen <= clock.n], [0, {}, clock.n + 6e4, true]); assert.ok(card.remain <= 15000 && card.born <= clock.n && card.cap - clock.n <= 60000, "כרטיס פתוח נסגר בזמן");
   assert.deepEqual(young, { born: clock.n, last: clock.n, cap: clock.n + 6e4, remain: 15000 }, "כרטיס שנפתח אחרי ההזזה נשאר פתוח"); assert.ok(note.__top.remain <= 15000 && note.__top.born <= clock.n, "גם סרגל ההודעות");
   assert.ok(g.planes.get("a").t0 <= clock.n && g.voiceCancelledAt <= clock.n && g.placesAt === 0);
-  note.__top = { born: clock.n, last: clock.n, cap: clock.n + 864e5, remain: 864e5 }; clock.n -= 36e5; g.run(); assert.equal(note.__top.remain, 864e5, "ההסבר על המיקום נשאר"); g.nextLoadAt = 7; g.run(); assert.equal(g.nextLoadAt, 7, "פעם אחת");
+  note.__top = { born: clock.n, last: clock.n, cap: clock.n + 864e5, remain: 864e5 }; clock.n -= 36e5; g.run(); assert.equal(note.__top.remain, 864e5, "ההסבר על המיקום נשאר"); assert.ok(note.__top.born <= clock.n, "ונסגר בלחיצה");
+  Object.assign(card, { born: clock.n + 1900, last: clock.n + 1900, cap: clock.n + 61900, remain: 361e4 }); clock.n -= 36e5; g.run(); assert.ok(card.remain <= 15000 && card.born <= clock.n + 2000, "כרטיס שנפתח ממש לפני ההזזה"); g.nextLoadAt = 7; g.run(); assert.equal(g.nextLoadAt, 7, "פעם אחת");
 });
 // השומר של השעון מתוך ui8.js, על המשתנים של האפליקציה
 function watcher(g) {
