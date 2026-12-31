@@ -47,6 +47,12 @@
       "רק בניסיון מוגבל שהמנהל מפעיל במפורש (עד 7 ימים בכל פעם) נטען סקריפט של Microsoft שמקליט שימוש במסך (הקלטות הפעלה ומפות חום) לשיפור הממשק. שדות טקסט ואזורים רגישים (הגדרות, משוב, התראות, מקומות שמורים, חיפוש, גלו והאוסף, מרכז הילדים, לוח נתב״ג) ממוסכים ולא נשלחים, והמפה עצמה ממוסכת; לא נאספת הסכמה לעוגיות, אז Clarity פועל בלי עוגיות ובלי שיתוף לפרסום. מיקום מדויק לא נשלח בכוונה, ופרטים אישיים לא אמורים להיראות בהקלטה. Microsoft מקבלת IP, מכשיר ודפדפן (User-Agent) ונתוני שימוש כמעבדת מידע. כבוי או הסתיים — הסקריפט לא נטען. לא במסך הניהול ולא בדף הזה.",
       "only during a limited trial the admin explicitly turns on (up to 7 days at a time) does a Microsoft script load and record screen use (session recordings and heatmaps) to improve the interface. Text fields and sensitive areas (settings, feedback, alerts, saved places, search, Discover and your collection, the kids center, the TLV board) are masked and not sent, and the map itself is masked; no cookie consent is collected, so Clarity runs cookieless with no ad sharing. Exact location is not intentionally sent, and personal details should not be visible in the recording. Microsoft receives your IP, device and browser (User-Agent) and usage data as a data processor. Off or over — the script does not load. Never on the admin screen or this page."]
   ];
-  at.innerHTML = `<h2>${["מי עוד מקבל מידע", "Who else gets data"][n]}</h2><ul>${V.map(([names, ...x]) => [names.split(", ").filter(k => !globalThis.srcOff?.(k)).join(", "), ...x]).filter(v => v[0]).map(v => `<li><b><bdi>${v[0]}</bdi>:</b> ${v[1 + n]}</li>`).join("")}</ul>`
+  // רק כשהמתג דלוק חשוב אם יש מפתח מפה, ושואלים את אותו מקום שהמפה שואלת. עד שיש תשובה, או כשאין, הקרדיט מוצג
+  let known = !globalThis.LICENSED_ONLY;
+  const off = k => (known || (k !== "Esri" && k !== "CARTO")) && globalThis.srcOff?.(k);
+  const draw = () => at.innerHTML = `<h2>${["מי עוד מקבל מידע", "Who else gets data"][n]}</h2><ul>${V.map(([names, ...x]) => [names.split(", ").filter(k => !off(k)).join(", "), ...x]).filter(v => v[0]).map(v => `<li><b><bdi>${v[0]}</bdi>:</b> ${v[1 + n]}</li>`).join("")}</ul>`
     + `<details><summary>${["כלים זמניים לשיפור האפליקציה", "Temporary tools for improving the app"][n]}</summary>${T.map(x => `<p><b>${x[n]}</b> ${x[2 + n]}</p>`).join("")}</details>`;
+  draw();
+  if (!known) fetch("/api/map-config", { cache: "no-store", signal: AbortSignal.timeout?.(6000) }).then(r => r.ok ? r.json() : Promise.reject())
+    .then(j => { globalThis.ESRI_KEY = j.esriKey || ""; globalThis.CARTO_KEY = j.cartoKey || ""; known = true; draw(); }).catch(() => {});
 })();

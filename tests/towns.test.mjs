@@ -64,10 +64,10 @@ function field(lang = "he", pick) {
     querySelectorAll: s => { const r = [], go = n => n.children.forEach(c => { if (c.tag === s) r.push(c); go(c); }); go(e); return r; }, querySelector: s => e.querySelectorAll(s)[0] || null }; made.push(e); return e; };
   const made = [], sel = mk("select"); sel.id = "city"; ids.set("city", sel);
   const document = { createElement: mk, head: mk("head"), getElementById: id => made.find(e => e.id === id) || null, get activeElement() { return active; }, addEventListener: (t, fn) => docOn.push(fn) };
-  const sb = { console, S: { lang }, document }; sb.window = sb; vm.createContext(sb); vm.runInContext(read("towns.js"), sb);
+  const sb = { console, S: { lang }, document, setTimeout: f => f() }; sb.window = sb; vm.createContext(sb); vm.runInContext(read("towns.js"), sb);
   const got = []; sb.skyTowns.mount(sel, ll => { got.push([...ll].join()); return pick?.(); });
   const q = made.find(e => e.id === "city-q"), list = made.find(e => e.className === "town-list"), say = made.find(e => e.id === "city-say");
-  return { got, q, list, say, sb, sel, active: () => active, type: v => { q.value = v; q.fire("input"); }, enter: () => q.fire("keydown", { key: "Enter" }), names: () => list.querySelectorAll("button").map(b => b.textContent),
+  return { made, got, q, list, say, sb, sel, active: () => active, type: v => { q.value = v; q.fire("input"); }, enter: () => q.fire("keydown", { key: "Enter" }), names: () => list.querySelectorAll("button").map(b => b.textContent),
     tap: i => list.fire("click", { target: list.querySelectorAll("button")[i] }), lang: l => { sb.S.lang = l; docOn.forEach(fn => fn({ target: { id: "lang" } })); } };
 }
 test("Enter sets a full name; a similar name only gets the focus, and the screen says it is a guess", () => {
@@ -92,7 +92,8 @@ test("the results sit right after the field's line and disappear with it, so the
   assert.match(f.sb.document.head.children[0].textContent, /\[hidden\]\+\.town-box\{display:none\}/);
 });
 test("changing the language clears what was left in the other one", () => {
-  const f = field(); f.type("צפת"); f.enter(); f.lang("en"); assert.equal(f.q.value + f.say.textContent, ""); f.type("safed"); assert.deepEqual(f.names(), ["Safed"]);
+  const by = x => x.made.find(e => e.className === "town-by").innerHTML;
+  const f = field(); assert.match(by(f), /רשימת היישובים/); assert.match(by(f), /geonames\.org.*GeoNames.*licenses\/by\/4\.0/); f.type("צפת"); f.enter(); f.lang("en"); assert.match(by(f), /^Town list: .*GeoNames/); assert.equal(f.q.value + f.say.textContent, ""); f.type("safed"); assert.deepEqual(f.names(), ["Safed"]);
 });
 test("forty towns around the country, in both languages, are where they should be", () => {
   const { T } = run();

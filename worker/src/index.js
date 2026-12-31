@@ -3,7 +3,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { vapid, upsert, remove, run, tidy, dropQueued, HELD, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, restorePre, RESTORE_MAX, stats, welcome, muteHex, noteShown, adminTest, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor } from "../../lib/pushhub.mjs";
-import { handleApi, refreshTle, tleDue, limitOf } from "../../lib/api.mjs";
+import { handleApi, limitOf } from "../../lib/api.mjs";
 import { spendGlobal } from "../../lib/budget.mjs";
 import { planesCached } from "../../lib/flights.mjs";
 import { begin, store, report, tick, FI } from "../../lib/srccompare.mjs";
@@ -15,6 +15,7 @@ import { NOTES_PER_HOUR, cleanText, allowed, adminAttempt, auditLog, listAudit, 
 import { requestMeta, adminUsers } from "../../lib/adminusers.mjs";
 import { forgetCard, pruneCards, people } from "../../lib/insights.mjs";
 import { errorBatch } from "../../lib/errbatch.mjs";
+import { refreshTle, tleDue, tleTurn, tleDone, tleResume } from "../../lib/tle.mjs";
 import { opsSettings, forgetOps, saveOps, tellAdmin, eveningDigest, incident, flushIncidents, pruneOps, overview, liveMetrics } from "../../lib/adminops.mjs";
 import { challenge, addPasskey, dropPasskeys, loginPasskey, isSession, sessionOk, endSession } from "../../lib/passkey.mjs";
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
@@ -187,6 +188,9 @@ export class Hub extends DurableObject {
   // המסלול האחרון של תחנת החלל שהצליח (MKT-08)
   async tleGet() { return (await this.ctx.storage.get("tle")) || null; }
   async tlePut(v) { await this.ctx.storage.put("tle", v); }
+  async tleTurn() { return tleTurn(this.ctx.storage); }
+  async tleDone(code, stop) { await tleDone(this.ctx.storage, code, stop); }
+  async tleOn(who) { return this.actions(await tleResume(this.ctx.storage), who, "tle-on"); }
   async check() {
     if ((await opsSettings(this.ctx.storage)).pushOn) await flushTests(this.ctx.storage).catch(() => {}); // שלבים שהגיע זמנם, בלי לעקוף מתג כיבוי
     await flushIncidents(this.ctx.storage).catch(() => {}); // לפני הסריקה, כי היא יכולה לזרוק
@@ -277,7 +281,7 @@ export class Hub extends DurableObject {
   }
 }
 const reportError = errorBatch();
-const tleStore = env => ({ get: () => hub(env).tleGet(), put: v => hub(env).tlePut(v) });
+const tleStore = env => ({ get: () => hub(env).tleGet(), put: v => hub(env).tlePut(v), turn: () => hub(env).tleTurn(), done: (code, stop) => hub(env).tleDone(code, stop) });
 const hub = env => env.HUB.get(env.HUB.idFromName("hub"));
 
 async function readJson(req, max = 4000) {
@@ -410,10 +414,10 @@ export default {
       // גיבוי, שחזור והוספת מכשיר לטביעת אצבע דורשים את הסיסמה עצמה, לא רק אסימון זמני
       if (isSession(key) && /^\/admin\/(backup|restore|passkey)\b/.test(u.pathname)) return json(req, { error: "password" }, 403, nc);
       if (u.pathname === "/admin/overview" && req.method === "GET") return json(req, await hub(env).overview(who), 200, nc);
-      if (req.method === "POST" && /^\/admin\/(settings|test-push|hint|unfixed|logout|backup\/done|passkey\/(add-start|add|drop))$/.test(u.pathname)) {
+      if (req.method === "POST" && /^\/admin\/(settings|test-push|tle-on|hint|unfixed|logout|backup\/done|passkey\/(add-start|add|drop))$/.test(u.pathname)) {
         const b = await readJson(req, 8000), h = hub(env), what = u.pathname.slice(7);
         const r = what === "settings" ? await h.saveOps(b, who) : what === "test-push" ? await h.adminTest(b && b.id, who)
-          : what === "hint" ? { ok: await h.hideHint(b, who) } : what === "unfixed" ? { ok: await h.unmarkFixed(b && b.id, who) } : what === "logout" ? (await h.logout(key), { ok: true })
+          : what === "tle-on" ? { ok: await h.tleOn(who) } : what === "hint" ? { ok: await h.hideHint(b, who) } : what === "unfixed" ? { ok: await h.unmarkFixed(b && b.id, who) } : what === "logout" ? (await h.logout(key), { ok: true })
           : what === "backup/done" ? await h.backupDone(who) : what === "passkey/add-start" ? { ok: true, challenge: await h.challenge("add") } : what === "passkey/add" ? await h.passkeyAdd(b, origin, who) : await h.passkeyDrop(who);
         return json(req, r || { error: "not found" }, !r || r.error === "not found" ? 404 : r.error === "too soon" ? 429 : r.error || r.ok === false ? 400 : 200, nc);
       }

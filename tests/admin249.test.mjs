@@ -341,10 +341,17 @@ test("worker: the scheduled run saves the space station's orbit, and /api/iss se
   const cron = async min => { const w = []; await W.default.scheduled({ scheduledTime: Date.UTC(2026, 11, 30, 0, min) }, env, { waitUntil: p => w.push(p) }); await Promise.all(w); };
   let calls = 0; console.log = () => {};
   try {
-    globalThis.fetch = async () => { calls++; return { ok: true, text: async () => `ISS\n${l1}\n${l2}` }; };
+    globalThis.fetch = async () => { calls++; return new Response(`ISS\n${l1}\n${l2}`); };
     await cron(16); assert.equal(calls, 0); await cron(17); assert.equal(calls, 1); assert.equal((await s.get("tle")).l1, l1);
     globalThis.fetch = async () => { calls++; throw new Error("down"); };
-    await cron(137); assert.equal((await s.get("tle")).l1, l1, "a failed try keeps the last good one");
+    await cron(27); assert.equal(calls, 1, "not yet two hours");
+    const back = async () => { await s.put("tle:ask", { ...(await s.get("tle:ask")), at: Date.now() - 7201e3 }); };
+    await back(); await cron(137); assert.equal((await s.get("tle")).l1, l1, "a failed try keeps the last good one");
     const r = await go("/api/iss", undefined, null); assert.equal(r.status, 200); assert.equal((await r.json()).l2, l2); assert.equal(calls, 2);
+    globalThis.fetch = async () => { calls++; return new Response("no", { status: 403 }); }; await back(); await cron(257); assert.equal(calls, 3);
+    await back(); await cron(377); await cron(497); assert.equal(calls, 3, "stopped after 403");
+    let o = await (await go("/admin/overview")).json(); assert.equal(o.tle.stopped, true); assert.ok(o.problems.some(p => p.code === "tle_stopped" && p.n === 403));
+    assert.equal((await go("/admin/tle-on", {})).status, 200); assert.equal((await go("/admin/tle-on", {})).status, 400, "nothing to restart");
+    o = await (await go("/admin/overview")).json(); assert.equal(o.tle.stopped, false); await cron(507); assert.equal(calls, 4);
   } finally { globalThis.fetch = real; console.log = log; }
 });

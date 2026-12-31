@@ -19,7 +19,7 @@ const KNOWN = [
   [/arcgisonline\.com$|\.arcgis\.com$|^www\.esri\.com$/, "Powered by Esri", "Esri"], [/tile\.openstreetmap\.org$/, "© OpenStreetMap contributors", "OpenStreetMap"],
   [/basemaps\.cartocdn\.com$|^carto\.com$/, "© CARTO", "CARTO"], [/tts\.speech\.microsoft\.com$/, null, "Azure Speech"], [/clarity\.ms$|^c\.bing\.com$/, null, "Microsoft Clarity"], [/sentry\.io$/, null, "Sentry"]
 ];
-const OWN = /^sky-above\.shiranc86\.workers\.dev$|^github\.com$|^www\.openstreetmap\.org$|^tts-cache\.invalid$/; // github: קישור ב-User-Agent. openstreetmap: קישור שהמשתמש לוחץ עליו, בלי משיכה
+const OWN = /^sky-above\.shiranc86\.workers\.dev$|^github\.com$|^www\.openstreetmap\.org$|^tts-cache\.invalid$|^www\.geonames\.org$|^creativecommons\.org$/; // github: קישור ב-User-Agent. openstreetmap, geonames, creativecommons: קישור שהמשתמש לוחץ עליו, בלי משיכה
 async function hosts() {
   const files = (await readdir(root)).filter(f => /\.js$/.test(f) && !["sources.js", "privacy-card.js", "privacy.js", "sat.js"].includes(f)).concat("_headers", (await readdir(new URL("lib/", root))).map(f => "lib/" + f), "worker/src/index.js");
   const out = new Map();

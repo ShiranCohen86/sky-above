@@ -179,12 +179,10 @@ test("idea 15: space station passes are worked out from the orbit, only when dar
 });
 
 test("idea 15: the server passes on only the two standard orbit lines", async () => {
-  const { issTle } = await import("../lib/api.mjs");
+  const { parseTle } = await import("../lib/tle.mjs");
   const l1 = "1 25544U 98067A   24001.50000000  .00016717  00000-0  30035-3 0  9993", l2 = "2 25544  51.6416 247.4627 0006703 130.5360 325.0288 15.50064687432791";
-  const ok = await issTle(async () => ({ ok: true, text: async () => `ISS (ZARYA)\n${l1}\r\n${l2}\n` }));
-  assert.deepEqual(ok, { name: "ISS", l1, l2 });
-  await assert.rejects(issTle(async () => ({ ok: true, text: async () => "<html>nope</html>" })));
-  await assert.rejects(issTle(async () => ({ ok: false, status: 503 })));
+  assert.deepEqual(parseTle(`ISS (ZARYA)\n${l1}\r\n${l2}\n`), { name: "ISS", l1, l2 });
+  assert.equal(parseTle("<html>nope</html>"), null);
 });
 
 test("idea 12: landing time from the plane's live position, only when it heads to Ben Gurion", () => {
@@ -423,29 +421,40 @@ test("2.47 review r3, finding 4: the weekly check counts 401/403 like other send
 
 // ---------- MKT-08: מסלול תחנת החלל כשהמקור לא עונה ----------
 const L1 = "1 25544U 98067A   24001.50000000  .00016717  00000-0  30035-3 0  9993", L2 = "2 25544  51.6416 247.4627 0006703 130.5360 325.0288 15.50064687432791";
-const upOk = async () => ({ ok: true, text: async () => `ISS\n${L1}\n${L2}\n` }), upDead = async () => { throw new DOMException("timed out", "TimeoutError"); };
-async function iss(saved, fetcher, cache = null) {
+const upOk = async () => new Response(`ISS\n${L1}\n${L2}\n`), upDead = async () => { throw new DOMException("timed out", "TimeoutError"); };
+async function iss(saved) {
   const { handleApi } = await import("../lib/api.mjs?iss" + Math.random()); // מודול חדש: בלי מטמון זיכרון מהבדיקה הקודמת
-  const st = { v: saved, puts: 0 }, calls = { n: 0 };
-  const r = await handleApi(new Request("https://sky-above.shiranc86.workers.dev/api/iss"), {}, { tle: { get: async () => st.v, put: async v => { st.v = v; st.puts++; } }, cache, fetcher: async (...a) => { calls.n++; return fetcher(...a); } });
-  return { status: r.status, body: await r.json(), st, calls: calls.n };
+  let calls = 0; const r = await handleApi(new Request("https://sky-above.shiranc86.workers.dev/api/iss"), {}, { tle: { get: async () => saved }, fetcher: async () => { calls++; throw new Error("no"); } });
+  return { status: r.status, body: await r.json(), calls, cc: r.headers.get("Cache-Control") };
 }
 const ago = d => ({ name: "ISS", l1: L1, l2: L2, at: Date.now() - d * 864e5 });
-test("ISS: the source doesn't answer: the last good orbit is served, and nothing saved is an honest failure", async () => {
-  const r = await iss(ago(10), upDead); assert.equal(r.status, 200); assert.equal(r.body.l1, L1); assert.equal(r.calls, 1);
-  assert.equal((await iss(null, upDead)).status, 502);
-  assert.equal((await iss(ago(31), upDead)).status, 502, "a month-old orbit no longer predicts a pass");
+test("ISS: a user's request serves what is saved and never asks the source", async () => {
+  for (const d of [1, 10, 29]) { const r = await iss(ago(d)); assert.equal(r.status, 200); assert.equal(r.body.l1, L1); assert.equal(r.calls, 0); }
+  for (const v of [null, ago(31)]) { const r = await iss(v); assert.equal(r.status, 502, "a month-old orbit no longer predicts a pass"); assert.equal(r.calls, 0); assert.equal(r.cc, "no-store"); }
 });
-test("ISS: a recent saved orbit is served at once, without waiting for the source", async () => {
-  const r = await iss(ago(1), upDead); assert.equal(r.status, 200); assert.equal(r.calls, 0);
+// מקור מדומה ושעון: ריצה כל דקה, כמו ב-Worker
+async function rig(answer) {
+  const T = await import("../lib/tle.mjs"), { UA } = await import("../lib/contact.mjs"), db = mem(), sent = []; let now = Date.UTC(2026, 11, 30);
+  const store = { turn: () => T.tleTurn(db, now), done: (c, s) => T.tleDone(db, c, s), put: v => db.put("tle", v) };
+  const ask = () => T.refreshTle(store, async (u, o) => { sent.push({ at: now, u, o }); return answer(); }, now);
+  return { T, UA, db, sent, ask, run: async min => { for (let i = 0; i < min; i++) { if (T.tleDue(now)) await ask(); now += 60000; } }, add: ms => { now += ms; } };
+}
+test("ISS: one request in two hours for the whole system, also when the source fails", async () => {
+  for (const f of [upOk, upDead, async () => new Response("x", { status: 503 }), async () => new Response("x", { status: 500 }), async () => new Response("<html>")]) {
+    const r = await rig(f); await r.run(1440); assert.ok(r.sent.length >= 11 && r.sent.length <= 12, String(r.sent.length));
+    for (let i = 1; i < r.sent.length; i++) assert.ok(r.sent[i].at - r.sent[i - 1].at >= 2 * 3600e3);
+    assert.equal((await r.T.tleState(r.db)).stopped, false);
+  }
+  const r = await rig(upOk); await r.ask(); assert.equal(r.sent[0].o.headers["User-Agent"], r.UA); assert.equal(r.sent[0].o.redirect, "manual"); assert.equal((await r.db.get("tle")).l1, L1);
+  const o = await rig(upOk); await o.db.put("tle", { l1: L1, at: Date.UTC(2026, 11, 30) - 3600e3 }); await o.run(50); assert.equal(o.sent.length, 0, "the update itself does not ask early");
 });
-test("ISS: the source is back: the new orbit is served and saved", async () => {
-  const r = await iss(ago(10), upOk); assert.equal(r.status, 200); assert.equal(r.st.puts, 1); assert.ok(Date.now() - r.st.v.at < 5000);
-  assert.equal((await iss(null, upOk)).st.puts, 1);
-});
-test("ISS: the scheduled run tries once in two hours", async () => {
-  const { tleDue } = await import("../lib/api.mjs"), t0 = Date.UTC(2026, 11, 30);
-  assert.equal(Array.from({ length: 1440 }, (_, m) => tleDue(t0 + m * 60000 + 300)).filter(Boolean).length, 12);
+test("ISS: any other answer stops the requests until the admin restarts them", async () => {
+  for (const code of [301, 403, 404, 429]) {
+    const r = await rig(async () => new Response(null, { status: code })); await r.run(2880); assert.equal(r.sent.length, 1, String(code));
+    const st = await r.T.tleState(r.db); assert.equal(st.stopped, true); assert.equal(st.code, code);
+    assert.equal(await r.T.tleResume(r.db), true); assert.equal(await r.T.tleResume(r.db), false); await r.run(20); assert.equal(r.sent.length, 2);
+  }
+  const q = await rig(async () => new Response(null, { status: 403 })); await q.ask(); await q.T.tleResume(q.db); await q.run(100); assert.equal(q.sent.length, 1, "a restart does not shorten the two hours");
 });
 test("ISS: the app shows how old the orbit is, from the date inside it", () => {
   const { I } = load7(), day = Date.UTC(2024, 0, 1, 12);
