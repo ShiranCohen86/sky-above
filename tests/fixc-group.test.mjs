@@ -49,7 +49,7 @@ test("35: explorer exits nonzero on js-error/crash, zero on UX findings", async 
   assert.equal(explorerExitCode([]), 2);
   // OPS-actions-budget: ה-explorer לא רץ על PR, והדוח שלו נשמר גם כשהעלאת הקובץ נכשלת
   const [sim, exp] = await Promise.all([".github/workflows/user-sim.yml", ".github/workflows/explorer.yml"].map(read));
-  assert.doesNotMatch(exp, /pull_request/); assert.match(exp, /inputs\.sessions \|\| '20'/); assert.match(exp, /upload-artifact@v4\n\s+if: always\(\)\n\s+continue-on-error: true/);
+  assert.doesNotMatch(exp, /pull_request/); assert.match(exp, /inputs\.sessions \|\| '12'/); assert.match(exp, /upload-artifact@v4\n\s+if: always\(\)\n\s+continue-on-error: true/);
   assert.doesNotMatch(sim, /^\s*paths(-ignore)?:/m, "user-sim runs on every PR"); // בדיקת חובה
 });
 

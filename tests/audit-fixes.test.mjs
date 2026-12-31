@@ -75,7 +75,7 @@ test("P1-OBS-1: the live check passes on a healthy service and names what broke 
   assert.equal((await runChecks("https://x.test", { fetcher: flaky, retry: true, wait: async () => {} })).planes, null);
 });
 
-test("P1-OBS-1 / P1-PROC-1: workflows run the live check, the review gate and a daily simulation", () => {
+test("P1-OBS-1 / P1-PROC-1: workflows run the live check, the review gate and a scheduled simulation", () => {
   const live = read(".github/workflows/live-check.yml");
   assert.match(live, /cron: "23 \* \* \* \*"/);
   assert.match(live, /node scripts\/live-check\.mjs/);
@@ -86,7 +86,7 @@ test("P1-OBS-1 / P1-PROC-1: workflows run the live check, the review gate and a 
   assert.match(gate, /node scripts\/check-pr-body\.mjs/);
   assert.match(read("wrangler.jsonc"), /"keep_vars": true/, "limits raised in the dashboard survive the next deploy");
   const sim = read(".github/workflows/user-sim.yml");
-  assert.match(sim, /schedule:\s*\n\s*- cron: "15 3 \* \* \*"/);
+  assert.match(sim, /schedule:\s*\n\s*- cron: "15 3 \* \* 0,2,4"/);
   // simulate היא בדיקת חובה: רצה על כל PR שמוכן לסקירה. התנאי היחיד שמותר הוא טיוטה, אחרת PR ממתין לנצח או עובר בלי שנבדק
   const types = "types: [opened, synchronize, reopened, ready_for_review]";
   assert.ok(sim.includes(`\n  pull_request:\n    ${types}\n\npermissions:`), "all the default types and no other filter under pull_request");

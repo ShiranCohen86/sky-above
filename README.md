@@ -47,7 +47,7 @@ CI (`.github/workflows/ci.yml`) syntax-checks every JS/MJS file and runs the tes
 
 Workflows: `ci.yml` (syntax, tests, offline worker bundle, 10-minute timeout), `pr-review-gate.yml`
 (PR body must name an independent reviewer and the reviewed HEAD; `scripts/check-pr-body.mjs`),
-`user-sim.yml` (5 devices on every ready PR, all 11 daily on main), `explorer.yml` (twice a week on main),
+`user-sim.yml` (5 devices on every ready PR, all 11 three times a week on main), `explorer.yml` (twice a week on main),
 `live-check.yml` (production check once an hour, `scripts/live-check.mjs`). On a draft PR the jobs `simulate`, `test`
 and `body` are skipped, and GitHub shows a skipped job as passed: a skipped run can also appear after a real one
 on the same commit. Before merging, ignore the skipped runs: for each of the three, the newest other run on that commit
@@ -72,7 +72,7 @@ Two browser agents (Playwright, mocked flight data, no live servers):
   for JS errors, dead taps, windows that Escape/Back don't close, Back leaving the app, broken text,
   covered buttons and slow steps. It learns which actions find problems (`explorer-memory.json`, kept in
   the Actions cache). Replay a run: `node scripts/explorer.mjs --sessions=1 --seed=<seed>`.
-  Runs on main twice a week (20 runs, report as an issue labelled `explorer`) or manually, not on PRs.
+  Runs on main twice a week (12 runs, report as an issue labelled `explorer`) or manually, not on PRs.
 
 Usage data (`usage.js`, `lib/usage.mjs`): only with the user's consent, no location or lasting ID.
 The personal usage card was removed in 2.59 (MKT-13): nothing is collected or shown, a stored card is deleted when its device opens the app, and the rest expire after 90 days (`lib/insights.mjs`).

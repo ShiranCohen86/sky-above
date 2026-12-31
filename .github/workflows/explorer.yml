@@ -1,7 +1,7 @@
 name: Explorer agent
 
 # הסוכן החוקר (רעיון 58): משתמש מדומה שמשתמש באפליקציה כל פעם אחרת, בכרום, ספארי ופיירפוקס.
-# פעמיים בשבוע על main: 20 ריצות, ודוח ממוספר בתקלה (issue) "ממצאי הסוכן החוקר". לא רץ על PR; אפשר להריץ ידנית.
+# פעמיים בשבוע על main: 12 ריצות, ודוח ממוספר בתקלה (issue) "ממצאי הסוכן החוקר". לא רץ על PR; אפשר להריץ ידנית.
 # לא פחות מפעמיים בשבוע: GitHub מוחק מטמון שלא נגעו בו 7 ימים, והזיכרון של הסוכן יאבד.
 # הזיכרון שלו (אילו פעולות מוצאות בעיות) נשמר בין ריצות. לא חוסם מיזוג.
 on:
@@ -10,7 +10,7 @@ on:
       sessions:
         description: "כמה ריצות"
         required: false
-        default: "20"
+        default: "12"
       seed:
         description: "seed לשחזור (ריק = חדש)"
         required: false
@@ -47,7 +47,7 @@ jobs:
           npx playwright install --with-deps chromium webkit firefox
       - name: Explore
         env:
-          SESSIONS: ${{ github.event.inputs.sessions || '20' }}
+          SESSIONS: ${{ github.event.inputs.sessions || '12' }}
           SEED: ${{ github.event.inputs.seed }}
           STEPS: ${{ github.event_name == 'schedule' && '60' || '40' }}
         run: node scripts/explorer.mjs --sessions=$SESSIONS --steps=$STEPS --memory=explorer-memory.json --out=explorer-report ${SEED:+--seed=$SEED}
