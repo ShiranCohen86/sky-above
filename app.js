@@ -1144,11 +1144,11 @@ function lookLine(p, g = p, lang) {
 }
 function checkAlerts() {
  const locs = alertLocs();
- if (!locs.length) return;
+ if (!locs.length) { calm = Date.now() + 6e4; return; }
  const qh = new Date().getHours(), qf = S.quietFrom, qt = S.quietTo, quietNow = S.quiet && !DEMO && qf !== qt && (qf > qt ? qh >= qf || qh < qt : qh >= qf && qh < qt);
  if (document.hidden && !canNotify()) return;
  const lead = S.lead * 60, now = Date.now();
- for (const p of planes.values()) {
+ for (const p of [...planes.values()].sort((a,b)=>a.km-b.km)) {
  if (!p.hot || p.suspect || p.stale || p.gnd || now - p.t0 > (p.sos ? 60 : Math.min(60, Math.max(10, p.landS))) * 1000 || !alertableOf(p) && !p.sos && !p.followed) continue;
  const nk = nearFor(p), due = [];
  p.ls = p.ls || {};
@@ -1230,7 +1230,8 @@ function armTop(el,ms,cap,close){
 function topTap(el,e){const q=el.__top;if(!q||!e.detail)return true;
  if(Date.now()-q.born<500||!q.down||q.down.at<q.born||q.down.bad)return false;
  return Date.now()>=(q.sup||0)||!!e.target.closest(".alert-x,button:not(.alert-main)");}
-let alertOver = 0, alertSos = 0;
+let alertOver = 0, alertSos = 0, calm = Date.now() + 6e4, calmTo = 0;
+const calmed=p=>{const n=Date.now();if(DEMO||document.hidden||p.sos||p.followed||n>calm)return;if(n<calmTo)return p.hex!==calmed.h;calmed.h=p.hex;calmTo=n+1e4}; // כניסה: רק אחת
 function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
  const b = document.createElement("div");
  b.className = "alert" + (p.sos ? " sos" : stage === "over" ? " over" : ""); b.dataset.hex = p.hex;
@@ -1238,6 +1239,7 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
  b.innerHTML = `<button class="alert-main"><span aria-hidden="true"><svg viewBox="-10 -10 20 20" width="22" height="22">${planeShape(p)}</svg></span><span class="alert-txt">${p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b> ` : ""}<bdi>${esc(loc?.name || t("myLoc"))}</bdi><br>${alertWording(p, when, soon, g)}${g.km >= 2 ? "<br>" + esc(t("look", { d: dir(g.bearing) })) : ""}</span></button><button class="alert-x" aria-label="${esc(t("dismiss"))}">✕</button>`;
  const ctx = ctxOf(p, cat, g, loc); alertCtxByHex.delete(p.hex); alertCtxByHex.set(p.hex, ctx); if (alertCtxByHex.size > 50) alertCtxByHex.delete(alertCtxByHex.keys().next().value);
  if (DEMO) (globalThis.__demoRecent ??= []).unshift({ ...ctx, cat: cat.id, at: Date.now() }); else saveRecent(p, cat, ctx);
+ if (calmed(p)) return;
  $("alerts").prepend(b);
  while ($("alerts").children.length > 2) {
   const k = [...$("alerts").children], v = [...k].reverse().find(x => !x.classList?.contains("sos")) || k[k.length - 1];
@@ -1385,7 +1387,7 @@ $("test-btn").addEventListener("click", async () => {
  } catch { el.textContent = t("testFail"); }
  setTimeout(() => { b.disabled = false; }, 20000);
 });
-// גם בלי מנוי בדפדפן (ההרשאה בוטלה, למשל) הרשומה בשרת נמחקת, לפי הטוקן של המכשיר
+// גם בלי מנוי בדפדפן, לפי הטוקן
 async function unsub() {
  const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
  if (!sub && !store.get("sky-push-token", "")) return;
@@ -1680,7 +1682,7 @@ if (welcomeShown) store.set("sky-seen-version", APP_VERSION);
 if (!welcomeShown && !DEMO && typeof APP_VERSION !== "undefined" && whatsNewEntries(store.get("sky-seen-version", null)).length) more().then(() => showWhatsNew()).catch(() => {});
 if (welcomeShown) { if (S.me && !S.meManual) locate(false); }
 else if (S.me && !S.meManual) locate(false);
-else if (S.me) { /* מיקום ידני: נשאר כמו שנבחר */ }
+else if (S.me) { /* ידני */ }
 else if (permAnswers().loc) { }
 else if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => p.state === "granted" ? locate(true) : showLocExplain()).catch(showLocExplain);
 else showLocExplain();
@@ -1694,4 +1696,4 @@ if (!navigator.connection?.saveData) (globalThis.requestIdleCallback??(f=>setTim
 setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); }, 2000);
 setInterval(tick, 1000);
 if(!REDUCED){let lf=0;const fr=t=>{if(t-lf>32){lf=t;moveMarkers()}requestAnimationFrame(fr)};requestAnimationFrame(fr)}
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (fails || Date.now() >= nextLoadAt) load(true); tick(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { calm = Date.now() + 6e4; if (fails || Date.now() >= nextLoadAt) load(true); tick(); } });

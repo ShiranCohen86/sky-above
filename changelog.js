@@ -1,4 +1,4 @@
-window.APP_VERSION = "2.61.1";
+window.APP_VERSION = "2.61.2";
 window.CHANGELOG = [
-  { version: "2.61.1", date: "2026-12-31", he: ["מחיקת הנתונים חלה גם על לשונית נוספת פתוחה"], en: ["Deleting your data also clears other open tabs"] },
+  { version: "2.61.2", date: "2026-12-31", he: ["התראה אחת בכניסה, במקום הרבה"], en: ["One alert on opening, not many"] },
 ];
