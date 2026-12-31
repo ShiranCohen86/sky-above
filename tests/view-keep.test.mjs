@@ -13,7 +13,7 @@ function tab({ ses = box(), local = phone, list = false, view = [[32, 34], 9], p
   const map = { getCenter: () => ({ lat: x.view[0][0], lng: x.view[0][1] }), getZoom: () => x.view[1], setView: (c, z) => { x.view = [c, z]; } };
   Object.assign(x, new Function("DEMO", "sessionStorage", "localStorage", "map", "$", "document", "location", "planes", "pick", "filterSettings", "scrollTo", "setTimeout", "Date", "window", "Event", "g",
     "with (g) {" + code + "return { keepView, backView }; }")(demo, ses, local, map, i => els[i] || { hidden: !list }, { querySelectorAll: s => /\[open\]/.test(s) ? det.filter(d => d.open) : det }, { hash, search }, planes,
-    h => { x.picked = h; }, () => { x.filtered = true; }, (a, b) => { x.scrolled = b; }, (f, ms, n) => x.timers.push(() => f(n)), { now: () => x.clock }, x.win, class {}, { get picked() { return x.picked; }, get scrollY() { return x.y; }, get lastAct() { return x.act; }, me: [32, 34], LISTS: ["nearlist"] }));
+    h => { x.picked = h; }, () => { x.filtered = true; }, (a, b) => { x.scrolled = b; }, (f, ms, n) => x.timers.push(() => f(n)), { now: () => x.clock }, x.win, class {}, { get picked() { return x.picked; }, get scrollY() { return x.y; }, get lastAct() { return x.act; }, me: [31.5, 34.6], at0: [32, 34], LISTS: ["nearlist"] }));
   x.run = n => { for (let i = 0; i < n; i++) x.timers.splice(0).forEach(f => f()); };
   return x;
 }

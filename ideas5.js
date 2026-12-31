@@ -230,7 +230,7 @@
     const fb = $("fb-text"); if (v.fb && fb && !fb.value) { fb.value = v.fb; fb.dispatchEvent(new Event("input")); }
     if (/[?&](focus|demo|f|group)=/.test(location.search)) return;
     // הקובץ נטען מאוחר. אם המפה כבר זזה מהמקום שבו האפליקציה נפתחת, נבחר מטוס או נפתחה רשימה (גם מקיצור דרך), לא נוגעים
-    const c = map.getCenter(), home = map.getZoom() === 9 && Math.abs(c.lat - me[0]) < .01 && Math.abs(c.lng - me[1]) < .01;
+    const c = map.getCenter(), home = map.getZoom() === 9 && Math.abs(c.lat - at0[0]) < .01 && Math.abs(c.lng - at0[1]) < .01; // at0: איפה המפה נפתחה. me כבר יכול להתעדכן מה-GPS
     const set = location.hash === "#settings"; if (!set && (!home || picked || LISTS.some(id => !$(id).hidden))) return;
     const start = Date.now(), late = () => lastAct > start; // נגיעה של המשתמש קודמת לשחזור
     if (home && !picked) map.setView(v.c, v.z || 9, { animate: false });

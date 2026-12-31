@@ -260,7 +260,7 @@ if (typeof L === "undefined") {
  throw new Error("Leaflet failed to load");
 }
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const map = L.map("map", { zoomControl: false, worldCopyJump: true, attributionControl: false, minZoom: 5, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: .8, zoomAnimation: !RM, fadeAnimation: !RM, markerZoomAnimation: !RM }).setView(me, 9);
+const map = L.map("map", { zoomControl: false, worldCopyJump: true, attributionControl: false, minZoom: 5, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: .8, zoomAnimation: !RM, fadeAnimation: !RM, markerZoomAnimation: !RM }).setView(me, 9), at0 = me;
 if (RM) {
  for (const f of ["panTo", "panBy", "setView", "fitBounds"]) { const o = map[f].bind(map); map[f] = (a, b, c) => f === "setView" ? o(a, b, { ...c, animate: false }) : o(a, { ...b, animate: false }); }
  map.flyTo = (a, z, o) => map.setView(a, z, o);
