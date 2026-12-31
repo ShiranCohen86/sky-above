@@ -227,7 +227,7 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
     src.hidden = st !== "ok"; const age = $("status").textContent; if (src.firstChild.textContent !== age) src.firstChild.textContent = age; // גיל הנתון, "חלק מהמקורות", ובלחיצה המקורות
     drawSky(list);
     if (main) loadRoute(main.p);
-    const html = st === "loc" ? cityOn ? plain("locT", "locS", btn("gps", "gps", 1) + btn("cancel", "nocity")).replace('<div class="now-b">', `<div class="welcome-city"><label><span>${esc(tx("cityL"))}</span><select id="now-city" hidden></select><small class="now-wait">${esc(t("loading"))}</small></label></div>$&`) : plain("locT", "locS", btn("gps", "gps", 1) + btn("city", "city")) : st === "load" ? plain("loadT", "loadS") : st === "off" ? plain("offT", "offS", btn("retry", "retry", 1))
+    const html = st === "loc" ? cityOn ? plain("locT", "locS", btn("gps", "gps", 1) + btn("nocity", "cancel")).replace('<div class="now-b">', `<div class="welcome-city"><label><span>${esc(tx("cityL"))}</span><select id="now-city" hidden></select><small class="now-wait">${esc(t("loading"))}</small></label></div>$&`) : plain("locT", "locS", btn("gps", "gps", 1) + btn("city", "city")) : st === "load" ? plain("loadT", "loadS") : st === "off" ? plain("offT", "offS", btn("retry", "retry", 1))
       : main ? planeCard(main) : plain("emptyT", "emptyS", btn("map", "toMap", 1));
     if (st !== "loc") cityOn = false;
     const f = document.activeElement?.closest?.("#now [data-a]")?.dataset.a;
@@ -247,10 +247,10 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
       if (focus) card.querySelector(".town-q")?.focus();
     }).catch(() => { if (!cityOn) return; const stay = here(); noCity(); if (stay) citySettings(); });
   }
-  const here = () => open && $("settings").hidden && ["discover", ...LISTS].every(id => $(id)?.hidden !== false); // מי שכבר עבר למסך אחר לא נזרק להגדרות
+  const here = () => open && $("settings").hidden && !globalThis.skyBusy?.() && ["discover", ...LISTS].every(id => $(id)?.hidden !== false); // מי שכבר עבר למסך אחר לא נזרק להגדרות
   function noCity(focus) { cityOn = false; draw(); if (focus) card.querySelector('[data-a="city"]')?.focus({ preventScroll: true }); }
   // Escape בשדה ריק סוגר אותו; עם טקסט, השדה עצמו מנקה קודם
-  card.addEventListener("keydown", e => { if (e.key === "Escape" && cityOn && !card.querySelector(".town-q")?.value) { e.preventDefault(); e.stopPropagation(); noCity(true); } }, true);
+  card.addEventListener("keydown", e => { const q = card.querySelector(".town-q"); if (e.key === "Escape" && cityOn && q?.value && e.target !== q) { e.preventDefault(); e.stopPropagation(); q.focus(); } else if (e.key === "Escape" && cityOn && !q?.value) { e.preventDefault(); e.stopPropagation(); noCity(true); } }, true);
   function citySettings() { location.hash = "#settings"; setTimeout(() => { const c = $("city-q") || $("city"); for (let d = c.closest("details"); d; d = d.parentNode.closest("details")) d.open = true; c.scrollIntoView({ block: "center" }); c.focus({ preventScroll: true }); }, 350); }
   // המטוס שנבחר כאן נפתח על המפה, באמצע השטח שנשאר מעל הכרטיס שלו
   function onMap(hex) {
