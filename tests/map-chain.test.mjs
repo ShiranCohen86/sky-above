@@ -7,23 +7,23 @@ const app = await read("app.js"), i3 = await read("ideas3.js"), cut = (s, a, b) 
 const ESRI_K = "fake-esri-key-000000000", STATIC = /static-map-tiles-api/, SAT = /World_Imagery/, OSM = /tile\.openstreetmap/, CARTO = /basemaps\.cartocdn\.com/;
 // הקוד האמיתי של המפה, עם Leaflet מדומה. bad = כתובות שנכשלות
 function boot({ esri = ESRI_K, carto = "", layer = "terrain", bad = [], cfg, tiles = 4 } = {}) {
-  const made = [], on = new Map(), els = {}, timers = [], notes = [], ev = {}, el = i => els[i] ||= { children: [], innerHTML: "" };
+  const made = [], on = new Map(), els = {}, timers = [], waits = [], notes = [], ev = {}, el = i => els[i] ||= { children: [], innerHTML: "" };
   const mk = () => { const live = new Set(); return { live, hasLayer: x => live.has(x), removeLayer: x => live.delete(x) }; }, map = mk();
   const L = { tileLayer: (url, o) => { const h = {}, x = { url, o, options: o, on: (e, f) => { h[e] = f; return x; }, addTo: m => { m.live.add(x); x.m = m; return x; }, fire: e => h[e]?.({}) }; made.push(x); return x; } };
   const S = { layer }, g = { ESRI_KEY: esri, CARTO_KEY: carto };
   const code = cut(app, "const HERE =", "let booted;") + cut(app, "let base = null, over", "const PANELS") + cut(app, "let esriAsked", "globalThis.addEventListener") + cut(app, "const SOURCES=", "\n") + "\n" + cut(i3, "  function smallMap(", "\n  }\n") + "\n  }\n";
   const api = new Function("globalThis", "L", "map", "$", "S", "save", "esc", "t", "addEventListener", "setTimeout", "clearTimeout", "extra", "mapNote", "fetch", "queueMicrotask", code + "return { setLayer, drawInfo, smallMap, loadEsriKey, remap };")
-    (g, L, map, el, S, () => {}, x => x, k => k, (e, f) => { ev[e] = f; }, f => timers.push(f), () => {}, async () => {}, () => notes.push(1), async () => ({ ok: true, json: async () => cfg }), f => f());
+    (g, L, map, el, S, () => {}, x => x, k => k, (e, f) => { ev[e] = f; }, (f, ms) => { waits.push(ms); return timers.push(f); }, () => {}, async () => {}, () => notes.push(1), async () => ({ ok: true, json: async () => cfg }), f => f());
   // כל שכבה שעל המפה נכשלת או נטענת, עד שהמצב יציב
   const settle = m => { for (let i = 0; i < 12; i++) { const x = [...m.live].find(x => !x.done); if (!x) return; if (bad.some(r => r.test(x.url))) { for (let k = 0; k < tiles && m.live.has(x); k++) x.fire("tileerror"); x.fire("load"); if (m.live.has(x)) x.done = 1; } else { x.fire("tileload"); x.fire("load"); x.done = 1; } } };
-  return { ...api, g, S, map, ev, bad, made, timers, mk, settle, shown: m => [...(m || map).live].map(x => x.url), credit: () => els.credit.innerHTML.replace(/<[^>]+>/g, "").split(" · ")[0], html: () => els.credit.innerHTML,
+  return { ...api, notes, waits, g, S, map, ev, bad, made, timers, mk, settle, shown: m => [...(m || map).live].map(x => x.url), credit: () => els.credit.innerHTML.replace(/<[^>]+>/g, "").split(" · ")[0], html: () => els.credit.innerHTML,
     show(id = layer) { api.setLayer(id, false); settle(map); return this; } };
 }
 
 test("Esri static refused: each of the three maps moves to its own CARTO map, with the CARTO credit", () => {
   for (const [id, style] of [["terrain", "light_all"], ["street", "rastertiles/voyager"], ["dark", "dark_all"]]) {
     const x = boot({ carto: "fake-carto", layer: id, bad: [STATIC] }).show(), [u] = x.shown();
-    assert.equal(u, `https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}{r}.png?key=fake-carto`); assert.equal(x.shown().length, 1);
+    assert.equal(u, `https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}@2x.png?key=fake-carto`); assert.equal(x.shown().length, 1);
     assert.equal(x.credit(), "© OpenStreetMap contributors, © CARTO"); assert.match(x.html(), /href="https:\/\/carto\.com\/attributions"/); assert.match(x.html(), /openstreetmap\.org\/copyright/);
     assert.equal(x.S.layer, id, "the saved choice does not change");
     const n = x.made.length; x.show("street"); assert.ok(!x.made.slice(n).some(m => STATIC.test(m.url)), "the refused address is not asked again");
@@ -36,8 +36,9 @@ test("satellite stays with Esri, also after the other maps moved to CARTO", () =
 test("while Esri static works CARTO is never contacted", () => {
   for (const id of ["terrain", "street", "dark", "sat"]) { const x = boot({ carto: "fake-carto", layer: id }).show(); assert.ok(!x.made.some(m => CARTO.test(m.url)), id); assert.match(x.credit(), /^Powered by Esri/); }
 });
-test("no CARTO key: nothing contacts CARTO, and the map falls back as before", () => {
-  const x = boot({ bad: [STATIC] }).show(); assert.ok(!x.made.some(m => CARTO.test(m.url))); assert.ok(x.shown().some(u => SAT.test(u)));
+test("no CARTO key, or CARTO stopped by the quota: nothing contacts CARTO, and a street map becomes OpenStreetMap, not satellite", () => {
+  const x = boot({ bad: [STATIC] }).show(); assert.ok(!x.made.some(m => CARTO.test(m.url))); assert.match(x.shown()[0], OSM); assert.equal(x.S.layer, "terrain");
+  const z = boot({ bad: [SAT], layer: "sat" }).show(); assert.match(z.shown()[0], STATIC); assert.equal(z.S.layer, "sat");
   const y = boot({ bad: [STATIC, SAT] }).show(); assert.ok(OSM.test(y.shown()[0])); assert.equal(y.credit(), "© OpenStreetMap contributors");
 });
 test("CARTO refused too: OpenStreetMap with its credit, and no flipping back every minute", () => {
@@ -85,4 +86,11 @@ test("tiles are allowed by the page policy, never stored by us, and unused map h
   const h = await read("_headers"), sw = await read("sw.js"); assert.match(h, /img-src [^;]*https:\/\/\*\.basemaps\.cartocdn\.com/);
   assert.doesNotMatch(sw, /cartocdn/, "the service worker does not touch CARTO tiles"); assert.doesNotMatch(h, /server\.arcgisonline/);
   assert.doesNotMatch(await read("config.js"), /_KEY = "[^"]/, "no key in the code");
+});
+test("85% of the month: the server says so with the keys, and CARTO tiles cover four times the area", async () => {
+  for (const low of [true, false]) { const x = boot({ esri: "", cfg: { esriKey: "", cartoKey: "fake-carto", low } }); await x.loadEsriKey(); const [l] = x.map.live; assert.match(l.url, /\{y\}@2x\.png/); assert.equal(l.o.tileSize, low ? 512 : undefined); assert.equal(l.o.zoomOffset, low ? -1 : undefined); }
+});
+test("street map without another source: OpenStreetMap quietly, and Esri is asked again only after half an hour", () => {
+  const x = boot({ bad: [STATIC] }).show(); assert.match(x.shown()[0], OSM); assert.equal(x.notes.length, 0, "the map is fine, nothing to explain"); assert.deepEqual(x.waits, [18e5]);
+  const y = boot({ bad: [STATIC, OSM] }).show(); assert.equal(y.waits.at(-1), 6e4, "nothing works: every minute");
 });

@@ -335,6 +335,19 @@ test("log: views are the first to go when it is full, exact-location looks stay"
   const log = await listUsersAudit(s, NOW + 500); assert.equal(log.length, 200); assert.ok(log.some(e => e.action === "exact-loc:1"));
 });
 
+test("worker: tile counts come only from our site, reach the admin, and at 95% the key is no longer handed out", async () => {
+  const { W, env, go, s, hub } = await worker(); env.CARTO_API_KEY = "fake-carto"; env.ESRI_API_KEY = "fake-esri"; env.CARTO_TILES_MONTH = "10000"; const told = []; hub.tell = async (k, p) => { told.push([k, p.title]); };
+  const key = async () => (await (await go("/api/map-config", undefined, null)).json()).cartoKey, send = async (n, h) => go("/api/tiles", { carto: n }, null, h);
+  assert.equal(await key(), "fake-carto");
+  const out = await W.default.fetch(new Request(ORIGIN + "/api/tiles", { method: "POST", body: '{"carto":2000}', headers: { Origin: "https://evil.example", "CF-Connecting-IP": "9.9.9.9" } }), env, {}); assert.equal(out.status, 403); assert.equal(await s.get("tiles"), undefined);
+  assert.equal((await send(5000)).status, 400); assert.deepEqual(await (await send(2000)).json(), { off: [], low: false });
+  for (let i = 0; i < 2; i++) await send(2000); assert.equal(told.shift()[1], "🗺️ מפות CARTO: שימוש חריג היום"); assert.deepEqual(told, [["quota", "🗺️ מפות CARTO: נוצלו 50% מהמכסה החודשית"]]);
+  await send(2000); const r = await send(1500); assert.deepEqual(await r.json(), { off: ["carto"], low: true }); assert.equal(await key(), ""); assert.equal(told.length, 3);
+  const o = await (await go("/admin/overview")).json(); assert.equal(o.tiles.carto.used, 9500); assert.equal(o.tiles.carto.limit, 10000); assert.ok(o.problems.some(p => p.code === "tiles_off_carto")); assert.ok(!JSON.stringify(o).includes("fake-"));
+  assert.equal((await go("/admin/tiles-fix", { k: "carto", n: 100 }, null)).status, 401); assert.equal((await go("/admin/tiles-fix", { k: "carto", n: -1 })).status, 400); assert.equal((await go("/admin/tiles-fix", { k: "carto", n: 9400 })).status, 200);
+  assert.equal((await (await go("/admin/overview")).json()).tiles.carto.used, 9400);
+  let ok = 0; for (let i = 0; i < 40; i++) if ((await send(2000, { ip: 250 })).status === 200) ok++; assert.equal(ok, 30, "the daily limit"); assert.equal((await (await go("/api/map-config", undefined, null)).json()).low, true);
+});
 test("worker: the scheduled run saves the space station's orbit, and /api/iss serves it when the source is down", async () => {
   const { W, env, go, s, hub } = await worker(), real = globalThis.fetch, log = console.log; hub.check = async () => ({});
   const l1 = "1 25544U 98067A   24001.50000000  .00016717  00000-0  30035-3 0  9993", l2 = "2 25544  51.6416 247.4627 0006703 130.5360 325.0288 15.50064687432791";

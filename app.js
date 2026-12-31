@@ -225,17 +225,17 @@ const LAYERS = {
  dark: { attr: HERE, nat: 16, k: "dark-gray" }
 };
 const CARTO = { topographic: "light_all", streets: "rastertiles/voyager", "dark-gray": "dark_all" };
-let osmMode = !globalThis.ESRI_KEY, carto = 0;
+let osmMode = !globalThis.ESRI_KEY, carto = 0, tilesLow;
 const anyKey = () => globalThis.ESRI_KEY || globalThis.CARTO_KEY;
 const mapSrc = k => osmMode ? "osm" : CARTO[k] && globalThis.CARTO_KEY && (carto || !globalThis.ESRI_KEY) ? carto > 1 ? "osm" : "carto" : globalThis.ESRI_KEY && !globalThis.srcOff?.("Esri") ? "esri" : "osm";
 const mapStep = k => { const s = mapSrc(k); return s !== "osm" && CARTO[k] && globalThis.CARTO_KEY && (carto = s === "esri" ? 1 : 2); };
 const link = (u, t) => `<a href="https://${u}" target="_blank" rel="noopener">${t}</a>`;
 const mapAttr = (l, s) => s === "esri" ? link("www.esri.com", "Powered by Esri") + (l.attr ? " | " + l.attr : "") : link("www.openstreetmap.org/copyright", OSMC) + (s === "carto" ? ", " + link("carto.com/attributions", "© CARTO") : "");
 function tiles(l, max = 19, osm) {
- const s = osm ? "osm" : mapSrc(l.k), o = { attribution: mapAttr(l, s), maxZoom: max }, q = "?token=" + encodeURIComponent(globalThis.ESRI_KEY);
+ const s = osm ? "osm" : mapSrc(l.k), o = { attribution: mapAttr(l, s), maxZoom: max }, q = "?token=" + encodeURIComponent(globalThis.ESRI_KEY), half = { tileSize: 512, zoomOffset: -1 };
  if (s === "osm") return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { ...o, maxZoom: 19 });
- if (s === "carto") return L.tileLayer("https://{s}.basemaps.cartocdn.com/" + CARTO[l.k] + "/{z}/{x}/{y}{r}.png?key=" + encodeURIComponent(globalThis.CARTO_KEY), { ...o, subdomains: "abcd" });
- if (l.k) return L.tileLayer("https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/" + l.k + "/static/tile/{z}/{y}/{x}" + q, { ...o, tileSize: 512, zoomOffset: -1, maxNativeZoom: l.nat });
+ if (s === "carto") return L.tileLayer("https://{s}.basemaps.cartocdn.com/" + CARTO[l.k] + "/{z}/{x}/{y}@2x.png?key=" + encodeURIComponent(globalThis.CARTO_KEY), { ...o, subdomains: "abcd", ...(tilesLow && half) });
+ if (l.k) return L.tileLayer("https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/" + l.k + "/static/tile/{z}/{y}/{x}" + q, { ...o, ...half, maxNativeZoom: l.nat });
  return L.tileLayer("https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" + q, o);
 }
 let booted;const failRoute=()=>{if(booted)return;const s=location.hash==="#settings";$("settings").hidden=!s;$("main").hidden=s;setNav(s?"nav-settings":"nav-map");if(s)scrollTo(0,0)};
@@ -265,9 +265,11 @@ if (RM) {
  for (const f of ["panTo", "panBy", "setView", "fitBounds"]) { const o = map[f].bind(map); map[f] = (a, b, c) => f === "setView" ? o(a, b, { ...c, animate: false }) : o(a, { ...b, animate: false }); }
  map.flyTo = (a, z, o) => map.setView(a, z, o);
 }
+const TILES = {};
+L.TileLayer?.addInitHook(function(){const u=this._url;this.on("tileloadstart",()=>{TILES[u]=-~TILES[u]})});
 let base = null, over = null, srcList = [], curLayer = null;
-const autoTried = new Set(); let mapRetry;
-const mapOk = () => { clearTimeout(mapRetry); mapRetry = 0; autoTried.clear(); }, remap = () => { if (!mapRetry) return; mapRetry = 0; if (carto > 1) carto = 0; if (anyKey()) osmMode = false; setLayer(S.layer, false); }, osmFb=()=>{osmMode=true;setLayer(S.layer,false); extra().then(()=>mapNote()).catch(()=>{});if(!mapRetry) mapRetry = setTimeout(remap, 6e4); };
+let mapRetry;
+const mapOk = () => { clearTimeout(mapRetry); mapRetry = 0; }, remap = () => { if (!mapRetry) return; mapRetry = 0; if (carto > 1) carto = 0; if (anyKey()) osmMode = false; setLayer(S.layer, false); };
 addEventListener("online", () => { if (carto > 1) mapRetry ||= 1; remap(); });
 function setLayer(id, persist = true) {
  if (!LAYERS[id]) id = "terrain";
@@ -276,17 +278,13 @@ function setLayer(id, persist = true) {
  if (base) map.removeLayer(base);
  if (over) { map.removeLayer(over); over = null; }
  curLayer = id;
- let fails = 0, loaded = false;
+ let fails = 0, loaded = false, told;
  base = tiles(l).addTo(map);
  const b = base, down = () => queueMicrotask(() => {
   if (b !== base) return;
   if (mapStep(l.k)) return setLayer(id, false);
-  if (mapSrc(l.k) === "esri") {
-   autoTried.add(id);
-   const next = ["street", "terrain", "sat"].find(x => x !== id && !autoTried.has(x));
-   return next ? setLayer(next, false) : osmFb();
-  }
-  if (!mapRetry) { mapRetry = setTimeout(remap, 6e4); extra().then(()=>mapNote()).catch(()=>{}); }
+  if (mapSrc(l.k) === "esri") {if(l.k){osmMode=true;mapRetry||=setTimeout(remap,18e5)}return setLayer(l.k?S.layer:"terrain",false)}
+  if(!told){told=1;clearTimeout(mapRetry);mapRetry=setTimeout(remap,6e4);extra().then(()=>mapNote()).catch(()=>{}); }
  });
  base.on("tileload", () => { loaded = true; fails = Math.max(0, fails - 1); });
  base.on("tileerror", () => { if (++fails >= (loaded ? 8 : 4)) down(); });
@@ -313,7 +311,8 @@ async function loadEsriKey() {
   const j = r.ok && await r.json() || {}, key = j.esriKey?.trim();
   if (/^[A-Za-z0-9._~-]{20,}$/.test(key || "")) globalThis.ESRI_KEY = key; else esriAsked = false;
   if (j.cartoKey) globalThis.CARTO_KEY = j.cartoKey;
-  if (anyKey()) { osmMode = false; autoTried.clear(); setLayer(curLayer || S.layer, false); }
+  tilesLow = j.low;
+  if (anyKey()) { osmMode = false; setLayer(curLayer || S.layer, false); }
  } catch { esriAsked = false; }
 }
 globalThis.addEventListener?.("online", () => { esriAsked = false; loadEsriKey(); });
@@ -1715,6 +1714,7 @@ if (focus) enterFromAlert(focus);
 try { const snap = store.get("sky-last-planes", null); const age=Date.now()-snap?.at;if(!DEMO&&snap?.ac?.length&&age>=0&&age<18e5){ingest(snap.ac,age/1e3,false);lastDataAt=snap.at;dataStale=true} } catch {}
 load().then(()=>{tick();retryFocus()});
 loadJs("ui8.js").catch(()=>{});
+setTimeout(()=>loadJs("tiles.js").catch(()=>{}),4e3);
 if (!navigator.connection?.saveData) (globalThis.requestIdleCallback??(f=>setTimeout(f,3000)))(()=>loadIdeas(),{timeout:4000});
 setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); }, 2000);
 setInterval(tick, 1000);

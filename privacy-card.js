@@ -5,6 +5,7 @@
   const he = document.documentElement.lang === "he", n = he ? 0 : 1;
   document.getElementById("stored").innerHTML = [`<details><summary>הרשימה המלאה</summary><ul>
   <li><b>התראות:</b> כתובת ההתראות של הדפדפן, המיקום האחרון המדויק (עם זמן ודיוק), עד 3 מקומות מופעלים (שם, מיקום ושעות), סוגי המטוסים והטיסות שבחרת, מטוסים שהשתקת (יום), ההגדרות (כולל אזור הזמן ושעות השקט), גרסת האפליקציה ותאריכי יצירה/עדכון.</li>
+  <li><b>מונה מפות:</b> כמה אריחי מפה האפליקציה ביקשה מכל ספק. מספרים בלבד, מכל המשתמשים יחד, בלי מיקום ובלי מזהה. עד סוף החודש, ואחריו נשאר רק הסכום של כל ספק.</li>
   <li><b>מונה התראות:</b> כמה נשלחו והוצגו, והאחרונה (כולל מספר טיסה).</li>
   <li><b>מכשיר:</b> סוג, מערכת הפעלה, דפדפן וגרסתו, שפה, ועיר, מדינה וספק אינטרנט לפי החיבור. בלי כתובת IP.</li>
   <li><b>אוספים מהשדה והמראה:</b> הטיסה שבחרת, כ-30 שעות.</li>
@@ -17,6 +18,7 @@
   <li><b>כניסות של המנהל:</b> נרשמות ביומן ביקורת, שנמחק אחרי 30 יום.</li></ul></details>`,
   `<details><summary>The full list</summary><ul>
   <li><b>Alerts:</b> your browser's push address, your exact last location (with time and accuracy), up to 3 enabled places (name, location, hours), plane types and flights you chose, planes you muted (a day), your settings (including time zone and quiet hours), app version and created/updated dates.</li>
+  <li><b>Map counter:</b> how many map tiles the app asked each provider for. Numbers only, all users together, with no location and no identifier. Kept until the end of the month, then only one total per provider stays.</li>
   <li><b>Alert counter:</b> how many were sent and shown, and the last one (including flight number).</li>
   <li><b>Device:</b> type, operating system, browser and its version, language, and city, country and internet provider from your connection. No IP address.</li>
   <li><b>Airport pickup and takeoff:</b> the flight you chose, about 30 hours.</li>

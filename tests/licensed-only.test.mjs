@@ -43,7 +43,7 @@ test("server: the trail address of old versions answers empty and calls nobody, 
 const layerRun = id => { const made = [], els = {}; // מפעיל את setLayer האמיתי
   const L = { tileLayer: (u, o) => { made.push([u, o]); return { options: o, addTo() { return this; }, on() {} }; }, layerGroup: () => ({ addTo() { return this; }, on() {} }) };
   const el = i => els[i] ||= { children: [], innerHTML: "" };
-  new Function("L", "map", "$", "S", "save", "esc", "t", "let base = null, over = null, srcList = [], curLayer = null; const autoTried = new Set(), mapOk = () => autoTried.clear();" + cut("const HERE =", "let booted;") + cut("const SOURCES=", "\n") + "\n" + cut("function setLayer(", "const PANELS") + `setLayer("${id}");`)(L, { removeLayer() {} }, el, {}, () => {}, x => x, k => k);
+  new Function("L", "map", "$", "S", "save", "esc", "t", "let base = null, over = null, srcList = [], curLayer = null; const mapOk = () => {};" + cut("const HERE =", "let booted;") + cut("const SOURCES=", "\n") + "\n" + cut("function setLayer(", "const PANELS") + `setLayer("${id}");`)(L, { removeLayer() {} }, el, {}, () => {}, x => x, k => k);
   return { made, els }; };
 test("map: without a key every layer is the OSM fallback, never Esri without a token; with a key, Esri token tiles", async () => {
   for (const id of ["terrain", "street", "sat", "dark"]) { const { made } = layerRun(id); assert.equal(made.length, 1); assert.match(made[0][0], /^https:\/\/tile\.openstreetmap\.org\//); }
@@ -123,7 +123,7 @@ test("map: when every layer fails it goes back to the chosen one, says so once a
   const notes = [], timers = new Map(), S = { layer: "dark" }, ref = {}, nav = { onLine: true }, wins = {}; let live = null, now = 1e9, id = 0, built = 0;
   const layer = (u, options) => { const h = {}, l = { u, h, options, addTo() { if (!/Reference/.test(u)) { live = l; built++; } return l; }, on(e, f) { h[e] = f; return l; } }; return l; };
   const ex = await read("extra.js"), note = new Function("navigator", "note", "t", "clock", ex.slice(ex.indexOf("var mapDown"), ex.indexOf("// מחיקת כל")) + "return () => mapNote(clock());")(nav, k => notes.push(k), k => k, () => now);
-  const go = new Function("L", "map", "$", "S", "save", "esc", "t", "navigator", "extra", "mapNote", "setTimeout", "clearTimeout", "addEventListener", "queueMicrotask", "let base = null, over = null, srcList = [], curLayer = null;" + cut("const autoTried =", "function setLayer(") + cut("const HERE =", "let booted;") + cut("const SOURCES=", "\n") + "\n" + cut("function setLayer(", "const PANELS") + "return setLayer;")
+  const go = new Function("L", "map", "$", "S", "save", "esc", "t", "navigator", "extra", "mapNote", "setTimeout", "clearTimeout", "addEventListener", "queueMicrotask", "let base = null, over = null, srcList = [], curLayer = null;" + cut("let mapRetry;", "function setLayer(") + cut("const HERE =", "let booted;") + cut("const SOURCES=", "\n") + "\n" + cut("function setLayer(", "const PANELS") + "return setLayer;")
     ({ tileLayer: layer, layerGroup: layer }, { removeLayer() {} }, i => ref[i] ||= { children: [] }, S, () => {}, x => x, k => k, nav, async () => {}, note, f => { timers.set(++id, f); return id; }, i => timers.delete(i), (e, f) => { wins[e] = f; }, f => f());
   const settle = () => new Promise(r => setTimeout(r)), tick = async () => { const f = [...timers.values()][0]; timers.clear(); now += 6e4; f(); };
   const failAll = async cached => { for (let i = 0; i < 60; i++) { if (cached && i < 2) live.h.tileload(); live.h.tileerror(); } await settle(); };
