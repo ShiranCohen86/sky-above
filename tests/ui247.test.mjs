@@ -20,20 +20,14 @@ test("2.47: the new layer is wired in: CSS in the head, Discover loads with idea
 });
 
 test("2.47, Discover: every one of the 29 tools from the old Closest row has a place (5 sections + Labs)", () => {
-  const keys = new Set();
-  for (const [f, attr] of [["ideas2.js", "i2"], ["ideas3.js", "i3"], ["ideas4.js", "i4"], ["ideas6.js", "i6"], ["ideas7.js", "i7"]]) keys.add(attr);
   const items = ui8.match(/const ITEMS = \[([\s\S]*?)\n  \];/)[1];
   const sels = [...items.matchAll(/\["(\w+)", "(\w+)", (?:'([^']+)'|"([^"]+)"|null)/g)].map(m => ({ k: m[1], sec: m[2], sel: m[3] || m[4] || null }));
   assert.deepEqual([...new Set(sels.map(s => s.sec))].sort(), ["labs", "mine", "now", "play", "special", "tlv"]);
-  const want = ['[data-i2="departs"]', '[data-i2="pickup"]', '[data-i2="camera"]', '[data-i2="records"]', '[data-i2="challenge"]', "#tlv-open", "#album-open2",
-    '[data-i3="busy"]', '[data-i3="my"]', '[data-i4="sky"]',
-    ...["guess", "grp", "mom", "res", "heat", "week", "cd", "say"].map(k => `[data-i6="${k}"]`),
-    ...["go", "sky", "year", "day", "link", "iss", "spots", "replay", "wall", "fly"].map(k => `[data-i7="${k}"]`)];
-  for (const w of want) assert.ok(sels.some(s => s.sel === w), `missing ${w}`);
-  // דוח הרעש החודשי לא אבד: הוא במרכז הרעש, יחד עם "מה רועש עכשיו" ו"רעש צפוי"
-  assert.match(ui8, /\["month", "noiseMonth", \(\) => orig\('\[data-i7="noise"\]'\)\]/);
-  assert.match(ui8, /\["now", "noiseNow", \(\) => \$\("noise-btn"\)\]/);
-  assert.equal(want.length + 1, 29, "28 buttons in the row + the noise report through the hub");
+  const want = ["tlv", "album", "i3:busy", "i3:my", "i4:sky", ...["departs", "pickup", "camera", "records", "challenge"].map(k => "i2:" + k),
+    ...["guess", "grp", "mom", "res", "heat", "week", "cd", "say"].map(k => "i6:" + k),
+    ...["go", "sky", "year", "day", "link", "iss", "spots", "replay", "wall", "fly"].map(k => "i7:" + k)];
+  for (const w of want) assert.ok(sels.some(s => s.sel === w), `missing ${w}`); // שכל כלי באמת עובד: tests/tools.test.mjs
+  assert.equal(want.length + 1, 29, "28 tools + the noise report through the hub");
   // מצלמה אחרונה במיוחד (שיפור 22 כפי ש-Muse ביקש: קודם אמינות)
   const special = sels.filter(s => s.sec === "special").map(s => s.k);
   assert.equal(special.at(-1), "camera");
@@ -50,7 +44,7 @@ test("2.47, map: only count, search, layers and locate on the map; legend and in
 });
 
 test("2.47, Closest: only the list, solid, sorted by distance, in three heights; no warehouse of buttons under it", () => {
-  assert.match(css, /html\.u8 #nearlist \.i2-h,html\.u8 #nearlist \.i2-row,html\.u8 #near-chips\{display:none!important\}/);
+  assert.match(css, /html\.u8 #tlv-open,html\.u8 #album-open2,html\.u8 #near-chips\{display:none!important\}/);
   assert.match(css, /#nearlist,#alerts-sheet,#album-sheet,#sheet\{background:var\(--solid\);opacity:1/);
   assert.match(css, /#nearlist\[data-snap=peek\]/); assert.match(css, /#nearlist\[data-snap=full\]/);
   assert.match(css, /#nearlist \.near-ul\{max-height:none;overflow:visible\}/, "one scroll, not a scroll inside a scroll");

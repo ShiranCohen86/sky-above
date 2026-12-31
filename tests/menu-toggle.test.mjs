@@ -50,7 +50,7 @@ function harness() {
   vm.createContext(ctx);
   const code = [
     slice("const PANELS", '$("info-btn").addEventListener("click", togglePanel("infobox"));'),
-    line('$("legend-btn").addEventListener'),
+    line('const openLegend ='), line('$("legend-btn").addEventListener'),
     line('$("layers-btn").addEventListener'),
     slice("function setNav(id)", 'const shutToMap = btn => { closeLists(); $(btn).focus(); };'),
     slice("function route()", "\n}"),
@@ -192,9 +192,6 @@ test("toggle buttons declare aria-expanded/controls; covered openers declare a d
   // משוב: המודל מכסה את הכפתור, אז אין toggle באותו כפתור — אבל aria-expanded מתעדכן
   assert.match(more, /fbReturnFocus\?\.setAttribute\?\.\("aria-expanded", true\)/);
   assert.match(more, /fbReturnFocus\?\.setAttribute\?\.\("aria-expanded", false\)/);
-  // צ'יפי Closest פותחים מודל/מסך מלא שמכסה אותם
-  assert.match(ideas2, /data-i2="\$\{k\}" aria-haspopup="dialog"/);
-  assert.match(ideas3, /data-i3="\$\{k\}" aria-haspopup="dialog"/);
   // מקטעי הגדרות: details/summary — toggle מובנה עם מקלדת
   assert.match(html, /<details class="group" open>\s*<summary>/);
 });

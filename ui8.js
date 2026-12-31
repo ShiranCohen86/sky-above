@@ -157,28 +157,30 @@
   const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[k] || ""}</svg>`;
 
   // ---------- מסך "גלו" (שיפור 1, תיקון 1, מעבדה 18, הקשר 8) ----------
-  // כל פריט הוא קיצור לכפתור המקורי (שנשאר מוסתר בשורה של "הכי קרוב"), כך שכל הלוגיקה הקיימת ממשיכה לעבוד.
+  // כל פריט מפעיל ישירות כלי מ-window.skyTools (כל קובץ ideas רושם את שלו), או אחד משני הכלים של app.js
   const kidMode = () => U().kid === true;
   const issSoon = () => { const n = U().issNext; return Number.isFinite(n) && n > Date.now() - 3600e3 && n - Date.now() < 48 * 3600e3; };
   const flySeason = () => { const f = window.skyIdeas7?.FLYOVER; if (Array.isArray(f?.route) && f.route.length) return true; const d = new Date(), m = d.getMonth(); return m === 3 || (m === 4 && d.getDate() <= 10); };
   const rescueUp = () => { const rk = window.skyIdeas6?.resKind; if (typeof rk !== "function") return true; for (const p of planes.values()) { try { if (!p.stale && p.km <= 90 && rk(p)) return true; } catch {} } return false; };
   const ITEMS = [
-    ["go", "now", '[data-i7="go"]', "walk"], ["say", "now", '[data-i6="say"]', "speak"], ["cd", "now", '[data-i6="cd"]', "timer"],
-    ["sky7", "now", '[data-i7="sky"]', "sun"], ["sky4", "now", '[data-i4="sky"]', "board"],
-    ["tlv", "tlv", "#tlv-open", "board"], ["departs", "tlv", '[data-i2="departs"]', "up"], ["busy", "tlv", '[data-i3="busy"]', "chart"],
-    ["pickup", "tlv", '[data-i2="pickup"]', "down", () => S.flights.length > 0], ["spots", "tlv", '[data-i7="spots"]', "pin"],
-    ["my", "mine", '[data-i3="my"]', "plane"], ["day", "mine", '[data-i7="day"]', "bag"], ["album", "mine", "#album-open2", "book"],
-    ["records", "mine", '[data-i2="records"]', "trophy"], ["week", "mine", '[data-i6="week"]', "cal"], ["year", "mine", '[data-i7="year"]', "star"],
-    ["mom", "mine", '[data-i6="mom"]', "spark"], ["noise", "mine", null, "wave"],
-    ["challenge", "play", '[data-i2="challenge"]', "flag"], ["guess", "play", '[data-i6="guess"]', "target"], ["kids", "play", null, "kid"],
-    ["iss", "special", '[data-i7="iss"]', "sat", issSoon], ["fly", "special", '[data-i7="fly"]', "jets", flySeason],
-    ["res", "special", '[data-i6="res"]', "fire", rescueUp], ["camera", "special", '[data-i2="camera"]', "cam"],
-    ["replay", "labs", '[data-i7="replay"]', "rew"], ["wall", "labs", '[data-i7="wall"]', "tv"], ["link", "labs", '[data-i7="link"]', "link"],
-    ["heat", "labs", '[data-i6="heat"]', "grid"], ["grp", "labs", '[data-i6="grp"]', "users"]
+    ["go", "now", "i7:go", "walk"], ["say", "now", "i6:say", "speak"], ["cd", "now", "i6:cd", "timer"],
+    ["sky7", "now", "i7:sky", "sun"], ["sky4", "now", "i4:sky", "board"],
+    ["tlv", "tlv", "tlv", "board"], ["departs", "tlv", "i2:departs", "up"], ["busy", "tlv", "i3:busy", "chart"],
+    ["pickup", "tlv", "i2:pickup", "down", () => S.flights.length > 0], ["spots", "tlv", "i7:spots", "pin"],
+    ["my", "mine", "i3:my", "plane"], ["day", "mine", "i7:day", "bag"], ["album", "mine", "album", "book"],
+    ["records", "mine", "i2:records", "trophy"], ["week", "mine", "i6:week", "cal"], ["year", "mine", "i7:year", "star"],
+    ["mom", "mine", "i6:mom", "spark"], ["noise", "mine", null, "wave"],
+    ["challenge", "play", "i2:challenge", "flag"], ["guess", "play", "i6:guess", "target"], ["kids", "play", null, "kid"],
+    ["iss", "special", "i7:iss", "sat", issSoon], ["fly", "special", "i7:fly", "jets", flySeason],
+    ["res", "special", "i6:res", "fire", rescueUp], ["camera", "special", "i2:camera", "cam"],
+    ["replay", "labs", "i7:replay", "rew"], ["wall", "labs", "i7:wall", "tv"], ["link", "labs", "i7:link", "link"],
+    ["heat", "labs", "i6:heat", "grid"], ["grp", "labs", "i6:grp", "users"]
   ];
   const SECS = [["now", "sNow"], ["tlv", "sTlv"], ["mine", "sMine"], ["play", "sPlay"], ["special", "sSpecial"]];
-  const orig = sel => sel ? document.querySelector("#i2-row " + sel) || document.querySelector(sel) : null;
-  const labelOf = ([k, , sel]) => k === "noise" ? tx("noiseHub") : k === "kids" ? tx("kids") : deEmoji(orig(sel)?.textContent || "").trim();
+  const OWN = { tlv: { label: () => t("tlvOpen"), run: () => openTlv() }, album: { label: () => t("albumOpen"), run: () => openList("album-sheet") } };
+  const tool = id => id ? OWN[id] || window.skyTools?.[id] || null : null;
+  const useTool = id => { const o = tool(id); if (!o) return; dispatchEvent(new CustomEvent("skytool", { detail: id })); o.run(); };
+  const labelOf = ([k, , sel]) => k === "noise" ? tx("noiseHub") : k === "kids" ? tx("kids") : deEmoji(tool(sel)?.label() || "").trim();
   const labsOn = () => U().labs === true || (U().labs !== false && ageDays() >= 3);
   let disc = null, showAllCtx = false, discInert = [], backWatch = 0;
   // כלי שנפתח מ"גלו" ונסגר מחזיר פוקוס לכפתור שכבר מוסתר (מרכז הילדים, משוב בהגדרות). אז הפוקוס חוזר ל"גלו"
@@ -239,7 +241,7 @@
     disc.addEventListener("click", safe(e => {
       if (e.target.closest(".u8-dx")) { closeDisc(true); return; }
       if (e.target.closest(".u8-all")) { showAllCtx = !showAllCtx; drawDisc(); return; }
-      if (e.target.closest(".u8-fb")) { closeDisc(false); watchFocusBack(); $("fb-open-settings")?.click(); return; }
+      if (e.target.closest(".u8-fb")) { closeDisc(false); watchFocusBack(); more().then(() => openFeedback($("fb-open-settings"))).catch(lazyFail); return; }
       const ins = e.target.closest("[data-ins]"); if (ins) { runItem(ins.dataset.ins); return; }
       const b = e.target.closest("[data-u8]"); if (!b) return;
       runItem(b.dataset.u8);
@@ -251,10 +253,7 @@
     closeDisc(false); watchFocusBack();
     if (k === "noise") { noiseHub(); return; }
     if (k === "kids") { window.skyIdeas?.openKids?.(); return; }
-    const o = orig(it[2]);
-    if (o) o.click();
-    // האלבום מ"גלו" נסגר חזרה למפה, לא לרשימת "הכי קרוב" (הכפתור המקורי ישב שם)
-    if (k === "album") try { albumReturn = null; } catch {}
+    useTool(it[2]);
   }
   const drawDisc = safe(() => {
     if (!disc) return;
@@ -265,7 +264,7 @@
     let ctxHidden = 0;
     for (const it of ITEMS) {
       const b = disc.querySelector(`[data-u8="${it[0]}"]`), lab = labelOf(it);
-      const have = it[0] === "noise" ? !!(orig('[data-i7="noise"]') || $("noise-btn")) : it[0] === "kids" ? !!window.skyIdeas?.openKids : !!orig(it[2]);
+      const have = it[0] === "noise" ? !!(tool("i7:noise") || tool("i2:noise")) : it[0] === "kids" ? !!window.skyIdeas?.openKids : !!tool(it[2]);
       let rel = true; if (it[4]) { try { rel = !!it[4](); } catch { rel = true; } }
       if (have && !rel) ctxHidden++;
       b.hidden = !have || !lab || (!rel && !showAllCtx);
@@ -358,11 +357,11 @@
   // שלושת כלי הרעש במקום אחד. "מה רועש עכשיו" מגיב מיד: פותח את המטוס הרועש בכרטיס ומסביר בהודעה
   function noiseHub() {
     const M = window.skyIdeas2?.modal; if (!M) return;
-    const rows = [["now", "noiseNow", () => $("noise-btn")], ["pred", "noisePred", () => orig('[data-i4="sky"]')], ["month", "noiseMonth", () => orig('[data-i7="noise"]')]];
-    return M(tx("noiseHub"), `<p class="hint">${esc(tx("noiseHint"))}</p>` + rows.filter(r => r[2]()).map(([k, l]) => `<button class="wide u8-nz" data-nz="${k}">${esc(tx(l))}</button>`).join(""), (e, b, close) => {
+    const rows = [["now", "noiseNow", "i2:noise"], ["pred", "noisePred", "i4:sky"], ["month", "noiseMonth", "i7:noise"]];
+    return M(tx("noiseHub"), `<p class="hint">${esc(tx("noiseHint"))}</p>` + rows.filter(r => tool(r[2])).map(([k, l]) => `<button class="wide u8-nz" data-nz="${k}">${esc(tx(l))}</button>`).join(""), (e, b, close) => {
       const x = e.target.closest("[data-nz]"); if (!x) return;
-      const o = rows.find(r => r[0] === x.dataset.nz)?.[2](); if (!o) return;
-      close(); o.click();
+      const o = rows.find(r => r[0] === x.dataset.nz)?.[2]; if (!o) return;
+      close(); useTool(o);
     });
   }
 
@@ -483,11 +482,11 @@
   // נמל התעופה במפה: לחיצה פותחת את לוח נתב"ג (שיפור 9)
   let tlvPin = null;
   function airportPin() {
-    if (tlvPin || typeof L === "undefined" || !$("tlv-open")) return;
+    if (tlvPin || typeof L === "undefined") return;
     tlvPin = L.marker([32.0094, 34.8867], { icon: L.divIcon({ className: "", html: `<div class="u8-apt">${svg("board")}<b>TLV</b></div>`, iconSize: [0, 0] }), keyboard: true, title: tx("tlvPin"), zIndexOffset: -500 }).addTo(map);
     const el = tlvPin.getElement();
-    if (el) { el.setAttribute("role", "button"); el.setAttribute("aria-label", tx("tlvPin")); el.tabIndex = -1; el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("tlv-open")?.click(); } }); }
-    tlvPin.on("click", () => $("tlv-open")?.click());
+    if (el) { el.setAttribute("role", "button"); el.setAttribute("aria-label", tx("tlvPin")); el.tabIndex = -1; el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openTlv(); } }); }
+    tlvPin.on("click", () => openTlv());
   }
 
   // ---------- רשימת "הכי קרוב" (תיקונים 1, 5, 6, 7, 8, 29; שיפור 3) ----------
@@ -948,9 +947,9 @@
     const b = e.target.closest("[data-lx]"); if (!b) return;
     e.stopPropagation();
     try { shutPanels(); } catch {}
-    const src = b.dataset.lx === "legend" ? $("legend-btn") : $("info-btn");
-    src?.click();
-    setTimeout(() => (b.dataset.lx === "legend" ? $("legend") : $("infobox"))?.focus?.(), 50);
+    const leg = b.dataset.lx === "legend", ev = { stopPropagation() {}, currentTarget: $(leg ? "legend-btn" : "info-btn") }; // הכפתור רק מחזיק את aria-expanded
+    leg ? openLegend(ev) : togglePanel("infobox")(ev);
+    setTimeout(() => $(leg ? "legend" : "infobox")?.focus?.(), 50);
   }));
   $("layers-btn")?.addEventListener("click", () => setTimeout(layersExtra, 0));
 

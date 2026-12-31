@@ -107,9 +107,6 @@
   const calH = () => { const h = IS().camOff?.h; if (!Number.isFinite(h)) return 0;
     const n = ((h % 360) + 540) % 360 - 180; return Math.abs(n) > 60 ? 0 : n; };
   const compassAz = az => ((az - calH()) % 360 + 360) % 360;
-  const kx = lat => typeof kxAt === "function" ? kxAt(lat) : 111.32 * Math.cos(lat * R);
-  const ky = lat => typeof kyAt === "function" ? kyAt(lat) : 111.13;
-  const dLon = (a, b) => ((a - b + 540) % 360) - 180;
 
   // ---------- 9. שמש וירח: מיקום בשמיים וחציית מטוס ----------
   // שמש: אותה נוסחה כמו sunAlt ב-ideas.js, עם אזימוט. דיוק ~0.1°.
@@ -182,8 +179,8 @@
   // מיקום מטוס חזוי בעוד t שניות (קו ישר במהירות הנוכחית) ככיוון וגובה בשמיים מהצופה
   function planeSky(p, ll, t) {
     const dist = (p.kmh || 0) / 3600 * t, tr = (p.track || 0) * R;
-    const lat = p.lat + Math.cos(tr) * dist / ky(p.lat), lon = p.lon + Math.sin(tr) * dist / kx(p.lat);
-    const x = dLon(lon, ll[1]) * kx(ll[0]), y = (lat - ll[0]) * ky(ll[0]), horiz = Math.hypot(x, y);
+    const lat = p.lat + Math.cos(tr) * dist / kyAt(p.lat), lon = p.lon + Math.sin(tr) * dist / kxAt(p.lat);
+    const x = dlon(lon, ll[1]) * kxAt(ll[0]), y = (lat - ll[0]) * kyAt(ll[0]), horiz = Math.hypot(x, y);
     const altM = Math.max(0, (p.altM || 0) + (p.vsKnown ? p.vs || 0 : 0) * t);
     return { az: ((Math.atan2(x, y) / R) + 360) % 360, alt: Math.atan2(altM, Math.max(horiz, 0.05) * 1000) / R, horiz };
   }
@@ -325,7 +322,7 @@
     const c = { land: {}, up: {} };
     for (const p of list) {
       if (p.stale || !p.trackKnown || !(p.altM < 1500) || !(p.altM > 0)) continue;
-      if (Math.hypot((p.lat - TLV[0]) * 111, (p.lon - TLV[1]) * 94) > 15) continue;
+      if (distKm(TLV, [p.lat, p.lon]) > 15) continue;
       const ph = typeof phaseOf === "function" ? phaseOf(p) : (p.vs != null ? p.vs < -2.5 ? "land" : p.vs > 2.5 ? "up" : "" : "");
       if (!ph) continue;
       let best = "", bd = 30;
@@ -401,7 +398,7 @@
       return { title: tx(p.cpaKm <= 3 ? "icsOver" : "icsNear", { f, d: p.cpaKm.toFixed(1) }),
         startMs: now + p.cpaT * 1000, endMs: now + p.cpaT * 1000 + 600000, loc: routeTxt };
     if (route?.to?.lat != null && p.kmh > 100) {
-      const km = Math.hypot((route.to.lat - p.lat) * ky(p.lat), dLon(route.to.lon, p.lon) * kx(p.lat));
+      const km = distKm([p.lat, p.lon], [route.to.lat, route.to.lon]);
       const eta = now + km / p.kmh * 3600000;
       if (eta > now + 600000) return { title: tx("icsLand", { f }), startMs: eta, endMs: eta + 1800000, loc: routeTxt };
     }
@@ -508,20 +505,12 @@
   }
 
   if (typeof TXT !== "undefined") { TXT.he.icsShort = "📅 ליומן"; TXT.en.icsShort = "📅 Calendar"; }
-  const lab = s => esc(s).replace(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u, '<span aria-hidden="true">$1</span> ');
-  function buildButtons() {
-    const rowEl = $("i2-row");
-    if (!rowEl || rowEl.querySelector("[data-i4]")) return;
-    rowEl.insertAdjacentHTML("beforeend", `<button data-i4="sky" aria-haspopup="dialog">${lab(tx("sky"))}</button>`);
-    rowEl.addEventListener("click", e => { if (e.target.closest("[data-i4]")) openSky(); });
-  }
-  addEventListener("skylang", () => { for (const b of document.querySelectorAll("[data-i4]")) b.innerHTML = lab(tx("sky")); });
+  Object.assign(window.skyTools ||= {}, { "i4:sky": { label: () => tx("sky"), run: () => openSky() } });
   const css = document.createElement("style");
   css.textContent = `.i4-row{display:block;width:100%;text-align:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:6px 0;min-height:48px;font-weight:600;color:var(--ink)}
 .i4-rare{color:var(--warn-tx);font-weight:800}.i4-go{font-weight:800;color:var(--ink)}`;
   document.head.appendChild(css);
 
-  buildButtons();
   weather();
   setInterval(watchRunway, 60000);
   window.skyCloud4 = p => cloudVerdict(p, wx.v); // ideas.js מדלג על שורת הענן שלו כשזו קיימת

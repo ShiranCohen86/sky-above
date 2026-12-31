@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
+import { GEO } from "./app-geo.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = f => readFile(new URL(f, root), "utf8");
@@ -13,7 +14,7 @@ const plane = (x = {}) => ({ hex: "abc123", call: "ELY001", reg: "4X-EDA", lat: 
 
 async function load(extra = {}) {
   const stored = new Map(), notes = [];
-  const sb = {
+  const sb = { ...GEO,
     S: { lang: "he", me: ME }, DEMO: false, planes: new Map(), me: ME, picked: null, EXTRA: new Map(),
     store: { get: (k, d) => stored.has(k) ? stored.get(k) : d, set: (k, v) => stored.set(k, v) },
     note: t => notes.push(t), esc: s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"),

@@ -64,5 +64,5 @@ test("the privacy page gives one address to write to, and says which way gets a 
 test("the version before the current one stays in the what's new history", async () => {
   const w = {}; new Function("window", await read("changelog.js"))(w); const more = await read("more.js"), old = JSON.parse(more.match(/^window\.OLD_NEWS = (\[.*\]);?$/m)[1]).map(e => e.version);
   assert.equal(w.CHANGELOG[0].version, w.APP_VERSION); const n = v => v.split(".").reduce((a, x) => a * 1000 + +x, 0);
-  assert.ok(old.includes("2.60.0")); assert.deepEqual(old, [...old].sort((a, b) => n(b) - n(a))); assert.equal(old.length, new Set(old).size); assert.ok(n(old[0]) < n(w.APP_VERSION));
+  for (const v of ["2.60.1", "2.60.0"]) assert.ok(old.includes(v), v); assert.deepEqual(old, [...old].sort((a, b) => n(b) - n(a))); assert.equal(old.length, new Set(old).size); assert.ok(n(old[0]) < n(w.APP_VERSION));
 });

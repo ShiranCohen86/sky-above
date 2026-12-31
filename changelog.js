@@ -1,4 +1,4 @@
-window.APP_VERSION = "2.60.1";
+window.APP_VERSION = "2.60.2";
 window.CHANGELOG = [
-  { version: "2.60.1", date: "2026-12-31", he: ["נוספה כתובת מייל בדף הפרטיות"], en: ["The privacy page now has an email address"] },
+  { version: "2.60.2", date: "2026-12-31", he: ["כפתור החיפוש מתחלף מיד עם השפה"], en: ["The search button now follows the language at once"] },
 ];

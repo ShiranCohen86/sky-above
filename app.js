@@ -236,7 +236,7 @@ addEventListener("hashchange",failRoute);
 $("nav-settings").onclick=e=>{if(!booted&&location.hash==="#settings"){e.preventDefault();location.hash="#home"}};
 $("lang").addEventListener("change",e=>{S.lang=e.target.value;save();
 if(!booted){const n=$("note");$("count").textContent=t(n.hidden?"statusError":"loading");$("status").textContent=t(n.hidden?"mapFail":"statusWait");if(!n.hidden){n.firstChild.textContent=t("mapFail");n.querySelector("button").textContent=t("retry");}try{applyLang();}catch{}return;}
-applyLang();
+applyLang();$("data-live").textContent="";
 pushSync(true);dispatchEvent(new Event("skylang"));drawCats();pushStatus();drawWhere();drawExtra();drawInactive();
 
 if(!$("welcome").hidden){window.welcomeMsg="";window.drawWelcome?.();}if(!$("nearlist").hidden)drawNearList();drawSheet();tick();});
@@ -488,7 +488,7 @@ function ingest(list, extraAge = 0, fresh = true, lost) {
   vsKnown: (a.baro_rate ?? a.geom_rate) != null, owner: a.ownOp || "", seen: now,
   gnd: onGround(a), dis: a.disputed === 1, rel: a.rel, sos: sosSeen(a, now, recFresh), squawk: a.squawk || "", rate, landS: landSec(a), srcType: a.type || "", ageS: Math.round((a.seen_pos || 0) + recAge)
  });
- if (was) { const [la, lo] = pos(p); p.eLat = was[0] - la; p.eLon = dlon(was[1], lo); const eKm = Math.hypot(p.eLat * 111, p.eLon * 94); p.eAt = eKm > 6 ? 0 : now; p.eTau=Math.min(2e4,Math.max(900,eKm*3.6e6/Math.max(p.kmh,60))); }
+ if (was) { const [la, lo] = pos(p); p.eLat = was[0] - la; p.eLon = dlon(was[1], lo); const eKm = distKm(was, [la, lo]); p.eAt = eKm > 6 ? 0 : now; p.eTau=Math.min(2e4,Math.max(900,eKm*3.6e6/Math.max(p.kmh,60))); }
  const tr = p.trail || (p.trail = []);
  if (DEMO && !tr.length) {
   const r0 = p.track * Math.PI / 180;
@@ -621,7 +621,8 @@ function labelDetail(p) {
  const spd = p.gsKnown ? Math.round(p.kmh) + (globalThis.S?.lang === "he" ? " קמ\"ש" : " km/h") : "";
  return [p.sos ? "🆘" : "", alt + trend, spd].filter(Boolean).join(" · ");
 }
-$("legend-btn").addEventListener("click", e => { togglePanel("legend")(e); more().then(() => drawLegend()).catch(() => {}); });
+const openLegend = e => { togglePanel("legend")(e); more().then(() => drawLegend()).catch(() => {}); };
+$("legend-btn").addEventListener("click", openLegend);
 let picked = null, tracked = null;
 let tickN = 0;
 function tick() {
@@ -1633,7 +1634,8 @@ function albumAdd(p) {
  store.set("sky-album", album);
  return !cur;
 }
-$("tlv-open").addEventListener("click", () => loadJs("board.js").then(() => window.openTlvBoard({ api: API_URL.replace(/\/$/, ""), lang: S.lang, runway: window.runwayNow?.() })).catch(lazyFail));
+const openTlv = () => loadJs("board.js").then(() => window.openTlvBoard({ api: API_URL.replace(/\/$/, ""), lang: S.lang, runway: window.runwayNow?.() })).catch(lazyFail);
+$("tlv-open").addEventListener("click", openTlv);
 let albumReturn = null;
 $("album-open2").addEventListener("click",()=>{albumReturn="nearlist";openList("album-sheet")});
 function closeAlbum(){

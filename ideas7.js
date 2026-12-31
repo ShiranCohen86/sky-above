@@ -647,12 +647,7 @@
     }
   }
   const ACT = { go: goNow, sky: skyToday, year: yearView, noise: noiseReport, day: myDay, link: linkView, iss, spots, replay, wall: () => { location.hash = "#wall"; }, fly: flyover };
-  function buildButtons() {
-    const row = $("i2-row");
-    if (!row || row.querySelector("[data-i7]")) return;
-    row.insertAdjacentHTML("beforeend", Object.keys(ACT).map(k => `<button data-i7="${k}"${k === "replay" || k === "wall" ? "" : ' aria-haspopup="dialog"'}>${lab(tx(k))}</button>`).join(""));
-    row.addEventListener("click", e => { const b = e.target.closest("[data-i7]"); if (b && ACT[b.dataset.i7]) ACT[b.dataset.i7](); });
-  }
+  Object.assign(window.skyTools ||= {}, Object.fromEntries(Object.keys(ACT).map(k => ["i7:" + k, { label: () => tx(k), run: ACT[k] }])));
   // בחירת מטוס מתוך חלון "לצאת עכשיו" (החלון יושב מחוץ לשורה)
   document.addEventListener("click", e => { const b = e.target.closest?.("[data-i7hex]"); if (b && planes.has(b.dataset.i7hex)) { b.closest(".modal-backdrop")?.querySelector(".i2-x")?.click(); pick(b.dataset.i7hex); } });
   addEventListener("skylang", () => { for (const b of document.querySelectorAll("[data-i7]")) b.innerHTML = b.tagName === "BUTTON" || b.tagName === "SPAN" ? lab(tx(b.dataset.i7)) : esc(tx(b.dataset.i7)); });
@@ -673,10 +668,10 @@
 .i7-rp-r{flex:1 1 200px;min-height:48px}.i7-rp button{min-height:48px}.i7-replaying .ac{opacity:.2}`;
   document.head.appendChild(css);
 
-  buildButtons(); buildSettings(); linkOpen(); shortcut(); refreshWx(); saverNote();
+  buildSettings(); linkOpen(); shortcut(); refreshWx(); saverNote();
   addEventListener("hashchange", shortcut);
   setInterval(() => { collect(); refreshWx(); saverNote(); }, 60000);
   setInterval(() => { if (!document.hidden) { noiseRec(); lowRec(); trackHist(); detect(); watchFlip(); snap(); linkTry(); } }, 5000);
   setTimeout(collect, 5000);
-  window.skyIdeas7 = { TX, visible, saver, autoSave, contrailClass, bestHour, issPasses, tleAge, sunEci, sunlit, etaFor, linkOf, shareFlight, linkOpen, linkTry, yearStats, yearGet, collect, noiseRec, lowRec, trackHist, detect, turnSum, snap, snaps, replay, wall, wallClose, flyover, FLYOVER, goNow, skyToday, noiseReport, myDay, iss, spots, buildSettings, buildButtons, watchFlip };
+  window.skyIdeas7 = { TX, visible, saver, autoSave, contrailClass, bestHour, issPasses, tleAge, sunEci, sunlit, etaFor, linkOf, shareFlight, linkOpen, linkTry, yearStats, yearGet, collect, noiseRec, lowRec, trackHist, detect, turnSum, snap, snaps, replay, wall, wallClose, flyover, FLYOVER, goNow, skyToday, noiseReport, myDay, iss, spots, buildSettings, watchFlip };
 })();
