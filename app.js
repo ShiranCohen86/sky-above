@@ -708,20 +708,20 @@ function tick() {
 function layoutLabels() {
  const zoom = map.getZoom();
  document.body.classList.toggle("zlow", zoom < 10);
- const items = [];
+ const items=[],placed=[];
  for (const p of planes.values()) {
  const el = p.marker?.getElement(), ac = el?.firstChild;
- if (!ac) continue;
+ if(!ac||!el.offsetParent)continue;
  const must = picked === p.hex || p.hot;
  if (!S.labels || (zoom < 8 && !must) || ac.classList.contains("dim")) { ac.classList.add("nolab"); continue; }
  const pt = map.latLngToContainerPoint([p.lat, p.lon]), sz = map.getSize();
  if (!must && (pt.x < -40 || pt.y < -40 || pt.x > sz.x + 40 || pt.y > sz.y + 40)) continue;
  const name = label(p), detail = zoom >= 10 ? labelDetail(p) : "";
  const w = Math.max(name.length, detail.length) * 7 + 16, h = detail ? 34 : 20;
- items.push({ ac, must, force: picked === p.hex, km: p.km, boxR: [pt.x + 11, pt.y - h / 2, pt.x + 11 + w, pt.y + h / 2], boxL: [pt.x - 11 - w, pt.y - h / 2, pt.x - 11, pt.y + h / 2] });
+ const{x,y}=pt;placed.push([x-10,y-16,x+10,y+16,!must]);
+ items.push({ac,must,force:picked===p.hex,km:p.km,boxR:[x+11,y-11,x+11+w,y+h-11],boxL:[x-11-w,y-11,x-11,y+h-11]});
  }
  items.sort((a, b) => (b.force - a.force) || (b.must - a.must) || (a.km - b.km));
- const placed = [];
  const mapRect = map.getContainer().getBoundingClientRect();
  for (const el of document.querySelectorAll(".hud,.alerts,.zoomctl,.areanote,.me,.u8-apt")) {
  if (el.hidden || !el.children.length && el.classList.contains("alerts")) continue;
@@ -730,8 +730,8 @@ function layoutLabels() {
  }
  const W = map.getSize().x;
  for (const it of items) {
- const hitBox = box => placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
- const hitR = it.boxR[2] > W - 2 || hitBox(it.boxR), hitL = it.boxL[0] < 2 || hitBox(it.boxL);
+ const hits=soft=>[it.boxR,it.boxL].map(a=>a[2]>W-2||a[0]<2||placed.some(b=>!(soft&&b[4])&&a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]));
+ let[hitR,hitL]=hits();if(hitR&&hitL&&it.must)[hitR,hitL]=hits(1);
  const left = hitR && !hitL;
  it.box = left ? it.boxL : it.boxR;
  it.ac.classList.toggle("lab-left", left);
