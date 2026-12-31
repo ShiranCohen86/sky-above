@@ -627,7 +627,7 @@ let picked = null, tracked = null;
 let tickN = 0;
 function tick() {
  tickN++;
- if(!lastDataAt||dataStale||!alertLocs().length)calm=Date.now()+6e4;
+ if(Date.now()-lastDataAt>12e4?(popped.clear(),1):dataStale||!alertLocs().length)calm=Date.now()+6e4;
  if (welcomeStep === 0 && !$("welcome").hidden) window.drawWelcomePlane?.();
  if (document.hidden || !$("settings").hidden) {
  if (document.hidden && (!canNotify() || tickN % 5 || Date.now() - lastDataAt > 6e4)) return;
@@ -1148,8 +1148,8 @@ function checkAlerts() {
  if (!locs.length) return;
  const qh = new Date().getHours(), qf = S.quietFrom, qt = S.quietTo, quietNow = S.quiet && !DEMO && qf !== qt && (qf > qt ? qh >= qf || qh < qt : qh >= qf && qh < qt);
  if (document.hidden && !canNotify()) return;
- const lead = S.lead * 60, now = Date.now(), far=p=>p.km+(p.motionKnown&&p.cpaT<=0?1e4:0);
- for (const p of [...planes.values()].sort((a,b)=>far(a)-far(b))) {
+ const lead = S.lead * 60, now = Date.now(), pend=[];
+ for (const p of planes.values()) {
  if (!p.hot || p.suspect || p.stale || p.gnd || now - p.t0 > (p.sos ? 60 : Math.min(60, Math.max(10, p.landS))) * 1000 || !alertableOf(p) && !p.sos && !p.followed) continue;
  const nk = nearFor(p), due = [];
  p.ls = p.ls || {};
@@ -1182,9 +1182,10 @@ function checkAlerts() {
   if (d.loc.id === "me") { p.alerted = now; p.alertStages = d.st.stages; }
   fired.push(d);
   const soon = d.stage !== "over" && d.stage !== "sos";
-  d.st.q=showAlert(p, cat, soon ? t("in", { t: mins(d.g.cpaT) }) : t("now"), soon, d.stage, d.g, d.loc, hush);
+  pend.push([d.g.km+(p.motionKnown&&d.g.cpaT<=0?1e4:0),()=>d.st.q=showAlert(p,cat,soon?t("in",{t:mins(d.g.cpaT)}):t("now"),soon,d.stage,d.g,d.loc,hush)]);
  }
  }
+ pend.sort((a,b)=>a[0]-b[0]).forEach(x=>x[1]());
 }
 function alertWording(p, when, soon, g = p) {
  const d = soon ? g.cpaKm : g.km;
@@ -1392,7 +1393,7 @@ $("test-btn").addEventListener("click", async () => {
 async function unsub() {
  const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
  if (!sub && !store.get("sky-push-token", "")) return;
- const r = await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub?.endpoint, token: pushToken() }) });
+ const r = await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub?.endpoint, token: pushToken(), at: Date.now() }) });
  if (!r.ok) throw new Error(r.status);
  await sub?.unsubscribe();
 }

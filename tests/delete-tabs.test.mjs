@@ -5,13 +5,13 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8"), u8 = readFileSync(new URL("../ui8.js", import.meta.url), "utf8"), a = u8.indexOf("  const endReminder =");
 function tab(demo = false, ls = { "sky-settings": {} }) {
-  const clock = { n: 1e6 }, on = [], S = { me: [32, 34], watchHex: [] }, log = [], session = { "sky-view": "1", other: "2" };
+  const clock = { n: 1e6 }, on = [], timers = [], S = { me: [32, 34], watchHex: [] }, log = [], session = { "sky-view": "1", other: "2" };
   Object.defineProperty(session, "removeItem", { value: k => { delete session[k]; } });
-  const g = { S, DEMO: demo, safe: f => f, save() { log.push("save"); }, pushSync() { log.push("sync"); }, async pushSend() { g.body?.(); log.push("send"); }, store: { get: (k, d) => k in (g.ls ?? ls) ? (g.ls ?? ls)[k] : d }, Date: { now: () => clock.n }, drawFlights() {}, sessionStorage: session, addEventListener: (k, f) => on.push(f), location: { reload: () => log.push("reload " + S.me + " " + S.pushOff) } };
+  const g = { setTimeout: (fn, ms) => timers.push([clock.n + ms, fn]), clearTimeout: i => { if (i) timers[i - 1] = null; }, S, DEMO: demo, safe: f => f, save() { log.push("save"); }, pushSync() { log.push("sync"); }, async pushSend() { g.body?.(); log.push("send"); }, store: { get: (k, d) => k in (g.ls ?? ls) ? (g.ls ?? ls)[k] : d }, Date: { now: () => clock.n }, drawFlights() {}, sessionStorage: session, addEventListener: (k, f) => on.push(f), location: { reload: () => log.push("reload " + S.me + " " + S.pushOff) } };
   g.window = g; vm.createContext(g);
   // ההגדרה כמו ב-app.js: const היה מפיל את ui8.js כשהוא עוטף אותה
   vm.runInContext(app.match(/^(const|let|var) syncBody = /m)[0] + "() => ({});", g); vm.runInContext(u8.slice(a, u8.indexOf("  setTimeout(endReminder", a)) + "\nglobalThis.body = () => syncBody();", g);
-  return { g, clock, S, log, session, fire: e => on.forEach(f => f(e)) };
+  return { g, clock, S, log, session, fire: e => on.forEach(f => f(e)), pass(ms) { clock.n += ms; timers.forEach((x, i) => { if (x && x[0] <= clock.n) { timers[i] = null; x[1](); } }); } };
 }
 test("ההגדרות נמחקו: המיקום נשכח לפני הטעינה מחדש, ולא נשמר או נשלח", () => {
   const t = tab(); t.fire({ key: "sky-settings", newValue: null });
@@ -44,4 +44,12 @@ test("wipeData מגן גם על הלשונית שלו לפני ביטול הרי
   };
   const ok = await run(false); assert.deepEqual(ok.log, ["guard true", "set sky-wipe", "wait", "unsub", "stop"]); assert.deepEqual([Object.keys(ok.ls), ok.me], [[], null]);
   const bad = await run(true); assert.deepEqual(bad.log.slice(3), ["unsub", "guard false", "stop"]); assert.deepEqual([bad.err, Object.keys(bad.ls), bad.me], ["503", ["sky-settings"], [32, 34]]);
+});
+test("הלשונית המוחקת נסגרה באמצע: כשההגנה פגה השינוי שחיכה נשלח בכוח, ורק אם חיכה משהו", async () => {
+  for (const t of [tab(), tab(false, { "sky-settings": {}, "sky-wipe": 1e6 - 5000 })]) { t.fire({ key: "sky-wipe", newValue: "1" }); assert.equal(await send(t), "wipe"); t.log.length = 0; t.pass(40000); t.fire({ key: "sky-wipe", newValue: "2" }); t.pass(40000); assert.deepEqual(t.log, [], "המחיקה עוד רצה"); t.pass(30000); assert.deepEqual(t.log, ["sync"]); }
+  const late = tab(false, { "sky-settings": {}, "sky-wipe": 1e6 - 5000 }); assert.equal(await send(late), "wipe"); late.log.length = 0; late.pass(62000); assert.deepEqual(late.log, ["sync"]);
+  const idle = tab(); idle.fire({ key: "sky-wipe", newValue: "1" }); idle.pass(70000); assert.deepEqual(idle.log, []);
+});
+test("סימן מהעתיד (השעון הוזז אחורה) לא חוסם התראות", async () => {
+  assert.equal(await send(tab(false, { "sky-settings": {}, "sky-wipe": 1e6 + 9e6 })), "send");
 });

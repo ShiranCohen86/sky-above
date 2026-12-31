@@ -74,3 +74,12 @@ for (const [name, b, S, to] of [
   assert.equal(p.hexes()[0], "aaaaa1", "המטוס הראשון תפס את ההתראה"); const f = p.c.fired.filter(x => x.hex === "bbbbb1");
   assert.ok(f.length && f[0].km <= 3 && f[0].km > 2, JSON.stringify(p.c.fired));
 });
+test("מקום שמור: ההתראה של הכניסה היא על המטוס הקרוב אליו, ולא על הקרוב לבית", () => {
+  const p = phone([{ hex: "ccccc1", n: 73, e: 0, tr: 0, kts: 250 }, { hex: "ddddd1", n: 84, e: 0, tr: 180, kts: 250 }], { places: [{ n: "Work", ll: [HOME[0] + 80 / 111.2, HOME[1]], on: true }], S: { alerts: ["over", "narrow"] } }); p.run(0, 3);
+  assert.deepEqual(p.hexes(), ["ddddd1"]);
+});
+test("החיבור חזר אחרי ניתוק ארוך באמצע השימוש: שוב התראה אחת. ניתוק קצר לא משתיק", () => {
+  const nine = Array.from({ length: 9 }, (_, i) => { const a = i * 40 * Math.PI / 180; return { hex: "d0000" + i, n: Math.cos(a) * (9 + i), e: Math.sin(a) * (9 + i), tr: (i * 40 + 180) % 360, kts: 200, at: 400 }; });
+  const go = last => { const p = phone(nine), data = s => vm.runInContext("lastDataAt = " + (now0 + s * 1000), p.c.sb); data(0); p.at(0); for (let s = 5; s < 400; s += 5) { if (s <= last) data(s); p.at(s); } data(400); p.at(400); return p.hexes().length; };
+  assert.equal(go(200), 1); assert.ok(go(360) > 1, "ניתוק של 40 שניות");
+});
