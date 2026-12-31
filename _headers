@@ -84,6 +84,8 @@
   Cache-Control: no-cache
 /ui8.css
   Cache-Control: no-cache
+/design.css
+  Cache-Control: no-cache
 /back.js
   Cache-Control: no-cache
 /lf.js
@@ -103,6 +105,10 @@
 /fonts/rubik-latin-500-normal.woff2
   Cache-Control: public, max-age=31536000, immutable
 /fonts/rubik-latin-700-normal.woff2
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/fredoka-hebrew-wght-normal.woff2
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/fredoka-latin-wght-normal.woff2
   Cache-Control: public, max-age=31536000, immutable
 /icons/*
   Cache-Control: public, max-age=31536000, immutable

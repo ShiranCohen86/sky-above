@@ -20,7 +20,8 @@
     [["קוד וגופנים", "Code and fonts"], [
       ["Leaflet", "https://leafletjs.com", "vendor/leaflet-LICENSE.txt", ["תצוגת המפה", "Map display"], ["BSD 2-Clause", "BSD 2-Clause"]],
       ["satellite.js", "https://github.com/shashwatak/satellite-js", "https://github.com/shashwatak/satellite-js/blob/develop/LICENSE.md", ["חישוב המעבר של תחנת החלל", "Space station pass times"], ["MIT", "MIT"]],
-      ["Rubik", "https://fonts.google.com/specimen/Rubik", "fonts/OFL.txt", ["הגופן", "The font"], ["SIL OFL 1.1", "SIL OFL 1.1"]]]]
+      ["Rubik", "https://fonts.google.com/specimen/Rubik", "fonts/OFL.txt", ["הגופן", "The font"], ["SIL OFL 1.1", "SIL OFL 1.1"]],
+      ["Fredoka", "https://fonts.google.com/specimen/Fredoka", "fonts/OFL.txt", ["גופן הכותרות", "The heading font"], ["SIL OFL 1.1", "SIL OFL 1.1"]]]]
   ];
   const en = document.documentElement.lang !== "he", n = en ? 1 : 0, title = ["מקורות ורישיונות", "Sources and licenses"][n];
   const ext = u => /^https:/.test(u) ? ' target="_blank" rel="noopener"' : "";

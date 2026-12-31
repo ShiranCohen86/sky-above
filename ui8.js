@@ -4,6 +4,15 @@
 // הכל עטוף ב-try, כדי שתקלה כאן לא תפיל את המפה.
 (function () {
   if (typeof window === "undefined" || window.skyUi8) return;
+  // MKT-30: מערכת העיצוב החדשה, כבויה אצל כולם. ?design=new מדליק אותה במכשיר הזה בלבד, ו-?design=old מכבה
+  try {
+    const q = new URLSearchParams(location.search).get("design");
+    if (q === "new") localStorage.setItem("sky-design", q); else if (q === "old") localStorage.removeItem("sky-design");
+    if (localStorage.getItem("sky-design") === "new") {
+      const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "design.css";
+      l.onload = () => document.documentElement.classList.add("sky3"); document.head.appendChild(l); // בלי הקובץ נשאר העיצוב הקיים
+    }
+  } catch {}
   const TX = {
     he: {
       disc: "גלו", discH: "גלו", close: "סגירה",
