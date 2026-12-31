@@ -64,7 +64,7 @@ test("2.47, plane card: 'above you in X, look this way' comes first; long names 
 test("2.47, alerts: one glance line, mute from the banner, info at the bottom, 'my location' only with several places", () => {
   assert.match(ui8, /class="u8-g1"/); assert.match(ui8, /class="u8-mute"/);
   assert.match(ui8, /navigator\.serviceWorker\?\.ready\.then\(r => r\.active\?\.postMessage\(\{ muteHex: hex \}\)\)/, "also when the page is not controlled yet (review 1, 8)");
-  assert.match(css, /#note\{top:auto;bottom:calc\(var\(--navh\) \+ 12px \+ var\(--updh,0px\)\)\}/);
+  assert.match(css, /#note\{top:auto;bottom:calc\(var\(--navh\) \+ 12px \+ var\(--credh,0px\) \+ var\(--updh,0px\)\)\}/);
   assert.match(ui8, /if \(single\(\) && r\?\.\[1\]\?\.body\) r\[1\]\.body = r\[1\]\.body\.split\("\\n"\)\.slice\(1\)\.join\("\\n"\)/);
   assert.match(ui8, /if \(kind === "promo"\) \{ if \(U\(\)\.hintDay === day\(\) \|\| ageDays\(\) < 1\) return;/, "at most one hint a day, none on the first day");
 });
