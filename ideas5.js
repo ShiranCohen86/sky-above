@@ -212,26 +212,31 @@
   }
   // רענון, עדכון גרסה או חזרה מעמוד אחר לא מאבדים את המקום: המפה, המטוס הפתוח, הגלילה בהגדרות וטיוטת המשוב.
   // בלשונית הזו בלבד (sessionStorage), חצי שעה, ובלי לכתוב אחרי מחיקת נתונים. קישור להתראה או לשיתוף קודם למקום השמור
-  const VIEW = "sky-view", VIEW_MS = 18e5, setOpen = () => [...document.querySelectorAll("#settings details[open]")];
+  const VIEW = "sky-view", VIEW_MS = 18e5, TAB = "sky-tab", setOpen = () => [...document.querySelectorAll("#settings details[open]")];
   const setKey = d => d.id || d.dataset.u8g2 || d.querySelector("summary")?.textContent || "";
   function keepView() {
     try {
       if (DEMO || window.skyGone || !localStorage.getItem("sky-settings")) return sessionStorage.removeItem(VIEW);
+      // המזהה נמחק עם שאר הנתונים, גם כשהלשונית הזו בעמוד הפרטיות ולא שומעת על המחיקה. בלי מזהה זהה לא משחזרים
+      const w = localStorage.getItem(TAB) || Math.random().toString(36).slice(2); localStorage.setItem(TAB, w);
       const c = map.getCenter(), on = location.hash === "#settings", text = $("fb-text")?.value;
-      sessionStorage.setItem(VIEW, JSON.stringify({ at: Date.now(), c: [c.lat, c.lng], z: map.getZoom(), p: picked || null, min: $("sheet").classList.contains("min"),
+      sessionStorage.setItem(VIEW, JSON.stringify({ w, at: Date.now(), c: [c.lat, c.lng], z: map.getZoom(), p: picked || null, min: $("sheet").classList.contains("min"),
         ...(on ? { y: scrollY, open: setOpen().map(setKey), q: $("set-search")?.value || "" } : {}), ...(text ? { fb: text } : {}) }));
     } catch {}
   }
   function backView() {
-    let v; try { v = JSON.parse(sessionStorage.getItem(VIEW) || "null"); sessionStorage.removeItem(VIEW); } catch {}
-    if (!v || !(Date.now() - v.at < VIEW_MS) || !Array.isArray(v.c)) return;
+    let v, w; try { v = JSON.parse(sessionStorage.getItem(VIEW) || "null"); sessionStorage.removeItem(VIEW); w = localStorage.getItem(TAB); } catch {}
+    if (!v || !w || v.w !== w || !(Date.now() - v.at < VIEW_MS) || !Array.isArray(v.c)) return;
     const fb = $("fb-text"); if (v.fb && fb && !fb.value) { fb.value = v.fb; fb.dispatchEvent(new Event("input")); }
     if (/[?&](focus|demo|f|group)=/.test(location.search)) return;
+    // הקובץ נטען מאוחר. אם המפה כבר זזה מהמקום שבו האפליקציה נפתחת, נבחר מטוס או נפתחה רשימה (גם מקיצור דרך), לא נוגעים
+    const c = map.getCenter(), home = map.getZoom() === 9 && Math.abs(c.lat - me[0]) < .01 && Math.abs(c.lng - me[1]) < .01;
+    const set = location.hash === "#settings"; if (!set && (!home || picked || LISTS.some(id => !$(id).hidden))) return;
     const start = Date.now(), late = () => lastAct > start; // נגיעה של המשתמש קודמת לשחזור
-    map.setView(v.c, v.z || 9, { animate: false });
+    if (home && !picked) map.setView(v.c, v.z || 9, { animate: false });
     const settle = n => { // המטוסים וההגדרות מגיעים אחרי הטעינה
       let more = false;
-      if (v.p && !picked && !late()) { if (planes.get(v.p)) { pick(v.p); $("sheet").classList.toggle("min", !!v.min); map.setView(v.c, v.z || 9, { animate: false }); } else more = true; }
+      if (v.p && !picked && !late()) { if (planes.get(v.p)?.km != null) { pick(v.p); $("sheet").classList.toggle("min", !!v.min); map.setView(v.c, v.z || 9, { animate: false }); } else more = true; }
       if (v.y != null && location.hash === "#settings" && !late()) {
         for (const d of document.querySelectorAll("#settings details")) d.open = v.open.includes(setKey(d));
         const q = $("set-search"); if (q && v.q && q.value !== v.q) { q.value = v.q; filterSettings(); }
