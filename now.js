@@ -7,7 +7,7 @@
       now: "עכשיו", coll: "האוסף שלי", n0: "אין מטוסים בשמיים שלך", n1: "מטוס אחד בשמיים שלך", nN: "{n} מטוסים בשמיים שלך",
       inT: "מעליך בעוד {t}", over: "עובר מעליך עכשיו", near: "הכי קרוב עכשיו, לא עובר מעליך", picked: "המטוס שבחרת",
       fromTo: "{a} אל {b}", up: "להסתכל ישר למעלה", look: "להסתכל ל{d}", low: "נמוך בשמיים", mid: "באמצע השמיים", high: "גבוה בשמיים", away: "{k} ק\"מ ממך",
-      remind: "להזכיר לי", reminded: "התזכורת פעילה", remOn: "נתריע לך כשהמטוס יתקרב.", remOnApp: "נתריע לך כשהמטוס יתקרב, אם האפליקציה פתוחה. כדי לקבל התראה גם כשהיא סגורה, אפשר להפעיל התראות לטלפון בהגדרות.", more: "עוד על המטוס", back: "למטוס הבא",
+      remind: "להזכיר לי", reminded: "התזכורת פעילה", fixed: "יש לך מעקב קבוע אחרי המטוס הזה.", remSwap: "התזכורת הקודמת בוטלה.", remOn: "נתריע לך כשהמטוס יתקרב.", remOnApp: "נתריע לך כשהמטוס יתקרב, אם האפליקציה פתוחה. כדי לקבל התראה גם כשהיא סגורה, אפשר להפעיל התראות לטלפון בהגדרות.", more: "עוד על המטוס", back: "למטוס הבא",
       loadT: "מחפשים מטוסים מעליך", loadS: "זה לוקח כמה שניות.",
       offT: "אין חיבור לנתוני הטיסות", offS: "ננסה שוב לבד. המטוסים יחזרו לשמיים כשיהיה חיבור.", retry: "לנסות שוב",
       emptyT: "השמיים שלך ריקים עכשיו", emptyS: "ברגע שמטוס יתקרב הוא יופיע כאן.", toMap: "לפתוח את המפה",
@@ -18,7 +18,7 @@
       now: "Now", coll: "Collection", n0: "No planes in your sky", n1: "1 plane in your sky", nN: "{n} planes in your sky",
       inT: "Above you in {t}", over: "Passing above you now", near: "Closest now, not passing above you", picked: "The plane you chose",
       fromTo: "{a} to {b}", up: "Look straight up", look: "Look {d}", low: "low in the sky", mid: "halfway up the sky", high: "high in the sky", away: "{k} km from you",
-      remind: "Remind me", reminded: "Reminder is on", remOn: "We'll alert you when the plane gets close.", remOnApp: "We'll alert you when the plane gets close, while the app is open. To get it when the app is closed too, turn on phone notifications in settings.", more: "More about the plane", back: "To the next plane",
+      remind: "Remind me", reminded: "Reminder is on", fixed: "You already follow this plane.", remSwap: "The previous reminder was cancelled.", remOn: "We'll alert you when the plane gets close.", remOnApp: "We'll alert you when the plane gets close, while the app is open. To get it when the app is closed too, turn on phone notifications in settings.", more: "More about the plane", back: "To the next plane",
       loadT: "Looking for planes above you", loadS: "This takes a few seconds.",
       offT: "No connection to flight data", offS: "We'll keep trying. The planes come back to the sky when there is a connection.", retry: "Try again",
       emptyT: "Your sky is empty right now", emptyS: "As soon as a plane gets close it will show up here.", toMap: "Open the map",
@@ -38,25 +38,28 @@
   }
   // מרכז המבט: אחת משמונה רוחות. מתחלף רק כשהמטוס כבר בצד, כדי שהשמיים לא יקפצו
   const centreFor = (bearing, was) => was != null && Math.abs(turn(bearing, was)) <= 40 ? was : Math.round(bearing / 45) * 45 % 360;
-  const seen = p => !p.stale && p.km <= SEE_KM && Number.isFinite(p.bearing) && elevOf(p.altM, p.km) >= MIN_ELEV;
+  const seen = p => !p.stale && !p.gnd && p.km <= SEE_KM && Number.isFinite(p.bearing) && elevOf(p.altM, p.km) >= MIN_ELEV;
+  // אותם מסננים של ההתראות: מטוס על הקרקע או עם מיקום לא אמין לא "עובר מעליך"
+  const flying = p => !p.stale && !p.gnd && !p.suspect && Number.isFinite(p.bearing) && (typeof alertableOf !== "function" || alertableOf(p));
   // המטוס של הכרטיס: מי שמעליך עכשיו, אחריו מי שיגיע ראשון, ואם אין, הקרוב ביותר שאפשר לראות
   function choose(list, want) {
-    const ok = list.filter(seen), mine = want && ok.find(p => p.hex === want);
+    const ok = list.filter(p => seen(p) && flying(p)), mine = want && ok.find(p => p.hex === want);
     const best = (arr, f) => arr.reduce((m, p) => !m || f(p) < f(m) ? p : m, null);
-    const over = best(ok.filter(p => p.km <= OVER_KM), p => p.km);
-    const next = best(list.filter(p => !p.stale && p.motionKnown && p.cpaT > 0 && p.cpaT < 3600 && p.cpaKm <= OVER_KM && Number.isFinite(p.bearing)), p => p.cpaT);
+    const over = best(list.filter(p => flying(p) && p.km <= OVER_KM), p => p.km); // גם נמוך מאוד או בלי גובה ידוע: הוא מעליך
+    const next = best(list.filter(p => flying(p) && p.motionKnown && p.cpaT > 0 && p.cpaT < 3600 && p.cpaKm <= OVER_KM), p => p.cpaT);
     const p = mine || over || next || best(ok, x => x.km); if (!p) return null;
     return { p, kind: p.km <= OVER_KM ? "over" : p.motionKnown && p.cpaT > 0 && p.cpaT < 3600 && p.cpaKm <= OVER_KM ? "next" : mine ? "picked" : "near" };
   }
-  const stateOf = ({ demo, loc, at, now, online, fails }) => demo ? "ok" : !loc ? "loc" : !at ? fails || !online ? "off" : "load" : now - at > OLD_S * 1000 ? "off" : "ok";
+  const stateOf = ({ demo, loc, at, now, online, fails }) => demo ? "ok" : !loc ? "loc" : !at ? fails || !online ? "off" : "load" : now - at > OLD_S * 1000 ? fails || !online ? "off" : "load" : "ok";
   const skyOf = sun => sun < -6 ? "night" : sun < 6 ? "dusk" : "day";
   // תזכורת היא התראה חד-פעמית על מטוס אחד, ואחת בכל פעם. מטוס שביקשו עליו התראה קבועה בכרטיס המלא לא נמחק בגללה
   function remindFor(list, old, p, name, now) {
-    if (list.some(w => w.h === p.hex)) return { list: list.filter(w => w.h !== p.hex), rem: old?.h === p.hex ? null : old, on: false };
+    if (list.some(w => w.h === p.hex)) return old?.h === p.hex ? { list: list.filter(w => w.h !== p.hex), rem: null, on: false } : { list, rem: old, on: true };
     const rest = list.filter(w => w.h !== old?.h);
-    return rest.length >= HEX_MAX ? null : { list: [...rest, { h: p.hex, n: name }], rem: { h: p.hex, till: now + (Math.max(0, p.cpaT || 0) + 600) * 1000 }, on: true };
+    return rest.length >= HEX_MAX ? null : { list: [...rest, { h: p.hex, n: name }], rem: { h: p.hex, till: now + (Math.max(0, p.cpaT || 0) + 600) * 1000 }, on: true, swap: rest.length < list.length };
   }
-  const remindOver = (list, r, now) => !r ? null : !list.some(w => w.h === r.h) ? { list, rem: null } : now < r.till ? null : { list: list.filter(w => w.h !== r.h), rem: null };
+  // לשונית אחרת שעוד לא מכירה את התזכורת לא מוחקת אותה: הרשומה היא מה שמפסיק את ההתראה בלשונית שביקשה
+  const remindOver = (list, r, now) => !r ? null : now < r.till + (list.some(w => w.h === r.h) ? 0 : 600000) ? null : { list: list.filter(w => w.h !== r.h), rem: null };
   // MKT-32: "גלו" הופך ל"האוסף שלי". מה שאספת קודם ומרכז הילדים איתו, ושאר הכלים נשארים אחריו. אף כלי לא נעלם
   function collection({ TX, SECS, ITEMS, INSIGHTS }) {
     const he = TX.he, en = TX.en, swap = (o, from, to) => { for (const k of Object.keys(o)) o[k] = typeof o[k] === "string" ? o[k].replaceAll(from, to) : Array.isArray(o[k]) ? o[k].map(s => s.replaceAll(from, to)) : o[k]; };
@@ -76,7 +79,7 @@
   css.textContent = `
 #now{position:absolute;inset:0;z-index:1002;display:flex;flex-direction:column;background:#143c68;overflow:hidden;color:var(--text)}
 #now[hidden]{display:none}
-body.now-on #main>:is(#map,.hud,.zoomctl,.credit,.info,.areanote,.infobox,.demobar,#legend,#layers),body.now-on :is(.u8-chips,.u8-apt){visibility:hidden}
+body.now-on #main>:is(#map,.hud,.zoomctl,.credit,.info,.areanote,#legend,#layers),body.now-on :is(.u8-chips,.u8-apt){visibility:hidden}
 .now-sky{position:relative;flex:1;min-height:0;overflow:hidden;background:linear-gradient(#0f62c4,#4fa9ec 55%,#d9f1ff)}
 .now-sky[data-sky=dusk]{background:linear-gradient(#143c68,#4d6fa8 45%,#f0a27a 85%,#ffd9a0)}
 .now-sky[data-sky=night]{background:linear-gradient(#071526,#0f2a4d 60%,#1d4470)}
@@ -86,8 +89,13 @@ body.now-on #main>:is(#map,.hud,.zoomctl,.credit,.info,.areanote,.infobox,.demob
 .now-path path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-dasharray:1 9;vector-effect:non-scaling-stroke}
 body.now-on:not(:has(.sheet:not([hidden]))) #note{top:calc(var(--s5) + var(--s4) + var(--st) + var(--alerth,0px));bottom:auto}
 /* הכרטיס כבר אומר את זה ומציע את אותו כפתור */
-body.now-on #note[data-kind=data],body:has(#now[data-st=loc]:not([hidden])) #note[data-kind=explain]{display:none}
+body.now-on #note[data-kind=data],body:has(#now[data-st=loc]:not([hidden])) #note[data-kind=explain]:has(#loc-btn){display:none}
 .now-n{position:absolute;z-index:2;inset-inline-start:var(--s4);top:calc(var(--s3) + var(--st));margin:0;padding:6px 14px;border-radius:var(--rad-full);background:#12304fd9;color:#fff;font:600 var(--fs-4)/1.3 var(--f-head)}
+html.sky3 .now-src{position:absolute;z-index:2;inset-inline-start:var(--s4);top:calc(var(--s3) + 32px + var(--st));max-width:calc(100% - 96px);min-height:48px;padding:0;border:0;background:none;text-align:start}
+.now-src span{display:block;padding:3px 14px;border-radius:var(--rad-l);background:#12304fd9;color:#fff;font:400 var(--fs-1)/1.5 var(--f-body)}
+body.now-on .infobox{z-index:1003;bottom:auto;top:calc(104px + var(--st))}
+html.sky3 body.now-on .demobar:not(.updatebar){z-index:1003;bottom:auto;top:calc(104px + var(--st) + var(--alerth,0px))}
+body.now-on:has(#demo-bar:not([hidden])):not(:has(.sheet:not([hidden]))) #note{top:calc(168px + var(--st) + var(--alerth,0px))}
 html.sky3 .now-p{position:absolute;width:48px;height:48px;min-height:48px;margin:-24px 0 0 -24px;padding:0;border:0;border-radius:var(--rad-full);background:none;overflow:visible;transition:left 1s linear,top 1s linear}
 .now-p svg{display:block;width:34px;height:34px;margin:7px;overflow:visible}
 .now-p svg :is(path,.eng){fill:var(--yellow);stroke:#12304f;stroke-width:1;stroke-linejoin:round;paint-order:stroke}
@@ -127,7 +135,7 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
   const box = document.createElement("section");
   box.id = "now"; box.hidden = true;
   const stars = Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 61.8) % 100}" cy="${(i * i * 7.3) % 96}" r="${i % 4 ? .25 : .45}"/>`).join("");
-  box.innerHTML = `<p class="now-n"></p><div class="now-sky" role="group"><svg class="now-star" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" fill="#fff" aria-hidden="true">${stars}</svg>
+  box.innerHTML = `<p class="now-n"></p><button class="now-src" data-a="src" aria-controls="infobox"><span></span></button><div class="now-sky" role="group"><svg class="now-star" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" fill="#fff" aria-hidden="true">${stars}</svg>
 <svg class="now-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d=""/></svg><div class="now-ps"></div>
 <svg class="now-land" viewBox="0 0 360 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60V24h18V8h26v24h14V4h40v18h22V0h16v40h24V26h30v20h16V6h22v30h18V24h28v26h20V10h18v24h24V20h24v30h20v10Z" fill="#1b4f86"/><path d="M0 60V44q90-16 180-6t180-4v26z" fill="#143c68"/></svg>
 <div class="now-dir" aria-hidden="true"></div></div><div class="now-card card3"></div><p class="sr-only" aria-live="polite"></p>`;
@@ -135,20 +143,22 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
   // מסך הפתיחה כבר פתוח: גם המסך הזה לא מגיב מאחוריו, וכשהוא נסגר הפוקוס לא הולך לאיבוד
   const wel = $("welcome"); box.inert = !wel.hidden;
   new MutationObserver(() => { if (wel.hidden) { box.inert = false; const a = document.activeElement; if (open && (!a || a === document.body || a === $("count"))) nav.focus(); } }).observe(wel, { attributes: true, attributeFilter: ["hidden"] });
-  const q = s => box.querySelector(s), nBox = q(".now-n"), sky = q(".now-sky"), ps = q(".now-ps"), pathEl = q(".now-path path"), dirs = q(".now-dir"), card = q(".now-card"), live = q("[aria-live]");
-  let open = false, want = "", centre = null, main = null, said = "";
+  const q = s => box.querySelector(s), nBox = q(".now-n"), src = q(".now-src"), sky = q(".now-sky"), ps = q(".now-ps"), pathEl = q(".now-path path"), dirs = q(".now-dir"), card = q(".now-card"), live = q("[aria-live]");
+  let open = false, trying = false, want = "", centre = null, main = null, said = "";
   const put = (el, h) => { if (el.__h !== h) { el.__h = h; el.innerHTML = h; return true; } };
 
   const REM = "sky-now-remind";
   const reminder = () => { const r = store.get(REM, null); return r && typeof r.h === "string" && Number.isFinite(r.till) ? r : null; };
   const keep = r => { const gone = r.list !== S.watchHex; S.watchHex = r.list; store.set(REM, r.rem); if (gone) { save(); pushSync(true); drawFlights(); } };
   function sweepReminder() { const r = remindOver(S.watchHex, reminder(), Date.now()); if (r) keep(r); }
+  // בחירה במעקב מהכרטיס המלא הופכת אותו לקבוע, או מבטלת. בשני המקרים התזכורת כבר לא מנהלת אותו
+  const baseWatch = togglePlaneWatch; togglePlaneWatch = function (p) { if (reminder()?.h === p?.hex) store.set(REM, null); return baseWatch.apply(this, arguments); };
   function remind(p) {
     stopAlertSound();
     const r = remindFor(S.watchHex, reminder(), p, String(p.reg || label(p) || p.hex.toUpperCase()).slice(0, 24), Date.now());
     if (!r) { note(t("flightsFull", { n: HEX_MAX }), false, "explain"); return; }
     keep(r); tick(); draw();
-    if (r.on) note(tx(typeof pushLive !== "undefined" && pushLive ? "remOn" : "remOnApp"), false, "win");
+    if (r.on) note(tx(typeof pushLive !== "undefined" && pushLive ? "remOn" : "remOnApp") + (r.swap ? " " + tx("remSwap") : ""), false, "win");
   }
   // המסלול בלבד. loadExtra מביא גם תמונה, ואין סיבה לבקש אותה לפני שפתחו את הכרטיס
   function loadRoute(p) {
@@ -162,17 +172,17 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
       .then(j => { if (!j || x.routeCall !== call) return; x.noRoute = !(j.route?.from && j.route.to); if (!x.noRoute) { x.route = j.route; draw(); } }).catch(() => {});
   }
   const city = a => a?.city || a?.name || a?.iata || "";
-  const lookTxt = p => { const e = elevOf(p.altM, p.km); if (p.km < 1 || e > 75) return tx("up"); const u = lookUpOf(p.altM, p.km); return tx("look", { d: dir(p.bearing) }) + (u ? ", " + tx(u) : ""); };
+  const lookTxt = p => { const e = elevOf(p.altM, p.km); if (e == null) return tx("look", { d: dir(p.bearing) }); if (p.km < 1 || e > 75) return tx("up"); const u = lookUpOf(p.altM, p.km); return tx("look", { d: dir(p.bearing) }) + (u ? ", " + tx(u) : ""); };
   const btn = (a, k, pri, pressed) => `<button class="btn3${pri ? " pri" : ""}" data-a="${a}"${pressed == null ? "" : ` aria-pressed="${pressed}"`}>${esc(tx(k))}</button>`;
   const plain = (t, s, b) => `<h2>${esc(tx(t))}</h2><p class="s">${esc(tx(s))}</p>${b ? `<div class="now-b">${b}</div>` : ""}`;
 
   function planeCard({ p, kind }) {
-    const r = EXTRA.get(p.hex)?.route, a = city(r?.from), b = city(r?.to), on = hexWatched(p.hex);
+    const r = EXTRA.get(p.hex)?.route, a = city(r?.from), b = city(r?.to), on = hexWatched(p.hex), fixed = on && reminder()?.h !== p.hex;
     const k = kind === "over" ? tx("over") : kind === "next" ? tx("inT", { t: mins(p.cpaT) }) : tx(kind) + " · " + tx("away", { k: Math.round(p.km) });
     return `<p class="k">${esc(k)}</p><h2><bdi>${esc(label(p))}</bdi></h2><p class="s"><bdi>${esc(typeName(p))}</bdi></p>`
       + (a && b ? `<p class="s">${esc(tx("fromTo", { a: "\u2068" + a + "\u2069", b: "\u2068" + b + "\u2069" }))}</p>` : "")
-      + `<p class="look">${esc(lookTxt(p))}</p><div class="now-b">`
-      + (kind === "next" && !DEMO ? btn("remind", on ? "reminded" : "remind", !on, on) : "") + btn("more", "more", kind !== "next" || DEMO) + (want ? btn("back", "back") : "") + "</div>";
+      + `<p class="look">${esc(lookTxt(p))}</p>${fixed ? `<p class="s">${esc(tx("fixed"))}</p>` : ""}<div class="now-b">`
+      + (kind === "next" && !DEMO && !fixed ? btn("remind", on ? "reminded" : "remind", !on, on) : "") + btn("more", "more", kind !== "next" || DEMO || fixed) + (want ? btn("back", "back") : "") + "</div>";
   }
   // הדרך של המטוס עד הנקודה הקרובה, באותה תנועה שהמפה מציירת
   function pathD(p) {
@@ -208,14 +218,15 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
   }
   function draw() {
     if (!open || document.hidden) return;
-    const st = stateOf({ demo: DEMO, loc: !!S.me, at: lastDataAt, now: Date.now(), online: navigator.onLine, fails });
-    const list = st === "ok" ? [...planes.values()] : [], n = list.filter(seen).length;
+    const st = trying ? "load" : stateOf({ demo: DEMO, loc: !!S.me, at: lastDataAt, now: Date.now(), online: navigator.onLine, fails });
+    const list = st === "ok" ? [...planes.values()] : [], near = list.filter(seen);
     if (want && !list.some(p => p.hex === want && seen(p))) want = "";
     main = choose(list, want); if (main) centre = centreFor(main.p.bearing, centre); else centre ??= 270;
     box.dataset.st = st;
     sky.dataset.sky = skyOf(typeof window.sunAlt === "function" ? window.sunAlt(me[0], me[1], Date.now()) : 30);
     sky.setAttribute("aria-label", tx("sky"));
-    nBox.hidden = st !== "ok"; const nt = tx(n > 1 ? "nN" : "n" + n, { n }); if (nBox.textContent !== nt) nBox.textContent = nt;
+    const n = near.length + (main && !near.includes(main.p) ? 1 : 0); nBox.hidden = st !== "ok"; const nt = tx(n > 1 ? "nN" : "n" + n, { n }); if (nBox.textContent !== nt) nBox.textContent = nt;
+    src.hidden = st !== "ok"; const age = $("status").textContent; if (src.firstChild.textContent !== age) src.firstChild.textContent = age; // גיל הנתון, "חלק מהמקורות", ובלחיצה המקורות
     drawSky(list);
     if (main) loadRoute(main.p);
     const html = st === "loc" ? plain("locT", "locS", btn("gps", "gps", 1) + btn("city", "city")) : st === "load" ? plain("loadT", "loadS") : st === "off" ? plain("offT", "offS", btn("retry", "retry", 1))
@@ -232,14 +243,15 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
     else if (a === "more" && main) pick(main.p.hex);
     else if (a === "back") { want = ""; draw(); }
     else if (a === "map") { show(false); $("nav-map").focus(); }
-    else if (a === "gps") locate(true, () => draw());
-    else if (a === "city") location.hash = "#settings";
-    else if (a === "retry") load(true).then(draw, draw);
+    else if (a === "gps") { window.gpsHeld = 0; locate(true, ok => { draw(); if (!ok && !$("gps-ok")) note(t("gpsFail"), false, "explain"); }); }
+    else if (a === "city") { location.hash = "#settings"; setTimeout(() => { const c = $("city"); for (let d = c.closest("details"); d; d = d.parentNode.closest("details")) d.open = true; c.scrollIntoView({ block: "center" }); c.focus({ preventScroll: true }); }, 350); }
+    else if (a === "src") $("info-btn").click();
+    else if (a === "retry" && !trying) { trying = true; draw(); const end = () => { trying = false; draw(); }; Promise.all([load(true).catch(() => {}), new Promise(r => setTimeout(r, 800))]).then(end, end); }
   });
 
   // ---------- ניווט: "עכשיו" במקום "הכי קרוב", והוא המסך שנפתח ----------
   const nav = $("nav-closest"), baseNav = setNav;
-  setNav = function (id) { baseNav.call(this, open && id === "nav-map" ? "nav-closest" : id); if (id !== "nav-closest" || open) $("count").setAttribute("aria-expanded", !$("nearlist").hidden); nav.removeAttribute("aria-expanded"); };
+  setNav = function (id) { baseNav.call(this, open && id === "nav-map" ? "nav-closest" : !open && id === "nav-closest" ? "nav-map" : id); if (id !== "nav-closest" || open) $("count").setAttribute("aria-expanded", !$("nearlist").hidden); nav.removeAttribute("aria-expanded"); };
   function show(on) {
     open = on; box.hidden = !on; document.body.classList.toggle("now-on", on);
     if ($("settings").hidden) setNav(!$("alerts-sheet").hidden ? "nav-alerts" : "nav-map");
@@ -253,6 +265,10 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
   }, true);
   $("nav-map").addEventListener("click", () => show(false), true);
   $("sheet").addEventListener("click", e => { if (e.target.closest(".follow")) show(false); }, true); // "במרכז" הוא פעולה על המפה
+  document.addEventListener("click", e => { if (e.target.closest?.("#place-pick")) show(false); }, true); // בחירת מקום בהקשה על המפה
+  // הכפתור שפתח חלון אולי הוחלף בינתיים, ומונה המטוסים מוסתר כאן: הפוקוס חוזר לכרטיס ולא הולך לאיבוד
+  const home = f => function () { const r = f.apply(this, arguments), a = document.activeElement; if (open && (!a || a === document.body || a === $("count") || a.closest("[hidden]"))) (card.querySelector("[data-a]") || nav).focus({ preventScroll: true }); return r; };
+  focusBack = home(focusBack); dropTop = home(dropTop);
   addEventListener("skytool", e => { if (e.detail === "i7:replay" || e.detail === "i6:res") show(false); }); // רק שני הכלים האלה מציירים על המפה
   let arranged = false; const born = Date.now(); if (typeof loadJs === "function") loadJs("less.js").then(() => names()).catch(() => {});
   function arrange() {
@@ -266,14 +282,17 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
   }
   function names() {
     arrange();
-    const s = nav.querySelector("span") || nav.lastChild; if (s && s.textContent !== tx("now")) s.textContent = tx("now");
+    const s = nav.querySelector("span") || nav.lastChild; if (s?.dataset) delete s.dataset.i18n; if (s && s.textContent !== tx("now")) s.textContent = tx("now");
     if (nav.dataset.now) return; nav.dataset.now = "1"; nav.setAttribute("aria-controls", "now");
     const i = nav.querySelector("svg"); if (i) i.innerHTML = '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>';
     nav.parentNode.insertBefore(nav, $("nav-map"));
   }
+  addEventListener("skylang", () => { try { names(); draw(); } catch {} });
   setInterval(() => { try { names(); sweepReminder(); draw(); } catch (e) { if (window.skyUi8Debug) console.error(e); } }, 1000);
   Object.assign(window.skyNow, { TX, show, draw, isOpen: () => open });
   names();
   // נכנסו מהתראה או לחלון אחר: לא מחליפים להם את המסך
-  if (!picked && $("settings").hidden && !new URLSearchParams(location.search).has("focus")) show(true);
+  // הקובץ התעכב והמשתמש כבר עושה משהו: נשארים איפה שהוא
+  const busy = performance.now() > 6000 && navigator.userActivation?.hasBeenActive && wel.hidden;
+  if (!busy && !picked && $("settings").hidden && !new URLSearchParams(location.search).has("focus")) show(true);
 })();

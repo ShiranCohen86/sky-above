@@ -41,7 +41,8 @@ test("כל מצב מקבל מסך: בלי מיקום, טעינה, בלי חיב�
   const s = o => N.stateOf({ demo: false, loc: true, at: 1e6, now: 1e6 + 5000, online: true, fails: 0, ...o });
   assert.equal(s(), "ok"); assert.equal(s({ loc: false }), "loc"); assert.equal(s({ loc: false, demo: true }), "ok");
   assert.equal(s({ at: 0 }), "load"); assert.equal(s({ at: 0, fails: 2 }), "off"); assert.equal(s({ at: 0, online: false }), "off");
-  assert.equal(s({ now: 1e6 + 90000 }), "off", "מטוסים מלפני דקה וחצי כבר לא במקום הזה");
+  assert.equal(s({ now: 1e6 + 300000 }), "load", "נתון ישן בלי תקלה: הבקשה בדרך, זה לא חוסר חיבור");
+  for (const o of [{ fails: 1 }, { online: false }]) assert.equal(s({ now: 1e6 + 90000, ...o }), "off", "מטוסים מלפני דקה וחצי כבר לא במקום הזה");
 });
 test("השמיים לפי השמש: יום, דמדומים ולילה", () => assert.deepEqual([40, 2, -3, -20].map(N.skyOf), ["day", "dusk", "dusk", "night"]));
 test("תזכורת: אחת בכל פעם, נמחקת אחרי שהמטוס עבר, ולא נוגעת בהתראות קבועות", () => {
@@ -53,6 +54,15 @@ test("תזכורת: אחת בכל פעם, נמחקת אחרי שהמטוס עב�
   assert.deepEqual(plain(N.remindOver(b.list, b.rem, b.rem.till)), { list: [fixed], rem: null });
   const off = N.remindFor(b.list, b.rem, plane({ hex: "bbbbbb" }), "B", 1000); assert.deepEqual(plain(off), { list: [fixed], rem: null, on: false });
   const full = Array.from({ length: 10 }, (_, i) => ({ h: "f0000" + i, n: "" })); assert.equal(N.remindFor(full, null, plane(), "A", 0), null);
+});
+test("מטוס קרוב נמוך מאוד או בלי גובה ידוע הוא \"מעליך\", ומטוס על הקרקע או לא אמין לא", () => {
+  assert.equal(N.choose([plane({ km: 1.2, altM: null })]).kind, "over"); assert.equal(N.choose([plane({ km: 2.07, altM: 122 })]).kind, "over");
+  for (const o of [{ gnd: true }, { suspect: true }]) assert.notEqual(N.choose([plane({ km: .7, altM: 450, ...o })])?.kind, "over");
+});
+test("לשונית שנייה לא מוחקת תזכורת, ומעקב קבוע לא נמחק מהכפתור", () => {
+  const rem = { h: "aaaaaa", till: 5000 }; assert.equal(N.remindOver([], rem, 4000), null); assert.equal(N.remindOver([], rem, 6000), null, "הלשונית שביקשה עוד צריכה אותה");
+  assert.equal(N.remindOver([], rem, 5000 + 600000).rem, null);
+  const fixed = [{ h: "a00001", n: "קבוע" }], r = N.remindFor(fixed, null, plane(), "A", 0); assert.deepEqual(plain(r.list), fixed); assert.equal(r.on, true);
 });
 test("המסך נטען רק כשהעיצוב החדש דלוק, ולכל טקסט יש עברית ואנגלית", () => {
   const src = read("now.js"), TX = vm.runInNewContext("(" + src.slice(src.indexOf("const TX = ") + 11, src.indexOf("\n  };", src.indexOf("const TX = ")) + 4) + ")");

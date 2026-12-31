@@ -8,7 +8,7 @@
   // Every area that can show personal content: fields, settings/feedback/welcome,
   // alerts and saved places, Discover/collection, search, kids, the TLV board,
   // any dialog, and the map itself (it shows the user's area). MUSE-19/20.
-  var MASK = "input,textarea,select,[contenteditable],#settings,#feedback-modal,#welcome,#alerts,#alerts-sheet,#nearlist,#note,#infobox,#sheet,#album-sheet,#discover,#search-panel,#kids-panel,.kid,.tlvboard,.modal-backdrop,[role=dialog],#whatsnew,#map,#status,#count,#i2-pkbar,.nomap,#u8-chips,#inactive";
+  var MASK = "input,textarea,select,[contenteditable],#settings,#feedback-modal,#welcome,#alerts,#alerts-sheet,#nearlist,#note,#infobox,#sheet,#album-sheet,#discover,#search-panel,#kids-panel,.kid,.tlvboard,.modal-backdrop,[role=dialog],#whatsnew,#now,#map,#status,#count,#i2-pkbar,.nomap,#u8-chips,#inactive";
   function mask(root) {
     if (root.nodeType !== 1) return;
     if (root.matches && root.matches(MASK)) root.setAttribute("data-clarity-mask", "true");
