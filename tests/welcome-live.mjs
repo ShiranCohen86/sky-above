@@ -21,7 +21,7 @@ export function welcome({ saved = {}, S = {}, push = "default", answer = "grante
   $("main").children = [$("map"), $("count"), $("welcome")]; $("welcome-dots").children = [{}, {}, {}];
   class Clock extends Date { static now() { return clock; } }
   const settings = { lang: "he", alerts: ["over", "sos"], lead: 3, me: null, meManual: false, pushOff: false, ...S };
-  Object.assign(sb, { console, Math, JSON, Promise, Object, Set, Map, Date: Clock, setTimeout: f => { sb.late = f; }, Event: class {}, $, S: settings, DEMO: false, HAD_SETTINGS: had, moreOnce: true,
+  Object.assign(sb, { console, Math, JSON, Promise, Object, Set, Map, Date: Clock, setTimeout: f => { sb.late = f; }, Event: class {}, $, S: settings, townSearch: () => log.push("towns"), DEMO: false, HAD_SETTINGS: had, moreOnce: true,
     document: { body: el("body"), head: { appendChild() {} }, createElement: () => ({}), querySelector: () => null },
     localStorage: { removeItem: k => kept.delete(k) }, store: { get: (k, d) => kept.has(k) ? kept.get(k) : d, set: (k, v) => kept.set(k, v) },
     CITIES: [["תל אביב", 32.08, 34.78], ["חיפה", 32.79, 34.99]], CATS: ["over", "fighter", "heli", "sos", "giant", "wide", "narrow", "cargo"].map(id => ({ id, icon: "" })),

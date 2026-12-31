@@ -246,7 +246,7 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
     else if (a === "more" && main) onMap(main.p.hex);
     else if (a === "map") { show(false); $("nav-map").focus(); }
     else if (a === "gps") { window.gpsHeld = 0; locate(true, ok => { draw(); if (!ok && !$("gps-ok")) note(t("gpsFail"), false, "explain"); }); }
-    else if (a === "city") { location.hash = "#settings"; setTimeout(() => { const c = $("city"); for (let d = c.closest("details"); d; d = d.parentNode.closest("details")) d.open = true; c.scrollIntoView({ block: "center" }); c.focus({ preventScroll: true }); }, 350); }
+    else if (a === "city") { location.hash = "#settings"; setTimeout(() => { const c = $("city-q") || $("city"); for (let d = c.closest("details"); d; d = d.parentNode.closest("details")) d.open = true; c.scrollIntoView({ block: "center" }); c.focus({ preventScroll: true }); }, 350); }
     else if (a === "src") $("info-btn").click();
     else if (a === "retry" && !trying) { trying = true; draw(); const end = () => { trying = false; draw(); }; Promise.all([load(true).catch(() => {}), new Promise(r => setTimeout(r, 800))]).then(end, end); }
   });
