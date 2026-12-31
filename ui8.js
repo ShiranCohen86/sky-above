@@ -1150,7 +1150,13 @@
   setTimeout(endReminder, 5000); setInterval(endReminder, 60000);
   // השעון של הטלפון הוזז אחורה: זמנים שנשמרו הם פתאום בעתיד, ובלי איפוס הנתונים וההתראות היו מחכים עד שהשעון ישיג אותם
   let clockWas = Date.now();
-  const clockBack = safe(() => { const n = Date.now(); if (n < clockWas - 30000) { nextLoadAt = 0; calm = n + 6e4; calmTo = {}; for (const p of planes.values()) p.seen = Math.min(p.seen, n); } clockWas = n; });
+  const clockBack = safe(() => {
+    const n = Date.now(), d = clockWas - n, back = v => v > n ? v - d : v; clockWas = n; if (d < 30000) return;
+    nextLoadAt = 0; calm = n + 6e4; calmTo = {}; okAt = back(okAt); lastDataAt = back(lastDataAt); voiceCancelledAt = back(voiceCancelledAt); placesAt = 0;
+    for (const [k, v] of sosFirst) sosFirst.set(k, back(v)); // אישור מצוקה דורש שהזמן יעבור
+    for (const p of planes.values()) { p.seen = back(p.seen); p.t0 = back(p.t0); p.pending = null; }
+    for (const { __top: q } of $("alerts").children) if (q) { q.born = back(q.born); q.last = back(q.last); q.cap -= d; q.remain = Math.min(q.remain, 15000); } // כרטיס פתוח נסגר בזמן
+  });
   setInterval(clockBack, 2000);
 
   // ---------- שיבוש GPS וסנכרון ----------

@@ -105,9 +105,36 @@ test("מטוס שקפץ במקום אחד לא מוסיף התראה שנייה 
 test("השעון של הטלפון הוזז אחורה: מיקום המטוס נשאר מספר תקין, והנתונים וההתראות ממשיכים", () => {
   const p = phone([]); vm.runInContext("var gg = { lat: 32, lon: 34, eLat: 0, eLon: .01, eAt: Date.now() + 36e5, eTau: 900 }", p.c.sb);
   assert.deepEqual([...vm.runInContext("REDUCED = false; shown(gg)", p.c.sb)], [32, 34.01]);
-  const u8 = readFileSync(new URL("../ui8.js", import.meta.url), "utf8"), i = u8.indexOf("  let clockWas"), clock = { n: 5e6 }; assert.ok(i > 0);
-  const g = { safe: f => f, Date: { now: () => clock.n }, setInterval: f => { g.run = f; }, planes: new Map([["a", { seen: 5e6 }]]), calm: 1, calmTo: { me: 5e6 }, nextLoadAt: 5e6 + 15000 };
-  vm.runInNewContext(u8.slice(i, u8.indexOf("setInterval(clockBack", i) + 40).replace(/;[^;]*$/, ";"), g);
-  clock.n += 2000; g.run(); assert.equal(g.nextLoadAt, 5015000, "שעון רגיל"); clock.n -= 36e5; g.run();
-  assert.deepEqual([g.nextLoadAt, { ...g.calmTo }, g.calm, g.planes.get("a").seen], [0, {}, clock.n + 6e4, clock.n]); g.nextLoadAt = 7; g.run(); assert.equal(g.nextLoadAt, 7, "פעם אחת");
+  const clock = { n: 5e6 }, card = { born: 5e6, last: 14e5, cap: 506e4, remain: 361e4 }, g = watcher({ Date: { now: () => clock.n }, planes: new Map([["a", { seen: 5e6, t0: 5e6 }]]), $: () => ({ children: [{ __top: card }, {}] }), calm: 1, calmTo: { me: 5e6 }, nextLoadAt: 5e6 + 15000 });
+  clock.n += 2000; g.run(); assert.equal(g.nextLoadAt, 5015000, "שעון רגיל"); assert.equal(card.remain, 361e4); clock.n -= 36e5; g.run();
+  assert.deepEqual([g.nextLoadAt, { ...g.calmTo }, g.calm, g.planes.get("a").seen <= clock.n], [0, {}, clock.n + 6e4, true]); assert.ok(card.remain <= 15000 && card.born <= clock.n && card.cap - clock.n <= 60000, "כרטיס פתוח נסגר בזמן"); g.nextLoadAt = 7; g.run(); assert.equal(g.nextLoadAt, 7, "פעם אחת");
+});
+// השומר של השעון מתוך ui8.js, על המשתנים של האפליקציה
+function watcher(g) {
+  const u8 = readFileSync(new URL("../ui8.js", import.meta.url), "utf8"), i = u8.indexOf("  let clockWas"); assert.ok(i > 0);
+  Object.assign(g, { safe: f => f, setInterval: f => { g.run = f; }, $: g.$ || (() => ({ children: [] })) }); for (const k of ["sosFirst"]) g[k] ??= new Map(); for (const k of ["okAt", "lastDataAt", "voiceCancelledAt", "placesAt"]) g[k] ??= 0;
+  (g.sky ? vm.runInContext : vm.runInNewContext)(u8.slice(i, u8.indexOf("setInterval(clockBack, 2000);", i) + 29), g); return g;
+}
+// טלפון שהשעון שלו זז אחורה בשעה אחרי back שניות. שנייה אמיתית אחת בין דגימות
+function jumped(list, back, upto, { off = [1e9, 1e9], S, jump = 3600 } = {}) {
+  const real = { s: 0 }, clock = () => now0 + (real.s - (real.s >= back ? jump : 0)) * 1000; class D extends Date { constructor(...a) { a.length ? super(...a) : super(clock()); } static now() { return clock(); } }
+  const c = makeClient({ entry: true, Date: D, S: { alerts: ["over", "sos", "narrow"], lead: 3, near: 3, me: HOME, ...S } }); vm.runInContext("var nextLoadAt = 0, voiceCancelledAt = 0;", c.sb);
+  const w = watcher(Object.assign(c.sb, { sky: true })), log = [];
+  for (real.s = 0; real.s <= upto; real.s++) { const s = real.s, n = c.fired.length; if (s === 0 || s % 2 === 0) w.run();
+    if (s < off[0] || s >= off[1]) { vm.runInContext("okAt = lastDataAt = Date.now()", c.sb); c.ingest(list(s).map(l => ({ flight: l.hex, t: "B738", r: "4X-AAA", alt_baro: 6000, gs: l.kts, track: 0, lat: HOME[0] + l.n / 111.2, lon: HOME[1] + (l.e || 0) / 94.2, seen: 0, seen_pos: 0, type: "adsb_icao", hex: l.hex, ...(l.sq ? { squawk: l.sq } : {}) })), 0, true); }
+    for (const p of c.planes.values()) c.enrich(p); c.calmTick(); c.checkAlerts(); for (const f of c.fired.slice(n)) log.push([s, f.hex, f.stage, f.km]); }
+  return log;
+}
+test("השעון זז אחורה: מצוקה מזוהה, וניתוק אמיתי עדיין מזוהה", () => {
+  const far = s => [{ hex: "aaaaa1", n: -45 + s * .13, kts: 250, sq: "7700" }]; assert.ok(jumped(far, 1e9, 160).some(x => x[1] === "aaaaa1"), "בלי הזזה"); const a = jumped(far, 60, 160); assert.ok(a.some(x => x[1] === "aaaaa1"), JSON.stringify(a));
+  const nine = s => s < 400 ? [] : Array.from({ length: 9 }, (_, i) => ({ hex: "d0000" + i, n: -9 - i, e: i * .3, kts: 200 }));
+  assert.equal(jumped(nine, 120, 400, { off: [110, 400] }).length, 1);
+});
+test("השעון זז אחורה בזמן שמיקום מטוס מחכה לאישור: הוא לא נשאר חסום", () => {
+  const l = s => [{ hex: "aaaaa1", n: s < 20 ? -40 : -14 + (s - 20) * .1, kts: 195 }];
+  assert.ok(jumped(l, 1e9, 160).length, "בלי הזזה"); assert.ok(jumped(l, 22, 160).length);
+});
+test("מטוסים שנשמרו 'בעתיד' (השעון הוזז כשהאפליקציה הייתה סגורה) לא נטענים כטריים", () => {
+  const line = app.split("\n").find(l => l.includes('store.get("sky-last-planes"')), go = at => { let n = 0; vm.runInNewContext(line, { store: { get: () => ({ at, ac: [1] }) }, DEMO: false, ingest: () => n++, lastDataAt: 0, dataStale: false }); return n; };
+  assert.deepEqual([go(Date.now() - 6e4), go(Date.now() + 12e5), go(Date.now() - 36e5)], [1, 0, 0]);
 });

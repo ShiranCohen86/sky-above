@@ -1691,7 +1691,7 @@ else showLocExplain();
 pushSync();loadJs("back.js").catch(()=>{});
 const focus = new URLSearchParams(location.search).get("focus");
 if (focus) enterFromAlert(focus);
-try { const snap = store.get("sky-last-planes", null); if (!DEMO && snap?.ac?.length && Date.now() - snap.at < 1800000) { ingest(snap.ac, (Date.now() - snap.at) / 1000, false); lastDataAt = snap.at; dataStale = true; } } catch {}
+try { const snap = store.get("sky-last-planes", null); const age=Date.now()-snap?.at;if(!DEMO&&snap?.ac?.length&&age>=0&&age<18e5){ingest(snap.ac,age/1e3,false);lastDataAt=snap.at;dataStale=true} } catch {}
 load().then(()=>{tick();retryFocus()});
 loadJs("ui8.js").catch(()=>{});
 if (!navigator.connection?.saveData) (globalThis.requestIdleCallback??(f=>setTimeout(f,3000)))(()=>loadIdeas(),{timeout:4000});
