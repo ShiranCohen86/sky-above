@@ -90,6 +90,8 @@
   Cache-Control: no-cache
 /towns.js
   Cache-Control: no-cache
+/tiles.js
+  Cache-Control: no-cache
 /less.js
   Cache-Control: no-cache
 /back.js

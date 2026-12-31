@@ -27,6 +27,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { captureSentry, captureBrowser, workerCapOk, sentryOn, sentryDiag } from "../../lib/sentry.mjs";
 import { clarityConfig } from "../../lib/clarity.mjs";
 import { mapConfig } from "../../lib/mapconfig.mjs";
+import { addTiles, tileState, tileLimits, tileMode, tileNotice, tileFix, readReport, MAX_IP_DAY } from "../../lib/tilequota.mjs";
 import { logoIcon } from "../../lib/logo-icons.mjs";
 
 const json = (req, body, status = 200, extra = {}) =>
@@ -104,7 +105,7 @@ export class Hub extends DurableObject {
   async overview(who) {
     await this.auditRead(who, "overview");
     const env = this.env || {};
-    return overview(this.ctx.storage, { daily: sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY), ai: !!env.ANTHROPIC_API_KEY });
+    return overview(this.ctx.storage, { daily: sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY), ai: !!env.ANTHROPIC_API_KEY, limits: tileLimits(env) });
   }
   async actions(ok, who, action) { if (ok) await auditUsersLog(this.ctx.storage, who, Date.now(), action); return ok; }
   async saveOps(patch, who) { const r = await saveOps(this.ctx.storage, patch); if (r.changed?.includes("switch:pushOn:off")) await dropQueued(this.ctx.storage); for (const c of r.changed || []) await auditUsersLog(this.ctx.storage, who, Date.now(), c); return r; }
@@ -190,6 +191,14 @@ export class Hub extends DurableObject {
   async tlePut(v) { await this.ctx.storage.put("tle", v); }
   async tleTurn() { return tleTurn(this.ctx.storage); }
   async tleDone(code, stop) { await tleDone(this.ctx.storage, code, stop); }
+  // מכסת האריחים: סכומים בלבד. ההודעה למנהל יוצאת פעם אחת לכל סף
+  async tilesAdd(counts) {
+    const { state, crossed } = await addTiles(this.ctx.storage, counts, tileLimits(this.env));
+    for (const c of crossed) await this.tell("quota", tileNotice(c)).catch(() => 0);
+    return tileMode(state);
+  }
+  async tilesFix(b, who) { const ok = await tileFix(this.ctx.storage, b?.k, b?.n, tileLimits(this.env)); return ok ? this.actions({ ok }, who, "tiles-fix") : { error: "bad request" }; }
+  async tilesMode() { return tileMode(await tileState(this.ctx.storage, tileLimits(this.env))); }
   async tleOn(who) { return this.actions(await tleResume(this.ctx.storage), who, "tle-on"); }
   async check() {
     if ((await opsSettings(this.ctx.storage)).pushOn) await flushTests(this.ctx.storage).catch(() => {}); // שלבים שהגיע זמנם, בלי לעקוף מתג כיבוי
@@ -281,6 +290,12 @@ export class Hub extends DurableObject {
   }
 }
 const reportError = errorBatch();
+// מצב המכסה נקרא מה-DO לכל היותר פעם בדקה לכל מופע. אם אי אפשר לקרוא, נשאר המצב האחרון שידוע
+let tileMem = { at: 0, v: { off: [], low: false } };
+async function tilesNow(env) {
+  if (Date.now() - tileMem.at >= 60000) tileMem = { at: Date.now(), v: await Promise.race([hub(env).tilesMode(), new Promise(r => setTimeout(r, 1000, tileMem.v))]).catch(() => tileMem.v) }; // לכל היותר שנייה: המפה לא מחכה לשומר
+  return tileMem.v;
+}
 const tleStore = env => ({ get: () => hub(env).tleGet(), put: v => hub(env).tlePut(v), turn: () => hub(env).tleTurn(), done: (code, stop) => hub(env).tleDone(code, stop) });
 const hub = env => env.HUB.get(env.HUB.idFromName("hub"));
 
@@ -414,10 +429,10 @@ export default {
       // גיבוי, שחזור והוספת מכשיר לטביעת אצבע דורשים את הסיסמה עצמה, לא רק אסימון זמני
       if (isSession(key) && /^\/admin\/(backup|restore|passkey)\b/.test(u.pathname)) return json(req, { error: "password" }, 403, nc);
       if (u.pathname === "/admin/overview" && req.method === "GET") return json(req, await hub(env).overview(who), 200, nc);
-      if (req.method === "POST" && /^\/admin\/(settings|test-push|tle-on|hint|unfixed|logout|backup\/done|passkey\/(add-start|add|drop))$/.test(u.pathname)) {
+      if (req.method === "POST" && /^\/admin\/(settings|test-push|tle-on|tiles-fix|hint|unfixed|logout|backup\/done|passkey\/(add-start|add|drop))$/.test(u.pathname)) {
         const b = await readJson(req, 8000), h = hub(env), what = u.pathname.slice(7);
         const r = what === "settings" ? await h.saveOps(b, who) : what === "test-push" ? await h.adminTest(b && b.id, who)
-          : what === "tle-on" ? { ok: await h.tleOn(who) } : what === "hint" ? { ok: await h.hideHint(b, who) } : what === "unfixed" ? { ok: await h.unmarkFixed(b && b.id, who) } : what === "logout" ? (await h.logout(key), { ok: true })
+          : what === "tle-on" ? { ok: await h.tleOn(who) } : what === "tiles-fix" ? await h.tilesFix(b, who) : what === "hint" ? { ok: await h.hideHint(b, who) } : what === "unfixed" ? { ok: await h.unmarkFixed(b && b.id, who) } : what === "logout" ? (await h.logout(key), { ok: true })
           : what === "backup/done" ? await h.backupDone(who) : what === "passkey/add-start" ? { ok: true, challenge: await h.challenge("add") } : what === "passkey/add" ? await h.passkeyAdd(b, origin, who) : await h.passkeyDrop(who);
         return json(req, r || { error: "not found" }, !r || r.error === "not found" ? 404 : r.error === "too soon" ? 429 : r.error || r.ok === false ? 400 : 200, nc);
       }
@@ -459,7 +474,15 @@ export default {
       return json(req, { error: "not found" }, 404);
     }
     // נתוני טיסות: /api/planes, /api/route, /api/track, /api/tlv (lib/api.mjs)
-    if (u.pathname === "/api/map-config" && req.method === "GET") return json(req, mapConfig(env), 200, { "Cache-Control": "no-store" });
+    if (u.pathname === "/api/map-config" && req.method === "GET") { const v = await tilesNow(env); return json(req, { ...mapConfig(env, v.off), low: v.low }, 200, { "Cache-Control": "no-store" }); }
+    // כמה אריחי מפה ביקשה האפליקציה מכל ספק. הבדיקות ב-readReport
+    if (u.pathname === "/api/tiles" && req.method === "POST") {
+      if (!writeAllowed(req)) return json(req, { error: "forbidden" }, 403);
+      const n = readReport(await readJson(req, 200)), ip = ipKey(clientIp(req)); if (!n) return json(req, { error: "bad request" }, 400);
+      if (!allow("tiles:" + ip, 600, 3600000) || !allow("tiles-day:" + ip, MAX_IP_DAY / 100, 864e5, Date.now(), Math.ceil(n.reduce((a, b) => a + b, 0) / 100))) return json(req, { error: "too many" }, 429, { "Cache-Control": "no-store" });
+      const v = await hub(env).tilesAdd(n); tileMem = { at: Date.now(), v };
+      return json(req, v, 200, { "Cache-Control": "no-store" });
+    }
     if (u.pathname === "/api/clarity-config" && req.method === "GET") return json(req, clarityConfig(env), 200, { "Cache-Control": "no-store" });
     if (u.pathname === "/api/sentry-config" && req.method === "GET") { const on = sentryOn(env); return json(req, { enabled: on, until: on ? Date.parse(env.SENTRY_UNTIL) : 0, ...(on ? sentryDiag(env) : {}) }, 200, { "Cache-Control": "no-store" }); }
     if (u.pathname === "/api/sentry-event" && req.method === "POST") {

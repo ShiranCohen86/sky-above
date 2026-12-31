@@ -3,8 +3,8 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-34b3a226a7";
-const VERSION = "2.63.5"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-837e098acd";
+const VERSION = "2.63.6"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "terms.html", "terms.js", "icons/icon-192.png?v=2.56.0", "icons/icon-512.png?v=2.56.0", "icons/icon-maskable-512.png?v=2.56.0", "icons/apple-touch-icon.png?v=2.56.0"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
@@ -30,7 +30,7 @@ const LEAFLET = /^https:\/\/unpkg\.com\/leaflet@1\.9\.4\/dist\/[\w./-]+$/;
 // אבל אחרי פעם אחת נשמרים ב-STATIC, כדי שיעבדו גם בלי רשת וישרדו עדכון.
 // קודם רשת, כדי שגרסה חדשה תגיע מיד כשהיא זמינה
 const LAZY = new Set(["more.js", "extra.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "privacy-card.js", "ideas5.js", "ideas6.js", "ideas7.js", "sat.js", "pointer.js", "board.js", "voice.js", "cats2.js", "ui8.js", "back.js", "sentry.js", "clarity.js"]);
-for (const f of ["sources.html", "sources.js", "now.js", "less.js", "towns.js", "fonts/fredoka-hebrew-wght-normal.woff2", "fonts/fredoka-latin-wght-normal.woff2"]) LAZY.add(f); // MKT-30: העיצוב החדש, נטען אחרי הטעינה הראשונה
+for (const f of ["sources.html", "sources.js", "tiles.js", "now.js", "less.js", "towns.js", "fonts/fredoka-hebrew-wght-normal.woff2", "fonts/fredoka-latin-wght-normal.woff2"]) LAZY.add(f); // MKT-30: העיצוב החדש, נטען אחרי הטעינה הראשונה
 // precache מצומצם (46): רק ה-lazy הראשונים שנטענים כמעט תמיד. השאר
 // (ideas4/usage/pointer/board/voice, ~108KB) נטענים על דרישה ונשמרים
 // ב-STATIC אחרי שימוש ראשון — התקנה/עדכון לא מורידים אותם מראש.
@@ -119,7 +119,8 @@ self.addEventListener("activate", e => { e.waitUntil((async () => {
   await self.clients.claim();
 })()); });
 // clone לפני כל await: אחרת הדף עלול לצרוך את הגוף וה-clone ייכשל
-async function keep(key, r) { if (r.ok) { const copy = r.clone(), c = await caches.open(STATIC); await c.put(key, copy); } return r; }
+// שמירה שנכשלה (אחסון מלא, הדף נסגר באמצע) לא מפילה את הקובץ שכבר הגיע מהרשת
+async function keep(key, r) { if (r.ok) { const copy = r.clone(); try { const c = await caches.open(STATIC); await c.put(key, copy); } catch {} } return r; }
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET") return;
