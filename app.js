@@ -285,7 +285,7 @@ function setLayer(id, persist = true) {
   }
   if (!mapRetry) { mapRetry = setTimeout(remap, 6e4); extra().then(()=>mapNote()).catch(()=>{}); }
  });
- if (l.labels && globalThis.ESRI_KEY && !osmMode && !l.k) { over = tiles(l.labels, l.max, l.lk).addTo(map); let lf = 0; over.on("tileload",()=>{lf = Math.max(0, lf - 1); }); over.on("tileerror", () => { if (++lf >= 8 && curLayer === id && !osmMode) osmFb(); }); }
+ if (l.labels && globalThis.ESRI_KEY && !osmMode && !l.k) { over = tiles(l.labels, l.max, l.lk).addTo(map); let lf = 0; over.on("tileload",()=>{lf = Math.max(0, lf - 1); }); over.on("tileerror",()=>{if(++lf>3&&over&&curLayer===id){map.removeLayer(over);over=null}}); }
  $("layers-btn").hidden = $("layer").disabled = false;
  if (persist) { S.layer = id; save(); mapOk(); }
  for (const b of $("layers").children) b.setAttribute("aria-checked", b.dataset.id === id);
