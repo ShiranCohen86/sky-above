@@ -26,13 +26,17 @@ html.sky3 [style*="#d63a12"]{--c:var(--pick)!important}
 html.sky3 .predline{stroke:var(--pick)}
 /* גופן: Fredoka לכותרות ולכפתורים, Rubik לטקסט רץ ולטקסט קטן */
 html.sky3 :is(h1,h2,h3,button,.fab,.pill){font-family:var(--f-head);font-weight:600}
-html.sky3 :is(button,.fab) :is(small,i,p,.sub){font-family:var(--f-body)}
+html.sky3 :is(button,.fab) :is(small,i,em,p,.sub,.u8-ins-s,.u8-g2,.u8-place){font-family:var(--f-body);font-weight:400}
+html.sky3 :is(button,.fab) :is(.u8-ins-s,.u8-g2,.u8-place,.near-km small){font-weight:600}
+html.sky3 ::placeholder{color:var(--muted);opacity:1}
+html.sky3 :is(input,select,textarea,.tlvboard .tb-q){border-color:var(--field-line)}
+html.sky3 .skyptr :focus-visible{outline-color:#fff}
 /* שלוש פינות: 16, 24 ועגול מלא */
 html.sky3 :is(.group,.modal-card,.welcome-logo,.i2-ch,.srch,.kids,.demobar){border-radius:var(--rad-l)}
 html.sky3 .sheet{border-radius:var(--rad-l) var(--rad-l) 0 0}
 html.sky3 :is(button,select,input:not([type=checkbox],[type=radio],[type=range]),textarea,.menu button,.u8-sec,.srch-row,.alert,.modal-actions button,.welcome-go,.nomap li){border-radius:var(--rad-s)}
-html.sky3 :is(.fab,.x,.alert-x,.pill,.tag,.u8-chips button,.zoomctl button,.info,#status){border-radius:var(--rad-full)}
-html.sky3 :is(.bottomnav button,.near-row,.u8-it){border-radius:0}
+html.sky3 :is(.fab,.x,.alert-x,.pill,.tag,.u8-chips button,.zoomctl button,.info,#status,.kids-x,.srch-x,.tb-icon,.u8-mute,.note-x,.i3-del,.gb-class-x,.chip,.tb-chip,.tb-tab,.tb-tk,.welcome-lang,.demobar button,.areanote button,.near-sort button){border-radius:var(--rad-full)}
+html.sky3 :is(.bottomnav button,.near-row,.recent-row,.u8-it){border-radius:0}
 html.sky3 .bottomnav button{font-family:var(--f-body)}
 /* כפתורים ראשיים בגובה 52 */
 html.sky3 :is(.sheet-btns,.modal-actions,.group) button,html.sky3 .welcome-go{min-height:var(--btn)}

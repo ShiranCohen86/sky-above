@@ -10,7 +10,7 @@
     if (q === "new") localStorage.setItem("sky-design", q); else if (q === "old") localStorage.removeItem("sky-design");
     if (localStorage.getItem("sky-design") === "new") {
       const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "design.css";
-      l.onload = () => document.documentElement.classList.add("sky3"); document.head.appendChild(l); // בלי הקובץ נשאר העיצוב הקיים
+      l.onload = () => { document.documentElement.classList.add("sky3"); if (typeof loadJs === "function") loadJs("now.js").catch(() => {}); }; document.head.appendChild(l); // בלי הקובץ נשאר העיצוב הקיים
     }
   } catch {}
   const TX = {

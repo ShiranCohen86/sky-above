@@ -86,6 +86,8 @@
   Cache-Control: no-cache
 /design.css
   Cache-Control: no-cache
+/now.js
+  Cache-Control: no-cache
 /back.js
   Cache-Control: no-cache
 /lf.js

@@ -56,6 +56,7 @@ test("text passes AA (4.5:1) by day and by night, and lines and planes pass 3:1"
       assert.ok(cr(T, tx, bg) >= 4.5, `${name} ${tx} on ${bg}: ${cr(T, tx, bg).toFixed(2)}`);
     for (const bg of ["--paper", "--page"]) assert.ok(cr(T, "--field-line", bg) >= 3, `${name} field line on ${bg}`);
   }
+  assert.match(css, /::placeholder\{color:var\(--muted\);opacity:1\}/); assert.match(css, /:is\(input,select,textarea,\.tlvboard \.tb-q\)\{border-color:var\(--field-line\)\}/);
   assert.ok(cr(day, "--yellow", "#16233f") >= 3 && cr(day, "--pick", "#16233f") >= 3, "both plane colours against the outline");
 });
 test("eight colours, three corners, five spaces, 52px buttons, one yellow and one chosen colour", () => {
@@ -68,4 +69,10 @@ test("eight colours, three corners, five spaces, 52px buttons, one yellow and on
   // הצבעים שה-JS כותב לתוך style הם אלה שהקובץ מחליף
   const [, y, s] = read("app.js").match(/PLANE_YELLOW = "(#\w{6})", SELECTED_COLOR = "(#\w{6})"/);
   assert.ok(css.includes(`[style*="${y}"]{--c:var(--yellow)!important}`)); assert.ok(css.includes(`[style*="${s}"]{--c:var(--pick)!important}`));
+});
+
+test("the new files work offline once loaded: the worker keeps them on demand and never downloads them up front", () => {
+  const src = read("sw.js"), cut = src.slice(0, src.indexOf("self.addEventListener")), g = { self: { addEventListener() {}, location: { origin: "https://x" } } };
+  const { LAZY, SHELL } = vm.runInNewContext(cut + ";({LAZY:[...LAZY],SHELL:typeof SHELL==='undefined'?[]:[...SHELL]})", g);
+  for (const f of ["design.css", "now.js", "fonts/fredoka-hebrew-wght-normal.woff2", "fonts/fredoka-latin-wght-normal.woff2"]) { assert.ok(LAZY.includes(f), f); assert.ok(!SHELL.some(x => x.includes(f)), f); }
 });
