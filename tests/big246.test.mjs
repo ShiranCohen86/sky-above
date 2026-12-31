@@ -448,6 +448,12 @@ test("ISS: one request in two hours for the whole system, also when the source f
   const r = await rig(upOk); await r.ask(); assert.equal(r.sent[0].o.headers["User-Agent"], r.UA); assert.equal(r.sent[0].o.redirect, "manual"); assert.equal((await r.db.get("tle")).l1, L1);
   const o = await rig(upOk); await o.db.put("tle", { l1: L1, at: Date.UTC(2026, 11, 30) - 3600e3 }); await o.run(50); assert.equal(o.sent.length, 0, "the update itself does not ask early");
 });
+test("ISS: a refusal is saved also when the first save fails, and the screen credits the source", async () => {
+  const { refreshTle } = await import("../lib/tle.mjs"); let n = 0; const saved = [];
+  await refreshTle({ turn: async () => true, done: async (c, s) => { if (!n++) throw new Error("busy"); saved.push([c, s]); }, put: async () => {} }, async () => new Response(null, { status: 403 }));
+  assert.deepEqual(saved, [[403, true]]);
+  assert.match(read("ideas7.js"), /tleAge\(tle\.l1\)\)\}<br>\$\{esc\(tx\("issBy"\)\)\} <a href="https:\/\/celestrak\.org"[^>]*>CelesTrak<\/a>/);
+});
 test("ISS: any other answer stops the requests until the admin restarts them", async () => {
   for (const code of [301, 403, 404, 429]) {
     const r = await rig(async () => new Response(null, { status: code })); await r.run(2880); assert.equal(r.sent.length, 1, String(code));
