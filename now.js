@@ -4,7 +4,7 @@
   if (typeof window === "undefined" || window.skyNow) return;
   const TX = {
     he: {
-      now: "עכשיו", n0: "אין מטוסים בשמיים שלך", n1: "מטוס אחד בשמיים שלך", nN: "{n} מטוסים בשמיים שלך",
+      now: "עכשיו", coll: "האוסף שלי", n0: "אין מטוסים בשמיים שלך", n1: "מטוס אחד בשמיים שלך", nN: "{n} מטוסים בשמיים שלך",
       inT: "מעליך בעוד {t}", over: "עובר מעליך עכשיו", near: "הכי קרוב עכשיו, לא עובר מעליך", picked: "המטוס שבחרת",
       fromTo: "{a} אל {b}", up: "להסתכל ישר למעלה", look: "להסתכל ל{d}", low: "נמוך בשמיים", mid: "באמצע השמיים", high: "גבוה בשמיים", away: "{k} ק\"מ ממך",
       remind: "להזכיר לי", reminded: "התזכורת פעילה", remOn: "נתריע לך כשהמטוס יתקרב.", remOnApp: "נתריע לך כשהמטוס יתקרב, אם האפליקציה פתוחה. כדי לקבל התראה גם כשהיא סגורה, אפשר להפעיל התראות לטלפון בהגדרות.", more: "עוד על המטוס", back: "למטוס הבא",
@@ -15,7 +15,7 @@
       deg: "{d} מעלות מעל האופק", sky: "השמיים עכשיו"
     },
     en: {
-      now: "Now", n0: "No planes in your sky", n1: "1 plane in your sky", nN: "{n} planes in your sky",
+      now: "Now", coll: "Collection", n0: "No planes in your sky", n1: "1 plane in your sky", nN: "{n} planes in your sky",
       inT: "Above you in {t}", over: "Passing above you now", near: "Closest now, not passing above you", picked: "The plane you chose",
       fromTo: "{a} to {b}", up: "Look straight up", look: "Look {d}", low: "low in the sky", mid: "halfway up the sky", high: "high in the sky", away: "{k} km from you",
       remind: "Remind me", reminded: "Reminder is on", remOn: "We'll alert you when the plane gets close.", remOnApp: "We'll alert you when the plane gets close, while the app is open. To get it when the app is closed too, turn on phone notifications in settings.", more: "More about the plane", back: "To the next plane",
@@ -57,7 +57,17 @@
     return rest.length >= HEX_MAX ? null : { list: [...rest, { h: p.hex, n: name }], rem: { h: p.hex, till: now + (Math.max(0, p.cpaT || 0) + 600) * 1000 }, on: true };
   }
   const remindOver = (list, r, now) => !r ? null : !list.some(w => w.h === r.h) ? { list, rem: null } : now < r.till ? null : { list: list.filter(w => w.h !== r.h), rem: null };
-  window.skyNow = { remindFor, remindOver, project, centreFor, choose, stateOf, elevOf, skyOf, seen };
+  // MKT-32: "גלו" הופך ל"האוסף שלי". מה שאספת קודם ומרכז הילדים איתו, ושאר הכלים נשארים אחריו. אף כלי לא נעלם
+  function collection({ TX, SECS, ITEMS, INSIGHTS }) {
+    const he = TX.he, en = TX.en, swap = (o, from, to) => { for (const k of Object.keys(o)) o[k] = typeof o[k] === "string" ? o[k].replaceAll(from, to) : Array.isArray(o[k]) ? o[k].map(s => s.replaceAll(from, to)) : o[k]; };
+    swap(he, 'במסך "גלו"', 'במסך "האוסף שלי"'); swap(he, 'ב"גלו"', 'ב"האוסף שלי"'); swap(en, "Discover", "My collection");
+    Object.assign(he, { disc: "האוסף שלי", discH: "האוסף שלי" }); Object.assign(en, { disc: "Collection", discH: "My collection" });
+    const order = ["mine", "play", "tlv", "special", "now"]; SECS.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
+    const kids = ITEMS.find(i => i[0] === "kids"), at = ITEMS.findIndex(i => i[1] === "mine");
+    if (kids && at >= 0) { kids[1] = "mine"; ITEMS.splice(ITEMS.indexOf(kids), 1); ITEMS.splice(ITEMS.findIndex(i => i[1] === "mine"), 0, kids); }
+    INSIGHTS.length = 0; // הכרטיסים האלה הם עכשיו המסך "עכשיו", והכלים שלהם חוזרים לשורות רגילות
+  }
+  window.skyNow = { collection, remindFor, remindOver, project, centreFor, choose, stateOf, elevOf, skyOf, seen };
   if (typeof document === "undefined" || !document.getElementById?.("nav-closest")) return;
 
   // ---------- המסך ----------
@@ -101,6 +111,16 @@ html.sky3 .now-p.main{z-index:1;width:88px;height:88px;margin:-44px 0 0 -44px}
 @media(orientation:landscape) and (max-height:560px){#now{flex-direction:row}.now-sky{height:100%}.now-card{width:44%;margin:var(--s3);max-height:none;align-self:center}}
 @media(max-height:680px){html.sky3 .now-p.main{width:60px;height:60px;margin:-30px 0 0 -30px}.now-p.main svg{width:54px;height:54px;margin:3px}.now-p span{display:none}.now-card{padding:var(--s3)!important}.now-card .look{margin:var(--s1) 0 var(--s2)}.now-b .btn3{flex-basis:110px;padding:0 var(--s2);font-size:var(--fs-3)}}
 @media(min-width:1000px){.now-card{width:100%;max-width:520px;align-self:center}}
+.now-land,.now-path{pointer-events:none}
+/* הגדרות: אותו כפתור מהסרגל, למעלה ובכל המסכים. כשחלון פתוח מעל המסך הוא לא נראה */
+#nav-settings.now-set{position:fixed;z-index:1451;top:calc(12px + var(--st));inset-inline-end:12px;width:48px;height:48px;display:grid;place-items:center;border-radius:var(--rad-full);background:var(--paper);color:var(--text);box-shadow:var(--shadow)}
+#nav-settings.now-set svg{width:24px;height:24px}
+#nav-settings.now-set span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body:has(#settings:not([hidden]),.modal-backdrop:not([hidden]),.kid,.tlvboard,.skyptr:not([hidden]),.i2-cam,.i7-wall,.gb-class-x,#welcome:not([hidden]),#layers:not([hidden]),#legend:not([hidden]),#search-panel:not([hidden])) #nav-settings.now-set{display:none}
+html.sky3 .bottomnav.u8-5{grid-template-columns:repeat(4,1fr)}
+html.sky3 .top-end{top:calc(68px + var(--st))}
+html.sky3 .u8-dhead .x{display:none}
+body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:none!important}html.u8-kid body.now-on #kids-btn{visibility:visible}
 @media(prefers-reduced-motion:reduce){html.sky3 .now-p{transition:none}}`;
   document.head.appendChild(css);
 
@@ -230,8 +250,18 @@ html.sky3 .now-p.main{z-index:1;width:88px;height:88px;margin:-44px 0 0 -44px}
   }, true);
   $("nav-map").addEventListener("click", () => show(false), true);
   $("sheet").addEventListener("click", e => { if (e.target.closest(".follow")) show(false); }, true); // "במרכז" הוא פעולה על המפה
-  addEventListener("skytool", () => show(false)); // כלי מ"גלו" נפתח על המפה, כמו קודם
+  addEventListener("skytool", e => { if (e.detail === "i7:replay" || e.detail === "i6:res") show(false); }); // רק שני הכלים האלה מציירים על המפה
+  let arranged = false;
+  function arrange() {
+    const u = globalThis.skyUi8, d = $("nav-disc"), set = $("nav-settings"); if (arranged || !u?.SECS || !d || !set) return;
+    arranged = true; collection(u); u.drawDisc();
+    d.querySelector("span").textContent = tx("coll"); d.querySelector("svg").innerHTML = '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>';
+    set.classList.add("now-set"); document.body.insertBefore(set, $("main"));
+    // יוצאים מההגדרות: הפוקוס חוזר לכפתור שפתח אותן, אחרי שהמסך חזר
+    document.querySelector(".back")?.addEventListener("click", () => setTimeout(() => set.focus(), 60));
+  }
   function names() {
+    arrange();
     const s = nav.querySelector("span") || nav.lastChild; if (s && s.textContent !== tx("now")) s.textContent = tx("now");
     if (nav.dataset.now) return; nav.dataset.now = "1"; nav.setAttribute("aria-controls", "now");
     const i = nav.querySelector("svg"); if (i) i.innerHTML = '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>';

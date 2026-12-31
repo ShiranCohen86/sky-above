@@ -60,3 +60,15 @@ test("המסך נטען רק כשהעיצוב החדש דלוק, ולכל טקס
   for (const k of Object.keys(TX.he)) assert.deepEqual((TX.he[k].match(/\{\w+\}/g) || []).sort(), (TX.en[k].match(/\{\w+\}/g) || []).sort(), k);
   assert.doesNotMatch(read("index.html"), /now\.js/); assert.doesNotMatch(read("app.js"), /now\.js/);
 });
+
+test("האוסף שלי: מה שאספת קודם, מרכז הילדים בתוכו, ואף כלי לא נעלם", () => {
+  const u8 = read("ui8.js"), grab = (a, z) => u8.slice(u8.indexOf(a) + a.length, u8.indexOf(z, u8.indexOf(a)) + z.length - 1);
+  const g = { S: { flights: [] }, issSoon() {}, flySeason() {}, rescueUp() {} }, get = (a, z) => vm.runInNewContext("(" + grab(a, z) + ")", g);
+  const u = { TX: get("const TX = ", "\n  };"), SECS: get("const SECS = ", "]];"), ITEMS: get("const ITEMS = ", "\n  ];"), INSIGHTS: [["say"]] }, before = u.ITEMS.map(i => i[0]).sort(), secs = u.SECS.map(s => s[0]).sort();
+  N.collection(u);
+  assert.equal(u.SECS[0][0], "mine"); assert.deepEqual(u.SECS.map(s => s[0]).sort(), secs);
+  assert.equal(u.ITEMS.find(i => i[0] === "kids")[1], "mine"); assert.equal(u.ITEMS.find(i => i[1] === "mine")[0], "kids");
+  assert.deepEqual(u.ITEMS.map(i => i[0]).sort(), before, "אותם כלים");
+  assert.equal(u.INSIGHTS.length, 0);
+  assert.doesNotMatch(JSON.stringify(u.TX.he), /"גלו|גלו\\"/); assert.doesNotMatch(JSON.stringify(u.TX.en), /Discover/);
+});
