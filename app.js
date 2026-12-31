@@ -453,7 +453,7 @@ function ingest(list, extraAge = 0, fresh = true, lost) {
  try {
  const a = cleanRecord(raw);
  if (!a) continue;
-  if (a.alt_baro === "ground") { const g = planes.get(a.hex); if (g) g.down = 1; continue; } // נחת: לא מחכים למקור שנפל
+  if (a.alt_baro === "ground") { const g = planes.get(a.hex); if (g) g.down = 1; continue; } // נחת
  const recAge = raw._age ?? extraAge, recFresh = fresh && !raw._stale;
  const call = (a.flight || "").trim();
  let p = planes.get(a.hex);
@@ -697,6 +697,7 @@ function tick() {
  if (st.textContent !== stText) st.textContent = stText;
  st.classList.toggle("stale", state==="loading"||state==="error" || old);
  if (planes.size <= 60 || tickN % 2 === 0) layoutLabels();
+ if(!lastDataAt||dataStale||!alertLocs().length)calm=Date.now()+6e4;
  checkAlerts();
  if (!$("nearlist").hidden && tickN % 3 === 0 && !document.activeElement?.closest?.("#nearlist-body")) drawNearList();
  if (picked) { drawSheet(); if (tickN % 10 === 0) loadExtra(picked); }
@@ -1144,11 +1145,11 @@ function lookLine(p, g = p, lang) {
 }
 function checkAlerts() {
  const locs = alertLocs();
- if (!locs.length) { calm = Date.now() + 6e4; return; }
+ if (!locs.length) return;
  const qh = new Date().getHours(), qf = S.quietFrom, qt = S.quietTo, quietNow = S.quiet && !DEMO && qf !== qt && (qf > qt ? qh >= qf || qh < qt : qh >= qf && qh < qt);
  if (document.hidden && !canNotify()) return;
- const lead = S.lead * 60, now = Date.now();
- for (const p of [...planes.values()].sort((a,b)=>a.km-b.km)) {
+ const lead = S.lead * 60, now = Date.now(), far=p=>p.km+(p.motionKnown&&p.cpaT<=0?1e4:0);
+ for (const p of [...planes.values()].sort((a,b)=>far(a)-far(b))) {
  if (!p.hot || p.suspect || p.stale || p.gnd || now - p.t0 > (p.sos ? 60 : Math.min(60, Math.max(10, p.landS))) * 1000 || !alertableOf(p) && !p.sos && !p.followed) continue;
  const nk = nearFor(p), due = [];
  p.ls = p.ls || {};
@@ -1230,8 +1231,8 @@ function armTop(el,ms,cap,close){
 function topTap(el,e){const q=el.__top;if(!q||!e.detail)return true;
  if(Date.now()-q.born<500||!q.down||q.down.at<q.born||q.down.bad)return false;
  return Date.now()>=(q.sup||0)||!!e.target.closest(".alert-x,button:not(.alert-main)");}
-let alertOver = 0, alertSos = 0, calm = Date.now() + 6e4, calmTo = 0;
-const calmed=p=>{const n=Date.now();if(DEMO||document.hidden||p.sos||p.followed||n>calm)return;if(n<calmTo)return p.hex!==calmed.h;calmed.h=p.hex;calmTo=n+1e4}; // כניסה: רק אחת
+let alertOver = 0, alertSos = 0, calm=Date.now()+6e4,calmTo={};
+const popped=new Set,calmed=(p,g,l)=>{const n=Date.now(),k=l?.id;if(DEMO||document.hidden||p.sos||p.followed||n>calm||popped.has(p.hex)||g.km<=OVER_KM&&!(p.motionKnown&&g.cpaT<=0))return;if(n<calmTo[k])return 1;calmTo[k]=n+1e4;popped.add(p.hex)}; // כניסה: אחת לכל מקום
 function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
  const b = document.createElement("div");
  b.className = "alert" + (p.sos ? " sos" : stage === "over" ? " over" : ""); b.dataset.hex = p.hex;
@@ -1239,7 +1240,7 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
  b.innerHTML = `<button class="alert-main"><span aria-hidden="true"><svg viewBox="-10 -10 20 20" width="22" height="22">${planeShape(p)}</svg></span><span class="alert-txt">${p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b> ` : ""}<bdi>${esc(loc?.name || t("myLoc"))}</bdi><br>${alertWording(p, when, soon, g)}${g.km >= 2 ? "<br>" + esc(t("look", { d: dir(g.bearing) })) : ""}</span></button><button class="alert-x" aria-label="${esc(t("dismiss"))}">✕</button>`;
  const ctx = ctxOf(p, cat, g, loc); alertCtxByHex.delete(p.hex); alertCtxByHex.set(p.hex, ctx); if (alertCtxByHex.size > 50) alertCtxByHex.delete(alertCtxByHex.keys().next().value);
  if (DEMO) (globalThis.__demoRecent ??= []).unshift({ ...ctx, cat: cat.id, at: Date.now() }); else saveRecent(p, cat, ctx);
- if (calmed(p)) return;
+ if (calmed(p,g,loc)) return;
  $("alerts").prepend(b);
  while ($("alerts").children.length > 2) {
   const k = [...$("alerts").children], v = [...k].reverse().find(x => !x.classList?.contains("sos")) || k[k.length - 1];
@@ -1696,4 +1697,4 @@ if (!navigator.connection?.saveData) (globalThis.requestIdleCallback??(f=>setTim
 setInterval(() => { if (!document.hidden && Date.now() >= nextLoadAt) load(); }, 2000);
 setInterval(tick, 1000);
 if(!REDUCED){let lf=0;const fr=t=>{if(t-lf>32){lf=t;moveMarkers()}requestAnimationFrame(fr)};requestAnimationFrame(fr)}
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { calm = Date.now() + 6e4; if (fails || Date.now() >= nextLoadAt) load(true); tick(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { calm=Date.now()+6e4;popped.clear(); if (fails || Date.now() >= nextLoadAt) load(true); tick(); } });
