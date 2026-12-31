@@ -369,7 +369,7 @@ function showLocExplain() {
  noteTimer = armTop($("note"), 864e5, 864e5, () => hideNote());
 }
 const SOURCES=[{name:"adsb.fi",home:"https://adsb.fi"},{name:"adsb.lol",home:"https://adsb.lol"},{name:"FlyItalyADSB",home:"https://flyitalyadsb.com",credit:"Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0"}].filter(x=>!globalThis.srcOff?.(x.name));
-const srcOk={};let fails=0,failWhy="", lastDataAt = 0, dataPartial = false, dataStale = false;
+const srcOk={};let fails=0,failWhy="",okAt=0,lastDataAt=0,dataPartial=false,dataStale=false;
 const dataState = () => DEMO ? "demo" : lastDataAt ? "ready" : fails ? "error" : "loading";
 const planes = new Map();
 function cleanRecord(a) {
@@ -519,7 +519,7 @@ async function load(force) {
  ingest(res.ac, res.age || 0, !res.stale, res.lost);
  if (!DEMO && res.ac.length) store.set("sky-last-planes", { at: Date.now() - (res.age || 0) * 1e3, ac: res.ac.slice(0, 120) });
  const hadFails = fails > 0;
- fails = 0; nextLoadAt = Date.now() + (picked || res.stale || [...planes.values()].some(p => p.approaching && !p.stale) ? 5000 : 15000); lastDataAt = Date.now() - (res.age || 0) * 1e3; dataPartial = !!res.partial; dataStale = !!res.stale;
+ fails=0;okAt=Date.now();nextLoadAt = Date.now() + (picked || res.stale || [...planes.values()].some(p => p.approaching && !p.stale) ? 5000 : 15000);lastDataAt=okAt-(res.age||0)*1e3;dataPartial=!!res.partial;dataStale=!!res.stale;
  if (noteKind === "data") $("note").hidden = true;
  if (hadFails && $("data-live")) $("data-live").textContent = t("dataBack");
  } catch (e) {
@@ -540,7 +540,7 @@ function pos(p, cap = 60) {
  const o = pathOf(p.kmh, p.track, rate, dt, 5).slice(-1)[0];
  return [p.lat0 + o[1] / kyAt(p.lat0), p.lon0 + o[0] / kxAt(p.lat0)];
 }
-function shown(p) { const f = p.eAt && !REDUCED ? Math.exp((p.eAt - Date.now()) / (p.eTau || 900)) : 0; return f > .01 ? [p.lat + p.eLat * f, p.lon + p.eLon * f] : [p.lat, p.lon]; }
+function shown(p) { const f = p.eAt && !REDUCED ?Math.min(1,Math.exp((p.eAt - Date.now()) / (p.eTau || 900))):0; return f > .01 ? [p.lat + p.eLat * f, p.lon + p.eLon * f] : [p.lat, p.lon]; }
 let placesCache = null, placesAt = 0;
 const placeId = (n, ll) => { let h = 14695981039346656037n; for (const c of String(n).replace(/[\0-\x1f\x7f\u202a-\u202e\u2066-\u2069<>]/g, "").trim().slice(0, 20) + "|" + (+ll[0].toFixed(4)) + "|" + (+ll[1].toFixed(4))) { h ^= BigInt(c.codePointAt(0)); h = (h * 1099511628211n) & 18446744073709551615n; } return "p" + h.toString(16).padStart(16, "0"); };
 function alertLocs(fresh) {
@@ -627,7 +627,7 @@ let picked = null, tracked = null;
 let tickN = 0;
 function tick() {
  tickN++;
- if(Date.now()-lastDataAt>9e4?(popped.clear(),1):dataStale||!alertLocs().length)calm=Date.now()+6e4;
+ if(Date.now()-okAt>9e4?(popped.clear(),1):dataStale||!alertLocs().length)calm=Date.now()+6e4;
  if (welcomeStep === 0 && !$("welcome").hidden) window.drawWelcomePlane?.();
  if (document.hidden || !$("settings").hidden) {
  if (document.hidden && (!canNotify() || tickN % 5 || Date.now() - lastDataAt > 6e4)) return;
@@ -1166,7 +1166,7 @@ function checkAlerts() {
   due.push({ loc, g, st, stage, sosDue });
  }
  if (!due.length) continue;
- due.sort((a, b) => (a.g.cpaKm - b.g.cpaKm) || (a.loc.id === "me" ? -1 : 1));
+ due.sort((a,b)=>a.g.cpaKm-b.g.cpaKm||(a.loc.id==="me"?-1:1));
  const cat = (p.followed && FLIGHT_CAT) || (p.sos || due[0].g.cpaKm <= S.near ? CATS.find(c => p.cats.includes(c.id) && S.alerts.includes(c.id) && c.id !== "over") : null) || CATS.find(c => c.id === "over");
  const hush = quietNow && !p.followed && !(p.sos && S.alerts.includes("sos"));
  if (hush && document.hidden) { for (const d of due) { d.st.alerted = now; d.st.stages = [...new Set([...d.st.stages, d.stage])]; } continue; }
@@ -1234,7 +1234,7 @@ function topTap(el,e){const q=el.__top;if(!q||!e.detail)return true;
  if(Date.now()-q.born<500||!q.down||q.down.at<q.born||q.down.bad)return false;
  return Date.now()>=(q.sup||0)||!!e.target.closest(".alert-x,button:not(.alert-main)");}
 let alertOver = 0, alertSos = 0, calm=Date.now()+6e4,calmTo={};
-const popped=new Set,calmed=(p,g,l)=>{const n=Date.now(),k=l?.id;if(DEMO||document.hidden||p.sos||p.followed||n>calm||popped.has(p.hex)||g.km<=OVER_KM&&!(p.motionKnown&&g.cpaT<=0))return;if(n<calmTo[k])return 1;calmTo[k]=n+1e4;popped.add(p.hex)};
+const popped=new Set,calmed=(p,g,l)=>{const n=Date.now(),k=l?.id;if(DEMO||document.hidden||p.sos||p.followed||n>calm||popped.has(p.hex+k)||g.km<=OVER_KM&&!(p.motionKnown&&g.cpaT<=0))return;if(n<calmTo[k])return 1;calmTo[k]=n+1e4;popped.add(p.hex+k)};
 function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
  const b = document.createElement("div");
  b.className = "alert" + (p.sos ? " sos" : stage === "over" ? " over" : ""); b.dataset.hex = p.hex;

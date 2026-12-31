@@ -1148,6 +1148,10 @@
   // לשונית אחרת שינתה את המעקב: מתעדכנים, כדי שהעותק הישן כאן לא ימחק מעקב קבוע שנבחר שם
   addEventListener("storage", safe(e => { const l = e.key === "sky-settings" && JSON.parse(e.newValue || "null")?.watchHex; if (Array.isArray(l)) { S.watchHex = l; drawFlights(); } }));
   setTimeout(endReminder, 5000); setInterval(endReminder, 60000);
+  // השעון של הטלפון הוזז אחורה: זמנים שנשמרו הם פתאום בעתיד, ובלי איפוס הנתונים וההתראות היו מחכים עד שהשעון ישיג אותם
+  let clockWas = Date.now();
+  const clockBack = safe(() => { const n = Date.now(); if (n < clockWas - 30000) { nextLoadAt = 0; calm = n + 6e4; calmTo = {}; for (const p of planes.values()) p.seen = Math.min(p.seen, n); } clockWas = n; });
+  setInterval(clockBack, 2000);
 
   // ---------- שיבוש GPS וסנכרון ----------
   // gpsFake ב-app.js: טלפון עם שעון ישראל שמראה ביירות, קהיר או עמאן, הוא כנראה בשיבוש GPS, והמיקום לא מתקבל; כאן מסבירים פעם אחת בכל פתיחה, ונותנים למי שבאמת שם לאשר ליממה
