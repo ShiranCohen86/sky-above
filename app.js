@@ -225,11 +225,14 @@ const LAYERS = {
  dark: { url: ESRI + "Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", attr: "Powered by Esri | HERE, Garmin", max: 16, k: "dark-gray", labels: ESRI + "Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}" }
 };
 const tilesOff = () => !!globalThis.srcOff?.("Esri");
-function tiles(url, max, k, attribution = "") {
+const OSM = "https://tile.openstreetmap.org/{z}/{x}/{y}.png", OSM_ATTR = "© OpenStreetMap contributors";
+let osmMode = !globalThis.ESRI_KEY;
+function tiles(url,max,k,at="") {
  const key = globalThis.ESRI_KEY;
- if (tilesOff()) return L.layerGroup();
- if (key && k) return L.tileLayer(`https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/${k}/static/tile/{z}/{y}/{x}?token=${key}`, { attribution, maxZoom: max, tileSize: 512, zoomOffset: -1 });
- return L.tileLayer(key ? url.replace("server.arcgisonline.com/ArcGIS", "ibasemaps-api.arcgis.com/arcgis") + "?token=" + key : url, { attribution, maxZoom: max });
+ at=at.replace("Powered by Esri", '<a href=https://www.esri.com>Powered by Esri</a>');
+ if (!key || tilesOff() || osmMode) return L.tileLayer(OSM, {attribution: '<a href=https://www.openstreetmap.org/copyright>' + OSM_ATTR + "</a>", maxZoom: 19 });
+ if (k) return L.tileLayer("https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/" + k + "/static/tile/{z}/{y}/{x}?token=" + encodeURIComponent(key), {attribution:at, maxZoom: max, tileSize: 512, zoomOffset: -1 });
+ return L.tileLayer(url.replace("server.arcgisonline.com/ArcGIS", "ibasemaps-api.arcgis.com/arcgis") + "?token=" + encodeURIComponent(key), {attribution:at, maxZoom: max });
 }
 let booted;const failRoute=()=>{if(booted)return;const s=location.hash==="#settings";$("settings").hidden=!s;$("main").hidden=s;setNav(s?"nav-settings":"nav-map");if(s)scrollTo(0,0)};
 addEventListener("hashchange",failRoute);
@@ -260,40 +263,56 @@ if (RM) {
 }
 let base = null, over = null, srcList = [], curLayer = null;
 const autoTried = new Set(); let mapRetry;
-const mapOk = () => { clearTimeout(mapRetry); mapRetry = 0; autoTried.clear(); }, remap = () => mapRetry && setLayer(S.layer);
+const mapOk = () => { clearTimeout(mapRetry); mapRetry = 0; autoTried.clear(); }, remap = () => { if (!mapRetry) return; mapRetry = 0; if (globalThis.ESRI_KEY) osmMode = false; setLayer(S.layer, false); }, osmFb=()=>{osmMode=true;setLayer(S.layer,false); extra().then(()=>mapNote()).catch(()=>{});if(!mapRetry) mapRetry = setTimeout(remap, 6e4); };
 addEventListener("online", remap);
 function setLayer(id, persist = true) {
  if (!LAYERS[id]) id = "terrain";
+ if (persist && globalThis.ESRI_KEY) osmMode = false;
  const l = LAYERS[id];
  if (base) map.removeLayer(base);
  if (over) { map.removeLayer(over); over = null; }
  curLayer = id;
  let fails = 0, loaded = false;
  base = tiles(l.url, l.max, l.k).addTo(map);
- base.on("tileload", () => { loaded = true; fails = 0; });
+ base.on("tileload", () => { loaded = true; fails = Math.max(0, fails - 1); });
  base.on("tileerror", () => {
   if (curLayer !== id || ++fails < (loaded ? 8 : 4)) return;
-  autoTried.add(id);
-  const next = ["street", "terrain", "sat"].find(x => x !== id && !autoTried.has(x));
-  if (next) setLayer(next, false);
-  else if (!mapRetry) {
-   mapRetry = setTimeout(remap, 6e4); setLayer(S.layer, false); extra().then(()=>mapNote()).catch(()=>{});
+  if (!osmMode && globalThis.ESRI_KEY) {
+   autoTried.add(id);
+   const next = ["street", "terrain", "sat"].find(x => x !== id && !autoTried.has(x));
+   if (next) { setLayer(next, false); return; }
+   osmFb(); return;
   }
+  if (!mapRetry) { mapRetry = setTimeout(remap, 6e4); extra().then(()=>mapNote()).catch(()=>{}); }
  });
- if (l.labels && !(globalThis.ESRI_KEY && l.k)) over = tiles(l.labels, l.max, l.lk).addTo(map);
- $("layers-btn").hidden = $("layer").disabled = tilesOff();
+ if (l.labels && globalThis.ESRI_KEY && !osmMode && !l.k) { over = tiles(l.labels, l.max, l.lk).addTo(map); let lf = 0; over.on("tileload",()=>{lf = Math.max(0, lf - 1); }); over.on("tileerror", () => { if (++lf >= 8 && curLayer === id && !osmMode) osmFb(); }); }
+ $("layers-btn").hidden = $("layer").disabled = false;
  if (persist) { S.layer = id; save(); mapOk(); }
  for (const b of $("layers").children) b.setAttribute("aria-checked", b.dataset.id === id);
  $("layer").value = id;
  drawInfo();
 }
 function drawInfo() {
- const lk = (a, k) => a.map(s => ` · <a href="${s.home}" target="_blank" rel="noopener">${esc(s[k] || s.name)}</a>`).join(""), at = tilesOff() ? "" : esc(LAYERS[curLayer || S.layer].attr);
+ const lk = (a, k) => a.map(s => ` · <a href="${s.home}" target="_blank" rel="noopener">${esc(s[k] || s.name)}</a>`).join("");
+ const attr = LAYERS[curLayer || S.layer].attr, prov = attr.replace(/^Powered by Esri\s*\|?\s*/, "");
+ const at = (typeof osmMode !== "undefined" && osmMode) || !globalThis.ESRI_KEY
+  ? `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>`
+  : `<a href="https://www.esri.com" target="_blank" rel="noopener">Powered by Esri</a>${prov ? " | " + esc(prov) : ""}`;
  const all = k => ` · <a href="sources.html" dir="auto">${esc(t(k))}</a>`;
  const put = (id, h) => { $(id).innerHTML = h.replace(/^ · /, ""); };
  put("credit", at + lk(srcList, "name") + all("sources")); put("infobox", at + lk(srcList.length ? srcList : SOURCES, "credit") + all("sourcesLink"));
 }
 const PANELS = [["layers", "layers-btn"], ["legend", "legend-btn"], ["infobox", "info-btn"]];
+let esriAsked = false;
+async function loadEsriKey() {
+ if (globalThis.ESRI_KEY || esriAsked) return; esriAsked = true;
+ try { const r = await fetch("/api/map-config", { cache: "no-store", signal: AbortSignal.timeout?.(6000) });
+  const key = r.ok ? (await r.json())?.esriKey?.trim() : "";
+  if (/^[A-Za-z0-9._~-]{20,}$/.test(key || "")) { globalThis.ESRI_KEY = key; osmMode = false; autoTried.clear(); setLayer(curLayer || S.layer, false); }
+  else esriAsked = false;
+ } catch { esriAsked = false; }
+}
+globalThis.addEventListener?.("online", () => { esriAsked = false; loadEsriKey(); });
 const shutPanels = keep => { for (const [p, b] of PANELS) if (p !== keep) { $(p).hidden = true; $(b).setAttribute("aria-expanded", false); } };
 const togglePanel = p => e => { e.stopPropagation(); shutPanels(p); const h = !$(p).hidden; $(p).hidden = h; e.currentTarget.setAttribute("aria-expanded", !h); if (!h) $(p).focus({ preventScroll: true }); };
 $("info-btn").addEventListener("click", togglePanel("infobox"));
@@ -1674,6 +1693,7 @@ function loadPhoto(hex, redraw) {
 document.body.classList.toggle("nolabels", !S.labels);
 applyLang();
 setLayer(S.layer);
+loadEsriKey();
 moveMe(me);
 $("count").textContent = t("loading");
 route();

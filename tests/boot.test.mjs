@@ -483,6 +483,6 @@ test("version 2.31.3, changelog HE/EN, 2.31.2 at head of lazy OLD_NEWS, shell 16
   assert.ok(sw.includes(`const CACHE = "${await shellHash()}"`), "CACHE is the shell content hash");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
-  assert.ok(216000 - total >= 90, // פין עודכן במכוון: קול עברי 2.39.1, הערות קוצרו לתקציב
-    `shell ${total}/216000`);
+  assert.ok(218000 - total >= 90, // פין עודכן במכוון 2.63.1: מפות Esri מורשות + גיבוי OSM, +2KB
+    `shell ${total}/218000`);
 });

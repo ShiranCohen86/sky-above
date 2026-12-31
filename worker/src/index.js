@@ -25,6 +25,7 @@ import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
 import { captureSentry, captureBrowser, workerCapOk, sentryOn, sentryDiag } from "../../lib/sentry.mjs";
 import { clarityConfig } from "../../lib/clarity.mjs";
+import { mapConfig } from "../../lib/mapconfig.mjs";
 import { logoIcon } from "../../lib/logo-icons.mjs";
 
 const json = (req, body, status = 200, extra = {}) =>
@@ -451,6 +452,7 @@ export default {
       return json(req, { error: "not found" }, 404);
     }
     // נתוני טיסות: /api/planes, /api/route, /api/track, /api/tlv (lib/api.mjs)
+    if (u.pathname === "/api/map-config" && req.method === "GET") return json(req, mapConfig(env), 200, { "Cache-Control": "no-store" });
     if (u.pathname === "/api/clarity-config" && req.method === "GET") return json(req, clarityConfig(env), 200, { "Cache-Control": "no-store" });
     if (u.pathname === "/api/sentry-config" && req.method === "GET") { const on = sentryOn(env); return json(req, { enabled: on, until: on ? Date.parse(env.SENTRY_UNTIL) : 0, ...(on ? sentryDiag(env) : {}) }, 200, { "Cache-Control": "no-store" }); }
     if (u.pathname === "/api/sentry-event" && req.method === "POST") {

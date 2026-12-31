@@ -33,7 +33,7 @@
     ["adsb.fi, adsb.lol, FlyItalyADSB, Vercel", "נתוני טיסות. מקבלים מהשרת אזור מעוגל, לא את המיקום המדויק ולא את ה-IP שלך.", "Flight data. They get a rounded area from our server, not your exact location or your IP."],
     ["adsbdb", "מקבל מהשרת מספר טיסה בלבד.", "Gets only a flight number from our server."],
     ["Planespotters", "תמונות מטוסים. נטענות ישירות מהם, אז הם רואים את ה-IP שלך ואיזה מטוס פתחת, קיבלת עליו התראה או עומד לעבור לידך.", "Plane photos. Loaded directly from them, so they see your IP and which plane you opened, got an alert about or is about to pass near you."],
-    ["Esri", "המפות. נטענות ישירות משם, אז Esri רואה את ה-IP שלך ואת האזור שעל המסך.", "Maps. Loaded directly from Esri, so it sees your IP and the area on screen."],
+    ["Esri, OpenStreetMap", "המפות. נטענות ישירות משם, אז הם רואים את ה-IP שלך ואת האזור שעל המסך. OpenStreetMap היא מפת הגיבוי.", "Maps. Loaded directly from them, so they see your IP and the area on screen. OpenStreetMap is the fallback map."],
     ["Open-Meteo", "מזג אוויר ואיכות אוויר. מהשרת: מיקום מעוגל לכ-1 ק\"מ, בלי IP. בחלק מהכלים ישירות מהמכשיר: מעוגל לכ-10 ק\"מ, עם ה-IP.", "Weather and air quality. From our server: location rounded to about 1 km, no IP. Some tools ask directly from your device: rounded to about 10 km, with your IP."],
     ["Microsoft Azure Speech", "קול מגדל, רק כשהוא מופעל בשרת. מקבל את משפט ההכרזה, כולל שם מקום שהגדרת, בלי קואורדינטות.", "Tower voice, only when it is enabled on the server. Gets the announcement text, including a saved place name, no coordinates."],
     ["Anthropic (Claude)", "בדיקה אוטומטית של תגובות. מקבלת את הטקסט של התגובה.", "Automatic check of feedback. Gets the feedback text."],
