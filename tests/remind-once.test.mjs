@@ -53,7 +53,7 @@ test("העיצוב החדש כובה באמצע תזכורת: היא נגמרת,
 test("שתי לשוניות: מעקב שהפך לקבוע בלשונית אחת לא נמחק מהעותק הישן באחרת", () => {
   const u8 = readFileSync(new URL("../ui8.js", import.meta.url), "utf8"), a = u8.indexOf("  const endReminder ="), src = u8.slice(a, u8.indexOf("  setTimeout(endReminder", a));
   const S = { watchHex: [{ h: "a", till: 1 }] }, on = {}; let saves = 0;
-  const g = { S, safe: f => f, save() { saves++; }, pushSync() {}, drawFlights() {}, addEventListener: (k, f) => { on[k] = f; } }; vm.createContext(g); vm.runInContext(src + "\nvar end = endReminder;", g);
+  const g = { S, safe: f => f, save() { saves++; }, pushSync() {}, pushSend() {}, drawFlights() {}, addEventListener: (k, f) => { on[k] = f; } }; vm.createContext(g); vm.runInContext(src + "\nvar end = endReminder;", g);
   on.storage({ key: "sky-settings", newValue: JSON.stringify({ watchHex: [{ h: "a", n: "" }] }) }); g.end();
   assert.deepEqual(JSON.parse(JSON.stringify(S.watchHex)), [{ h: "a", n: "" }]); assert.equal(saves, 0);
   on.storage({ key: "sky-settings", newValue: null }); on.storage({ key: "sky-theme", newValue: "{}" }); assert.equal(S.watchHex.length, 1);

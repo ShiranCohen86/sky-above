@@ -14,9 +14,12 @@ function mapNote(now = Date.now()) {
 async function wipeData() {
   if (store.get("sky-card")) await more(), await dropCard();
   if (store.get("sky-ideas", {})?.group) await loadIdeas(), await window.skyIdeas6.leave(true);
-  await unsub(); // אחרון: אם משהו לפניו נכשל, ההתראות עוד רשומות ואפשר לנסות שוב
+  const tell = v => { try { v ? localStorage.setItem("sky-wipe", v) : localStorage.removeItem("sky-wipe"); } catch {} };
+  tell(String(Date.now())); // לשוניות אחרות לא נרשמות שוב בזמן המחיקה (ui8.js)
+  try { await unsub(); } catch (e) { tell(""); throw e; } // אחרון: אם משהו לפניו נכשל, ההתראות עוד רשומות ואפשר לנסות שוב
   try { await caches.delete("sky-recent"); const st = await caches.open("sky-static"); for (const r of await st.keys()) if (/arcgis|openstreetmap|opentopomap/.test(r.url)) await st.delete(r); } catch {}
   try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s).filter(k => k.startsWith("sky-"))) s.removeItem(k); } catch {}
+  S.me = null; // הסנכרון של סגירת הדף (pagehide) לא שולח את המיקום שוב
   location.href = "./";
 }
 // תמונת המטוס עצמו, לכרטיס ולחידון

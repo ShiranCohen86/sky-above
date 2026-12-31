@@ -1136,6 +1136,9 @@
     S.me = null; S.pushOff = true; for (const k of Object.keys(sessionStorage)) if (k.startsWith("sky-")) sessionStorage.removeItem(k);
     location.reload();
   }));
+  // המחיקה עוד רצה שם: דקה בלי רישום להתראות מכאן, אחרת המנוי שנמחק היה נוצר שוב
+  let wipeAt = 0; const baseSend = pushSend; pushSend = async function () { if (Date.now() - wipeAt < 60000) return; return baseSend.apply(this, arguments); };
+  addEventListener("storage", safe(e => { if (e.key === "sky-wipe") wipeAt = e.newValue ? Date.now() : 0; }));
   // לשונית אחרת שינתה את המעקב: מתעדכנים, כדי שהעותק הישן כאן לא ימחק מעקב קבוע שנבחר שם
   addEventListener("storage", safe(e => { const l = e.key === "sky-settings" && JSON.parse(e.newValue || "null")?.watchHex; if (Array.isArray(l)) { S.watchHex = l; drawFlights(); } }));
   setTimeout(endReminder, 5000); setInterval(endReminder, 60000);
