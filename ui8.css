@@ -100,8 +100,15 @@ body.u8-disc-open .alert:not(.sos){display:none}
 /* UX-01 (Master Audit): התראה לא-מצוקה לא מכסה שום דיאלוג פתוח (חיפוש/לוח/ילדים/מודלים/גלו);
    נשארת בתור, שעון התפוגה עוצר כשהיא מוסתרת, ומופיעה כשהחלון נסגר. SOS תמיד נראית. */
 body:has(:is(#discover,#search-panel,#kids-panel,.kid,.modal-backdrop,.tlvboard,.i2-cam,.i7-wall,.gb-class,.i6-cd,.skyptr,#legend,.menu):not([hidden])) .alert:not(.sos){display:none}
-#note{top:auto;bottom:calc(var(--navh) + 12px + var(--updh,0px))}
-#update-bar{top:auto;bottom:calc(var(--navh) + 12px)}
+/* --credh: הקרדיט של המפה נשאר גלוי מתחת להודעות (ui8.js מודד אותו) */
+#note{top:auto;bottom:calc(var(--navh) + 12px + var(--credh,0px) + var(--updh,0px))}
+#update-bar{top:auto;bottom:calc(var(--navh) + 12px + var(--credh,0px));color:var(--ink)}
+/* כותרת החלון נשארת למעלה בגלילה, וכפתור הסגירה בתוכה ולא על השורות */
+:is(#nearlist,#alerts-sheet,#album-sheet){padding-top:0;scroll-padding-top:76px}
+:is(#nearlist,#alerts-sheet,#album-sheet)::before{z-index:4}
+:is(#nearlist,#alerts-sheet,#album-sheet)>h2{position:sticky;top:0;z-index:2;display:flex;align-items:center;min-height:72px;box-sizing:border-box;padding-block:14px 6px;padding-inline-end:60px;background:var(--solid)}
+:is(#nearlist,#alerts-sheet,#album-sheet)>.x{position:sticky;top:12px;inset-inline-end:auto;z-index:3;float:inline-end;margin-block:12px -60px;margin-inline-end:-8px}
+.del-priv,.welcome-priv{display:inline-block;padding:12px 0;min-height:48px;box-sizing:border-box}
 body:has(.sheet:not([hidden]):not(.min)) #note,body.u8-disc-open #note{top:calc(12px + var(--st));bottom:auto}
 body:has(.sheet:not([hidden]):not(.min)) #update-bar,body.u8-disc-open #update-bar{top:calc(12px + var(--st) + var(--noteh,0px));bottom:auto}
 .alert-txt .u8-g1{display:block;font-size:var(--fs-4);font-weight:800;color:var(--k,var(--acc))}

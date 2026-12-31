@@ -31,6 +31,7 @@
       seen: "נראה לפני {s}", passed: "עבר לפני {t}", notComing: "כבר לא בדרך לכאן", noData: "אין עליו מידע עדכני",
       mute: "להשתיק את המטוס הזה ל-24 שעות", waitingAlerts: "{n} התראות מחכות", waitingShort: "מחכות", moreHint: "עוד", lessHint: "פחות", moreAlerts: "עוד {n} התראות הופיעו", moreAlertsSos: "עוד {n} התראות הופיעו, כולל מצוקה", moreAlert1: "עוד התראה אחת הופיעה", moreAlertSos1: "עוד התראת מצוקה אחת הופיעה", muted: "השתקתי את {n} ל-24 שעות. מצוקה עדיין תגיע.",
       solo: "רק המטוס הזה במפה", soloOff: "להציג את כל המטוסים",
+      delWhat: "המחיקה מסירה מהטלפון ומהשרת כל מה שקשור אליך. תגובות ונתוני שימוש אנונימיים נמחקים רק בתאריך שלהם. אם המנהל כבר הוריד עותק גיבוי מוצפן, הוא נשאר אצלו, והמיקום בו מעוגל לכ-1 ק\"מ.", delMore: "מה נשמר ולכמה זמן",
       locClear: "🧹 ניקוי המיקום", locSure: "בטוח? ללחוץ שוב לניקוי", locClearHint: "מוחק את המיקום מהטלפון ומהשרת ואת מפת החום, ומכבה התראות לטלפון. מקומות ששמרת נשארים.", locBusy: "מנקה…", locFail: "לא התקבל אישור מהשרת, אז המיקום לא נמחק. נסה שוב כשיש חיבור.",
       gAlerts: "התראות מעליי", gVoice: "קול ושקט", gMap: "מפה ומקומות", gLoc: "מיקום ומקומות שמורים", gKids: "ילדים וכיתה", gApp: "אפליקציה ופרטיות",
       subAlerts: "{n} סוגים · עד {km} ק\"מ · {lead} דק׳ לפני", subAlertsNone: "לא נבחרו סוגים · עד {km} ק\"מ",
@@ -75,6 +76,7 @@
       seen: "seen {s} ago", passed: "passed {t} ago", notComing: "no longer heading here", noData: "no current data",
       mute: "Mute this plane for 24 hours", waitingAlerts: "{n} alerts waiting", waitingShort: "waiting", moreHint: "More", lessHint: "Less", moreAlerts: "{n} more alerts appeared", moreAlertsSos: "{n} more alerts appeared, including an emergency", moreAlert1: "1 more alert appeared", moreAlertSos1: "1 more emergency alert appeared", muted: "Muted {n} for 24 hours. Emergencies still come through.",
       solo: "Only this plane on the map", soloOff: "Show all planes",
+      delWhat: "Deletes everything linked to you, on the phone and the server. Anonymous feedback and usage data go only on their own date. If the admin already downloaded an encrypted backup, that copy stays with them, with your location rounded to about 1 km.", delMore: "What is kept and for how long",
       locClear: "🧹 Clear my location", locSure: "Sure? Tap again to clear", locClearHint: "Deletes it from phone and server, clears the heat map and turns phone notifications off. Saved places stay.", locBusy: "Clearing…", locFail: "There was no confirmation from the server, so your location was not deleted. Try again when you're online.",
       gAlerts: "Overhead alerts", gVoice: "Voice & quiet", gMap: "Map & places", gLoc: "Location & saved places", gKids: "Kids and classroom", gApp: "App and privacy",
       subAlerts: "{n} types · within {km} km · {lead} min before", subAlertsNone: "No types picked · within {km} km",
@@ -1156,8 +1158,13 @@
   // לשונית אחרת שינתה את המעקב: מתעדכנים, כדי שהעותק הישן כאן לא ימחק מעקב קבוע שנבחר שם
   addEventListener("storage", safe(e => { const l = e.key === "sky-settings" && JSON.parse(e.newValue || "null")?.watchHex; if (Array.isArray(l)) { S.watchHex = l; drawFlights(); } }));
   setTimeout(endReminder, 5000); setInterval(endReminder, 60000);
+  // הקרדיט של המפה הוא חובה: הודעות יושבות מעליו. במסך בלי מפה אין לו גובה
+  if (typeof ResizeObserver === "function" && $("credit")) { const ro = new ResizeObserver(() => { const h = $("credit").offsetHeight; document.body.style.setProperty("--credh", (h ? h + 4 : 0) + "px"); }); ro.observe($("credit")); }
+  // מה מחיקה מוחקת ומה נשאר, במילים פשוטות ועם קישור
+  const drawDelete = safe(() => { const el = $("delete-hint") || document.querySelector('[data-i18n="deleteHint"]'); if (el) el.id = "delete-hint", $("delete-data")?.setAttribute("aria-describedby", "delete-hint"), el.removeAttribute("data-i18n"), el.innerHTML = esc(tx("delWhat")) + ` <a class="del-priv" href="privacy.html">${esc(tx("delMore"))}</a>`; });
+  drawDelete(); addEventListener("skylang", drawDelete);
   // ניקוי המיקום: קודם השרת, אחר כך הטלפון. נכשל בשרת = שום דבר לא נמחק ואומרים את זה
-  let locArmed = 0, locBusy = false;
+  let locArmed = 0, locBusy = false, offAt = 0; $("push-off")?.addEventListener("click", () => { offAt = Date.now(); }, true); // כיבוי התראות שרץ עכשיו: מחכים לו, ונרשמים רק אם נכשל
   const forget = () => { S.me = null; S.meManual = false; delete S.meAt; delete S.meAcc; delete S.pushSent; S.pushOff = true;
     Object.defineProperty(S, "me", { get: () => null, set() {}, enumerable: true }); moveMe = () => {}; // תשובת GPS שמגיעה רגע לפני הטעינה מחדש לא נשמרת
     for (const k of ["sky-heat", "sky-last-planes", "sky-tab"]) try { localStorage.removeItem(k); } catch {} // מטוסים סביב הבית מגלים אותו. sky-tab: לשונית בעמוד אחר לא מחזירה את המפה לשם
@@ -1178,8 +1185,9 @@
     try {
       for (let i = 0; i < 20 && pushBusy; i++) await new Promise(r => setTimeout(r, 250));
       if (navigator.serviceWorker?.controller) {
-        let slow = false; const gone = unsub();
-        gone.then(() => { if (slow && S.me && !S.pushOff) { pushLive = false; delete S.pushSent; save(); pushSync(true); } }, () => {}); // אישור שהגיע אחרי שאמרנו "לא נמחק": נרשמים שוב, אחרת ההתראות כבויות בלי שיודעים
+        let slow = false; const asked = Date.now(), gone = unsub();
+        const again = () => { if (S.me && !S.pushOff) { pushLive = false; delete S.pushSent; save(); pushSync(true); } };
+        gone.then(() => { if (slow) offAt < asked ? again() : setTimeout(again, 15000); }, () => {}); // אישור שהגיע אחרי שאמרנו "לא נמחק": נרשמים שוב, אחרת ההתראות כבויות בלי שיודעים
         await Promise.race([gone, new Promise((_, no) => setTimeout(() => { slow = true; no(new Error("slow")); }, 10000))]);
       } else if (store.get("sky-push-token", "") && S.pushSent) throw new Error("sw");
       await dropPushSync();

@@ -425,7 +425,7 @@
       $("noise-btn").addEventListener("click", noise);
     }
     // לשתף את האפליקציה: בהגדרות, ליד הקישור לפרטיות
-    const priv = document.querySelector('a[href="privacy.html"]')?.closest("p");
+    const priv = document.querySelector('[data-i18n="privacyLink"]')?.closest("p");
     if (priv && !$("i2-share")) {
       priv.insertAdjacentHTML("beforebegin", `<button class="wide" id="i2-share">${esc(tx("share"))}</button>`);
       $("i2-share").addEventListener("click", shareApp);
