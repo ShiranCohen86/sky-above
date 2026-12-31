@@ -79,6 +79,10 @@ test("a second visit without a network gets the whole design: its two scripts ar
 test("the bottom bar gets four columns only after Settings has left it, so it never wraps to two rows", () => {
   const rule = read("now.js").match(/^(.*)\{grid-template-columns:repeat\(4,1fr\)\}$/m)[1]; assert.match(rule, /:not\(:has\(#nav-settings\)\)$/);
 });
+test("in landscape the map menu opens under its button: a second tap closes it and never picks another map", () => {
+  const m = read("now.js").match(/@media\(orientation:landscape\) and \(max-height:480px\)\{(.*)\}\n/)[1], top = s => +m.split(s + "{")[1].match(/top:calc\((\d+)px/)[1];
+  assert.ok(top("#layers") >= top(".top-end") + 48, "48px is the button height");
+});
 test("the new files work offline once loaded, and never block the first load", () => {
   const src = read("sw.js"), cut = src.slice(0, src.indexOf("self.addEventListener")), g = { self: { addEventListener() {}, location: { origin: "https://x" } } };
   const { LAZY, SHELL } = vm.runInNewContext(cut + ";({LAZY:[...LAZY],SHELL:typeof SHELL==='undefined'?[]:[...SHELL]})", g);
