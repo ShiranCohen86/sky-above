@@ -40,6 +40,14 @@ html.sky3 button.less-f.less-f{grid-column:1/-1;justify-self:start;min-height:48
 html.sky3 .less-f[aria-expanded=true]{background:var(--sky);color:var(--on-sky)}
 .less-f+.less-f{margin-inline-start:0}
 .less-in{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.less-in button{flex:1 1 140px}
+html.sky3 #settings label:has(>input.sw)::after{content:"כבוי";order:1;margin-inline-start:auto;flex:none;font-size:var(--fs-2);color:var(--muted)}
+html.sky3 #settings label>input.sw{order:2}
+html.sky3 #settings label:has(>input.sw:checked)::after{content:"דולק"}
+html.sky3 #settings label:has(>input.sw:indeterminate)::after{content:"חלקי"}
+html.sky3[lang=en] #settings label:has(>input.sw)::after{content:"Off"}
+html.sky3[lang=en] #settings label:has(>input.sw:checked)::after{content:"On"}
+html.sky3[lang=en] #settings label:has(>input.sw:indeterminate)::after{content:"Partly on"}
+html.sky3 input.sw:indeterminate::after{content:"–";inset-inline-start:17px;color:var(--acc)}
 .less-d{display:block;color:var(--muted);font-size:var(--fs-2);font-weight:400}`;
   document.head.appendChild(css);
 

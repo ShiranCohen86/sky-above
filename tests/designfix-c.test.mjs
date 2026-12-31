@@ -77,7 +77,7 @@ test("insight status lines: live data only, honest empty states (HE + EN)", () =
   const he = run("he", {}, near);
   assert.match(he.say, /2 מטוסים עד 30 ק"מ · הכי קרוב EL AL, 4\.2 ק"מ/);
   assert.match(he.go, /EL AL יעבור בעוד 4m, 3 ק"מ ממך/);
-  assert.match(he.night, /שקט 23:00–07:00/);
+  assert.match(he.night, /שקט מ-23:00 עד 07:00/);
   const en = run("en", { quiet: false }, []);
   assert.equal(en.say, "No planes nearby right now");
   assert.equal(en.go, "No close pass in the next 15 minutes");
