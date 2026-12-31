@@ -84,6 +84,7 @@
         if (q && m) hit = true;
         if (mine && !el.matches("details.sub")) own.push(el);
       }
+      if (q) for (const b of g.querySelectorAll("[aria-describedby]")) { const h = $(b.getAttribute("aria-describedby")); if (h && b.classList.contains("srch-hide") !== h.classList.contains("srch-hide")) for (const x of [b, h]) x.classList.remove("srch-hide"); } // כפתור וההסבר שלו נמצאים יחד
       for (const el of own) for (let d = el.parentElement?.closest("details.sub"); d && g.contains(d); d = d.parentElement?.closest("details.sub")) { d.open = true; d.classList.remove("srch-hide"); }
       if (q) { g.classList.toggle("srch-hide", !hit); if (hit && g.tagName === "DETAILS") g.open = true; }
       else g.classList.remove("srch-hide");

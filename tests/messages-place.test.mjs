@@ -15,6 +15,8 @@ test("the close button of a list stays in a header of its own, not over the rows
 test("what a deletion leaves behind is said in plain words with a link, in both languages, and matches the privacy page", () => {
   const TX = new Function("return " + ui8.slice(ui8.indexOf("const TX = {") + 11, ui8.indexOf("\n  };", ui8.indexOf("const TX = {")) + 4))();
   assert.match(TX.he.delWhat, /עותק גיבוי.*נשאר אצלו.*ק"מ/); assert.match(TX.en.delWhat, /backup.*stays with them.*1 km/); assert.match(read("privacy.js"), /המיקום מעוגל לכ-1 ק"מ/);
+  assert.match(TX.he.delWhat, /תגובות ונתוני שימוש.*בתאריך שלהם/); assert.match(TX.en.delWhat, /feedback and usage data go only on their own date/i); assert.match(read("privacy.js"), /תגובות ונתוני שימוש לא מחוברים אליך, ולכן נמחקים רק בתאריך שלהם/);
+  assert.match(read("more.js"), /rounded area, to show planes[^]*אזור מעוגל, כדי להראות מטוסים/);
   const a = ui8.indexOf("  const drawDelete ="), el = { removeAttribute: k => { el.gone = k; } };
   new Function("safe", "$", "document", "esc", "tx", "addEventListener", ui8.slice(a, ui8.indexOf("\n", ui8.indexOf("  drawDelete();", a))))(f => f, () => null, { querySelector: () => el }, s => s, k => TX.he[k], () => {});
   assert.match(el.innerHTML, /href="privacy\.html"/); assert.equal(el.gone, "data-i18n", "a language change does not bring the short text back");
@@ -23,4 +25,8 @@ test("what a deletion leaves behind is said in plain words with a link, in both 
 test("the page remembers a real touch and the address it was opened with", () => {
   const line = app.split("\n").find(l => l.startsWith("let acted,hash0")), g = {}; const r = new Function("location", "g", "with (g) {" + line + "return { get acted() { return acted; }, hash0, onclick, onkeydown, onpointerdown }; }")({ hash: "#kid" }, { onclick: null, onkeydown: null, onpointerdown: null });
   assert.equal(r.hash0, "#kid"); r.onclick({ isTrusted: false }); assert.ok(!r.acted); r.onpointerdown({ isTrusted: true }); assert.ok(r.acted);
+});
+test("a row reached with the keyboard is not under the fixed header, and in Now the update bar leaves the card alone", () => {
+  const pad = +css.match(/:is\(#nearlist,#alerts-sheet,#album-sheet\)\{padding-top:0;scroll-padding-top:(\d+)px\}/)[1], head = +css.match(/>h2\{position:sticky;[^}]*min-height:(\d+)px/)[1]; assert.ok(pad >= head);
+  assert.match(read("now.js"), /body\.now-on:not\(:has\(\.sheet:not\(\[hidden\]\)\)\) #update-bar\{top:calc\([^}]*var\(--noteh,0px\)\);bottom:auto\}/);
 });

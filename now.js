@@ -87,6 +87,8 @@ body.now-on #main>:is(#map,.hud,.zoomctl,.credit,.info,.areanote,#legend,#layers
 .now-path{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .now-path path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-dasharray:1 9;vector-effect:non-scaling-stroke}
 body.now-on:not(:has(.sheet:not([hidden]))) #note{top:calc(var(--s5) + var(--s4) + var(--st) + var(--alerth,0px));bottom:auto}
+/* פס העדכון עולה למעלה, מתחת לשורת המקור ולהודעה: למטה יושב כרטיס המטוס */
+body.now-on:not(:has(.sheet:not([hidden]))) #update-bar{top:calc(104px + var(--st) + var(--alerth,0px) + var(--noteh,0px));bottom:auto}
 /* הכרטיס כבר אומר את זה ומציע את אותו כפתור */
 body.now-on #note[data-kind=data],body:has(#now[data-st=loc]:not([hidden])) #note[data-kind=explain]:has(#loc-btn){display:none}
 .now-n{position:absolute;z-index:2;inset-inline-start:var(--s4);top:calc(var(--s3) + var(--st));margin:0;padding:6px 14px;border-radius:var(--rad-full);background:#12304fd9;color:#fff;font:600 var(--fs-4)/1.3 var(--f-head)}

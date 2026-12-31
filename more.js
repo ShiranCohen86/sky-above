@@ -508,9 +508,9 @@ function drawWelcome() {
   if (step === 0) { delete $("welcome-plane").dataset.k; drawWelcomePlane(); }
   $("welcome-city-wrap").hidden = step !== 1;
   const pid = "welcome-priv"; // ליד בחירת המיקום: מה נשמר ואיפה
-  if (!$(pid)) $("welcome-city-wrap").insertAdjacentHTML("afterend", `<p class="hint" id="${pid}"></p>`);
+  if (!$(pid)) $("welcome-sub").insertAdjacentHTML("afterend", `<p class="hint" id="${pid}"></p>`);
   const priv = $(pid) || {};
-  priv.hidden = step !== 1; priv.innerHTML = S.lang === "en" ? `Your location stays on the phone. With phone alerts on, the server keeps it too, so it can alert you. <a class="welcome-priv" href="privacy.html">Privacy</a>` : `המיקום נשמר בטלפון. עם התראות לטלפון הוא נשמר גם בשרת, כדי שיוכל להתריע. <a class="welcome-priv" href="privacy.html">פרטיות</a>`;
+  priv.hidden = step !== 1; priv.innerHTML = S.lang === "en" ? `Your exact location is saved on your phone. The server gets only a rounded area, to show planes. With phone alerts on, it also keeps your last location. <a class="welcome-priv" href="privacy.html">Privacy</a>` : `המיקום המדויק נשמר בטלפון. לשרת נשלח רק אזור מעוגל, כדי להראות מטוסים. עם התראות לטלפון נשמר שם גם המיקום האחרון שלך. <a class="welcome-priv" href="privacy.html">פרטיות</a>`;
   if (step === 1) townSearch();
   if (step === 1) $("welcome-city").innerHTML = `<option value="">—</option>` + CITIES.map((c, i) => `<option value="${i}">${c[0]}</option>`).join("");
   const cats = $("welcome-cats"), lead = $("welcome-lead");
