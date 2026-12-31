@@ -100,6 +100,7 @@ test("the sources page is kept at install, like privacy and terms, and a change 
 });
 test("night viewing leaves only red light: links and the active tab keep the text's contrast there, other tabs do not", () => {
   const rule = read("dark.css").match(/html\.night :is\(a:not\(\[class\],\[id\]\),\.credit a,\.bottomnav \[aria-current\]\)\{color:var\((--\w+)\)\}/), T = { ...night, "--ink": night["--text"] };
+  assert.match(read("dark.css"), /html\.night \.bottomnav #nav-disc\[aria-current\],html\.night :is\(/, "ui8.css colours this tab by id, so it needs its own selector");
   const red = v => { const c = rgb(v, T); return .2126 * (c[0] / 255 <= .04045 ? c[0] / 255 / 12.92 : ((c[0] / 255 + .055) / 1.055) ** 2.4) + .05; };
   assert.ok(red(`var(${rule?.[1] || "--sky"})`) / red("var(--paper)") > 4, "same as the text");
 });
