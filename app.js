@@ -217,22 +217,24 @@ function applyLang() {
  drawLegend(); drawVoiceHint();
  if (pendingVersion && !$("update-bar").hidden) showUpdateBar(pendingVersion);
 }
-const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/", ATTR = "Powered by Esri | HERE, Garmin, © OpenStreetMap contributors";
 const LAYERS = {
- terrain: { url: ESRI + "World_Topo_Map/MapServer/tile/{z}/{y}/{x}", attr: ATTR, max: 19, k: "topographic" },
- street: { url: ESRI + "World_Street_Map/MapServer/tile/{z}/{y}/{x}", attr: ATTR, max: 19, k: "streets" },
- sat: { url: ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}", attr: "Powered by Esri | Maxar, Earthstar Geographics", max: 19, labels: ESRI + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", lk: "imagery/labels" },
- dark: { url: ESRI + "Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", attr: "Powered by Esri | HERE, Garmin", max: 16, k: "dark-gray", labels: ESRI + "Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}" }
+ terrain: { attr: "HERE, Garmin, © OpenStreetMap contributors", max: 19, k: "topographic" },
+ street: { attr: "HERE, Garmin, © OpenStreetMap contributors", max: 19, k: "streets" },
+ sat: { attr: "Maxar, Earthstar Geographics", max: 19, labels: { max: 19, k: "imagery/labels" } },
+ dark: { attr: "HERE, Garmin", max: 16, k: "dark-gray" }
 };
-const tilesOff = () => !!globalThis.srcOff?.("Esri");
-const OSM = "https://tile.openstreetmap.org/{z}/{x}/{y}.png", OSM_ATTR = "© OpenStreetMap contributors";
-let osmMode = !globalThis.ESRI_KEY;
-function tiles(url,max,k,at="") {
- const key = globalThis.ESRI_KEY;
- at=at.replace("Powered by Esri", '<a href=https://www.esri.com>Powered by Esri</a>');
- if (!key || tilesOff() || osmMode) return L.tileLayer(OSM, {attribution: '<a href=https://www.openstreetmap.org/copyright>' + OSM_ATTR + "</a>", maxZoom: 19 });
- if (k) return L.tileLayer("https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/" + k + "/static/tile/{z}/{y}/{x}?token=" + encodeURIComponent(key), {attribution:at, maxZoom: max, tileSize: 512, zoomOffset: -1 });
- return L.tileLayer(url.replace("server.arcgisonline.com/ArcGIS", "ibasemaps-api.arcgis.com/arcgis") + "?token=" + encodeURIComponent(key), {attribution:at, maxZoom: max });
+const CARTO = { topographic: "light_all", streets: "rastertiles/voyager", "dark-gray": "dark_all" };
+let osmMode = !globalThis.ESRI_KEY, carto = 0;
+const mapSrc = k => osmMode ? "osm" : CARTO[k] && globalThis.CARTO_KEY && (carto || !globalThis.ESRI_KEY) ? carto > 1 ? "osm" : "carto" : globalThis.ESRI_KEY && !globalThis.srcOff?.("Esri") ? "esri" : "osm";
+const mapStep = k => { const s = mapSrc(k); return s !== "osm" && !!CARTO[k] && !!globalThis.CARTO_KEY && !!(carto = s === "esri" ? 1 : 2); };
+const link = (u, t) => `<a href="https://${u}" target="_blank" rel="noopener">${t}</a>`;
+const mapAttr = (l, s) => s === "esri" ? link("www.esri.com", "Powered by Esri") + (l.attr ? " | " + l.attr : "") : link("www.openstreetmap.org/copyright", "© OpenStreetMap contributors") + (s === "carto" ? ", " + link("carto.com/attributions", "© CARTO") : "");
+function tiles(l, max = l.max, osm) {
+ const s = osm ? "osm" : mapSrc(l.k), o = { attribution: mapAttr(l, s), maxZoom: max }, q = "?token=" + encodeURIComponent(globalThis.ESRI_KEY);
+ if (s === "osm") return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { ...o, maxZoom: 19 });
+ if (s === "carto") return L.tileLayer("https://{s}.basemaps.cartocdn.com/" + CARTO[l.k] + "/{z}/{x}/{y}{r}.png?key=" + encodeURIComponent(globalThis.CARTO_KEY), { ...o, subdomains: "abcd" });
+ if (l.k) return L.tileLayer("https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/" + l.k + "/static/tile/{z}/{y}/{x}" + q, { ...o, tileSize: 512, zoomOffset: -1 });
+ return L.tileLayer("https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" + q, o);
 }
 let booted;const failRoute=()=>{if(booted)return;const s=location.hash==="#settings";$("settings").hidden=!s;$("main").hidden=s;setNav(s?"nav-settings":"nav-map");if(s)scrollTo(0,0)};
 addEventListener("hashchange",failRoute);
@@ -263,21 +265,22 @@ if (RM) {
 }
 let base = null, over = null, srcList = [], curLayer = null;
 const autoTried = new Set(); let mapRetry;
-const mapOk = () => { clearTimeout(mapRetry); mapRetry = 0; autoTried.clear(); }, remap = () => { if (!mapRetry) return; mapRetry = 0; if (globalThis.ESRI_KEY) osmMode = false; setLayer(S.layer, false); }, osmFb=()=>{osmMode=true;setLayer(S.layer,false); extra().then(()=>mapNote()).catch(()=>{});if(!mapRetry) mapRetry = setTimeout(remap, 6e4); };
+const mapOk = () => { clearTimeout(mapRetry); mapRetry = 0; autoTried.clear(); }, remap = () => { if (!mapRetry) return; mapRetry = 0; if (globalThis.ESRI_KEY || globalThis.CARTO_KEY) osmMode = false; setLayer(S.layer, false); }, osmFb=()=>{osmMode=true;setLayer(S.layer,false); extra().then(()=>mapNote()).catch(()=>{});if(!mapRetry) mapRetry = setTimeout(remap, 6e4); };
 addEventListener("online", remap);
 function setLayer(id, persist = true) {
  if (!LAYERS[id]) id = "terrain";
- if (persist && globalThis.ESRI_KEY) osmMode = false;
+ if (persist && (globalThis.ESRI_KEY || globalThis.CARTO_KEY)) { osmMode = false; if (carto > 1) carto = 1; }
  const l = LAYERS[id];
  if (base) map.removeLayer(base);
  if (over) { map.removeLayer(over); over = null; }
  curLayer = id;
  let fails = 0, loaded = false;
- base = tiles(l.url, l.max, l.k).addTo(map);
+ base = tiles(l).addTo(map);
  base.on("tileload", () => { loaded = true; fails = Math.max(0, fails - 1); });
  base.on("tileerror", () => {
   if (curLayer !== id || ++fails < (loaded ? 8 : 4)) return;
-  if (!osmMode && globalThis.ESRI_KEY) {
+  if (mapStep(l.k)) { setLayer(id, false); return; }
+  if (mapSrc(l.k) === "esri") {
    autoTried.add(id);
    const next = ["street", "terrain", "sat"].find(x => x !== id && !autoTried.has(x));
    if (next) { setLayer(next, false); return; }
@@ -285,7 +288,7 @@ function setLayer(id, persist = true) {
   }
   if (!mapRetry) { mapRetry = setTimeout(remap, 6e4); extra().then(()=>mapNote()).catch(()=>{}); }
  });
- if (l.labels && globalThis.ESRI_KEY && !osmMode && !l.k) { over = tiles(l.labels, l.max, l.lk).addTo(map); let lf = 0; over.on("tileload",()=>{lf = Math.max(0, lf - 1); }); over.on("tileerror",()=>{if(++lf>3&&over&&curLayer===id){map.removeLayer(over);over=null}}); }
+ if (l.labels && mapSrc() === "esri") { over = tiles(l.labels).addTo(map); let lf = 0; over.on("tileload",()=>{lf = Math.max(0, lf - 1); }); over.on("tileerror",()=>{if(++lf>3&&over&&curLayer===id){map.removeLayer(over);over=null}}); }
  $("layers-btn").hidden = $("layer").disabled = false;
  if (persist) { S.layer = id; save(); mapOk(); }
  for (const b of $("layers").children) b.setAttribute("aria-checked", b.dataset.id === id);
@@ -294,10 +297,7 @@ function setLayer(id, persist = true) {
 }
 function drawInfo() {
  const lk = (a, k) => a.map(s => ` · <a href="${s.home}" target="_blank" rel="noopener">${esc(s[k] || s.name)}</a>`).join("");
- const attr = LAYERS[curLayer || S.layer].attr, prov = attr.replace(/^Powered by Esri\s*\|?\s*/, "");
- const at = (typeof osmMode !== "undefined" && osmMode) || !globalThis.ESRI_KEY
-  ? `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>`
-  : `<a href="https://www.esri.com" target="_blank" rel="noopener">Powered by Esri</a>${prov ? " | " + esc(prov) : ""}`;
+ const l = LAYERS[curLayer || S.layer], at = mapAttr(l, mapSrc(l.k));
  const all = k => ` · <a href="sources.html" dir="auto">${esc(t(k))}</a>`;
  const put = (id, h) => { $(id).innerHTML = h.replace(/^ · /, ""); };
  put("credit", at + lk(srcList, "name") + all("sources")); put("infobox", at + lk(srcList.length ? srcList : SOURCES, "credit") + all("sourcesLink"));
@@ -307,9 +307,10 @@ let esriAsked = false;
 async function loadEsriKey() {
  if (globalThis.ESRI_KEY || esriAsked) return; esriAsked = true;
  try { const r = await fetch("/api/map-config", { cache: "no-store", signal: AbortSignal.timeout?.(6000) });
-  const key = r.ok ? (await r.json())?.esriKey?.trim() : "";
-  if (/^[A-Za-z0-9._~-]{20,}$/.test(key || "")) { globalThis.ESRI_KEY = key; osmMode = false; autoTried.clear(); setLayer(curLayer || S.layer, false); }
-  else esriAsked = false;
+  const j = r.ok && await r.json() || {}, key = j.esriKey?.trim();
+  if (/^[A-Za-z0-9._~-]{20,}$/.test(key || "")) globalThis.ESRI_KEY = key; else esriAsked = false;
+  if (j.cartoKey) globalThis.CARTO_KEY = j.cartoKey;
+  if (globalThis.ESRI_KEY || globalThis.CARTO_KEY) { osmMode = false; autoTried.clear(); setLayer(curLayer || S.layer, false); }
  } catch { esriAsked = false; }
 }
 globalThis.addEventListener?.("online", () => { esriAsked = false; loadEsriKey(); });

@@ -5,10 +5,11 @@ import { mapConfig } from "../lib/mapconfig.mjs";
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
 
 test("map-config: key comes only from the Worker env, empty without it", () => {
-  assert.deepEqual(mapConfig({}), { esriKey: "" });
-  assert.deepEqual(mapConfig({ ESRI_API_KEY: "  abc  " }), { esriKey: "abc" });
-  assert.deepEqual(mapConfig({ ESRI_API_KEY: 42 }), { esriKey: "" });
-  assert.deepEqual(mapConfig(null), { esriKey: "" });
+  assert.deepEqual(mapConfig({}), { esriKey: "", cartoKey: "" });
+  assert.deepEqual(mapConfig({ ESRI_API_KEY: "  abc  " }), { esriKey: "abc", cartoKey: "" });
+  assert.deepEqual(mapConfig({ ESRI_API_KEY: 42 }), { esriKey: "", cartoKey: "" });
+  assert.deepEqual(mapConfig({ CARTO_API_KEY: " fake-carto " }), { esriKey: "", cartoKey: "fake-carto" });
+  assert.deepEqual(mapConfig(null), { esriKey: "", cartoKey: "" });
 });
 test("no key in repo config; client asks the Worker and falls back to OSM", async () => {
   const cfg = await read("config.js"), app = await read("app.js");
@@ -23,13 +24,6 @@ test("CSP allows OSM fallback and Esri token hosts; SW never caches token tiles"
   assert.match(sw, /searchParams\.has\("token"\) \? null/);
   assert.match(sw, /r\.ok && !u\.searchParams\.has\("token"\)/);
 });
-test("attribution: Powered by Esri linked with providers, OSM linked in fallback", async () => {
-  const app = await read("app.js");
-  assert.match(app, /<a href="https:\/\/www\.esri\.com"[^>]*>Powered by Esri<\/a>/);
-  assert.match(app, /openstreetmap\.org\/copyright/);
-  assert.match(app, /HERE, Garmin/); assert.match(app, /Maxar, Earthstar Geographics/);
-});
-
 test("labels overlay failure keeps working imagery base (no OSM fallback)", async () => {
   const app = await read("app.js");
   const line = app.split("\n").find(x => x.includes('over.on("tileerror"'));

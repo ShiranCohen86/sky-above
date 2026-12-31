@@ -12,7 +12,7 @@ test("tile hosts are allowed in connect-src, not only img-src", async () => {
   const h = await read("_headers");
   const csp = h.match(/Content-Security-Policy: ([^\n]+)/)[1];
   const connect = csp.split(";").map(s => s.trim()).find(s => s.startsWith("connect-src"));
-  for (const host of ["https://server.arcgisonline.com", "https://static-map-tiles-api.arcgis.com", "https://ibasemaps-api.arcgis.com"])
+  for (const host of ["https://static-map-tiles-api.arcgis.com", "https://ibasemaps-api.arcgis.com"])
     assert.ok(connect.includes(host), `connect-src missing ${host} — SW tile fetch would be CSP-blocked`);
 });
 

@@ -111,7 +111,7 @@ test("41-46: my flights fixes", async () => {
   assert.match(i3, /if \(my !== seq\) return;/); // 44
   assert.doesNotMatch(i3, /max="\$\{today\}"/); // 45
   assert.match(i3, /i3-undo/);
-  assert.match(i3, /tiles\(l\.url, 8, l\.k, l\.attr\)/); // 46
+  assert.match(i3, /smallMap\(mapObj, 8\)/); // 46
 });
 
 test("47/48: busy samples survive a restart and reset after a move", async () => {
