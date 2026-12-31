@@ -3,7 +3,7 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-f801d81eea";
+const CACHE = "sky-3fb46577df";
 const VERSION = "2.61.0"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "terms.html", "terms.js", "icons/icon-192.png?v=2.56.0", "icons/icon-512.png?v=2.56.0", "icons/icon-maskable-512.png?v=2.56.0", "icons/apple-touch-icon.png?v=2.56.0"];
@@ -282,7 +282,7 @@ self.addEventListener("pushsubscriptionchange", e => {
     if (!saved || typeof saved.url !== "string" || !/^https:\/\//.test(saved.url) || !saved.key || !saved.body) return;
     const raw = atob(saved.key.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - saved.key.length % 4) % 4));
     const sub = e.newSubscription || await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) });
-    await fetch(saved.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...saved.body, sub: sub.toJSON() }) });
+    await fetch(saved.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...saved.body, at: Date.now(), sub: sub.toJSON() }) });
   })().catch(() => {}));
 });
 // השתקת מטוס מההתראה: נשמר במכשיר (האפליקציה קוראת בפתיחה) ונשלח לשרת עם הטוקן של הסנכרון האחרון

@@ -52,14 +52,13 @@
   }
   const stateOf = ({ demo, loc, at, now, online, fails }) => demo ? "ok" : !loc ? "loc" : !at ? fails || !online ? "off" : "load" : now - at > OLD_S * 1000 ? fails || !online ? "off" : "load" : "ok";
   const skyOf = sun => sun < -6 ? "night" : sun < 6 ? "dusk" : "day";
-  // תזכורת היא התראה חד-פעמית על מטוס אחד, ואחת בכל פעם. מטוס שביקשו עליו התראה קבועה בכרטיס המלא לא נמחק בגללה
-  function remindFor(list, old, p, name, now) {
-    if (list.some(w => w.h === p.hex)) return old?.h === p.hex ? { list: list.filter(w => w.h !== p.hex), rem: null, on: false } : { list, rem: old, on: true };
-    const rest = list.filter(w => w.h !== old?.h);
-    return rest.length >= HEX_MAX ? null : { list: [...rest, { h: p.hex, n: name }], rem: { h: p.hex, till: now + (Math.max(0, p.cpaT || 0) + 600) * 1000 }, on: true, swap: rest.length < list.length };
+  // תזכורת היא מעקב אחרי מטוס אחד עם תוקף (till), ואחת בכל פעם. התוקף נשמר על המעקב עצמו, ולכן מעקב בלי תוקף הוא תמיד קבוע ולא נמחק
+  function remindFor(list, p, name, now) {
+    const was = list.find(w => w.h === p.hex); if (was) return was.till ? { list: list.filter(w => w !== was), on: false } : { list, on: true };
+    const rest = list.filter(w => !w.till);
+    return rest.length >= HEX_MAX ? null : { list: [...rest, { h: p.hex, n: name, till: now + (Math.max(0, p.cpaT || 0) + 600) * 1000 }], on: true, swap: rest.length < list.length };
   }
-  // לשונית אחרת שעוד לא מכירה את התזכורת לא מוחקת אותה: הרשומה היא מה שמפסיק את ההתראה בלשונית שביקשה
-  const remindOver = (list, r, now) => !r ? null : now < r.till + (list.some(w => w.h === r.h) ? 0 : 600000) ? null : { list: list.filter(w => w.h !== r.h), rem: null };
+  const remindOver = (list, now) => list.some(w => w.till <= now) ? list.filter(w => !(w.till <= now)) : null;
   // MKT-32: "גלו" הופך ל"האוסף שלי". מה שאספת קודם ומרכז הילדים איתו, ושאר הכלים נשארים אחריו. אף כלי לא נעלם
   function collection({ TX, SECS, ITEMS, INSIGHTS }) {
     const he = TX.he, en = TX.en, swap = (o, from, to) => { for (const k of Object.keys(o)) o[k] = typeof o[k] === "string" ? o[k].replaceAll(from, to) : Array.isArray(o[k]) ? o[k].map(s => s.replaceAll(from, to)) : o[k]; };
@@ -147,17 +146,13 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
   let open = false, trying = false, want = "", centre = null, main = null, said = "";
   const put = (el, h) => { if (el.__h !== h) { el.__h = h; el.innerHTML = h; return true; } };
 
-  const REM = "sky-now-remind";
-  const reminder = () => { const r = store.get(REM, null); return r && typeof r.h === "string" && Number.isFinite(r.till) ? r : null; };
-  const keep = r => { const gone = r.list !== S.watchHex; S.watchHex = r.list; store.set(REM, r.rem); if (gone) { save(); pushSync(true); drawFlights(); } };
-  function sweepReminder() { const r = remindOver(S.watchHex, reminder(), Date.now()); if (r) keep(r); }
-  // בחירה במעקב מהכרטיס המלא הופכת אותו לקבוע, או מבטלת. בשני המקרים התזכורת כבר לא מנהלת אותו
-  const baseWatch = togglePlaneWatch; togglePlaneWatch = function (p) { if (reminder()?.h === p?.hex) store.set(REM, null); return baseWatch.apply(this, arguments); };
+  const keep = list => { if (list === S.watchHex) return; S.watchHex = list; save(); pushSync(true); drawFlights(); };
+  const sweepReminder = () => keep(remindOver(S.watchHex, Date.now()) || S.watchHex);
   function remind(p) {
     stopAlertSound();
-    const r = remindFor(S.watchHex, reminder(), p, String(p.reg || label(p) || p.hex.toUpperCase()).slice(0, 24), Date.now());
+    const r = remindFor(S.watchHex, p, String(p.reg || label(p) || p.hex.toUpperCase()).slice(0, 24), Date.now());
     if (!r) { note(t("flightsFull", { n: HEX_MAX }), false, "explain"); return; }
-    keep(r); tick(); draw();
+    keep(r.list); tick(); draw();
     if (r.on) note(tx(typeof pushLive !== "undefined" && pushLive ? "remOn" : "remOnApp") + (r.swap ? " " + tx("remSwap") : ""), false, "win");
   }
   // המסלול בלבד. loadExtra מביא גם תמונה, ואין סיבה לבקש אותה לפני שפתחו את הכרטיס
@@ -177,7 +172,7 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
   const plain = (t, s, b) => `<h2>${esc(tx(t))}</h2><p class="s">${esc(tx(s))}</p>${b ? `<div class="now-b">${b}</div>` : ""}`;
 
   function planeCard({ p, kind }) {
-    const r = EXTRA.get(p.hex)?.route, a = city(r?.from), b = city(r?.to), on = hexWatched(p.hex), fixed = on && reminder()?.h !== p.hex;
+    const r = EXTRA.get(p.hex)?.route, a = city(r?.from), b = city(r?.to), on = hexWatched(p.hex), fixed = on && !S.watchHex.find(w => w.h === p.hex).till;
     const k = kind === "over" ? tx("over") : kind === "next" ? tx("inT", { t: mins(p.cpaT) }) : tx(kind) + " · " + tx("away", { k: Math.round(p.km) });
     return `<p class="k">${esc(k)}</p><h2><bdi>${esc(label(p))}</bdi></h2><p class="s"><bdi>${esc(typeName(p))}</bdi></p>`
       + (a && b ? `<p class="s">${esc(tx("fromTo", { a: "\u2068" + a + "\u2069", b: "\u2068" + b + "\u2069" }))}</p>` : "")

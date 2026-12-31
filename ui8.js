@@ -1145,12 +1145,13 @@
   window.gpsNote();
   // לחיצה על כפתור המיקום מסבירה שוב, ולא נשארת בלי תגובה
   const locate0 = locate; locate = function (fly, done) { if (fly) gpsTold = false; return locate0(fly, done); };
-  // MKT-31b: מי שכיבה את העיצוב החדש עם תזכורת פעילה: היא נגמרת כאן, כי now.js לא נטען
-  const endReminder = () => { try { const r = store.get("sky-now-remind", null); if (!r?.h || Date.now() < r.till || localStorage.getItem("sky-design") === "new") return; store.set("sky-now-remind", null); if (S.watchHex.some(w => w.h === r.h)) { S.watchHex = S.watchHex.filter(w => w.h !== r.h); save(); pushSync(true); } } catch {} };
-  setTimeout(endReminder, 5000); setInterval(endReminder, 60000);
   // המנוי בשרת מתעדכן גם כשהאפליקציה נשארה פתוחה ברקע או על טאבלט ולא זזה, אחרת הוא נמחק אחרי 45 יום. pushSend מגביל לפעם ב-6 שעות
   const renew = safe(() => { if (!document.hidden && !DEMO) pushSync(); });
   document.addEventListener("visibilitychange", renew); setInterval(renew, 3600000);
+
+  // MKT-31b: תזכורת (מעקב עם תוקף) נגמרת גם כשהעיצוב החדש כובה באמצע ו-now.js לא נטען
+  const endReminder = safe(() => { const l = S.watchHex.filter(w => !(w.till <= Date.now())); if (l.length < S.watchHex.length) { S.watchHex = l; save(); pushSync(true); } });
+  setTimeout(endReminder, 5000); setInterval(endReminder, 60000);
 
   // ---------- הפעלה ----------
   const boot = safe(() => {

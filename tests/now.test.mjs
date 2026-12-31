@@ -45,24 +45,20 @@ test("כל מצב מקבל מסך: בלי מיקום, טעינה, בלי חיב�
   for (const o of [{ fails: 1 }, { online: false }]) assert.equal(s({ now: 1e6 + 90000, ...o }), "off", "מטוסים מלפני דקה וחצי כבר לא במקום הזה");
 });
 test("השמיים לפי השמש: יום, דמדומים ולילה", () => assert.deepEqual([40, 2, -3, -20].map(N.skyOf), ["day", "dusk", "dusk", "night"]));
-test("תזכורת: אחת בכל פעם, נמחקת אחרי שהמטוס עבר, ולא נוגעת בהתראות קבועות", () => {
-  const fixed = { h: "fix001", n: "קבוע" }, a = N.remindFor([fixed], null, plane({ hex: "aaaaaa" }), "A", 1000);
-  assert.deepEqual(plain(a.list), [fixed, { h: "aaaaaa", n: "A" }]); assert.equal(a.rem.till, 1000 + 720000);
-  const b = N.remindFor(a.list, a.rem, plane({ hex: "bbbbbb" }), "B", 1000);
-  assert.deepEqual(plain(b.list).map(w => w.h), ["fix001", "bbbbbb"]);
-  assert.equal(N.remindOver(b.list, b.rem, b.rem.till - 1), null, "עוד לא עבר");
-  assert.deepEqual(plain(N.remindOver(b.list, b.rem, b.rem.till)), { list: [fixed], rem: null });
-  const off = N.remindFor(b.list, b.rem, plane({ hex: "bbbbbb" }), "B", 1000); assert.deepEqual(plain(off), { list: [fixed], rem: null, on: false });
-  const full = Array.from({ length: 10 }, (_, i) => ({ h: "f0000" + i, n: "" })); assert.equal(N.remindFor(full, null, plane(), "A", 0), null);
+test("תזכורת: אחת בכל פעם, נמחקת אחרי שהמטוס עבר, ולא נוגעת במעקב קבוע", () => {
+  const fixed = { h: "fix001", n: "קבוע" }, a = N.remindFor([fixed], plane({ hex: "aaaaaa" }), "A", 1000);
+  assert.deepEqual(plain(a.list), [fixed, { h: "aaaaaa", n: "A", till: 1000 + 720000 }]);
+  const b = N.remindFor(a.list, plane({ hex: "bbbbbb" }), "B", 1000), till = b.list[1].till;
+  assert.deepEqual(plain(b.list).map(w => w.h), ["fix001", "bbbbbb"]); assert.equal(b.swap, true);
+  assert.equal(N.remindOver(b.list, till - 1), null, "עוד לא עבר"); assert.deepEqual(plain(N.remindOver(b.list, till)), [fixed]);
+  assert.deepEqual(plain(N.remindFor(b.list, plane({ hex: "bbbbbb" }), "B", 1000)), { list: [fixed], on: false });
+  assert.deepEqual(plain(N.remindFor([fixed], plane({ hex: "fix001" }), "A", 0).list), [fixed], "הכפתור לא מבטל מעקב קבוע");
+  assert.equal(N.remindOver([fixed], 9e15), null, "קבוע נשאר לתמיד");
+  const full = Array.from({ length: 10 }, (_, i) => ({ h: "f0000" + i, n: "" })); assert.equal(N.remindFor(full, plane(), "A", 0), null);
 });
 test("מטוס קרוב נמוך מאוד או בלי גובה ידוע הוא \"מעליך\", ומטוס על הקרקע או לא אמין לא", () => {
   assert.equal(N.choose([plane({ km: 1.2, altM: null })]).kind, "over"); assert.equal(N.choose([plane({ km: 2.07, altM: 122 })]).kind, "over");
   for (const o of [{ gnd: true }, { suspect: true }]) assert.notEqual(N.choose([plane({ km: .7, altM: 450, ...o })])?.kind, "over");
-});
-test("לשונית שנייה לא מוחקת תזכורת, ומעקב קבוע לא נמחק מהכפתור", () => {
-  const rem = { h: "aaaaaa", till: 5000 }; assert.equal(N.remindOver([], rem, 4000), null); assert.equal(N.remindOver([], rem, 6000), null, "הלשונית שביקשה עוד צריכה אותה");
-  assert.equal(N.remindOver([], rem, 5000 + 600000).rem, null);
-  const fixed = [{ h: "a00001", n: "קבוע" }], r = N.remindFor(fixed, null, plane(), "A", 0); assert.deepEqual(plain(r.list), fixed); assert.equal(r.on, true);
 });
 test("המסך נטען רק כשהעיצוב החדש דלוק, ולכל טקסט יש עברית ואנגלית", () => {
   const src = read("now.js"), TX = vm.runInNewContext("(" + src.slice(src.indexOf("const TX = ") + 11, src.indexOf("\n  };", src.indexOf("const TX = ")) + 4) + ")");
