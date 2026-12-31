@@ -3,7 +3,17 @@
 // הכפתורים המקוריים נשארים (מוסתרים), והמסכים החדשים לוחצים עליהם, כך שכל לוגיקה קיימת ממשיכה לעבוד.
 // הכל עטוף ב-try, כדי שתקלה כאן לא תפיל את המפה.
 (function () {
+  const loose = el => el?.closest("[data-keep]") ? null : el; // MKT-33: מה שעבר ל"מתקדם" נשאר שם
   if (typeof window === "undefined" || window.skyUi8) return;
+  // MKT-30: מערכת העיצוב החדשה, כבויה אצל כולם. ?design=new מדליק אותה במכשיר הזה בלבד, ו-?design=old מכבה
+  try {
+    const q = new URLSearchParams(location.search).get("design");
+    if (q === "new") localStorage.setItem("sky-design", q); else if (q === "old") localStorage.removeItem("sky-design");
+    if (localStorage.getItem("sky-design") === "new") {
+      const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "design.css";
+      l.onload = () => { document.documentElement.classList.add("sky3"); if (typeof loadJs === "function") loadJs("now.js").catch(() => {}); }; document.head.appendChild(l); // בלי הקובץ נשאר העיצוב הקיים
+    }
+  } catch {}
   const TX = {
     he: {
       disc: "גלו", discH: "גלו", close: "סגירה",
@@ -251,7 +261,7 @@
   function runItem(k) {
     const it = ITEMS.find(x => x[0] === k); if (!it) return;
     closeDisc(false); watchFocusBack();
-    if (k === "noise") { noiseHub(); return; }
+    if (k === "noise" && !it[2]) { noiseHub(); return; }
     if (k === "kids") { window.skyIdeas?.openKids?.(); return; }
     useTool(it[2]);
   }
@@ -784,7 +794,7 @@
   // הצמתים עצמם עוברים מקום (לא נבנים מחדש), כך שכל מזהה, מאזין ולוגיקה ממשיכים לעבוד.
   const lineOf = id => $(id)?.closest(".line");
   function moveLine(id, target, before) {
-    const ln = lineOf(id); if (!ln || !target || ln.parentNode === target) return;
+    const ln = loose(lineOf(id)); if (!ln || !target || ln.parentNode === target) return;
     const hint = ln.nextElementSibling?.matches?.("p.hint") && !ln.nextElementSibling.querySelector("button,select,input") ? ln.nextElementSibling : null;
     if (before && before.parentNode === target) { target.insertBefore(ln, before); if (hint) target.insertBefore(hint, before); }
     else { target.appendChild(ln); if (hint) target.appendChild(hint); }
@@ -892,7 +902,7 @@
     // "עוד בשמיים": סיכום הערב הוא התראה
     if ($("ideas-set")) moveLine("digest-sw", alertsG, $("diag-box"));
     // אבחון שנבנה מאוחר לתוך קבוצת הקול (qt) חוזר להתראות
-    const diag = $("diag-box");
+    const diag = loose($("diag-box"));
     if (diag && diag.parentNode !== alertsG) alertsG.appendChild(diag);
     moveLine("i7-vis", alertsG, diag);
     moveLine("i6-watch", alertsG, diag);
@@ -1117,6 +1127,12 @@
       else { map.setView([p.lat, p.lon], Math.max(map.getZoom(), 9), { animate: false }); centerAbove([p.lat, p.lon], { animate: false }); }
     };
   }
+
+  // MKT-31b: תזכורת (מעקב עם תוקף) נגמרת גם כשהעיצוב החדש כובה באמצע ו-now.js לא נטען
+  const endReminder = safe(() => { const l = S.watchHex.filter(w => !(w.till <= Date.now())); if (l.length < S.watchHex.length) { S.watchHex = l; save(); pushSync(true); } });
+  // לשונית אחרת שינתה את המעקב: מתעדכנים, כדי שהעותק הישן כאן לא ימחק מעקב קבוע שנבחר שם
+  addEventListener("storage", safe(e => { const l = e.key === "sky-settings" && JSON.parse(e.newValue || "null")?.watchHex; if (Array.isArray(l)) { S.watchHex = l; drawFlights(); } }));
+  setTimeout(endReminder, 5000); setInterval(endReminder, 60000);
 
   // ---------- שיבוש GPS וסנכרון ----------
   // gpsFake ב-app.js: טלפון עם שעון ישראל שמראה ביירות, קהיר או עמאן, הוא כנראה בשיבוש GPS, והמיקום לא מתקבל; כאן מסבירים פעם אחת בכל פתיחה, ונותנים למי שבאמת שם לאשר ליממה

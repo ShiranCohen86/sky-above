@@ -1,0 +1,49 @@
+/* MKT-30: מערכת העיצוב החדשה. ui8.js טוען את הקובץ רק במכשיר שהדליק אותה (?design=new); בלי זה שום דבר כאן לא חל.
+   שמונה צבעים בלבד. כל גוון אחר נגזר מהם, ומסכים חדשים משתמשים רק בשמות האלה. */
+@font-face{font-family:Fredoka;font-style:normal;font-weight:300 700;font-display:swap;src:url(fonts/fredoka-hebrew-wght-normal.woff2) format("woff2");unicode-range:U+307-308,U+5B0-5BC,U+5BE-5BF,U+5C1-5C2,U+5C7,U+5D0-5EA,U+5F3-5F4,U+20AA,U+FB2A-FB36,U+FB38-FB3C,U+FB3E,U+FB40-FB41,U+FB43-FB44,U+FB46-FB4B}
+@font-face{font-family:Fredoka;font-style:normal;font-weight:300 700;font-display:swap;src:url(fonts/fredoka-latin-wght-normal.woff2) format("woff2");unicode-range:U+20-7E,U+A0-AC,U+AE-FF,U+131,U+152-153,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212}
+html.sky3{
+  --sky:#0f62c4;--horizon:#d9f1ff;--yellow:#ffc629;--pick:#ff5a36;--text:#12304f;--good:#17713f;--care:#8a5200;--bad:#b8142f;
+  --paper:#fff;--page:#eef8ff;--on-sky:#fff;--pick-tx:#c4320f;
+  --rad-s:16px;--rad-l:24px;--rad-full:999px;--s1:4px;--s2:8px;--s3:12px;--s4:20px;--s5:32px;--btn:52px;
+  --f-head:Fredoka,Rubik,"Segoe UI",sans-serif;--f-body:Rubik,"Segoe UI",sans-serif}
+html.sky3.dark{
+  --sky:#8cc4ff;--horizon:#1d4470;--text:#eaf5ff;--good:#8be0ad;--care:#ffd479;--bad:#ffa9b4;
+  --paper:#12304f;--page:#0a1d33;--on-sky:#0a1d33;--pick-tx:#ff9b82}
+/* השמות הישנים מקבלים את הצבעים החדשים, כך שגם מסך שעוד לא נבנה מחדש מתחלף. --ok, --warn ו---err הם רקע לטקסט לבן, ולכן זהים ביום ובלילה */
+html.sky3{
+  --bg:var(--page);--solid:var(--paper);--panel:var(--paper);--ink:var(--text);--muted:color-mix(in srgb,var(--text) 76%,var(--paper));
+  --line:color-mix(in srgb,var(--text) 58%,var(--paper));--field-line:var(--line);--soft:color-mix(in srgb,var(--text) 14%,var(--paper));--bd:1px solid var(--soft);
+  --acc:var(--sky);--acc-soft:var(--horizon);--on-acc:var(--on-sky);--plane:var(--yellow);--plane-hi:var(--yellow);--sel:var(--pick);--sel-soft:color-mix(in srgb,var(--pick) 12%,var(--paper));
+  --hot:var(--pick-tx);--hot-soft:var(--sel-soft);--ok:#17713f;--ok-tx:var(--good);--ok-soft:color-mix(in srgb,var(--good) 14%,var(--paper));
+  --warn:#8a5200;--warn-tx:var(--care);--warn-soft:color-mix(in srgb,var(--care) 14%,var(--paper));--err:#b8142f;--err-tx:var(--bad);--err-soft:color-mix(in srgb,var(--bad) 12%,var(--paper));
+  --label-bg:var(--paper);--credit-bg:var(--paper);--credit-tx:var(--text);--map:var(--horizon);--r:var(--rad-l);--r-sm:var(--rad-s);
+  --shadow:0 2px 12px #12304f1f;--shadow-lg:0 8px 32px #12304f33}
+html.sky3.dark{--shadow:0 2px 12px #0006;--shadow-lg:0 8px 32px #0008}
+/* צהוב אחד לכל המטוסים, ורק הנבחר בצבע אחר. הצבע מגיע מ-app.js בתוך style, ולכן !important */
+html.sky3 [style*="#eda100"]{--c:var(--yellow)!important}
+html.sky3 [style*="#d63a12"]{--c:var(--pick)!important}
+html.sky3 .predline{stroke:var(--pick)}
+/* גופן: Fredoka לכותרות ולכפתורים, Rubik לטקסט רץ ולטקסט קטן */
+html.sky3 :is(h1,h2,h3,button,.fab,.pill){font-family:var(--f-head);font-weight:600}
+html.sky3 :is(button,.fab) :is(small,i,em,p,.sub,.u8-ins-s,.u8-g2,.u8-place){font-family:var(--f-body);font-weight:400}
+html.sky3 :is(button,.fab) :is(.u8-ins-s,.u8-g2,.u8-place,.near-km small){font-weight:600}
+html.sky3 ::placeholder{color:var(--muted);opacity:1}
+html.sky3 :is(input,select,textarea,.tlvboard .tb-q){border-color:var(--field-line)}
+html.sky3 .skyptr :focus-visible{outline-color:#fff}
+/* שלוש פינות: 16, 24 ועגול מלא */
+html.sky3 :is(.group,.modal-card,.welcome-logo,.i2-ch,.srch,.kids,.demobar){border-radius:var(--rad-l)}
+html.sky3 .sheet{border-radius:var(--rad-l) var(--rad-l) 0 0}
+html.sky3 :is(button,select,input:not([type=checkbox],[type=radio],[type=range]),textarea,.menu button,.u8-sec,.srch-row,.alert,.modal-actions button,.welcome-go,.nomap li){border-radius:var(--rad-s)}
+html.sky3 :is(.fab,.x,.alert-x,.pill,.tag,.u8-chips button,.zoomctl button,.info,#status,.kids-x,.srch-x,.tb-icon,.u8-mute,.note-x,.i3-del,.gb-class-x,.chip,.tb-chip,.tb-tab,.tb-tk,.welcome-lang,.demobar button,.areanote button,.near-sort button){border-radius:var(--rad-full)}
+html.sky3 :is(.bottomnav button,.near-row,.recent-row,.u8-it){border-radius:0}
+html.sky3 .bottomnav button{font-family:var(--f-body)}
+/* כפתורים ראשיים בגובה 52 */
+html.sky3 :is(.sheet-btns,.modal-actions,.group) button,html.sky3 .welcome-go{min-height:var(--btn)}
+html.sky3 .sheet-btns button:not(.follow){background:var(--horizon);border-color:transparent;color:var(--text)}
+/* רכיבים למסכים החדשים */
+html.sky3 .btn3{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:var(--btn);padding:0 var(--s4);border:0;border-radius:var(--rad-l);background:var(--horizon);color:var(--text);font:600 var(--fs-4)/1.2 var(--f-head);cursor:pointer}
+html.sky3 .btn3.pri{background:var(--sky);color:var(--on-sky)}
+html.sky3 .btn3[disabled]{opacity:.55;cursor:default}
+html.sky3 .card3{background:var(--paper);color:var(--text);border-radius:var(--rad-l);padding:var(--s4);box-shadow:var(--shadow-lg)}
+html.sky3 #srch-in{font:400 var(--fs-4)/1.4 var(--f-body)}

@@ -103,7 +103,7 @@ function cleanSettings(raw) {
  if (raw.sosAdded !== true && CATS.some(c => c.id === "sos") && !s.alerts.includes("sos")) s.alerts.unshift("sos");
  s.sosAdded = true;
  if (Array.isArray(raw.flights)) s.flights = [...new Set(raw.flights.map(flightNorm).filter(f => /^[A-Z0-9]{3,8}$/.test(f)))].slice(0, FLIGHTS_MAX);
- if (Array.isArray(raw.watchHex)) { const ok = new Set(cleanHexes(raw.watchHex.map(w => w && w.h))); s.watchHex = raw.watchHex.filter(w => w && ok.delete(String(w.h).toLowerCase())).map(w => ({ h: String(w.h).toLowerCase(), n: typeof w.n === "string" ? w.n.slice(0, 24) : "" })); }
+ if (Array.isArray(raw.watchHex)) { const ok = new Set(cleanHexes(raw.watchHex.map(w => w && w.h))); s.watchHex = raw.watchHex.filter(w => w && ok.delete(String(w.h).toLowerCase())).map(w => ({ h: String(w.h).toLowerCase(), n: typeof w.n === "string" ? w.n.slice(0, 24) : "", ...(w.till > 0 && { till: w.till }) })); }
  if ([1, 2, 3, 5].includes(+raw.lead)) s.lead = +raw.lead; else if (+raw.lead === 8) s.lead = 5;
  if ([2, 5, 10, 20].includes(+raw.near)) s.near = +raw.near;
  for (const k of ["quietFrom", "quietTo"]) if (Number.isInteger(raw[k]) && raw[k] >= 0 && raw[k] < 24) s[k] = raw[k];
@@ -1306,7 +1306,7 @@ function pushStatus() {
 let pushLive=false,pushTimer=0,pushForce=false,pushRetryMs=60000,pushFull=false,pushErr=false,pushBusy=0;
 const syncPlaces = () => [store.get("sky-ideas", {})?.places].flat().filter(x => x?.on && x.n && x.ll?.every(Number.isFinite)).slice(0, 3)
  .map(x => ({ n: String(x.n).slice(0, 20), lat: +x.ll[0].toFixed(4), lon: +x.ll[1].toFixed(4), ...(x.h0 != null && x.h1 != null && x.h0 !== x.h1 ? { h0: x.h0, h1: x.h1 } : {}) }));
-const syncBody = () => ({ places: syncPlaces(), token: pushToken(), ...(savedFake() ? { hold: true } : { lat: +S.me[0].toFixed(4), lon: +S.me[1].toFixed(4) }), acc: S.meAcc ?? null, manual: S.meManual, locAt: S.meAt || Date.now(), alerts: S.alerts, flights: S.flights, hexes: S.watchHex.map(w => w.h), lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, quietFrom: S.quietFrom, quietTo: S.quietTo, sound: S.sound, voice: S.voice, ver: APP_VERSION, tz: -new Date().getTimezoneOffset(), zone: zoneName(), ...(({ digest, pickup, takeoff, dx, watch, vis }) => ({ digest: !!digest, pickup, takeoff, dx, watch, vis }))(store.get("sky-ideas", {}) || {}) });
+const syncBody = () => ({ places: syncPlaces(), token: pushToken(), ...(savedFake() ? { hold: true } : { lat: +S.me[0].toFixed(4), lon: +S.me[1].toFixed(4) }), acc: S.meAcc ?? null, manual: S.meManual, locAt: S.meAt || Date.now(), alerts: S.alerts, flights: S.flights, hexes: S.watchHex.map(w => w.h), lead: S.lead, near: S.near, lang: S.lang, quiet: S.quiet, quietFrom: S.quietFrom, quietTo: S.quietTo, sound: S.sound, voice: S.voice, ver: APP_VERSION, tz: -new Date().getTimezoneOffset(), zone: zoneName(), at: Date.now(), once: S.watchHex.find(w => w.till), ...(({ digest, pickup, takeoff, dx, watch, vis }) => ({ digest: !!digest, pickup, takeoff, dx, watch, vis }))(store.get("sky-ideas", {}) || {}) });
 async function savePushSync(key) {
  try {
  const body = syncBody();

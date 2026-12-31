@@ -118,6 +118,7 @@
     if (DEMO || s.on != null || s.asked) return;
     setSt({ visits: (s.visits || 0) + 1 });
     if ((s.visits || 0) + 1 < 2) return; // לא בפעם הראשונה שפותחים את האפליקציה
+    try { if (localStorage.getItem("sky-design") === "new" && (s.visits || 0) + 1 < 4) return; } catch {} // בעיצוב החדש: לא בביקורים הראשונים
     const tryAsk = (n = 0) => {
       if (busy() || !window.skyIdeas2?.modal) { if (n < 20) setTimeout(() => tryAsk(n + 1), 15000); return; }
       setSt({ asked: Date.now() });

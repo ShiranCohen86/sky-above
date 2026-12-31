@@ -1,4 +1,4 @@
-window.APP_VERSION = "2.60.2";
+window.APP_VERSION = "2.61.0";
 window.CHANGELOG = [
-  { version: "2.60.2", date: "2026-12-31", he: ["כפתור החיפוש מתחלף מיד עם השפה"], en: ["The search button now follows the language at once"] },
+  { version: "2.61.0", date: "2026-12-31", he: ["אפשר להמשיך בלי מיקום"], en: ["Setup goes on without a location"] },
 ];
