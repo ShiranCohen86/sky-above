@@ -40,7 +40,7 @@ test("האפליקציה: התוקף שורד טעינה מחדש, נשלח בס
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8"), line = app.split("\n").find(l => l.includes("Array.isArray(raw.watchHex)"));
   const s = {}; vm.runInNewContext(line, { s, raw: { watchHex: [{ h: "ABC123", n: "A", till: 5 }, { h: "def456", n: "B" }, { h: "aaaaaa", till: "x" }] }, cleanHexes: l => l.map(x => x.toLowerCase()) });
   assert.deepEqual(JSON.parse(JSON.stringify(s.watchHex)), [{ h: "abc123", n: "A", till: 5 }, { h: "def456", n: "B" }, { h: "aaaaaa", n: "" }]);
-  const a = app.indexOf("const syncBody"), src = app.slice(a, app.indexOf("\nasync function savePushSync", a)) + "\nsyncBody()";
+  const a = app.indexOf("let syncBody"), src = app.slice(a, app.indexOf("\nasync function savePushSync", a)) + "\nsyncBody()";
   const go = watchHex => vm.runInNewContext(src, { S: { me: [32, 34], watchHex }, syncPlaces: () => [], pushToken: () => "t", savedFake: () => false, zoneName: () => "z", APP_VERSION: "1", store: { get: () => ({}) } });
   const b = go(s.watchHex); assert.equal(b.once.h, "abc123"); assert.ok(Math.abs(b.at - Date.now()) < 5000); assert.equal(go([{ h: "def456", n: "" }]).once, undefined);
 });
@@ -53,7 +53,7 @@ test("העיצוב החדש כובה באמצע תזכורת: היא נגמרת,
 test("שתי לשוניות: מעקב שהפך לקבוע בלשונית אחת לא נמחק מהעותק הישן באחרת", () => {
   const u8 = readFileSync(new URL("../ui8.js", import.meta.url), "utf8"), a = u8.indexOf("  const endReminder ="), src = u8.slice(a, u8.indexOf("  setTimeout(endReminder", a));
   const S = { watchHex: [{ h: "a", till: 1 }] }, on = {}; let saves = 0;
-  const g = { S, safe: f => f, save() { saves++; }, pushSync() {}, drawFlights() {}, addEventListener: (k, f) => { on[k] = f; } }; vm.createContext(g); vm.runInContext(src + "\nvar end = endReminder;", g);
+  const g = { S, safe: f => f, save() { saves++; }, pushSync() {}, pushSend() {}, syncBody() {}, DEMO: false, store: { get: (k, d) => d }, drawFlights() {}, addEventListener: (k, f) => { on[k] = f; } }; g.window = g; vm.createContext(g); vm.runInContext(src + "\nvar end = endReminder;", g);
   on.storage({ key: "sky-settings", newValue: JSON.stringify({ watchHex: [{ h: "a", n: "" }] }) }); g.end();
   assert.deepEqual(JSON.parse(JSON.stringify(S.watchHex)), [{ h: "a", n: "" }]); assert.equal(saves, 0);
   on.storage({ key: "sky-settings", newValue: null }); on.storage({ key: "sky-theme", newValue: "{}" }); assert.equal(S.watchHex.length, 1);
