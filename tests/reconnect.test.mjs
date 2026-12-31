@@ -126,3 +126,9 @@ test("reconnect: failed revalidation is throttled server-side, quota survives an
   await planesCached(32.05, 34.80, { fetcher: down, now: t0 + 21000, staleMs: 120000 });
   assert.equal(calls, 4, "after the 20s throttle window sources are tried again");
 });
+
+test("reconnect: an answer with old data still counts as a connection", async () => {
+  const g = { DEMO: false, AbortController, noteKind: "", fetchLive: async () => ({ ac: [], age: 95 }), ingest: () => {}, $: () => null, note() {}, t: k => k, planes: new Map(), store: { set() {} } };
+  const { load, at } = vm.runInNewContext("let loadSeq = 0, fails = 0, loadCtl = null, loadInFlight = false, nextLoadAt = 0, loadTimer = 0, lastDataAt = 0, okAt = 0, picked = null, dataPartial, dataStale;\n" + sliceFn("load") + "\n({ load, at: () => [okAt, lastDataAt] });", g);
+  await load(true); const [ok, data] = at(); assert.ok(Date.now() - ok < 5000); assert.ok(Date.now() - data >= 95000);
+});
