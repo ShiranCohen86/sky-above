@@ -354,7 +354,7 @@ test("no sensor: no calibrate button, but a saved calibration can still be reset
 test("calibration is device-only: pointer never sends, sync body never includes camOff", async () => {
   const [ptr, app] = await Promise.all([read("pointer.js"), read("app.js")]);
   assert.doesNotMatch(ptr, /fetch\(|XMLHttpRequest|sendBeacon|WebSocket/, "no server traffic from the compass");
-  const sync = app.slice(app.indexOf("const syncBody"), app.indexOf("const syncBody") + 700);
+  const sync = app.slice(app.indexOf("let syncBody"), app.indexOf("let syncBody") + 700);
   assert.doesNotMatch(sync, /camOff/, "calibration is not in the push-sync body");
   assert.match(ptr, /sky-ideas/, "stored with the existing on-device ideas data (wiped by delete-my-data)");
 });

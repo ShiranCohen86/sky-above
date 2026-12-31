@@ -1136,9 +1136,13 @@
     S.me = null; S.pushOff = true; for (const k of Object.keys(sessionStorage)) if (k.startsWith("sky-")) sessionStorage.removeItem(k);
     location.reload();
   }));
-  // המחיקה עוד רצה שם: דקה בלי רישום להתראות מכאן, אחרת המנוי שנמחק היה נוצר שוב
-  let wipeAt = 0; const baseSend = pushSend; pushSend = async function () { if (Date.now() - wipeAt < 60000) return; return baseSend.apply(this, arguments); };
-  addEventListener("storage", safe(e => { if (e.key === "sky-wipe") wipeAt = e.newValue ? Date.now() : 0; }));
+  // מחיקת נתונים רצה, כאן או בלשונית אחרת: לא נרשמים להתראות ולא שולחים מיקום, גם אם השליחה כבר התחילה. extra.js מחדש את הסימן כל עוד היא רצה
+  let wipeAt = +(DEMO ? 0 : store.get("sky-wipe", 0)) || 0, held = false;
+  const wiping = () => Date.now() - wipeAt < 60000 && (held = true), baseSend = pushSend, baseBody = syncBody;
+  pushSend = async function () { if (wiping()) throw new Error("wipe"); return baseSend.apply(this, arguments); };
+  syncBody = function () { if (wiping()) throw new Error("wipe"); return baseBody.apply(this, arguments); };
+  window.skyWipe = on => { wipeAt = on ? Date.now() : 0; if (!on && held) { held = false; pushSync(true); } }; // המחיקה נכשלה: מה שחיכה נשלח
+  addEventListener("storage", safe(e => { if (e.key === "sky-wipe" && (e.newValue || store.get("sky-settings", null))) window.skyWipe(!!e.newValue); }));
   // לשונית אחרת שינתה את המעקב: מתעדכנים, כדי שהעותק הישן כאן לא ימחק מעקב קבוע שנבחר שם
   addEventListener("storage", safe(e => { const l = e.key === "sky-settings" && JSON.parse(e.newValue || "null")?.watchHex; if (Array.isArray(l)) { S.watchHex = l; drawFlights(); } }));
   setTimeout(endReminder, 5000); setInterval(endReminder, 60000);
