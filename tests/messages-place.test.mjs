@@ -30,3 +30,7 @@ test("a row reached with the keyboard is not under the fixed header, and in Now 
   const pad = +css.match(/:is\(#nearlist,#alerts-sheet,#album-sheet\)\{padding-top:0;scroll-padding-top:(\d+)px\}/)[1], head = +css.match(/>h2\{position:sticky;[^}]*min-height:(\d+)px/)[1]; assert.ok(pad >= head);
   assert.match(read("now.js"), /body\.now-on:not\(:has\(\.sheet:not\(\[hidden\]\)\)\) #update-bar\{top:calc\([^}]*var\(--noteh,0px\)\);bottom:auto\}/);
 });
+test("the share button and the usage switch find their place by the settings link, not by the first privacy link on the page", () => {
+  assert.match(read("index.html"), /<a href="privacy\.html" data-i18n="privacyLink">/);
+  for (const f of ["ideas2.js", "usage.js"]) { assert.match(read(f), /querySelector\('\[data-i18n="privacyLink"\]'\)\?\.closest\("p"\)/, f); assert.doesNotMatch(read(f), /querySelector\('a\[href="privacy\.html"\]'\)/, f); }
+});

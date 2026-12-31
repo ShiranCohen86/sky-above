@@ -131,7 +131,7 @@
   }
   function syncSw() { const el = $("usage-sw"); if (el) el.checked = on(); }
   function buildSetting() {
-    const priv = document.querySelector('a[href="privacy.html"]')?.closest("p");
+    const priv = document.querySelector('[data-i18n="privacyLink"]')?.closest("p");
     if (!priv || $("usage-sw")) return;
     priv.insertAdjacentHTML("beforebegin", `<label class="line"><span id="usage-lbl">${esc(tx("sw"))}</span><input type="checkbox" class="sw" id="usage-sw"></label><p class="hint" id="usage-hint">${esc(tx("swHint"))}</p>`);
     syncSw();
