@@ -3,8 +3,8 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-7203617d74";
-const VERSION = "2.60.2"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-b272536332";
+const VERSION = "2.61.0"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "terms.html", "terms.js", "icons/icon-192.png?v=2.56.0", "icons/icon-512.png?v=2.56.0", "icons/icon-maskable-512.png?v=2.56.0", "icons/apple-touch-icon.png?v=2.56.0"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
@@ -30,7 +30,7 @@ const LEAFLET = /^https:\/\/unpkg\.com\/leaflet@1\.9\.4\/dist\/[\w./-]+$/;
 // אבל אחרי פעם אחת נשמרים ב-STATIC, כדי שיעבדו גם בלי רשת וישרדו עדכון.
 // קודם רשת, כדי שגרסה חדשה תגיע מיד כשהיא זמינה
 const LAZY = new Set(["more.js", "extra.js", "ideas.js", "ideas2.js", "ideas3.js", "ideas4.js", "usage.js", "privacy-card.js", "ideas5.js", "ideas6.js", "ideas7.js", "sat.js", "pointer.js", "board.js", "voice.js", "cats2.js", "ui8.js", "back.js", "sentry.js", "clarity.js"]);
-for (const f of ["design.css", "now.js", "fonts/fredoka-hebrew-wght-normal.woff2", "fonts/fredoka-latin-wght-normal.woff2"]) LAZY.add(f); // MKT-30: רק למי שהדליק את העיצוב החדש
+for (const f of ["design.css", "now.js", "less.js", "fonts/fredoka-hebrew-wght-normal.woff2", "fonts/fredoka-latin-wght-normal.woff2"]) LAZY.add(f); // MKT-30: רק למי שהדליק את העיצוב החדש
 // precache מצומצם (46): רק ה-lazy הראשונים שנטענים כמעט תמיד. השאר
 // (ideas4/usage/pointer/board/voice, ~108KB) נטענים על דרישה ונשמרים
 // ב-STATIC אחרי שימוש ראשון — התקנה/עדכון לא מורידים אותם מראש.

@@ -28,7 +28,7 @@ export function welcome({ saved = {}, S = {}, push = "default", answer = "grante
     planes: new Map(planes.map(p => [p.hex, p])), t: (k, v) => k + (v ? JSON.stringify(v) : ""), esc: s => String(s), catName: c => c.id, label: p => p.hex, typeName: p => p.type, dir: () => "N",
     dataState: () => "ok", save: () => log.push("save"), note: k => log.push("note " + k), drawInactive() {}, pushStatus() {}, restartWatch() {}, pushSync: () => log.push("push on"), pushApi: () => "x", more: async () => {}, showLocExplain() {}, isIOS: false, standalone: false,
     setManual: a => { settings.me = a; settings.meManual = true; log.push("city " + a.join()); },
-    locate: (ask, cb) => { log.push("ask location"); if (gps === "ok") { settings.me = [32, 34.8]; cb(true); } else cb(false, gps === "denied" ? 1 : 3); } });
+    locate: (ask, cb) => { log.push("ask location"); if (gps === "none") return; if (gps === "ok") { settings.me = [32, 34.8]; cb(true); } else cb(false, gps === "denied" ? 1 : 3); } });
   if (!noNotif) { sb.Notification = { permission: push, requestPermission: async () => { log.push("ask notifications"); return sb.Notification.permission = answer; } }; sb.PushManager = {}; }
   sb.window = sb.globalThis = sb; vm.createContext(sb);
   vm.runInContext(cut(app, "let welcomeStep = -1;", "async function recentCtx").replace("let welcomeStep", "var welcomeStep").replace("const permAnswers", "var permAnswers"), sb);

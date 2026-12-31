@@ -1,0 +1,149 @@
+// MKT-33: פחות כלים על המסך. now.js טוען את הקובץ רק כשהעיצוב החדש דלוק. שום נתון שמור לא משתנה ולא נמחק,
+// והגדרה שהוסתרה נשארת גלויה למי שהיא דלוקה אצלו, כדי שתמיד אפשר יהיה לכבות אותה.
+(function () {
+  if (typeof window === "undefined" || window.skyLess) return;
+  // כלים שיוצאים מ"האוסף שלי": הוסרו, הוסתרו, או נמצאים עכשיו במקום אחר (מסך "עכשיו", לוח נתב"ג, האלבום, שיתוף, מרכז הילדים)
+  const OUT = new Set(["mom", "guess", "sky7", "heat", "link", "grp", "wall", "camera", "spots", "busy", "res", "cd", "say", "challenge", "sky4", "departs", "pickup", "day", "records", "week"]);
+  // כלי שנכנס לתוך כלי אחר: כפתור בתוך החלון שלו
+  const INSIDE = { tlv: ["i4:sky", "i2:departs"], "i3:my": ["i7:day", "i2:pickup"], album: ["i2:records"], "i7:year": ["i6:week"] };
+  function items(ITEMS) {
+    for (let i = ITEMS.length - 1; i >= 0; i--) if (OUT.has(ITEMS[i][0])) ITEMS.splice(i, 1);
+    for (const it of ITEMS) { if (it[1] === "labs") it[1] = "special"; if (it[0] === "noise") it[2] = "i7:noise"; if (it[0] === "go") it[1] = "special"; }
+  }
+  // 13 סוגים הפכו לחמש קבוצות. כל סוג נמצא בקבוצה אחת בדיוק, ושאר התנאים תחת "מתקדם"
+  const GROUPS = [["mil", ["fighter", "mil"]], ["heli", ["heli"]], ["big", ["giant", "wide", "four", "cargo"]], ["pax", ["narrow", "il", "prop"]], ["small", ["small", "biz"]]];
+  const TOP = ["over", "sos"], MORE = ["special", "rare", "low", "land", "up"];
+  const groupState = (on, ids) => { const n = ids.filter(i => on.includes(i)).length; return !n ? "off" : n === ids.length ? "on" : "part"; };
+  const groupSet = (on, ids, want) => want ? [...new Set([...on, ...ids])] : on.filter(x => !ids.includes(x));
+  const noteOk = (kind, acted, waiting) => kind !== "win" || acted || waiting;
+  window.skyLess = { noteOk, items, GROUPS, TOP, MORE, INSIDE, OUT, groupState, groupSet };
+  if (typeof document === "undefined" || !document.getElementById?.("nav-closest")) return;
+
+  const TX = {
+    he: { g_mil: "צבאיים", g_heli: "מסוקים", g_big: "גדולים וענקים", g_pax: "מטוסי נוסעים", g_small: "קטנים ומנהלים", d_mil: "מטוסי קרב ומטוסים צבאיים", d_big: "רחבי גוף, ג'מבו, 4 מנועים ומטען", d_pax: "כולל חברות ישראליות ומטוסי מדחף", d_small: "מטוסים קטנים ומטוסי מנהלים",
+      part: "חלק מהסוגים", types: "סוגי מטוסים", adv: "מתקדם", advH: "רדיוס, תנאים נוספים ובדיקת התראות", filter: "סינון", only: "רק הסוגים שלי", up: "עולה", down: "יורד", more: "עוד כאן" },
+    en: { g_mil: "Military", g_heli: "Helicopters", g_big: "Large and giant", g_pax: "Airliners", g_small: "Small and business", d_mil: "Fighter jets and military aircraft", d_big: "Wide-body, jumbo, 4 engines and cargo", d_pax: "Including Israeli airlines and propeller planes", d_small: "Small planes and business jets",
+      part: "Some of these types", types: "Plane types", adv: "Advanced", advH: "Distance, more conditions and alert checks", filter: "Filter", only: "Only my types", up: "climbing", down: "descending", more: "Also here" }
+  };
+  window.skyLess.TX = TX;
+  const tx = k => TX[S.lang][k] ?? k, safe = f => function () { try { return f.apply(this, arguments); } catch (e) { if (window.skyUi8Debug) console.error(e); } };
+  const css = document.createElement("style");
+  css.textContent = `
+html.sky3 .less3,html.sky3 #sheet :is(.follow,.u8-solo-b,.ics,.trailkey,.sdet .tags,.stats>div[title]),html.sky3 #layers [data-lx=legend],html.sky3 #gb-kid-btn,html.sky3 #gb-class-btn,html.sky3 #gb-voice-now{display:none!important}
+html.sky3 #layers [data-id]:is([data-id=street],[data-id=dark])[aria-checked=false]{display:none}
+html.sky3 .sheet-btns button.watch:not([hidden]){order:-1;grid-column:1/-1;background:var(--sky);color:var(--on-sky)}
+html.sky3 .ac:not(.sel){--c:var(--yellow)!important}
+html.sky3 .u8-chips:not(.open){display:none}
+html.sky3 button.less-f.less-f{grid-column:1/-1;justify-self:start;min-height:48px;padding:0 16px;border-radius:var(--rad-full);background:var(--paper);border:0;box-shadow:var(--shadow);font:600 var(--fs-3)/1 var(--f-head);color:var(--text)}
+html.sky3 .less-f[aria-expanded=true]{background:var(--sky);color:var(--on-sky)}
+.less-f+.less-f{margin-inline-start:0}
+.less-in{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.less-in button{flex:1 1 140px}
+.less-d{display:block;color:var(--muted);font-size:var(--fs-2);font-weight:400}`;
+  document.head.appendChild(css);
+
+  // ---------- סוגי ההתראות ----------
+  const catRow = c => `<label class="cat"><span class="nm">${esc(catName(c))}</span><input type="checkbox" class="sw" data-cat="${c.id}"${S.alerts.includes(c.id) ? " checked" : ""}></label>`;
+  const byId = id => CATS.find(c => c.id === id);
+  const baseCats = drawCats;
+  drawCats = function () {
+    baseCats.apply(this, arguments);
+    const grp = ([k, ids]) => { const st = groupState(S.alerts, ids), d = st === "part" ? tx("part") : TX[S.lang]["d_" + k] || ""; return `<label class="cat"><span class="nm">${esc(tx("g_" + k))}${d ? `<small class="less-d">${esc(d)}</small>` : ""}</span><input type="checkbox" class="sw" data-grp="${k}"${st === "off" ? "" : " checked"}></label>`; };
+    $("cats").innerHTML = TOP.map(id => catRow(byId(id))).join("") + `<p class="hint">${esc(t("sosNote"))}</p><h3 class="cat-h">${esc(tx("types"))}</h3>` + GROUPS.map(grp).join("");
+    const m = $("less-cats"); if (m) m.innerHTML = MORE.map(id => catRow(byId(id))).join("");
+  };
+  document.addEventListener("change", safe(e => {
+    const g = e.target.dataset?.grp, c = e.target.closest?.("#less-cats") && e.target.dataset.cat; if (!g && !c) return;
+    const ids = g ? GROUPS.find(x => x[0] === g)[1] : [c];
+    S.alerts = groupSet(S.alerts, ids, e.target.checked); save(); pushSync(true); drawCats();
+    document.querySelector(g ? `[data-grp="${g}"]` : `#less-cats [data-cat="${c}"]`)?.focus();
+  }));
+
+  // ---------- הגדרות ----------
+  const line = id => $(id)?.closest(".line"), hintOf = el => { const n = el?.nextElementSibling; return n?.matches?.("p.hint") && !n.querySelector("button,select,input") ? n : null; };
+  const hide = (id, off) => { const el = line(id); if (!el) return; el.classList.toggle("less3", off); hintOf(el)?.classList.toggle("less3", off); };
+  function advanced() {
+    let a = $("less-adv"); const near = line("near"), host = near?.closest('[data-u8g2="alerts"]') || a?.parentNode; if (!host) return;
+    if (!a) {
+      a = document.createElement("details"); a.className = "sub"; a.id = "less-adv"; a.dataset.keep = "1";
+      a.innerHTML = `<summary></summary><p class="hint" id="less-adv-h"></p><div id="less-cats"></div>`; host.appendChild(a); drawCats();
+    }
+    a.querySelector("summary").textContent = tx("adv"); $("less-adv-h").textContent = tx("advH");
+    for (const id of ["near", "gb-win", "i7-vis", "i7-flip"]) { const el = line(id); if (el && !a.contains(el)) { const h = hintOf(el); a.insertBefore(el, $("less-cats")); if (h) a.insertBefore(h, $("less-cats")); } }
+    const d = $("diag-box"); if (d && !a.contains(d)) a.appendChild(d);
+  }
+  const settings = safe(() => {
+    advanced(); news();
+    for (const id of ["colorByType", "only", "i6-night", "i7-save", "i6-watch"]) hide(id, !$(id)?.checked);
+    hide("u8-labs", true); hide("u8-quiet", !!$("u8-quiet")?.checked); hide("voice-lang", (S.voiceLang || "auto") === "auto");
+    for (const o of $("layer")?.options || []) o.hidden = o.disabled = (o.value === "street" || o.value === "dark") && o.value !== S.layer;
+  });
+
+  // ---------- מפה: כפתור סינון אחד, ושובל בצבע אחד ----------
+  altColor = m => m == null ? "#64748b" : "#ff5a36";
+  function filter() {
+    const chips = $("u8-chips"); if (!chips) return;
+    let b = $("less-f");
+    if (!b) {
+      chips.insertAdjacentHTML("beforebegin", `<button class="less-f" id="less-f" aria-expanded="false" aria-controls="u8-chips"></button>`); b = $("less-f");
+      chips.insertAdjacentHTML("afterend", `<button class="less-f" id="less-only" aria-pressed="false" hidden></button>`);
+      b.addEventListener("click", () => { const o = chips.classList.toggle("open"); b.setAttribute("aria-expanded", o); filter(); });
+      $("less-only").addEventListener("click", () => { $("only").click(); filter(); });
+    }
+    if (b.textContent !== tx("filter")) b.textContent = tx("filter");
+    // סינון פעיל תמיד נראה, כדי שלא ייראה כאילו נעלמו מטוסים
+    if (chips.querySelector("[aria-pressed=true],.u8-clr") && !chips.classList.contains("open")) { chips.classList.add("open"); b.setAttribute("aria-expanded", "true"); }
+    const o = $("less-only"); o.hidden = S.only || !chips.classList.contains("open"); if (o.textContent !== tx("only")) o.textContent = tx("only");
+  }
+
+  // ---------- כרטיס המטוס ----------
+  const baseSheet = drawSheet;
+  drawSheet = function () {
+    const r = baseSheet.apply(this, arguments);
+    try {
+      const p = planes.get(picked), sh = $("sheet"); if (!p || !sh) return r;
+      for (const d of sh.querySelectorAll(".stats>div")) for (const n of d.childNodes) if (n.nodeType === 3 && /[▲▼]/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace("▲", "· " + tx("up")).replace("▼", "· " + tx("down"));
+      const v = sh.querySelector(".sdet .ssec"), txt = [p.altM != null ? fmt(p.altM / .3048) + " " + t("ft") : "", p.trackKnown ? dir(p.track) : ""].filter(Boolean).join(" · ");
+      if (v && v.textContent !== txt) v.textContent = txt;
+    } catch (e) { if (window.skyUi8Debug) console.error(e); }
+    return r;
+  };
+  // שורה אחת על עננים וראות, ובלי הערכת רעש
+  function oneLine() { if (typeof window.skyLine4 !== "function" || window.skyLine4.less) return; window.skyLine4 = p => { if (!p || p.stale || (window.seeLine?.(p))) return ""; const v = window.skyCloudText4?.(p); return v ? `<p class="eta seeit">${esc(v)}</p>` : ""; }; window.skyLine4.less = true; }
+
+  // ---------- הודעות ----------
+  // הודעת הישג לא קופצת לפני שהמשתמש עשה משהו בעצמו. מסך הפתיחה לא נחשב, ומי שמחכה לטיסה בשדה תמיד מקבל את ההודעה עליה
+  let acted = false;
+  for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, e => { if (!e.target.closest?.("#welcome")) acted = true; }, true);
+  const baseNote = note;
+  note = function (text, retry, kind) { if (!noteOk(kind, acted, !!store.get("sky-ideas", null)?.pickup)) return; return baseNote.apply(this, arguments); };
+  function news() {
+    const v = $("version"); if (!v || typeof CHANGELOG === "undefined") return;
+    let d = $("less-news"); if (!d) { v.insertAdjacentHTML("beforebegin", `<details class="sub" id="less-news"><summary></summary><ul></ul></details>`); d = $("less-news"); }
+    const h = CHANGELOG.slice(0, 3).flatMap(e => e[S.lang] || e.he).map(x => `<li>${esc(x)}</li>`).join("");
+    d.firstChild.textContent = t("whatsNew"); if (d.lastChild.__h !== h) { d.lastChild.__h = h; d.lastChild.innerHTML = h; }
+  }
+
+  // ---------- כלי בתוך כלי ----------
+  function inside(id) {
+    const list = (INSIDE[id] || []).filter(k => window.skyTools?.[k]); if (!list.length) return;
+    const host = id === "tlv" ? document.querySelector(".tlvboard .tb-chips") : id === "album" ? $("album-body") : [...document.querySelectorAll(".modal-backdrop.i2 .i2-body")].pop();
+    if (!host) return false; if (host.parentNode.querySelector(".less-in")) return true;
+    const w = document.createElement("div"); w.className = "less-in"; w.setAttribute("role", "group"); w.setAttribute("aria-label", tx("more"));
+    w.innerHTML = list.map(k => `<button class="wide" data-less="${k}">${esc(skyUi8.deEmoji(skyTools[k].label()))}</button>`).join("");
+    host.insertAdjacentElement(id === "tlv" ? "beforebegin" : "afterend", w);
+    w.addEventListener("click", e => {
+      const k = e.target.closest("[data-less]")?.dataset.less; if (!k) return; e.stopPropagation();
+      if (id === "tlv") document.querySelector(".tlvboard .tb-x")?.click(); else if (id === "album") $("album-x").click(); else w.closest(".modal-backdrop")?.querySelector(".i2-x")?.click();
+      setTimeout(() => skyTools[k].run(), 60);
+    });
+    return true;
+  }
+  const attach = (id, n = 0) => { if (inside(id) === false && n < 20) setTimeout(() => attach(id, n + 1), 100); };
+  addEventListener("skytool", e => setTimeout(() => attach(e.detail), 0));
+  $("tlv-open")?.addEventListener("click", () => attach("tlv"));
+
+  const beat = safe(() => { oneLine(); filter(); if (!$("settings").hidden) settings(); });
+  addEventListener("hashchange", () => setTimeout(beat, 120)); addEventListener("skylang", () => setTimeout(() => { safe(drawCats)(); beat(); }, 120));
+  setInterval(() => { if (!document.hidden) beat(); }, 1000);
+  safe(drawCats)(); beat();
+})();

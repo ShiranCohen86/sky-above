@@ -132,6 +132,9 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
 <svg class="now-land" viewBox="0 0 360 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60V24h18V8h26v24h14V4h40v18h22V0h16v40h24V26h30v20h16V6h22v30h18V24h28v26h20V10h18v24h24V20h24v30h20v10Z" fill="#1b4f86"/><path d="M0 60V44q90-16 180-6t180-4v26z" fill="#143c68"/></svg>
 <div class="now-dir" aria-hidden="true"></div></div><div class="now-card card3"></div><p class="sr-only" aria-live="polite"></p>`;
   $("main").insertBefore(box, $("sheet"));
+  // מסך הפתיחה כבר פתוח: גם המסך הזה לא מגיב מאחוריו, וכשהוא נסגר הפוקוס לא הולך לאיבוד
+  const wel = $("welcome"); box.inert = !wel.hidden;
+  new MutationObserver(() => { if (wel.hidden) { box.inert = false; const a = document.activeElement; if (open && (!a || a === document.body || a === $("count"))) nav.focus(); } }).observe(wel, { attributes: true, attributeFilter: ["hidden"] });
   const q = s => box.querySelector(s), nBox = q(".now-n"), sky = q(".now-sky"), ps = q(".now-ps"), pathEl = q(".now-path path"), dirs = q(".now-dir"), card = q(".now-card"), live = q("[aria-live]");
   let open = false, want = "", centre = null, main = null, said = "";
   const put = (el, h) => { if (el.__h !== h) { el.__h = h; el.innerHTML = h; return true; } };
@@ -251,10 +254,11 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
   $("nav-map").addEventListener("click", () => show(false), true);
   $("sheet").addEventListener("click", e => { if (e.target.closest(".follow")) show(false); }, true); // "במרכז" הוא פעולה על המפה
   addEventListener("skytool", e => { if (e.detail === "i7:replay" || e.detail === "i6:res") show(false); }); // רק שני הכלים האלה מציירים על המפה
-  let arranged = false;
+  let arranged = false; const born = Date.now(); if (typeof loadJs === "function") loadJs("less.js").then(() => names()).catch(() => {});
   function arrange() {
     const u = globalThis.skyUi8, d = $("nav-disc"), set = $("nav-settings"); if (arranged || !u?.SECS || !d || !set) return;
-    arranged = true; collection(u); u.drawDisc();
+    if (!window.skyLess && Date.now() - born < 8000) return; // מחכים לרשימה המצומצמת; בלי הקובץ נשארים כל הכלים
+    arranged = true; collection(u); window.skyLess?.items(u.ITEMS); u.drawDisc();
     d.querySelector("span").textContent = tx("coll"); d.querySelector("svg").innerHTML = '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>';
     set.classList.add("now-set"); document.body.insertBefore(set, $("main"));
     // יוצאים מההגדרות: הפוקוס חוזר לכפתור שפתח אותן, אחרי שהמסך חזר

@@ -74,5 +74,5 @@ test("eight colours, three corners, five spaces, 52px buttons, one yellow and on
 test("the new files work offline once loaded: the worker keeps them on demand and never downloads them up front", () => {
   const src = read("sw.js"), cut = src.slice(0, src.indexOf("self.addEventListener")), g = { self: { addEventListener() {}, location: { origin: "https://x" } } };
   const { LAZY, SHELL } = vm.runInNewContext(cut + ";({LAZY:[...LAZY],SHELL:typeof SHELL==='undefined'?[]:[...SHELL]})", g);
-  for (const f of ["design.css", "now.js", "fonts/fredoka-hebrew-wght-normal.woff2", "fonts/fredoka-latin-wght-normal.woff2"]) { assert.ok(LAZY.includes(f), f); assert.ok(!SHELL.some(x => x.includes(f)), f); }
+  for (const f of ["design.css", "now.js", "less.js", "fonts/fredoka-hebrew-wght-normal.woff2", "fonts/fredoka-latin-wght-normal.woff2"]) { assert.ok(LAZY.includes(f), f); assert.ok(!SHELL.some(x => x.includes(f)), f); }
 });

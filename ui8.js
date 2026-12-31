@@ -3,6 +3,7 @@
 // הכפתורים המקוריים נשארים (מוסתרים), והמסכים החדשים לוחצים עליהם, כך שכל לוגיקה קיימת ממשיכה לעבוד.
 // הכל עטוף ב-try, כדי שתקלה כאן לא תפיל את המפה.
 (function () {
+  const loose = el => el?.closest("[data-keep]") ? null : el; // MKT-33: מה שעבר ל"מתקדם" נשאר שם
   if (typeof window === "undefined" || window.skyUi8) return;
   // MKT-30: מערכת העיצוב החדשה, כבויה אצל כולם. ?design=new מדליק אותה במכשיר הזה בלבד, ו-?design=old מכבה
   try {
@@ -260,7 +261,7 @@
   function runItem(k) {
     const it = ITEMS.find(x => x[0] === k); if (!it) return;
     closeDisc(false); watchFocusBack();
-    if (k === "noise") { noiseHub(); return; }
+    if (k === "noise" && !it[2]) { noiseHub(); return; }
     if (k === "kids") { window.skyIdeas?.openKids?.(); return; }
     useTool(it[2]);
   }
@@ -793,7 +794,7 @@
   // הצמתים עצמם עוברים מקום (לא נבנים מחדש), כך שכל מזהה, מאזין ולוגיקה ממשיכים לעבוד.
   const lineOf = id => $(id)?.closest(".line");
   function moveLine(id, target, before) {
-    const ln = lineOf(id); if (!ln || !target || ln.parentNode === target) return;
+    const ln = loose(lineOf(id)); if (!ln || !target || ln.parentNode === target) return;
     const hint = ln.nextElementSibling?.matches?.("p.hint") && !ln.nextElementSibling.querySelector("button,select,input") ? ln.nextElementSibling : null;
     if (before && before.parentNode === target) { target.insertBefore(ln, before); if (hint) target.insertBefore(hint, before); }
     else { target.appendChild(ln); if (hint) target.appendChild(hint); }
@@ -901,7 +902,7 @@
     // "עוד בשמיים": סיכום הערב הוא התראה
     if ($("ideas-set")) moveLine("digest-sw", alertsG, $("diag-box"));
     // אבחון שנבנה מאוחר לתוך קבוצת הקול (qt) חוזר להתראות
-    const diag = $("diag-box");
+    const diag = loose($("diag-box"));
     if (diag && diag.parentNode !== alertsG) alertsG.appendChild(diag);
     moveLine("i7-vis", alertsG, diag);
     moveLine("i6-watch", alertsG, diag);

@@ -79,3 +79,11 @@ test("the first screen shows the nearest live plane, says when it is only an exa
   assert.match(w.screen().plane, /welcomeNearTlv.*NEAR.*12\.0/); assert.doesNotMatch(w.screen().plane, /OLD|FAR/);
   const none = welcome({ planes: [p("OUT", 95)] }); await none.start(); assert.equal(none.screen().plane, "welcomePlaneNone");
 });
+
+test("the location dialog is left unanswered: the button comes back with a way on", async () => {
+  const w = welcome({ gps: "none" }); await w.start(); await w.tap("welcome-go"); await w.tap("welcome-go");
+  assert.equal(w.$("welcome-go").disabled, true, "waiting"); assert.equal(w.screen().step, 1);
+  w.sb.late(); await w.settle();
+  assert.equal(w.$("welcome-go").disabled, false); assert.equal(w.screen().step, 1); assert.match(w.screen().msg, /welcomeLocNoAnswer/);
+  await w.tap("welcome-skip"); assert.equal(w.screen().step, 2);
+});

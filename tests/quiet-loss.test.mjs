@@ -148,7 +148,7 @@ test("an app that stays open renews the subscription on return and every hour, b
 });
 test("welcome screen: the button turns into a confirmation, and an approval that brought no location is taken back", () => {
   const more = read("more.js"), kept = new Map(), S = { me: null }; let done, click; const go = { disabled: false, focus() {} };
-  const sb = { S, moreOnce: true, welcomeDone: false, welcomeStep: 1, welcomeGoAt: 0, gpsAsked: false, welcomeMsg: "", Date, recordPerm() {}, welcomeLocApplies: () => true, drawWelcome() {}, setWelcomeStep: s => { sb.welcomeStep = s; }, welcomeNext: () => 2, closeWelcome() {},
+  const sb = { setTimeout() {}, S, moreOnce: true, welcomeDone: false, welcomeStep: 1, welcomeGoAt: 0, gpsAsked: false, welcomeMsg: "", Date, recordPerm() {}, welcomeLocApplies: () => true, drawWelcome() {}, setWelcomeStep: s => { sb.welcomeStep = s; }, welcomeNext: () => 2, closeWelcome() {},
     store: { set: (k, v) => kept.set(k, v), get: (k, d) => kept.get(k) ?? d }, t: k => k, $: () => ({ ...go, addEventListener: (k, f) => { click = f; } }), locate: (f, d) => { done = d; } };
   sb.window = sb; vm.createContext(sb); vm.runInContext(seg(more, 'if (moreOnce) $("welcome-go").addEventListener("click"', "  // צעד 3: ההסבר") + "});", sb);
   const tap = (held, ok, code) => { sb.welcomeGoAt = 0; click(); if (held) sb.gpsHeld = held; done(ok, code); };
