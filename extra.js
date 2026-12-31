@@ -30,6 +30,7 @@ async function wipeData() {
   try { const st = await caches.open("sky-static"); for (const r of await st.keys()) if (/arcgis|openstreetmap|opentopomap/.test(r.url)) await st.delete(r); } catch {}
   if (gap || late()) await drop(); // לשונית אחרת יכלה להירשם שוב ולשמור עותק
   try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s).filter(k => k.startsWith("sky-"))) s.removeItem(k); } catch {}
+  window.skyGone = true; // ideas5.js לא שומר את מקום המפה אחרי המחיקה
   S.me = null; // הסנכרון של סגירת הדף (pagehide) לא שולח את המיקום שוב
   location.href = "./";
 }

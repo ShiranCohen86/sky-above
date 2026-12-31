@@ -32,7 +32,6 @@
   const css = document.createElement("style");
   css.textContent = `
 html.sky3 .less3,html.sky3 #sheet :is(.follow,.u8-solo-b,.ics,.trailkey,.sdet .tags,.stats>div[title]),html.sky3 #layers [data-lx=legend],html.sky3 #gb-kid-btn,html.sky3 #gb-class-btn,html.sky3 #gb-voice-now{display:none!important}
-html.sky3 #layers [data-id]:is([data-id=street],[data-id=dark])[aria-checked=false]{display:none}
 html.sky3 .sheet-btns{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 html.sky3 .sheet-btns button.watch:not([hidden]){order:-1;grid-column:1/-1;background:var(--sky);color:var(--on-sky)}
 html.sky3:not(.less-ct) .ac:not(.sel){--c:var(--yellow)!important}
@@ -82,7 +81,6 @@ html.sky3 .less-f[aria-expanded=true]{background:var(--sky);color:var(--on-sky)}
     for (const id of ["colorByType", "only", "i6-night", "i7-save", "i6-watch"]) { if ($(id)?.checked) shown.add(id); hide(id, !shown.has(id)); } // נשאר עד שיוצאים מההגדרות, כדי שאפשר יהיה להתחרט
     hide("u8-labs", true); if ($("u8-quiet") && !$("u8-quiet").checked) shown.add("u8-quiet"); if ((S.voiceLang || "auto") !== "auto") shown.add("voice-lang");
     for (const id of ["u8-quiet", "voice-lang"]) hide(id, !shown.has(id));
-    for (const o of $("layer")?.options || []) o.hidden = o.disabled = (o.value === "street" || o.value === "dark") && o.value !== S.layer;
   });
 
   // ---------- מפה: כפתור סינון אחד, ושובל בצבע אחד ----------

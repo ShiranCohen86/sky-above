@@ -156,7 +156,7 @@ sosSay: "שימו לב, מטוס במצוקה", followedFlight: "עקבת אחר
 flightsTitle: "טיסות שאני עוקב אחריהן", flightsPh: "למשל LY315", flightsAdd: "מספר טיסה להוספה", flightsAddBtn: "להוסיף", flightsFull: "אפשר לעקוב אחרי עד {n} טיסות. הסר אחת כדי להוסיף.",
 voiceStyle: "סגנון קול", voiceNormal: "רגיל", voiceTower: "מגדל פיקוח", voiceLang: "שפת הקול", voiceAuto: "כמו שפת האפליקציה", voiceSampleBtn: "האזנה לדוגמה", sayFlight: "טיסה {f}", sayRoute: "מ-{a} ל-{b}", towerHead: "הכרזת מגדל פיקוח", voiceFail: "לא הצלחתי להשמיע קול במכשיר. בדוק שקול בעברית מותקן ושהעוצמה פתוחה.", voiceNoLang: "לא נמצא קול ב{lang} במכשיר; ההכרזה תישמע בשפת האפליקציה. אפשר להתקין קול בהגדרות המכשיר",
 album: "אלבום המטוסים שלי", albumOpen: "📒 לפתוח את האלבום", albumNew: "מדבקה חדשה באלבום: {name}",
-layers: { terrain: "שטח ומדינות", street: "רגילה", sat: "לוויין", dark: "לילה" }
+layers: { terrain: "שטח ומדינות", street: "רחובות", sat: "לוויין", dark: "לילה" }
 },
 en: {
 title: "Sky Above", mapLabel: "Map of the planes within 90 km", settings: "Settings", mapType: "Map type", myLocation: "Back to my location", back: "Back to the map", close: "Close",
@@ -219,10 +219,10 @@ function applyLang() {
 }
 const HERE = "HERE, Garmin", OSMC = "© OpenStreetMap contributors";
 const LAYERS = {
- terrain: { attr: HERE + ", " + OSMC, max: 19, k: "topographic" },
- street: { attr: HERE + ", " + OSMC, max: 19, k: "streets" },
- sat: { attr: "Maxar, Earthstar Geographics", max: 19, labels: { max: 19, k: "imagery/labels" } },
- dark: { attr: HERE, max: 16, k: "dark-gray" }
+ terrain: { attr: HERE + ", " + OSMC, k: "topographic" },
+ street: { attr: HERE + ", " + OSMC, k: "streets" },
+ sat: { attr: "Maxar, Earthstar Geographics", labels: { k: "imagery/labels" } },
+ dark: { attr: HERE, nat: 16, k: "dark-gray" }
 };
 const CARTO = { topographic: "light_all", streets: "rastertiles/voyager", "dark-gray": "dark_all" };
 let osmMode = !globalThis.ESRI_KEY, carto = 0;
@@ -231,11 +231,11 @@ const mapSrc = k => osmMode ? "osm" : CARTO[k] && globalThis.CARTO_KEY && (carto
 const mapStep = k => { const s = mapSrc(k); return s !== "osm" && CARTO[k] && globalThis.CARTO_KEY && (carto = s === "esri" ? 1 : 2); };
 const link = (u, t) => `<a href="https://${u}" target="_blank" rel="noopener">${t}</a>`;
 const mapAttr = (l, s) => s === "esri" ? link("www.esri.com", "Powered by Esri") + (l.attr ? " | " + l.attr : "") : link("www.openstreetmap.org/copyright", OSMC) + (s === "carto" ? ", " + link("carto.com/attributions", "© CARTO") : "");
-function tiles(l, max = l.max, osm) {
+function tiles(l, max = 19, osm) {
  const s = osm ? "osm" : mapSrc(l.k), o = { attribution: mapAttr(l, s), maxZoom: max }, q = "?token=" + encodeURIComponent(globalThis.ESRI_KEY);
  if (s === "osm") return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { ...o, maxZoom: 19 });
  if (s === "carto") return L.tileLayer("https://{s}.basemaps.cartocdn.com/" + CARTO[l.k] + "/{z}/{x}/{y}{r}.png?key=" + encodeURIComponent(globalThis.CARTO_KEY), { ...o, subdomains: "abcd" });
- if (l.k) return L.tileLayer("https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/" + l.k + "/static/tile/{z}/{y}/{x}" + q, { ...o, tileSize: 512, zoomOffset: -1 });
+ if (l.k) return L.tileLayer("https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/" + l.k + "/static/tile/{z}/{y}/{x}" + q, { ...o, tileSize: 512, zoomOffset: -1, maxNativeZoom: l.nat });
  return L.tileLayer("https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" + q, o);
 }
 let booted;const failRoute=()=>{if(booted)return;const s=location.hash==="#settings";$("settings").hidden=!s;$("main").hidden=s;setNav(s?"nav-settings":"nav-map");if(s)scrollTo(0,0)};

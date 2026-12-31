@@ -210,14 +210,38 @@
     };
     alertWording.__i5 = true;
   }
-  // סריקה 6, 95: עדכון גרסה שקט לא זורק את המפה חזרה לבית: המרכז והזום נשמרים לפני הטעינה ומוחזרים אחריה
-  if (typeof applyUpdate === "function" && !applyUpdate.__i5) {
-    const au = applyUpdate;
-    applyUpdate = function () { try { const c = map.getCenter(); sessionStorage.setItem("sky-view", JSON.stringify({ at: Date.now(), c: [c.lat, c.lng], z: map.getZoom(), p: picked || null })); } catch {} return au(); };
-    applyUpdate.__i5 = true;
+  // רענון, עדכון גרסה או חזרה מעמוד אחר לא מאבדים את המקום: המפה, המטוס הפתוח, הגלילה בהגדרות וטיוטת המשוב.
+  // בלשונית הזו בלבד (sessionStorage), חצי שעה, ובלי לכתוב אחרי מחיקת נתונים. קישור להתראה או לשיתוף קודם למקום השמור
+  const VIEW = "sky-view", VIEW_MS = 18e5, setOpen = () => [...document.querySelectorAll("#settings details[open]")];
+  const setKey = d => d.id || d.dataset.u8g2 || d.querySelector("summary")?.textContent || "";
+  function keepView() {
+    try {
+      if (DEMO || window.skyGone || !localStorage.getItem("sky-settings")) return sessionStorage.removeItem(VIEW);
+      const c = map.getCenter(), on = location.hash === "#settings", text = $("fb-text")?.value;
+      sessionStorage.setItem(VIEW, JSON.stringify({ at: Date.now(), c: [c.lat, c.lng], z: map.getZoom(), p: picked || null, min: $("sheet").classList.contains("min"),
+        ...(on ? { y: scrollY, open: setOpen().map(setKey), q: $("set-search")?.value || "" } : {}), ...(text ? { fb: text } : {}) }));
+    } catch {}
   }
-  try { const v = JSON.parse(sessionStorage.getItem("sky-view") || "null"); sessionStorage.removeItem("sky-view");
-    if (v && Date.now() - v.at < 120000 && Array.isArray(v.c) && typeof map !== "undefined") { map.setView(v.c, v.z || 9, { animate: false }); if (v.p && planes.get(v.p) && typeof pick === "function") pick(v.p); } } catch {}
+  function backView() {
+    let v; try { v = JSON.parse(sessionStorage.getItem(VIEW) || "null"); sessionStorage.removeItem(VIEW); } catch {}
+    if (!v || !(Date.now() - v.at < VIEW_MS) || !Array.isArray(v.c)) return;
+    const fb = $("fb-text"); if (v.fb && fb && !fb.value) { fb.value = v.fb; fb.dispatchEvent(new Event("input")); }
+    if (/[?&](focus|demo|f|group)=/.test(location.search)) return;
+    const start = Date.now(), late = () => lastAct > start; // נגיעה של המשתמש קודמת לשחזור
+    map.setView(v.c, v.z || 9, { animate: false });
+    const settle = n => { // המטוסים וההגדרות מגיעים אחרי הטעינה
+      let more = false;
+      if (v.p && !picked && !late()) { if (planes.get(v.p)) { pick(v.p); $("sheet").classList.toggle("min", !!v.min); map.setView(v.c, v.z || 9, { animate: false }); } else more = true; }
+      if (v.y != null && location.hash === "#settings" && !late()) {
+        for (const d of document.querySelectorAll("#settings details")) d.open = v.open.includes(setKey(d));
+        const q = $("set-search"); if (q && v.q && q.value !== v.q) { q.value = v.q; filterSettings(); }
+        scrollTo(0, v.y); more ||= n < 4;
+      }
+      if (more && n < 20) setTimeout(settle, 500, n + 1);
+    };
+    settle(0);
+  }
+  addEventListener("pagehide", keepView);
   // סריקה 6, 96: כיבוי שנכשל אומר שההתראות עוד עלולות להגיע, ולא "מחיקה"
   if (typeof TXT === "object") { Object.assign(TXT.he, { pushOffFail: "לא הצלחתי לכבות את ההתראות בשרת, אז הן עוד עלולות להגיע. נסה שוב כשיש חיבור." }); Object.assign(TXT.en, { pushOffFail: "Couldn't turn off notifications on the server, so they may still arrive. Try again when you're online." }); }
   // ביקורת P1-SCALE-1: אפליקציה פתוחה בלי שום נגיעה 3 דקות (טאבלט על השולחן, טלוויזיה) שואלת כל 20 שניות ולא כל 8.
@@ -255,4 +279,5 @@
   }, true);
   applyTheme(); setup(); setTimeout(checkFixed, 4000);
   window.skyIdeas5 = { checkFixed, drawChips, filterSettings, shorten, applyTheme, theme, setFilter: g => { typeFilter = g; } };
+  backView();
 })();

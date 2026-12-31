@@ -1,0 +1,46 @@
+// רענון לא מאבד את המקום: המפה, המטוס הפתוח, ההגדרות והטיוטה. ורחובות ולילה זמינים בתפריט
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const read = f => readFileSync(new URL("../" + f, import.meta.url), "utf8"), i5 = read("ideas5.js");
+const code = i5.slice(i5.indexOf('  const VIEW = "sky-view"'), i5.indexOf('  addEventListener("pagehide", keepView);'));
+const box = seed => { const o = { ...seed }; return { o, getItem: k => o[k] ?? null, setItem: (k, v) => { o[k] = v; }, removeItem: k => { delete o[k]; } }; };
+function tab({ ses = box(), local = { "sky-settings": "{}" }, hash = "", search = "", planes = new Map(), now = 1e9, demo = false } = {}) {
+  const els = { sheet: { cls: new Set(), classList: { contains: c => els.sheet.cls.has(c), toggle: (c, on) => { on ? els.sheet.cls.add(c) : els.sheet.cls.delete(c); } } }, "fb-text": { value: "", dispatchEvent() { els.fired = true; } }, "set-search": { value: "" } };
+  const det = ["alerts", "map", "app"].map(k => ({ id: "", dataset: { u8g2: k }, open: false, querySelector: () => null }));
+  const x = { ses, els, det, clock: now, view: [[32, 34], 9], picked: null, timers: [], scrolled: null, y: 0, win: {}, act: 0 };
+  const map = { getCenter: () => ({ lat: x.view[0][0], lng: x.view[0][1] }), getZoom: () => x.view[1], setView: (c, z) => { x.view = [c, z]; } };
+  Object.assign(x, new Function("DEMO", "sessionStorage", "localStorage", "map", "$", "document", "location", "planes", "pick", "filterSettings", "scrollTo", "setTimeout", "Date", "window", "Event", "g",
+    "with (g) {" + code + "return { keepView, backView }; }")(demo, ses, box(local), map, i => els[i], { querySelectorAll: s => /\[open\]/.test(s) ? det.filter(d => d.open) : det }, { hash, search }, planes,
+    h => { x.picked = h; }, () => { x.filtered = true; }, (a, b) => { x.scrolled = b; }, (f, ms, n) => x.timers.push(() => f(n)), { now: () => x.clock }, x.win, class {}, { get picked() { return x.picked; }, get scrollY() { return x.y; }, get lastAct() { return x.act; } }));
+  x.run = n => { for (let i = 0; i < n; i++) x.timers.splice(0).forEach(f => f()); };
+  return x;
+}
+test("a refresh returns to the same place, zoom and open plane, also when the planes arrive late", () => {
+  const a = tab(); a.view = [[31.5, 35], 13]; a.picked = "abc123"; a.els.sheet.cls.add("min"); a.els["fb-text"].value = "half a thought"; a.keepView();
+  const planes = new Map(), b = tab({ ses: a.ses, planes, now: 1e9 + 3000 }); b.backView();
+  assert.deepEqual(b.view, [[31.5, 35], 13]); assert.equal(b.picked, null); assert.equal(b.els["fb-text"].value, "half a thought"); assert.equal(b.els.fired, true);
+  planes.set("abc123", {}); b.run(1); assert.equal(b.picked, "abc123"); assert.ok(b.els.sheet.cls.has("min")); assert.deepEqual(b.view, [[31.5, 35], 13]);
+  assert.equal(b.ses.getItem("sky-view"), null, "used once");
+});
+test("settings come back open where they were, with the search", () => {
+  const a = tab({ hash: "#settings" }); a.det[1].open = true; a.y = 640; a.els["set-search"].value = "קול"; a.keepView();
+  const b = tab({ ses: a.ses, hash: "#settings" }); b.backView(); assert.deepEqual(b.det.map(d => d.open), [false, true, false]); assert.equal(b.scrolled, 640); assert.equal(b.els["set-search"].value, "קול"); assert.ok(b.filtered);
+  b.run(30); assert.equal(b.timers.length, 0, "stops trying");
+});
+test("a touch wins over the restore, and a link to a plane wins over the saved place", () => {
+  const a = tab(); a.view = [[31, 35], 12]; a.picked = "abc123"; a.keepView(); const raw = a.ses.getItem("sky-view"), planes = new Map();
+  const b = tab({ ses: a.ses, planes }); b.backView(); b.act = b.clock + 1; planes.set("abc123", {}); b.run(3); assert.equal(b.picked, null);
+  for (const search of ["?focus=abc123", "?f=LY1", "?group=x", "?demo=1"]) { const c = tab({ ses: box({ "sky-view": raw }), search }); c.backView(); assert.deepEqual(c.view, [[32, 34], 9], search); }
+});
+test("nothing is kept after a deletion, in the demo, or for more than half an hour", () => {
+  for (const o of [{ local: {} }, { demo: true }]) { const a = tab(o); a.keepView(); assert.equal(a.ses.getItem("sky-view"), null); }
+  const w = tab(); w.win.skyGone = true; w.keepView(); assert.equal(w.ses.getItem("sky-view"), null);
+  for (const f of ["extra.js", "ui8.js"]) assert.match(read(f), /window\.skyGone = true;[^]{0,80}S\.me = null/);
+  const a = tab(); a.view = [[31, 35], 12]; a.keepView(); const b = tab({ ses: a.ses, now: 1e9 + 18e5 + 1 }); b.backView(); assert.deepEqual(b.view, [[32, 34], 9]);
+});
+test("Streets and Night can be picked, and no map lowers the zoom", () => {
+  assert.doesNotMatch(read("less.js"), /data-id=(street|dark)|"street"|"dark"/);
+  const app = read("app.js"), L = { tileLayer: (u, o) => o }, tiles = new Function("L", app.slice(app.indexOf("const HERE ="), app.indexOf("let booted;")) + "osmMode = false; return Object.values(LAYERS).map(l => tiles(l));");
+  for (const [e, c] of [["k", ""], ["k", "c"], ["", "c"]]) { globalThis.ESRI_KEY = e; globalThis.CARTO_KEY = c; try { for (const o of tiles(L)) assert.equal(o.maxZoom, 19); } finally { globalThis.ESRI_KEY = globalThis.CARTO_KEY = ""; } }
+});

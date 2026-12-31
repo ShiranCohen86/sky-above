@@ -1133,7 +1133,7 @@
   // הנתונים נמחקו בלשונית אחרת: גם כאן שוכחים את המיקום ומתחילים מחדש, אחרת השמירה הבאה הייתה מחזירה אותו לטלפון ולשרת
   addEventListener("storage", safe(e => {
     if (DEMO || e.key !== "sky-settings" || e.newValue !== null) return;
-    S.me = null; S.pushOff = true; for (const k of Object.keys(sessionStorage)) if (k.startsWith("sky-")) sessionStorage.removeItem(k);
+    window.skyGone = true; S.me = null; S.pushOff = true; for (const k of Object.keys(sessionStorage)) if (k.startsWith("sky-")) sessionStorage.removeItem(k);
     location.reload();
   }));
   // מחיקת נתונים רצה, כאן או בלשונית אחרת: לא נרשמים להתראות ולא שולחים מיקום, גם אם השליחה כבר התחילה. extra.js מחדש את הסימן כל עוד היא רצה
