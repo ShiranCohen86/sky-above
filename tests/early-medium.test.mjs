@@ -21,17 +21,23 @@ test("the passenger range in the fact line holds every number on the type card",
   }
 });
 test("choosing a town happens inside Now, and only a missing file sends you to settings", async () => {
-  const run = async fail => {
-    const log = [], sel = { isConnected: true }, state = { me: null }; let q = null, pick;
-    const card = { querySelector: s => s === "select" ? sel : s === ".town-q" ? q : { focus: () => log.push("focus card") } };
-    const f = new Function("card", "nav", "loadJs", "skyTowns", "setManual", "draw", "$", "location", "setTimeout", cut(now, "let cityOn = false;", "// המטוס שנבחר כאן נפתח על המפה") + "return { towns, open: () => { cityOn = true; }, on: () => cityOn };");
-    const location = { hash: "#home" }, api = f(card, {}, () => fail ? Promise.reject(new Error("offline")) : Promise.resolve(), { mount: (s, p) => { q = { focus: () => log.push("focus field") }; pick = p; } }, ll => { state.me = ll; }, () => log.push("draw"), () => null, location, () => {});
-    api.open(); api.towns(true); await new Promise(r => setImmediate(r));
-    return { log, state, location, api, pick: () => pick([32.8, 35]) };
+  const click = cut(now, '    if (a === "remind" && main)', "\n  });");
+  const run = async (fail, away) => {
+    const log = [], keys = [], state = { me: null }; let q = null, pick, wait = { remove: () => { wait = null; } }, city = null;
+    const card = { addEventListener: (t, f) => keys.push(f), querySelector: s => s === "select" ? (city.on() ? { isConnected: true } : null) : s === ".town-q" ? q : s === ".now-wait" ? wait : { focus: () => log.push("focus " + s) } };
+    const env = { card, nav: {}, loadJs: () => { if (away) city.leave(); return fail ? Promise.reject(new Error("offline")) : Promise.resolve(); }, skyTowns: { mount: (s, p) => { q = { value: "", focus: () => log.push("focus field") }; pick = p; } },
+      setManual: ll => { state.me = ll; log.push("save"); }, tick: () => log.push("tick"), draw: () => log.push("draw"), $: () => ({ hidden: true }), LISTS: [], location: { hash: "#home" }, setTimeout() {}, main: null };
+    city = new Function(...Object.keys(env), "let open = true;" + cut(now, "let cityOn = false;", "// המטוס שנבחר כאן נפתח על המפה") + "return { on: () => cityOn, leave: () => { open = false; }, act: a => {" + click + "} };")(...Object.values(env));
+    city.act("city"); await new Promise(r => setImmediate(r));
+    return { log, state, hash: () => env.location.hash, city, waiting: () => !!wait, pick: () => pick([32.8, 35]), field: () => q, esc: () => keys.forEach(f => f({ key: "Escape", preventDefault() {}, stopPropagation() {} })) };
   };
-  const ok = await run(false); assert.deepEqual(ok.log, ["focus field"]); assert.equal(ok.location.hash, "#home");
-  assert.equal(ok.pick(), false); assert.deepEqual(ok.state.me, [32.8, 35]); assert.equal(ok.api.on(), false); assert.deepEqual(ok.log, ["focus field", "draw", "focus card"]); assert.equal(ok.location.hash, "#home");
-  const bad = await run(true); assert.equal(bad.location.hash, "#settings"); assert.equal(bad.api.on(), false);
+  const ok = await run(false); assert.deepEqual(ok.log, ["draw", "focus field"], "the button itself opens the field"); assert.equal(ok.hash(), "#home"); assert.equal(ok.waiting(), false);
+  assert.equal(ok.pick(), false); assert.deepEqual(ok.state.me, [32.8, 35]); assert.equal(ok.city.on(), false); assert.deepEqual(ok.log.slice(2), ["save", "tick", "draw", "focus [data-a]"], "distances are recomputed before the card is drawn");
+  const bad = await run(true); assert.equal(bad.hash(), "#settings"); assert.equal(bad.city.on(), false);
+  const gone = await run(true, true); assert.equal(gone.hash(), "#home", "whoever moved on is not thrown into settings"); assert.equal(gone.city.on(), false);
+  const out = await run(false); out.field().value = "ha"; out.esc(); assert.equal(out.city.on(), true, "text is cleared first"); out.field().value = ""; out.esc(); assert.equal(out.city.on(), false); assert.equal(out.log.at(-1), 'focus [data-a="city"]');
+  const no = await run(false); no.city.act("nocity"); assert.equal(no.city.on(), false); assert.equal(no.hash(), "#home");
+  assert.match(now, /st === "loc" \? cityOn \? [^\n]*<select id="now-city" hidden>/, "the open field survives a redraw"); assert.match(now, /if \(cityOn\) towns\(\);/);
 });
 test("the airport board opens from the plane list, not only from the map", () => {
   const css = read("ui8.css"); assert.match(read("index.html"), /id="nearlist"[^]*id="tlv-open"[^]*id="nearlist-body"/);
