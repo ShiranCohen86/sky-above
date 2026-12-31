@@ -627,7 +627,7 @@ let picked = null, tracked = null;
 let tickN = 0;
 function tick() {
  tickN++;
- if(Date.now()-lastDataAt>12e4?(popped.clear(),1):dataStale||!alertLocs().length)calm=Date.now()+6e4;
+ if(Date.now()-lastDataAt>9e4?(popped.clear(),1):dataStale||!alertLocs().length)calm=Date.now()+6e4;
  if (welcomeStep === 0 && !$("welcome").hidden) window.drawWelcomePlane?.();
  if (document.hidden || !$("settings").hidden) {
  if (document.hidden && (!canNotify() || tickN % 5 || Date.now() - lastDataAt > 6e4)) return;
@@ -1146,7 +1146,7 @@ function lookLine(p, g = p, lang) {
 function checkAlerts() {
  const locs = alertLocs();
  if (!locs.length) return;
- const qh = new Date().getHours(), qf = S.quietFrom, qt = S.quietTo, quietNow = S.quiet && !DEMO && qf !== qt && (qf > qt ? qh >= qf || qh < qt : qh >= qf && qh < qt);
+ const qh=new Date().getHours(),qf=S.quietFrom,qt=S.quietTo,quietNow=S.quiet&&!DEMO&&qf!==qt&&(qf>qt?qh>=qf||qh<qt:qh>=qf&&qh<qt);
  if (document.hidden && !canNotify()) return;
  const lead = S.lead * 60, now = Date.now(), pend=[];
  for (const p of planes.values()) {
@@ -1185,7 +1185,7 @@ function checkAlerts() {
   pend.push([d.g.km+(p.motionKnown&&d.g.cpaT<=0?1e4:0),()=>d.st.q=showAlert(p,cat,soon?t("in",{t:mins(d.g.cpaT)}):t("now"),soon,d.stage,d.g,d.loc,hush)]);
  }
  }
- pend.sort((a,b)=>a[0]-b[0]).forEach(x=>x[1]());
+ pend.sort((a,b)=>a[0]-b[0]).forEach(x=>{try{x[1]()}catch(e){setTimeout(()=>{throw e})}});
 }
 function alertWording(p, when, soon, g = p) {
  const d = soon ? g.cpaKm : g.km;

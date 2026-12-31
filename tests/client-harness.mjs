@@ -34,7 +34,7 @@ export function makeClient(opts = {}) {
     fnSrc("dropOld"), fnSrc("ingest"), fnSrc("pos"), lineSrc("function shown(p)"), "let placesCache = null, placesAt = 0;", lineSrc("const placeId ="), fnSrc("alertLocs"),
     fnSrc("geom"), fnSrc("enrich"), fnSrc("nearFor"), lineSrc("const canNotify ="), fnSrc("alertCooldown"),
     "function showAlert(p, cat, when, soon, stage, g = p, loc = null) { if (globalThis.__entry && calmed(p, g, loc)) return 1; fired.push({ hex: p.hex, cat: cat.id, when, soon, stage, km: g.km, cpaKm: g.cpaKm, cpaT: g.cpaT, loc: loc && loc.id }); }",
-    "var DEMO = false, lastDataAt = 1, dataStale = false;", ...(opts.entry ? [lineSrc("let alertOver ="), lineSrc("const popped="), "function calmTick() {", lineSrc(" if(Date.now()-lastDataAt>12e4"), "}"] : ["var calmTick;"]), fnSrc("checkAlerts"),
+    "var DEMO = false, lastDataAt = 1, dataStale = false;", ...(opts.entry ? [lineSrc("let alertOver ="), lineSrc("const popped="), "function calmTick() {", lineSrc(" if(Date.now()-lastDataAt>9e4"), "}"] : ["var calmTick;"]), fnSrc("checkAlerts"),
     "globalThis.__c = { calmTick, planes, ingest, enrich, checkAlerts, alertLocs, geom, nearFor, sosFirst, cleanRecord, infoFor };"
   ].join("\n");
   sb.__entry = !!opts.entry; // רק בבדיקות של רגע הכניסה
