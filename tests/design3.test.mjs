@@ -1,4 +1,4 @@
-// MKT-30: מערכת העיצוב החדשה. כבויה כברירת מחדל, ובלעדיה שום דבר לא משתנה; ניגודיות, פינות, רווחים וכפתורים נמדדים מהקובץ עצמו
+// MKT-30: מערכת העיצוב החדשה, דלוקה כברירת מחדל; ניגודיות, פינות, רווחים וכפתורים נמדדים מהקובץ עצמו
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
@@ -6,29 +6,31 @@ import vm from "node:vm";
 const read = f => readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const css = read("design.css").replace(/\/\*[\s\S]*?\*\//g, "");
 
-// מריץ את ui8.js עצמו. אחרי המתג הוא צריך דף מלא, ולכן שגיאה מאוחרת לא מעניינת כאן
-function boot(search, saved, blocked) {
-  const mem = new Map(saved ? [["sky-design", saved]] : []), added = [], classes = new Set();
-  const g = { URLSearchParams, location: { search, hash: "" }, console, setTimeout() {}, sessionStorage: { getItem: () => null, setItem() {} },
-    localStorage: { getItem: k => { if (blocked) throw new Error("blocked"); return mem.get(k) ?? null; }, setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k) },
-    document: { documentElement: { classList: { add: c => classes.add(c) } }, head: { appendChild: e => added.push(e) }, createElement: tag => ({ tag }), getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} } };
-  g.window = g; vm.createContext(g);
+// מריץ את lang.js ואז את ui8.js עצמם. אחרי המתג ui8 צריך דף מלא, ולכן שגיאה מאוחרת לא מעניינת כאן
+function boot(search, saved, { blocked, noFile } = {}) {
+  const mem = new Map(saved ? [["sky-design", saved]] : []), classes = new Set(), loaded = [];
+  const classList = { add: c => classes.add(c), remove: c => classes.delete(c), toggle: (c, on) => on ? classes.add(c) : classes.delete(c) };
+  const g = { URLSearchParams, location: { search, hash: "" }, console, setTimeout() {}, navigator: { language: "he" }, matchMedia: () => ({ matches: false }), loadJs: async f => { loaded.push(f); },
+    getComputedStyle: () => ({ getPropertyValue: k => k === "--btn" && !noFile && classes.has("sky3") ? "52px" : "" }), sessionStorage: { getItem: () => null, setItem() {} },
+    localStorage: { getItem: k => { if (blocked) throw new Error("blocked"); return mem.get(k) ?? null; }, setItem: (k, v) => { if (blocked) throw new Error("blocked"); mem.set(k, String(v)); }, removeItem: k => mem.delete(k) },
+    document: { documentElement: { classList }, head: { appendChild() {} }, createElement: tag => ({ tag }), getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} } };
+  g.window = g; vm.createContext(g); vm.runInContext(read("lang.js"), g); const first = classes.has("sky3");
   try { vm.runInContext(read("ui8.js"), g); } catch {}
-  return { mem, classes, links: added.filter(e => e.tag === "link") };
+  return { mem, first, on: classes.has("sky3"), now: loaded.includes("now.js") };
 }
-test("the new design is off for everybody: nothing is loaded and no class is set", () => {
-  for (const [q, s] of [["", null], ["?demo=1", null], ["?design=xyz", null], ["", "1"]]) {
-    const r = boot(q, s); assert.equal(r.links.length, 0, q + s); assert.equal(r.classes.has("sky3"), false);
+test("the new design is on for everybody, already in the first paint", () => {
+  for (const [q, s] of [["", null], ["?demo=1", null], ["?design=xyz", null], ["", "new"], ["", "1"]]) {
+    const r = boot(q, s); assert.ok(r.first && r.on && r.now, q + s);
   }
-  assert.equal(boot("?design=new", null, true).links.length, 0, "blocked storage keeps the current design");
+  assert.ok(boot("", null, { blocked: true }).on, "blocked storage gets it too");
+  assert.match(read("index.html"), /<link rel="stylesheet" href="ui8\.css">\s*<link rel="stylesheet" href="design\.css">/, "loaded with the page and after the old rules");
 });
-test("?design=new turns it on for this device only, it is remembered, and ?design=old turns it off", () => {
-  const on = boot("?design=new"); assert.equal(on.mem.get("sky-design"), "new"); assert.deepEqual(on.links.map(l => [l.rel, l.href]), [["stylesheet", "design.css"]]);
-  assert.equal(on.classes.has("sky3"), false, "the class waits for the file, so a failed download leaves the current design");
-  on.links[0].onload(); assert.equal(on.classes.has("sky3"), true);
-  assert.equal(boot("", "new").links.length, 1, "next visit");
-  const off = boot("?design=old", "new"); assert.equal(off.links.length, 0); assert.equal(off.mem.has("sky-design"), false);
+test("?design=old keeps the previous design on this device only, it is remembered, and ?design=new returns", () => {
+  const off = boot("?design=old"); assert.equal(off.mem.get("sky-design"), "old"); assert.equal(off.on || off.now, false);
+  const next = boot("", "old"); assert.equal(next.first || next.on || next.now, false, "next visit");
+  const back = boot("?design=new", "old"); assert.ok(back.on && back.now); assert.equal(back.mem.get("sky-design"), "new");
 });
+test("when the design file did not arrive the previous design stays, not half of the new one", () => { const r = boot("", null, { noFile: true }); assert.equal(r.on || r.now, false); });
 test("every rule in the file needs the switch, and nothing comes from another site", () => {
   const rules = css.replace(/@font-face\{[^}]*\}/g, "").match(/[^{}]+(?=\{)/g).map(s => s.trim());
   assert.ok(rules.length > 15);
@@ -37,7 +39,6 @@ test("every rule in the file needs the switch, and nothing comes from another si
   const urls = [...css.matchAll(/url\(([^)]+)\)/g)].map(m => m[1]); assert.equal(urls.length, 2);
   for (const u of urls) { assert.match(u, /^fonts\/fredoka-/); assert.ok(existsSync(new URL("../" + u, import.meta.url)), u); }
   assert.match(read("fonts/OFL.txt"), /Fredoka Project Authors/);
-  assert.doesNotMatch(read("index.html"), /design\.css/, "not part of the first load");
 });
 
 const block = sel => Object.assign({}, ...[...css.matchAll(new RegExp("(?:^|})\\s*" + sel.replace(/\./g, "\\.") + "\\{([^}]*)\\}", "g"))].map(m => Object.fromEntries([...m[1].matchAll(/(--[\w-]+):([^;]+)/g)].map(x => [x[1], x[2].trim()]))));
@@ -74,5 +75,6 @@ test("eight colours, three corners, five spaces, 52px buttons, one yellow and on
 test("the new files work offline once loaded: the worker keeps them on demand and never downloads them up front", () => {
   const src = read("sw.js"), cut = src.slice(0, src.indexOf("self.addEventListener")), g = { self: { addEventListener() {}, location: { origin: "https://x" } } };
   const { LAZY, SHELL } = vm.runInNewContext(cut + ";({LAZY:[...LAZY],SHELL:typeof SHELL==='undefined'?[]:[...SHELL]})", g);
-  for (const f of ["design.css", "now.js", "less.js", "fonts/fredoka-hebrew-wght-normal.woff2", "fonts/fredoka-latin-wght-normal.woff2"]) { assert.ok(LAZY.includes(f), f); assert.ok(!SHELL.some(x => x.includes(f)), f); }
+  for (const f of ["now.js", "less.js", "fonts/fredoka-hebrew-wght-normal.woff2", "fonts/fredoka-latin-wght-normal.woff2"]) { assert.ok(LAZY.includes(f), f); assert.ok(!SHELL.some(x => x.includes(f)), f); }
+  assert.ok(vm.runInNewContext(cut + ";[...ICONS]", { self: g.self }).includes("design.css"), "the design itself is kept with the other style files");
 });

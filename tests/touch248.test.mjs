@@ -1,4 +1,5 @@
 // 2.48.0: מגע מלא — גרירת מקומות שמורים, ידית כיווץ לכל גיליון, החלקת תפריט והתראה
+import vm from "node:vm";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -47,4 +48,13 @@ test("nearlist snap drag is pointer-based, menus swipe shut, alerts swipe away",
 test("version 2.48.0 archived in OLD_NEWS after later releases", () => {
   assert.match(read("more.js"), /\{"version": "2\.48\.0", "date": "2026-12-22", "he": \[.+\], "en": \[.+\]\}/);
   assert.match(read("changelog.js"), /APP_VERSION = "2\.\d+\.\d+"/);
+});
+test("a minimized sheet can still be closed: only ✕ and the handle stay usable", () => {
+  const src = readFileSync(new URL("../ui8.js", import.meta.url), "utf8"), i = src.indexOf("  function sheetHandle(el)"), cut = src.slice(i, src.indexOf("  function touchSheets()", i));
+  const cls = new Set(["min"]), kid = x => ({ inert: false, matches: s => s === ".x" && x }), x = kid(true), body = kid(false), kids = [x, body];
+  const el = { id: "sheet", children: kids, classList: { contains: c => cls.has(c), toggle() {} }, querySelector: () => null, prepend: b => kids.unshift(b) };
+  const g = { document: { createElement: () => ({ setAttribute() {}, addEventListener() {}, dataset: {}, matches: () => false }) }, tx: k => k, MutationObserver: class { observe() {} disconnect() {} } };
+  vm.runInNewContext(cut + ";sheetHandle", g)(el);
+  assert.equal(body.inert, true); assert.equal(x.inert, false); assert.ok(!kids[0].inert);
+  cls.clear(); kids[0]._sync(); assert.equal(body.inert, false);
 });
