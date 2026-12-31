@@ -1,5 +1,5 @@
 // חיפוש יישוב (MKT-33b). הרשימה מ-GeoNames, CC BY 4.0: קוצרה, ותוקנו בה שמות. החיפוש כולו בטלפון, שום אות לא נשלחת.
-// שורה: שמות בעברית/כתיב נוסף|שמות באנגלית|רוחב*1000|אורך*1000. הסדר הוא לפי גודל. רשימת הערים שב-app.js נשארת גיבוי אם הקובץ לא נטען.
+// שורה: שמות בעברית/כתיב נוסף|שמות באנגלית|רוחב*1000|אורך*1000. הסדר הוא לפי גודל, ובסוף יישובים שחסרים במקור ונוספו ביד. רשימת הערים שב-app.js נשארת גיבוי אם הקובץ לא נטען.
 (function () {
   const DATA = `ירושלים|Jerusalem/Yerushalayim|31769|35216
 תל אביב-יפו/תל אביב|Tel Aviv-Yafo|32081|34781
@@ -41,8 +41,8 @@
 נהריה|Nahariyya|33009|35098
 |Bayt Lahya|31546|34495
 ביתר עילית|Beitar Illit|31700|35117
-אם אל פחם|Umm el Fahm/Um al Fahm|32518|35154
-אילת|Eilat|29558|34948
+אום אל-פחם/אם אל פחם|Umm el Fahm/Um al Fahm|32518|35154
+אילת|Eilat/Elat|29558|34948
 עכו|Acre/Akko|32928|35076
 נס ציונה|Ness Ziona|31929|34799
 אלעד|Elad|32050|34954
@@ -60,7 +60,7 @@
 נוף הגליל/נצרת עלית|Nof HaGalil/Nazareth Illit|32708|35325
 קריית מוצקין|Kiryat Motzkin|32837|35078
 קלקיליה|Qalqilyah|32190|34971
-שפרעם|Shefaram|32806|35169
+שפרעם|Shefa-Amr/Shfaram/Shefaram|32806|35169
 |Yatta|31446|35094
 קריית אונו|Kiryat Ono|32061|34856
 קריית ים|Kiryat Yam|32850|35070
@@ -73,7 +73,7 @@
 צפת|Safed/Tzfat/Zefat|32965|35496
 |Shufat|31817|35227
 |Al Burayj|31439|34403
-גנין|Janin|32459|35301
+ג'נין|Jenin|32459|35301
 אופקים/אפקים|Ofaqim|31314|34620
 סח'נין/סכנין|Sakhnin|32865|35298
 בני סוהילה|Bani Suhayla|31343|34323
@@ -83,7 +83,7 @@
 בית לחם|Bethlehem|31705|35204
 גבעת שמואל/גיבעת שמואל|Givat Shmuel|32078|34849
 ערד|Arad|31259|35213
-טירת כרמל|Tirat Karmel|32760|34969
+טירת כרמל|Tirat Carmel|32760|34969
 באר יעקב|Beer Yaaqov|31939|34837
 שדרות|Sderot|31525|34597
 |Az Zahiriyah|31410|34973
@@ -96,7 +96,6 @@
 קריית מלאכי|Kiryat Malachi|31729|34746
 צוריף|Surif City|31651|35064
 גני תקווה/גני תיקווה|Ganei Tikva|32060|34873
-קריית היובל|Kiryat HaYovel|31767|35167
 דאלית אל-כרמל/דליית אל כרמל/עיר הכרמל|Daliyat al-Karmel|32694|35047
 ערערה/עארה-ערערה|Ara-Arara|32496|35093
 |Ar Ram wa Dahiyat al Barid|31849|35234
@@ -111,10 +110,10 @@
 כפר כנא|Kafr Kanna|32747|35342
 קריית שמונה|Kiryat Shmona|33212|35570
 קדימה צורן|Kadima Zoran|32278|34919
-מעלות-תרשיחא|Maalot-Tarshiha|33017|35267
+מעלות-תרשיחא/תרשיחא|Maalot-Tarshiha|33017|35267
 חורה|Hura|31301|34936
 ג'דיידה-מכר|Judeida Makr|32928|35157
-כסיפה|Kuseifa|31245|35093
+כסייפה|Kuseife/Kseifa|31245|35093
 |Halhul|31580|35102
 |Dura|31508|35029
 שהם/שוהם|Shoham|31999|34946
@@ -139,14 +138,13 @@
 ירכא|Yirka|32954|35212
 |Balatah|32212|35286
 קלנסוה|Qalansuwa|32285|34981
-בית שאן|Bet Shean|32497|35496
+בית שאן|Beit Shean|32497|35496
 |Az Zuwaydah|31440|34381
 |Bayt Jala|31715|35188
 |Al Yamun|32486|35230
 בנימינה-גבעת עדה/בנימינה|Binyamina-Givat Ada|32523|34945
 ריינה/א רינה|Ar Rayna|32722|35316
 |Tubas|32321|35370
-גבעת חנניה/אבו תור|Givat Hananya|31767|35233
 מג'ד אל-כרום|Majd el Kurum|32921|35254
 |Sur Bahir|31737|35233
 ג'סר א-זרקא|Jisr ez Zarqa|32537|34913
@@ -155,7 +153,7 @@
 מעלה עירון|Maale Iron|32554|35184
 אכסאל/אכסל/כסלות תבור|Iksal|32682|35324
 |Tarqumya|31576|35012
-אבו סנן|Abu Sinan|32959|35172
+אבו סנאן|Abu Snan/Abu Sinan|32959|35172
 כאבול/כבול|Kabul|32869|35212
 לקיה|Laqiyya|31318|34859
 אבן יהודה|Even Yehuda|32270|34888
@@ -184,7 +182,7 @@
 |Shukat as Sufi|31260|34283
 שגב-שלום/שקיב א סלם|Segev Shalom|31199|34840
 דיר חנא|Deir Hanna|32862|35364
-ירוחם|Yeroham|30988|34932
+ירוחם|Yeruham/Yeroham|30988|34932
 ג'לג'וליה|Jaljulya|32155|34954
 כפר יסיף|Kfar Yasif|32955|35162
 |Tammun|32283|35384
@@ -270,7 +268,7 @@
 |Silat az Zahr|32319|35184
 צור יצחק|Tsur Itshak|32240|34998
 בית אלעזרי|Bet Elazari|31844|34804
-|Beit El|31942|35222
+בית אל|Beit El|31942|35222
 שבלי - אום אל-גנם/שבלי-אם אל-ע'נם|Shibli-Umm al-Ghanam|32684|35396
 |Abasan al Jadidah|31342|34346
 |Hablah|32165|34977
@@ -345,7 +343,7 @@
 |Kafr al Labad|32300|35110
 |Saffa|31906|35061
 מזרעה/אל מזרעה|El Mazraa|32983|35098
-תקוע|Nahal Teqoa|31654|35228
+תקוע|Tekoa|31654|35228
 אלקנה|Elqana|32110|35032
 |Rujayb|32191|35293
 |Qarawat Bani Hasan|32126|35101
@@ -569,7 +567,7 @@
 יצהר|Yizhar|32167|35239
 |Baqat al Hatab|32204|35114
 יגור|Yagur|32743|35078
-מטלה|Metula|33279|35579
+מטולה|Metula|33279|35579
 גשר הזיו|Gesher HaZiv|33040|35112
 |Bardalah|32386|35481
 קדרון|Qidron|31814|34797
@@ -1028,7 +1026,7 @@
 שובה|Shuva|31451|34544
 שדה אליהו|Sde Eliyyahu|32439|35513
 יעד|Yaad|32879|35242
-רחמה|Ruhama|31497|34706
+רוחמה|Ruhama|31497|34706
 כינרת (קבוצה)/כנרת קבוצה|Kinneret Kvutsa|32713|35561
 |Al Kaabinah (Tajammu Badawi)|31807|35328
 שדה יצחק|Sde Yizhaq|32405|34993
@@ -1134,7 +1132,7 @@
 בית חנן|Bet Hanan|31934|34773
 הררית|Hararit|32846|35368
 |Ath Thaghrah|32330|35390
-אלומה/אלמה|Alumma|31652|34743
+אלומה|Alumma|31652|34743
 רתמים|Retamim|31055|34690
 |Ar Ras|32251|35062
 איל|Eyal|32212|34979
@@ -1161,27 +1159,64 @@
 שלוה|Shalva|31565|34769
 |Al Khuljan|32454|35144
 אורים|Urim|31304|34523
-שקף|Sheqef|31517|34938`;
+שקף|Sheqef|31517|34938
+מג'דל שמס|Majdal Shams|33267|35770
+קריית ארבע|Kiryat Arba|31526|35119
+עלי|Eli|32075|35264
+שילה|Shilo|32052|35296
+עראבה|Arraba|32851|35338
+בוקעתא|Buqata|33202|35779
+שערי תקווה|Shaarei Tikva|32119|35026
+מסעדה|Masade|33233|35755
+אלון מורה|Elon Moreh|32234|35332
+נוקדים|Nokdim|31645|35243
+צופים|Tzufim|32200|35010
+הר ברכה|Har Brakha|32193|35265
+אבני חפץ|Avnei Hefetz|32280|35075
+קציר|Katzir|32488|35103
+עלמה|Alma|33053|35500
+אל-רום|El Rom|33180|35768
+אורטל|Ortal|33085|35755
+עין זיוון|Ein Zivan|33096|35800
+קשת|Keshet|32980|35810
+גלעד (אבן יצחק)|Gilad|32557|35077
+אליעד|Eliad|32797|35731
+תומר|Tomer|32022|35440
+רביד|Ravid|32855|35465
+רחוב|Rehov|32452|35490
+גת (קיבוץ)|Gat|31628|34795
+נווה אטיב|Neve Ativ|33262|35741
+בית לחם הגלילית|Bethlehem of Galilee|32736|35189
+אלמוג|Almog|31790|35460
+קליה|Kalya|31750|35466
+נאות הכיכר|Neot HaKikar|30930|35380
+עין תמר|Ein Tamar|30940|35370
+ספיר|Sapir|30610|35185
+פארן|Paran|30360|35150
+לוטן|Lotan|29986|35088
+גרופית|Grofit|29940|35062
+קטורה|Ketura|29968|35060
+אליפז|Elifaz|29795|35010`;
   const all = DATA.split("\n").map(r => { const [h, e, a, o] = r.split("|"); return { he: h ? h.split("/") : [], en: e.split("/"), ll: [a / 1000, o / 1000] }; });
   // כתיב מלא וחסר, קרית וקריית, tz ו-ts, q ו-k: אותו חיפוש
   const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[^א-תa-z0-9]+/g, m => /[\s\-()/]/.test(m) ? " " : "").trim()
-    .replace(/יי/g, "י").replace(/וו/g, "ו").replace(/q/g, "k").replace(/t[sz]/g, "z").replace(/ch|kh/g, "h").replace(/w/g, "v").replace(/y/g, "i").replace(/([a-z])\1+/g, "$1");
+    .replace(/יי/g, "י").replace(/וו/g, "ו").replace(/q/g, "k").replace(/t[sz]/g, "z").replace(/ch|kh/g, "h").replace(/w/g, "v").replace(/y/g, "i").replace(/([a-z])\1+/g, "$1").replace(/(^| )beit?(?= )/g, "$1bet").replace(/c/g, "k");
   const lax = s => s.replace(/([א-ת])[וי]+(?=[א-ת])/g, "$1"), squash = s => s.replace(/ /g, "");
-  for (const t of all) t.k = [...t.he, ...t.en].map(norm);
+  for (const t of all) { t.k = [...t.he, ...t.en].map(norm); t.g = new Set(t.he.filter(h => /^[^\s-]{1,3}'/.test(h) && norm(h).length < 4).map(norm)); } // ג'ת אינה גת: שם קצר עם גרש הוא רק הצעה
   // מדרג: שם מלא, תחילת השם, תחילת מילה, ואז אותו דבר בלי ו' ו-י' באמצע
   const score = (k, q) => k === q || squash(k) === squash(q) ? 0 : k.startsWith(q) || squash(k).startsWith(squash(q)) ? 1 : k.includes(" " + q) ? 2 : 9;
   const name = t => S.lang === "en" ? t.en[0] : t.he[0] || t.en[0];
   function find(text, max = 6) {
     const q = norm(text), l = lax(q); if (!squash(q)) return [];
-    return all.map((t, i) => { let s = 9; for (const k of t.k) { s = Math.min(s, score(k, q)); if (s > 3 && l.length > 1) { const x = score(lax(k), l); if (x < 9) s = Math.min(s, 3 + x); } } return [s, i]; })
-      .filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, max).map(([, i]) => ({ n: name(all[i]), ll: all[i].ll }));
+    return all.map((t, i) => { let s = 9; for (const k of t.k) { s = Math.min(s, Math.max(score(k, q), t.g.has(k) && !/['׳’]/.test(text) ? 3 : 0)); if (s > 3 && l.length > 1) { const x = score(lax(k), l); if (x < 9) s = Math.min(s, 3 + x); } } return [s, i]; })
+      .filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, max).map(([s, i]) => ({ n: name(all[i]), ll: all[i].ll, exact: s === 0, loose: s > 2 })); // loose: שם דומה, לא מה שהוקלד
   }
   const tx = (he, en) => S.lang === "en" ? en : he;
   // מחליף רשימת בחירה בשדה חיפוש. הרשימה המקורית נשארת מוסתרת, כי קוד אחר ממלא אותה
   function mount(sel, pick) {
     if (!sel || document.getElementById(sel.id + "-q")) return;
     const q = Object.assign(document.createElement("input"), { type: "search", id: sel.id + "-q", className: "town-q", autocomplete: "off", enterKeyHint: "search", maxLength: 40 });
-    const box = Object.assign(document.createElement("div"), { className: "town-box" }), list = Object.assign(document.createElement("ul"), { className: "town-list", hidden: true }),
+    const box = Object.assign(document.createElement("div"), { className: "town-box", id: sel.id + "-box" }), list = Object.assign(document.createElement("ul"), { className: "town-list", hidden: true }),
       say = Object.assign(document.createElement("p"), { className: "hint", tabIndex: -1 }), had = document.activeElement === sel;
     say.setAttribute("role", "status"); say.id = sel.id + "-say"; q.setAttribute("aria-describedby", say.id);
     let hits = [];
@@ -1189,13 +1224,15 @@
     const draw = () => {
       hits = find(q.value); list.textContent = ""; list.hidden = !hits.length;
       hits.forEach((h, i) => { const li = document.createElement("li"), b = document.createElement("button"); b.type = "button"; b.dataset.i = i; b.dir = "auto"; b.textContent = h.n; li.append(b); list.append(li); });
-      say.textContent = !q.value.trim() ? "" : hits.length ? hits.length === 1 ? tx("נמצא יישוב אחד", "1 place found") : tx(`נמצאו ${hits.length} יישובים`, `${hits.length} places found`) : tx("לא מצאנו. אפשר לנסות יישוב קרוב.", "Nothing found. Try a town nearby.");
+      say.textContent = !q.value.trim() ? "" : hits.length ? hits[0].loose ? tx("לא מצאנו בדיוק. אולי התכוונת ל:", "No exact match. Did you mean:") : hits.length === 1 ? tx("נמצא יישוב אחד", "1 place found") : tx(`נמצאו ${hits.length} יישובים`, `${hits.length} places found`) : tx("לא מצאנו. אפשר לנסות יישוב קרוב.", "Nothing found. Try a town nearby.");
     };
-    const choose = h => { if (!h) return; clear(); q.value = h.n; say.textContent = tx("המיקום נקבע: ", "Location set: ") + h.n; say.focus({ preventScroll: true }); pick(h.ll); };
+    const choose = h => { if (!h) return; clear(); q.value = h.n; say.textContent = tx("המיקום נקבע: ", "Location set: ") + h.n; say.focus({ preventScroll: true }); if (pick(h.ll) === false) say.textContent = ""; };
     q.addEventListener("input", draw);
-    q.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (hits.length) choose(hits[0]); } else if (e.key === "ArrowDown" && hits.length) { e.preventDefault(); list.querySelector("button").focus(); } });
+    q.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (hits[0]?.exact) choose(hits[0]); else list.querySelector("button")?.focus(); } // Enter קובע רק שם מלא: שם דומה יכול להיות במרחק 100 ק"מ
+      else if (e.key === "ArrowDown" && hits.length) { e.preventDefault(); list.querySelector("button").focus(); } });
     list.addEventListener("keydown", e => { const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0; if (!d) return; e.preventDefault(); const b = [...list.querySelectorAll("button")]; (b[b.indexOf(document.activeElement) + d] || (d < 0 ? q : b[0])).focus(); });
     list.addEventListener("click", e => choose(hits[+e.target.closest("button")?.dataset.i]));
+    document.addEventListener("change", e => { if (e.target.id === "lang") { q.value = say.textContent = ""; clear(); } }, true); // שפה חדשה: בלי שאריות בשפה הקודמת
     sel.before(q); sel.hidden = true; box.append(list, say); (sel.closest("label") || sel).after(box);
     if (had) q.focus({ preventScroll: true });
   }

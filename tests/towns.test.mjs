@@ -33,7 +33,7 @@ test("exact name first, then the bigger town, and a short list", () => {
 test("names that belong to another town in the source do not send the user there", () => {
   const { T } = run();
   assert.ok(km(T.find("מתן")[0].ll, [32.158, 34.974]) < 3, "Matan, not Mishmeret");
-  assert.ok(!T.find("קציר").some(r => r.n === "קציר"), "Katzir is not in the list, and Tel Katzir does not pose as it");
+  assert.ok(km(T.find("קציר")[0].ll, [32.49, 35.1]) < 3, "Katzir, not Tel Katzir");
 });
 test("every row is a name and a point in the region, with no duplicate names", () => {
   const { T } = run(), seen = new Set();
@@ -53,4 +53,50 @@ test("on the first screen a found town sets the location and moves on, like the 
 });
 test("offline: the town file is kept once used, and the sources page credits it", () => {
   assert.match(read("sw.js"), /"towns\.js"/); assert.match(read("sources.js"), /geonames\.org/);
+});
+
+// מסך קטן שמריץ את השדה עצמו: הקלדה, Enter, לחיצה, החלפת שפה
+function field(lang = "he", pick) {
+  let active = null; const ids = new Map(), docOn = [];
+  const mk = tag => { const on = {}, e = { tag, children: [], dataset: {}, attrs: {}, value: "", hidden: false, _t: "",
+    get textContent() { return e._t; }, set textContent(v) { e._t = v; e.children = []; }, setAttribute(k, v) { e.attrs[k] = v; }, append(...x) { e.children.push(...x); }, before() {}, after(b) { e.box = b; }, scrollIntoView() {},
+    addEventListener: (t, fn) => { on[t] = fn; }, fire: (t, x = {}) => on[t]?.({ target: e, preventDefault() {}, ...x }), focus() { active = e; }, closest: s => s === tag ? e : null,
+    querySelectorAll: s => { const r = [], go = n => n.children.forEach(c => { if (c.tag === s) r.push(c); go(c); }); go(e); return r; }, querySelector: s => e.querySelectorAll(s)[0] || null }; made.push(e); return e; };
+  const made = [], sel = mk("select"); sel.id = "city"; ids.set("city", sel);
+  const document = { createElement: mk, head: mk("head"), getElementById: id => made.find(e => e.id === id) || null, get activeElement() { return active; }, addEventListener: (t, fn) => docOn.push(fn) };
+  const sb = { console, S: { lang }, document }; sb.window = sb; vm.createContext(sb); vm.runInContext(read("towns.js"), sb);
+  const got = []; sb.skyTowns.mount(sel, ll => { got.push([...ll].join()); return pick?.(); });
+  const q = made.find(e => e.id === "city-q"), list = made.find(e => e.className === "town-list"), say = made.find(e => e.id === "city-say");
+  return { got, q, list, say, sb, sel, active: () => active, type: v => { q.value = v; q.fire("input"); }, enter: () => q.fire("keydown", { key: "Enter" }), names: () => list.querySelectorAll("button").map(b => b.textContent),
+    tap: i => list.fire("click", { target: list.querySelectorAll("button")[i] }), lang: l => { sb.S.lang = l; docOn.forEach(fn => fn({ target: { id: "lang" } })); } };
+}
+test("Enter sets a full name; a similar name only gets the focus, and the screen says it is a guess", () => {
+  const f = field(); assert.equal(f.sel.hidden, true, "the field replaces the short list");
+  f.type("צפת"); f.enter(); assert.deepEqual(f.got, ["32.965,35.496"]); assert.match(f.say.textContent, /המיקום נקבע: צפת/); assert.equal(f.active(), f.say);
+  for (const q of ["רחו", "בית כ", "אלמוני", "רבידה", "שלוה1", "מצפה"]) { const g = field(); g.type(q); g.enter(); assert.deepEqual(g.got, [], q); if (g.names().length) assert.equal(g.active().textContent, g.names()[0], q); }
+  const g = field(); g.type("ניצנה עוז"); assert.deepEqual(g.names(), []); assert.match(g.say.textContent, /לא מצאנו/);
+  g.type("שלוי"); if (g.names().length) assert.match(g.say.textContent, /אולי התכוונת/);
+});
+test("names the source mixed up or left out lead to the right town, or to a guess that is marked as one", () => {
+  const { T } = run();
+  for (const [q, ll] of [["שילה", [32.05, 35.3]], ["עלמה", [33.05, 35.5]], ["רביד", [32.855, 35.465]], ["גת", [31.63, 34.795]], ["תומר", [32.02, 35.44]], ["רחוב", [32.45, 35.49]], ["בית אל", [31.94, 35.22]], ["קשת", [32.98, 35.81]], ["גלעד", [32.56, 35.08]], ["אליעד", [32.8, 35.73]], ["מגדל שמס", [33.27, 35.77]], ["קציר", [32.49, 35.1]]])
+    { const r = T.find(q)[0]; assert.ok(r && km(r.ll, ll) < 3, `${q} -> ${r?.n}`); }
+  const a = T.find("אלמה")[0]; assert.ok(!a || a.loose && !a.exact, "Alma spelled with alef is only a guess");
+});
+test("tapping a result sets it; when the step is already over, the screen does not say it was set", () => {
+  const f = field(); f.type("רמת"); const n = f.names(); assert.equal(n.length, 6); f.tap(1); assert.equal(f.got.length, 1); assert.equal(f.q.value, n[1]); assert.deepEqual(f.names(), []);
+  const late = field("he", () => false); late.type("רמת"); late.tap(0); assert.equal(late.say.textContent, "");
+});
+test("on the first screen the results are gone in the next step", async () => {
+  const w = welcome(); await w.start(); await w.tap("welcome-go"); assert.equal(w.$("welcome-city-box").hidden, false);
+  await w.tap("welcome-skip"); assert.equal(w.screen().step, 2); assert.equal(w.$("welcome-city-box").hidden, true);
+});
+test("changing the language clears what was left in the other one", () => {
+  const f = field(); f.type("צפת"); f.enter(); f.lang("en"); assert.equal(f.q.value + f.say.textContent, ""); f.type("safed"); assert.deepEqual(f.names(), ["Safed"]);
+});
+test("forty towns around the country, in both languages, are where they should be", () => {
+  const { T } = run();
+  for (const row of `ירושלים|Jerusalem|31.77|35.21;תל אביב|Tel Aviv|32.08|34.78;חיפה|Haifa|32.80|34.99;ראשון לציון|Rishon LeZion|31.97|34.79;אשדוד|Ashdod|31.80|34.65;נתניה|Netanya|32.33|34.86;באר שבע|Beersheba|31.25|34.79;בני ברק|Bnei Brak|32.08|34.83;חולון|Holon|32.01|34.78;רמת גן|Ramat Gan|32.08|34.81;רחובות|Rehovot|31.89|34.81;אשקלון|Ashkelon|31.67|34.57;בת ים|Bat Yam|32.02|34.75;בית שמש|Beit Shemesh|31.74|34.99;כפר סבא|Kfar Saba|32.18|34.91;הרצליה|Herzliya|32.16|34.84;חדרה|Hadera|32.44|34.91;מודיעין|Modiin|31.90|35.01;נצרת|Nazareth|32.70|35.30;לוד|Lod|31.95|34.89;רמלה|Ramla|31.93|34.87;רעננה|Raanana|32.18|34.87;גבעתיים|Givatayim|32.07|34.81;נהריה|Nahariya|33.00|35.09;עכו|Acre|32.93|35.08;אילת|Elat|29.56|34.95;כרמיאל|Karmiel|32.91|35.30;עפולה|Afula|32.61|35.29;טבריה|Tiberias|32.79|35.53;צפת|Safed|32.97|35.50;בית שאן|Beit Shean|32.50|35.50;דימונה|Dimona|31.07|35.03;ערד|Arad|31.26|35.21;ירוחם|Yeruham|30.99|34.93;מצפה רמון|Mitzpe Ramon|30.61|34.80;שדרות|Sderot|31.52|34.60;טירת כרמל|Tirat Carmel|32.76|34.97;שפרעם|Shefa-Amr|32.81|35.17;אום אל-פחם|Umm el Fahm|32.52|35.15;קריית שמונה|Kiryat Shmona|33.21|35.57;בית דגן|Beit Dagan|32.00|34.83;בית שמש|Bet Shemesh|31.74|34.99;קצרין|Katzrin|32.99|35.69;מטולה|Metula|33.28|35.58`.split(";")) {
+    const [he, en, la, lo] = row.split("|"); for (const q of [he, en]) { const r = T.find(q)[0]; assert.ok(r && km(r.ll, [+la, +lo]) < 4, `${q} -> ${r?.n} ${r?.ll}`); }
+  }
 });
