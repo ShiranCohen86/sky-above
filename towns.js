@@ -1216,7 +1216,7 @@
   function mount(sel, pick) {
     if (!sel || document.getElementById(sel.id + "-q")) return;
     const q = Object.assign(document.createElement("input"), { type: "search", id: sel.id + "-q", className: "town-q", autocomplete: "off", enterKeyHint: "search", maxLength: 40 });
-    const box = Object.assign(document.createElement("div"), { className: "town-box", id: sel.id + "-box" }), list = Object.assign(document.createElement("ul"), { className: "town-list", hidden: true }),
+    const box = Object.assign(document.createElement("div"), { className: "town-box" }), list = Object.assign(document.createElement("ul"), { className: "town-list", hidden: true }),
       say = Object.assign(document.createElement("p"), { className: "hint", tabIndex: -1 }), had = document.activeElement === sel;
     say.setAttribute("role", "status"); say.id = sel.id + "-say"; q.setAttribute("aria-describedby", say.id);
     let hits = [];
@@ -1236,6 +1236,6 @@
     sel.before(q); sel.hidden = true; box.append(list, say); (sel.closest("label") || sel).after(box);
     if (had) q.focus({ preventScroll: true });
   }
-  if (typeof document !== "undefined") document.head.append(Object.assign(document.createElement("style"), { textContent: ".town-q{flex:1;min-width:0;max-width:60%;min-height:48px;font:inherit;padding:0 12px;border:1px solid var(--field-line);border-radius:var(--r-sm);background:var(--bg);color:inherit}.welcome-city .town-q{display:block;width:100%;max-width:none;box-sizing:border-box;margin-top:4px}select[hidden]{display:none!important}.town-list{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}.town-list button{width:100%;min-height:48px;text-align:start;padding:0 14px;font-weight:600}.town-box .hint{margin:4px 0;outline:0}.town-box .hint:empty{display:none}" }));
+  if (typeof document !== "undefined") document.head.append(Object.assign(document.createElement("style"), { textContent: ".town-q{flex:1;min-width:0;max-width:60%;min-height:48px;font:inherit;padding:0 12px;border:1px solid var(--field-line);border-radius:var(--r-sm);background:var(--bg);color:inherit}.welcome-city .town-q{display:block;width:100%;max-width:none;box-sizing:border-box;margin-top:4px}select[hidden]{display:none!important}[hidden]+.town-box{display:none}.town-list{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}.town-list button{width:100%;min-height:48px;text-align:start;padding:0 14px;font-weight:600}.town-box .hint{margin:4px 0;outline:0}.town-box .hint:empty{display:none}" }));
   window.skyTowns = { find, mount, all };
 })();

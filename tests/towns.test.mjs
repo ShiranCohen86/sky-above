@@ -87,9 +87,9 @@ test("tapping a result sets it; when the step is already over, the screen does n
   const f = field(); f.type("רמת"); const n = f.names(); assert.equal(n.length, 6); f.tap(1); assert.equal(f.got.length, 1); assert.equal(f.q.value, n[1]); assert.deepEqual(f.names(), []);
   const late = field("he", () => false); late.type("רמת"); late.tap(0); assert.equal(late.say.textContent, "");
 });
-test("on the first screen the results are gone in the next step", async () => {
-  const w = welcome(); await w.start(); await w.tap("welcome-go"); assert.equal(w.$("welcome-city-box").hidden, false);
-  await w.tap("welcome-skip"); assert.equal(w.screen().step, 2); assert.equal(w.$("welcome-city-box").hidden, true);
+test("the results sit right after the field's line and disappear with it, so the next step of the first screen has none", () => {
+  const f = field(); assert.ok(f.sel.box.children.includes(f.list), "placed after the field, where the rule below catches it");
+  assert.match(f.sb.document.head.children[0].textContent, /\[hidden\]\+\.town-box\{display:none\}/);
 });
 test("changing the language clears what was left in the other one", () => {
   const f = field(); f.type("צפת"); f.enter(); f.lang("en"); assert.equal(f.q.value + f.say.textContent, ""); f.type("safed"); assert.deepEqual(f.names(), ["Safed"]);

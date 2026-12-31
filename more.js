@@ -540,7 +540,7 @@ function drawWelcome() {
   $("welcome-plane").hidden = step !== 0;
   if (step === 0) { delete $("welcome-plane").dataset.k; drawWelcomePlane(); }
   $("welcome-city-wrap").hidden = step !== 1;
-  if (step === 1) townSearch(); { const b = $("welcome-city-box"); if (b) b.hidden = step !== 1; } // תוצאות החיפוש לא נשארות לחיצות בצעד הבא
+  if (step === 1) townSearch();
   if (step === 1) $("welcome-city").innerHTML = `<option value="">—</option>` + CITIES.map((c, i) => `<option value="${i}">${c[0]}</option>`).join("");
   const cats = $("welcome-cats"), lead = $("welcome-lead");
   cats.hidden = lead.hidden = $("welcome-cats-h").hidden = $("welcome-lead-h").hidden = step !== 2 || (welcomeDone && !welcomeDenied); // בסיום הבחירות קופאות, אבל בחסימה הן נשארות לעריכה (התראות באפליקציה)
