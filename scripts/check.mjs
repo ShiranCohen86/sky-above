@@ -12,7 +12,7 @@ export async function shellHash() {
   const h = createHash("sha256");
   // lib/logo-icons.mjs במקום קבצי icons/*.png: האייקונים מוטמעים שם כ-base64
   // (מגבלת העלאת בינארי דרך מחבר GitHub, ראו הקובץ), אז ה-hash עוקב אחריהם שם
-  for (const f of [...SHELL_FILES, ...LAZY_FILES, "dark.css", "ui8.css", "design.css", "now.js", "less.js", "lf.js", "fonts/rubik.css", "lib/logo-icons.mjs"]) h.update(await read(f));
+  for (const f of [...SHELL_FILES, ...LAZY_FILES, "dark.css", "ui8.css", "design.css", "now.js", "less.js", "sources.html", "sources.js", "lf.js", "fonts/rubik.css", "lib/logo-icons.mjs"]) h.update(await read(f));
   return "sky-" + h.digest("hex").slice(0, 10);
 }
 

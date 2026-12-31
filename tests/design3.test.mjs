@@ -94,6 +94,15 @@ test("in landscape an alert ends before the row of map buttons, also with the ki
   const row = n => end("html.sky3 .top-end") + n * 48 + (n - 1) * 8; // כפתורים של 48px ורווח של 8px
   assert.ok(end("html.sky3 .alerts") >= row(2)); assert.ok(end("html.sky3.u8-kid .alerts") >= row(3));
 });
+test("the sources page is kept at install, like privacy and terms, and a change to it makes a new cache", () => {
+  const src = read("sw.js"), cut = src.slice(0, src.indexOf("self.addEventListener")), g = { self: { addEventListener() {}, location: { origin: "https://x" } } };
+  const { pre, lazy } = vm.runInNewContext(cut + ";({ pre: PRELOAD_LAZY, lazy: LAZY })", g); for (const f of ["sources.html", "sources.js"]) assert.ok(pre.includes(f) && lazy.has(f), f);
+});
+test("night viewing leaves only red light: links keep the text's contrast there", () => {
+  const rule = read("dark.css").match(/html\.night :is\(a:not\(\[class\]\),\.credit a\)\{color:var\((--\w+)\)\}/), T = { ...night, "--ink": night["--text"] };
+  const red = v => { const c = rgb(v, T); return .2126 * (c[0] / 255 <= .04045 ? c[0] / 255 / 12.92 : ((c[0] / 255 + .055) / 1.055) ** 2.4) + .05; };
+  assert.ok(red(`var(${rule?.[1] || "--sky"})`) / red("var(--paper)") > 4, "same as the text");
+});
 test("the new files work offline once loaded, and never block the first load", () => {
   const src = read("sw.js"), cut = src.slice(0, src.indexOf("self.addEventListener")), g = { self: { addEventListener() {}, location: { origin: "https://x" } } };
   const { LAZY, SHELL } = vm.runInNewContext(cut + ";({LAZY:[...LAZY],SHELL:typeof SHELL==='undefined'?[]:[...SHELL]})", g);
