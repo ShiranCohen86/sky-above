@@ -7,6 +7,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     he: {
       group: "✨ עוד בשמיים", kid: "🧒 מצב ילדים", kKidNow: "🧒 לפתוח מצב ילדים עכשיו", kKidAuto: "פתיחה אוטומטית בכל כניסה", kidHint: "מסך פשוט עם המטוסים הכי קרובים, עד שמכבים כאן.",
       kidsBtn: "מרכז הילדים", kidsTitle: "🧒 מרכז הילדים", kidsSet: "הגדרות ילדים",
+      kAlbum0: "לחיצה על מטוס במפה נותנת מדבקה", kPass0: "פתיחת מטוס עם מסלול נותנת דגל של המדינה", placeNoMe: "קודם קובעים מיקום, ואז אפשר לשמור אותו כמקום.",
       kKidD: "המטוסים הכי קרובים, במסך פשוט וגדול", kQuizD: "מי המטוס הזה? שמות באנגלית", kAlbum: "📒 האלבום שלי", kAlbumD: "{n} מדבקות של מטוסים שראיתם", kPassD: "{n} דגלים מהמסלולים שפתחתם", kCh: "🏅 האתגר של היום", kChD: "משימה אחת חדשה בכל יום",
       digest: "🌙 סיכום ערב בפוש (20:00)", digestHint: "כמה מהמטוסים שבחרת עברו לידך היום. נשלח רק כשהתראות לטלפון פעילות.",
       places: "📍 מקומות שמורים", placeName: "שם המקום, למשל בית", placeSave: "לשמור את המיקום הנוכחי", placePick: "🗺️ לבחור מיקום על המפה",
@@ -41,6 +42,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     en: {
       group: "✨ More in the sky", kid: "🧒 Kid mode", kKidNow: "🧒 Open kid mode now", kKidAuto: "Open automatically on entry", kidHint: "A simple screen with the closest planes, until turned off here.",
       kidsBtn: "Kids center", kidsTitle: "🧒 Kids center", kidsSet: "Kids settings",
+      kAlbum0: "Tap a plane on the map to get a sticker", kPass0: "Open a plane with a route to get its country flag", placeNoMe: "Set a location first, then you can save it as a place.",
       kKidD: "Closest planes, big and simple", kQuizD: "Which plane? Names in English", kAlbum: "📒 My album", kAlbumD: "{n} stickers of planes you saw", kPassD: "{n} flags from routes you opened", kCh: "🏅 Today's challenge", kChD: "One new mission every day",
       digest: "🌙 Evening summary push (8 PM)", digestHint: "How many of the planes you picked passed near you today. Sent only when phone notifications are on.",
       places: "📍 Saved places", placeName: "Place name, e.g. Home", placeSave: "Save the current location", placePick: "🗺️ Pick a location on the map",
@@ -246,13 +248,13 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     quizBusy = true;
     const btn = trigger?.closest?.("button") || (trigger?.tagName === "BUTTON" ? trigger : null);
     const next = quizBox?.querySelector(".quiz-next");
-    const waitBtn = next || btn, oldText = waitBtn?.textContent;
+    const waitBtn = next || btn, oldText = waitBtn?.innerHTML; // לכרטיס יש כותרת והסבר, לא רק טקסט
     if (waitBtn) { waitBtn.disabled = true; waitBtn.textContent = tx("quizWait"); waitBtn.setAttribute("aria-busy", "true"); }
     try { await quizInner(trigger); }
     finally {
       quizBusy = false;
       if (waitBtn?.isConnected && waitBtn !== quizBox?.querySelector(".quiz-next")) {
-        waitBtn.disabled = false; waitBtn.textContent = oldText; waitBtn.removeAttribute("aria-busy");
+        waitBtn.disabled = false; waitBtn.innerHTML = oldText; waitBtn.removeAttribute("aria-busy");
         if (!quizBox && document.activeElement === document.body) waitBtn.focus(); // אין שאלה (quizNone): פוקוס חוזר לכפתור, לא ל-body
       }
     }
@@ -260,6 +262,9 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
   function closeQuiz() { quizBox?.remove(); quizBox = null; if (quizBack?.isConnected && !quizBack.closest("[hidden]")) quizBack.focus(); else $("nav-map")?.focus(); }
   // התמונה עצמה מובילה לדף שלה אצל Planespotters, בקישור כמו שהתקבל. הטקסט לקורא מסך לא מגלה את הדגם
   const quizPhoto = ph => `<a class="quiz-ph" href="${esc(ph.link)}" target="_blank" rel="noopener"><img class="quiz-img" src="${esc(ph.src)}" alt="${esc(tx("quizAlt"))}"></a>`;
+  // מהירות וגובה בעברית עם יחידות בעברית. הערך להשוואה נשאר ב-data-n
+  const unitHe = n => S.lang === "he" && / (km\/h|m)$/.test(n) ? n.replace(/^< /, "פחות מ-").replace(/^> /, "יותר מ-").replace(/ km\/h$/, " קמ\"ש").replace(/ m$/, " מ'") : null;
+  const quizUnit = n => { const h = unitHe(n); return h ? `<bdi>${esc(h)}</bdi>` : `<bdi lang="en" dir="ltr">${esc(n)}</bdi>`; };
   async function quizInner(trigger) {
     quizBack = trigger || document.activeElement;
     const cands = shuffle([...planes.values()].filter(p => p.t && ACINFO[p.t] && !p.stale)).slice(0, 6);
@@ -291,16 +296,17 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     closeQuiz();
     quizBox = document.createElement("div");
     quizBox.className = "modal-backdrop quiz"; quizBox.setAttribute("role", "dialog"); quizBox.setAttribute("aria-modal", "true"); quizBox.setAttribute("aria-labelledby", "quiz-h");
-    const art = ph ? quizPhoto(ph)
-      : `<div class="quiz-img quiz-sil" aria-hidden="true"><svg viewBox="-10 -10 20 20"><g transform="rotate(${Math.round(p.track || 0)})">${planeShape(p)}</g></svg></div>`;
+    const sil = () => `<div class="quiz-img quiz-sil" aria-hidden="true"><svg viewBox="-10 -10 20 20"><g transform="rotate(${Math.round(p.track || 0)})">${planeShape(p)}</g></svg></div>`, art = ph ? quizPhoto(ph) : sil();
     quizBox.innerHTML = `<div class="modal-card"><h2 id="quiz-h" tabindex="-1">${esc(tx("quizQ_" + q.kind))}</h2>${art}`
       + (q.clue ? `<p class="hint quiz-clue"><bdi lang="en" dir="ltr">${esc(q.clue)}</bdi></p>` : "")
-      + `<p class="hint">${esc(ph ? tx("photoBy", { n: ph.by || "Planespotters" }) : DEMO ? tx("quizDemo") : "")}</p><div class="quiz-opts">`
-      + q.opts.map(n => `<button class="quiz-opt" data-n="${esc(n)}"><bdi lang="en" dir="ltr">${esc(n)}</bdi></button>`).join("")
+      + `<p class="hint quiz-by">${esc(ph ? tx("photoBy", { n: ph.by || "Planespotters" }) : DEMO ? tx("quizDemo") : "")}</p><div class="quiz-opts">`
+      + q.opts.map(n => `<button class="quiz-opt" data-n="${esc(n)}">${quizUnit(n)}</button>`).join("")
       + `</div><p class="quiz-res" role="status"></p><p class="hint quiz-score">${esc(tx("quizScore", { r: base.r || 0, n: base.n || 0 }) + " · " + tx("quizStreak", { s: base.streak || 0, b: base.best || 0 }))}</p>`
       + `<div class="quiz-lvl" role="group" aria-label="${esc(tx("quizLvl"))}">${["easy", "normal", "hard"].map(l => `<button data-lvl="${l}" aria-pressed="${l === level}">${esc(tx("quizLvl_" + l))}</button>`).join("")}</div>`
-      + `<div class="row"><button class="quiz-next">${esc(tx("quizNext"))}</button><button class="quiz-x">${esc(tx("quizClose"))}</button></div></div>`;
+      + `<div class="row"><button class="quiz-next" disabled>${esc(tx("quizNext"))}</button><button class="quiz-x">${esc(tx("quizClose"))}</button></div></div>`;
     document.body.appendChild(quizBox);
+    // תמונה שלא נטענה: צללית במקומה, ובלי קרדיט לצילום שלא רואים
+    quizBox.querySelector("img.quiz-img")?.addEventListener("error", e => { const a = e.target.closest(".quiz-ph"), by = a.parentNode.querySelector(".quiz-by"); a.outerHTML = sil(); if (by) by.textContent = ""; });
     quizBox.addEventListener("click", e => {
       if (e.target === quizBox || e.target.closest(".quiz-x")) return closeQuiz();
       if (e.target.closest(".quiz-next")) return quiz(quizBack);
@@ -315,10 +321,11 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       const res = quizBox.querySelector(".quiz-res");
       res.textContent = tx(ok ? "quizRight" : "quizWrong", { n: "" });
       const ans = document.createElement("span"); ans.lang = "en"; ans.dir = "ltr";
-      ans.textContent = q.right + (q.fact && q.fact !== q.right ? " (" + q.fact + ")" : "");
+      const heR = unitHe(q.right); if (heR) { ans.lang = "he"; ans.dir = "rtl"; }
+      ans.textContent = (heR || q.right) + (q.fact && q.fact !== q.right ? " (" + (unitHe(q.fact) || q.fact) + ")" : "");
       res.appendChild(ans);
       quizBox.querySelector(".quiz-score").textContent = tx("quizScore", { r: s2.r, n: s2.n }) + " · " + tx("quizStreak", { s: s2.streak, b: s2.best });
-      quizBox.querySelector(".quiz-next").focus();
+      const nx = quizBox.querySelector(".quiz-next"); nx.disabled = false; nx.focus();
     });
     quizBox.addEventListener("keydown", e => { // מלכודת פוקוס בתוך הדיאלוג
       if (e.key !== "Tab") return;
@@ -340,7 +347,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     const list = nearestPlanes().filter(p => !p.stale).slice(0, 3);
     if (!list.length) return `<p class="kid-none">${esc(tx("kidNone"))}</p>`;
     const p0 = list[0]; // חץ ענק למטוס הקרוב: אזימוט עולמי לפי צפון (N), בלי חיישן — כיול מצפן (camOff) לא חל כאן, הוא מתקן קריאת כיוון של הטלפון בלבד; הזזת החץ בו הייתה מצביעה למקום הלא נכון
-    const arrow = `<div class="kid-arrow" role="img" aria-label="${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(${Math.round(p0.bearing)})"><path d="M0-44 14-14H5V40H-5V-14H-14Z"/></g><text x="38" y="-38" text-anchor="middle">N</text></svg><b>${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}</b><small>${esc(kidWhere(p0))}</small></div>`;
+    const arrow = `<div class="kid-arrow" role="img" aria-label="${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(${Math.round(p0.bearing)})"><path d="M0-44 14-14H5V40H-5V-14H-14Z"/></g><text x="38" y="-38" text-anchor="middle">${S.lang === "en" ? "N" : "צ"}</text></svg><b>${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}</b><small>${esc(kidWhere(p0))}</small></div>`;
     // משפט הלילה זהה לכל המטוסים: פעם אחת מעל הרשימה
     const night = tx("see_night"), dark = list.length > 1 && list.every(p => seeNote(p) === night) && night;
     return arrow + (dark ? `<p class="kid-night">${esc(dark)}</p>` : "") + list.map(p => {
@@ -406,8 +413,8 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       + `<div class="kids-grid">`
       + card("kid", tx("kKidNow"), tx("kKidD"), "main")
       + card("quiz", tx("quiz"), tx("kQuizD"))
-      + card("album", tx("kAlbum"), tx("kAlbumD", { n: albN }))
-      + card("passport", tx("passport"), tx("kPassD", { n: ppN }))
+      + card("album", tx("kAlbum"), tx(albN ? "kAlbumD" : "kAlbum0", { n: albN }))
+      + card("passport", tx("passport"), tx(ppN ? "kPassD" : "kPass0", { n: ppN }))
       + `<button class="kids-card wide" data-k="challenge">${window.challengeHtml ? challengeHtml() : `<b>${esc(tx("kCh"))}</b><small>${esc(tx("kChD"))}</small>`}</button>`
       + `</div><div class="kids-set"><h3>${esc(tx("kidsSet"))}</h3>`
       + `<label class="line"><span>${esc(tx("kKidAuto"))}</span><input type="checkbox" class="sw" id="kid-sw"${IS().kid ? " checked" : ""}></label><p class="hint">${esc(tx("kidHint"))}</p></div>`;
@@ -460,6 +467,13 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
   };
   const placesChanged = () => { placesCache = null; placesAt = 0; return refreshPushSyncPlaces(); }; // cache בטל, עותק SW מעודכן מיד
   const places = () => (Array.isArray(IS().places) ? IS().places : []).filter(x => x && typeof x.n === "string" && x.n && Array.isArray(x.ll) && x.ll.every(Number.isFinite) && Math.abs(x.ll[0]) <= 90 && Math.abs(x.ll[1]) <= 180);
+  // בלי מיקום אין מה לשמור: הכפתור כבוי, וכתוב למה
+  function placeLock() {
+    const f = $("place-form"), st = $("place-status"); if (!f || !st) return;
+    const off = !S.me, b = f.querySelector("button"), i = $("place-name");
+    b.disabled = i.disabled = off;
+    if (off) { st.textContent = tx("placeNoMe"); st.dataset.lock = "1"; } else if (st.dataset.lock) { st.textContent = ""; delete st.dataset.lock; }
+  }
   function drawPlaces() {
     const box = $("places"); if (!box) return;
     const list = places();
@@ -557,7 +571,7 @@ window.alertDiag = (st = {}) => {
       + `<p class="hint" id="place-status" role="status"></p><button class="wide" id="place-pick">${esc(tx("placePick"))}</button>`);
     loc.insertAdjacentHTML("afterend", `<details class="group" id="ideas-set"><summary><h2>${esc(tx("group"))}</h2></summary>`
       + `<label class="line"><span>${esc(tx("digest"))}</span><input type="checkbox" class="sw" id="digest-sw"${IS().digest ? " checked" : ""}></label><p class="hint">${esc(tx("digestHint"))}</p></details>`);
-    drawPlaces();
+    drawPlaces(); placeLock(); const baseWhere = drawWhere; drawWhere = function () { const r = baseWhere.apply(this, arguments); placeLock(); return r; };
     const alertsGroup = $("qt")?.closest("details");
     if (alertsGroup && !$("diag-box")) {
       alertsGroup.insertAdjacentHTML("beforeend", `<div id="diag-box"></div>`);
@@ -671,7 +685,7 @@ window.alertDiag = (st = {}) => {
 .kid-card svg{width:72px;height:72px;flex:none;fill:var(--c)}.kid-card span{display:flex;flex-direction:column;gap:4px;min-width:0}.kid-card b{font-size:var(--fs-6)}.kid-card small{font-size:var(--fs-4);color:var(--muted)}.kid-card em{font-style:normal;font-size:var(--fs-4)}
 .kid-night{margin:0;font-size:var(--fs-4);text-align:center}.kid-none{font-size:var(--fs-5);text-align:center;margin:40px 0}.kid-arrow{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--acc-soft);border:2px solid var(--acc);border-radius:24px;padding:10px}.kid-arrow svg{width:120px;height:120px}.kid-arrow path{fill:var(--acc)}.kid-arrow text{font-size:var(--fs-2);font-weight:800;fill:var(--muted)}.kid-arrow b{font-size:var(--fs-lead)}.kid-arrow small{font-size:var(--fs-5);color:var(--muted);font-weight:700}.kid-card svg path,.kid-card svg ellipse{fill:var(--c);stroke:var(--outline);stroke-width:1}.quiz-sil svg path,.quiz-sil svg ellipse{fill:var(--plane);stroke:var(--outline);stroke-width:.9}.kid-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto}.kid-btns button{min-height:64px;font-size:var(--fs-5);font-weight:800;border-radius:20px}
 .quiz-lvl{display:flex;gap:6px;justify-content:center;margin-top:8px}.quiz-lvl button{min-height:48px;padding:4px 14px;border-radius:999px}.quiz-lvl [aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}.quiz-ph{display:block}.quiz-img{width:100%;max-height:42dvh;object-fit:cover;border-radius:16px;margin:8px 0 2px}.quiz-sil{display:grid;place-items:center;background:var(--acc-soft);min-height:180px}.quiz-sil svg{width:150px;height:150px;fill:var(--plane)}.quiz-clue{font-weight:700;text-align:center;font-size:var(--fs-4)}.quiz h2:focus{outline:none}.quiz-opts{display:grid;gap:8px;margin:10px 0}.quiz-opt{min-height:52px;font-weight:700;font-size:var(--fs-4);border-radius:14px}
-.quiz-opt.ok{background:var(--ok);border-color:var(--ok);color:var(--on-strong)}.quiz-opt.bad{background:var(--err);border-color:var(--err);color:var(--on-strong)}.quiz-res{font-size:var(--fs-5);font-weight:800;margin:4px 0}.quiz .row{display:flex;gap:8px}.quiz .row button{flex:1}
+.quiz-opt.ok{background:var(--ok);border-color:var(--ok);color:var(--on-strong)}.quiz-opt.bad{background:var(--err);border-color:var(--err);color:var(--on-strong)}.quiz-res{font-size:var(--fs-5);font-weight:800;margin:4px 0}.quiz .row{display:flex;gap:8px;margin-top:10px}.quiz-next:disabled{opacity:.55}.quiz .row button{flex:1}
 .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:8px 0}.pp-flag{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}.pp-flag b{font-size:var(--fs-hero);line-height:1}.pp-flag small{font-size:var(--fs-1)}
 .place-hours{display:flex;align-items:center;gap:8px;padding:0 6px 6px;font-size:var(--fs-3);color:var(--muted)}.place-hours select{min-height:48px}
 .place-on{display:flex;align-items:center;gap:8px;min-height:48px;flex:none}.place-row{display:flex;align-items:center;gap:8px;padding:2px 0;flex:1 1 100%}.place-row .place-use{flex:1;text-align:start;background:none;border:0;min-height:48px;font-weight:700;padding:0 6px;color:var(--ink)}.place-row .place-del{background:none;border:0;min-width:48px;min-height:48px;color:var(--muted)}.place-item{flex:1 1 100%}.place-item.dragging{position:relative;z-index:2;background:var(--solid);border-radius:12px;box-shadow:var(--shadow)}.place-grab,.place-mv{background:none;border:0;min-width:48px;min-height:48px;color:var(--muted);font-size:var(--fs-5);padding:0}.place-grab{touch-action:none;cursor:grab}.place-mv:disabled{opacity:.25}

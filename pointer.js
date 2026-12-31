@@ -116,7 +116,7 @@
     // Compass rose (cardinals) rotates against the phone heading; the yellow
     // arrow points at the plane relative to where the phone faces. No ring
     // is drawn around any plane — this is a dial, the arrow is the target.
-    const rose = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"].map((c, i) => {
+    const rose = (opts.lang === "he" ? ["צפון", "", "מזרח", "", "דרום", "", "מערב", ""] : ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]).map((c, i) => {
       const a = i * 45 * Math.PI / 180, x = (Math.sin(a) * 42).toFixed(1), y = (-Math.cos(a) * 42).toFixed(1);
       return `<text x="${x}" y="${y}" style="fill:${i === 0 ? "var(--sel)" : "var(--wall-dim)"}" font-size="${i % 2 ? 9 : 13}" font-weight="700" text-anchor="middle" dominant-baseline="middle">${c}</text>`;
     }).join("");
@@ -172,6 +172,7 @@
       arrow = q(".sp-arrow"), roseG = q(".sp-rose"), retry = q(".sp-retry"), letters = [...el.querySelectorAll(".sp-rose text")],
       calBox = q(".sp-cal"), calBar = q(".sp-calbar"), calFill = q(".sp-calfill"),
       calBtn = q(".sp-cal-btn"), calStart = q(".sp-cal-start"), calCancel = q(".sp-cal-cancel"), calReset = q(".sp-cal-reset");
+    const canAsk = typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"; // רק היכן שיש באמת מה לאשר
     let heading = null, tilt = null, mode = "wait", inacc = false, lastSay = "", listening = false, onIt = false, buzzAt = 0;
     stop = () => document.removeEventListener("keydown", onTab, true);
     const put = (n, v) => { if (n.textContent !== v) n.textContent = v; }; // רק כשהטקסט השתנה (ממצא 118)
@@ -250,7 +251,7 @@
         else if (tg.elev != null && tg.elev >= 65) { cal = null; calMsg = tx.calOverhead; }
         else if (Date.now() - cal.t0 >= 5000) { finishCal(); return; }
       }
-      arrow.removeAttribute("opacity"); retry.hidden = mode !== "denied" || !!cal;
+      arrow.removeAttribute("opacity"); retry.hidden = mode !== "denied" && mode !== "static" || !canAsk || !!cal;
       calUi(tg);
       put(q(".sp-name"), tg.name || "");
       const b = Math.round(((tg.bearing % 360) + 360) % 360) % 360;
@@ -273,7 +274,7 @@
         roseG.removeAttribute("transform"); letters.forEach(t => t.removeAttribute("transform"));
         arrow.firstChild.style.fill = "var(--plane)";
         say = fill(tx.lookTo, { dir: dirName(b), d: b });
-        put(sub, fill(tx.plane, { dir: dirName(b), d: b }));
+        put(sub, ""); // השורה הגדולה כבר אומרת את זה
         put(note, mode === "wait" ? tx.waiting : mode === "denied" ? tx.denied : tx.statik);
       }
       if (tg.elev != null && Number.isFinite(tg.elev) && tg.elev >= 65) say = tx.overhead;
@@ -326,6 +327,8 @@
     const ask = async first => {
       // Permission only from a tap: the caller's tap (opts.permission) or the retry tap.
       try {
+        // תשובה שלא מגיעה לא משאירה את המסך מחכה: אחרי 8 שניות הכיוון מוצג בלי מצפן, ואפשר לבקש שוב
+        const late = setTimeout(() => { if (el && mode === "wait") { mode = "static"; render(); } }, 8000), prev = stop; stop = () => { prev?.(); clearTimeout(late); };
         let r = first && opts.permission ? await opts.permission : null;
         if (r == null && typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function")
           r = await DeviceOrientationEvent.requestPermission();

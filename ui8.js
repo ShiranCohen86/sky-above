@@ -24,7 +24,7 @@
       noiseHint: "שלוש דרכים לראות רעש מטוסים: מה שעובר עכשיו, מה צפוי בחצי השעה הקרובה, וסיכום של החודש.",
       kids: "מרכז הילדים", fb: "לשלוח לנו משוב",
       fAll: "כל המטוסים", fMil: "צבאי", fHeli: "מסוק", fWide: "רחב גוף", fSos: "מצוקה", fFol: "במעקב",
-      fOn: "מסנן פעיל: {n} מוצגים · ניקוי", fAllHidden: "המסנן מסתיר עכשיו את כל המטוסים הקרובים.", fClear: "לנקות את המסנן", fOnly: "רק הסוגים שלי · ניקוי", filterLbl: "סינון מטוסים במפה",
+      fAll: "הכול", fOn: "מסנן פעיל: {n} מוצגים · ניקוי", fAllHidden: "המסנן מסתיר עכשיו את כל המטוסים הקרובים.", fClear: "לנקות את המסנן", fOnly: "רק הסוגים שלי · ניקוי", filterLbl: "סינון מטוסים במפה",
       legend: "מקרא", mapInfo: "על המפה והמקורות",
       grab: "גובה הרשימה", sheetMin: "למזער", sheetMax: "להרחיב", grabPeek: "הרשימה מוקטנת", grabHalf: "חצי מסך", grabFull: "מסך מלא",
       gpsHeld: "ה-GPS מראה שאתה ב{p}. יש באזור שיבושי GPS, אז לא שינינו את המיקום שלך.", gpsSaved: "המיקום השמור שלך הוא {p}, וזה כנראה שיבוש GPS. אפשר לבחור עיר בהגדרות, או לחכות שה-GPS יחזור.", gpsReal: "אני באמת שם", gpsAt: ["ביירות", "קהיר", "עמאן"],
@@ -69,7 +69,7 @@
       noiseHint: "Three ways to look at plane noise: what's passing now, what's expected in the next half hour, and a monthly summary.",
       kids: "Kids center", fb: "Send us feedback",
       fAll: "All planes", fMil: "Military", fHeli: "Helicopter", fWide: "Wide-body", fSos: "Emergency", fFol: "Followed",
-      fOn: "Filter on: {n} shown · clear", fAllHidden: "The filter is hiding every nearby plane right now.", fClear: "Clear the filter", fOnly: "Only my types · clear", filterLbl: "Filter planes on the map",
+      fAll: "All", fOn: "Filter on: {n} shown · clear", fAllHidden: "The filter is hiding every nearby plane right now.", fClear: "Clear the filter", fOnly: "Only my types · clear", filterLbl: "Filter planes on the map",
       legend: "Legend", mapInfo: "About the map and sources",
       grab: "List height", sheetMin: "Minimize", sheetMax: "Expand", grabPeek: "List minimized", grabHalf: "Half screen", grabFull: "Full screen",
       gpsHeld: "GPS shows you in {p}. GPS is disrupted in this region, so we kept your location as it was.", gpsSaved: "Your saved location is {p}, probably because GPS was disrupted. You can pick a city in settings, or wait for GPS to recover.", gpsReal: "I'm really there", gpsAt: ["Beirut", "Cairo", "Amman"],
@@ -323,7 +323,7 @@
     globalThis.loadIdeas?.();
     buildDisc();
     if (!disc.hidden) return;
-    if (location.hash === "#settings") { location.hash = "#home"; try { route(); } catch {} }
+    if (location.hash === "#settings") { location.hash = "#home"; try { route(); } catch {} staying = true; addEventListener("hashchange", () => { staying = false; }, { once: true }); } // האירוע מגיע אחרי שהמסך נפתח, ו-route היה סוגר אותו
     try { if (!$("sheet").hidden) unpick(); closeLists(); shutPanels(); } catch {}
     drawDisc();
     disc.hidden = false;
@@ -338,8 +338,9 @@
     disc.querySelector("#u8-dh").focus({ preventScroll: true });
     if (!issChecked) issCheck();
   }
+  let staying = false;
   function closeDisc(focusNav) {
-    if (!disc || disc.hidden) return;
+    if (!disc || disc.hidden || staying && !focusNav) return;
     disc.hidden = true;
     document.body.classList.remove("u8-disc-open");
     for (const el of discInert) el.inert = false; discInert = [];
@@ -396,7 +397,8 @@
     box = $("u8-chips");
     box.addEventListener("click", safe(e => {
       const b = e.target.closest("button"); if (!b) return;
-      if (b.dataset.clr === "only") { S.only = false; save(); const c = $("only"); if (c) c.checked = false; }
+      if (b.dataset.all) flt.clear();
+      if (b.dataset.clr === "only" || b.dataset.all && S.only) { S.only = false; save(); const c = $("only"); if (c) c.checked = false; }
       else if (b.dataset.clr) { flt.clear(); }
       else if (b.dataset.f) { flt.has(b.dataset.f) ? flt.delete(b.dataset.f) : flt.add(b.dataset.f); }
       saveFlt(); drawChips(); try { tick(); if (!$("nearlist").hidden) drawNearList(); } catch {}
@@ -414,13 +416,15 @@
     if (S.only) want.push({ key: "only", clr: "only", txt: tx("fOnly") });
     const now = Date.now();
     for (const [k, l, f] of FILTERS) { const n = live.filter(f).length; if (n) seenF[k] = now; if (n || flt.has(k) || now - (seenF[k] || 0) < 30000) want.push({ key: k, f: k, txt: tx(l), n, on: flt.has(k) }); }
+    if (want.length) want.unshift({ key: "all", all: 1, txt: tx("fAll"), on: !fltOn() && !S.only });
     const have = new Map([...box.children].map(b => [b.dataset.key, b]));
     // קודם מוציאים שבבים שכבר לא צריך, ואז מסדרים: הזזה של שבב שבפוקוס מאבדת את הפוקוס
     for (const [k, b] of have) if (!want.some(w => w.key === k)) { if (b.contains(document.activeElement)) box.querySelector(`button:not([data-key="${k}"])`)?.focus(); b.remove(); have.delete(k); }
     want.forEach((w, i) => {
       let b = have.get(w.key);
-      if (!b) { b = document.createElement("button"); b.dataset.key = w.key; if (w.clr) { b.className = "u8-clr"; b.dataset.clr = w.clr; b.innerHTML = svg("filter") + "<span></span>"; } else { b.dataset.f = w.f; b.innerHTML = "<span></span> <b></b>"; } }
+      if (!b) { b = document.createElement("button"); b.dataset.key = w.key; if (w.all) { b.dataset.all = "1"; b.innerHTML = "<span></span>"; } else if (w.clr) { b.className = "u8-clr"; b.dataset.clr = w.clr; b.innerHTML = svg("filter") + "<span></span>"; } else { b.dataset.f = w.f; b.innerHTML = "<span></span> <b></b>"; } }
       const sp = b.querySelector("span"); if (sp.textContent !== w.txt) sp.textContent = w.txt;
+      if (w.all) b.setAttribute("aria-pressed", String(w.on));
       if (w.f) { const nb = b.querySelector("b"), s = String(w.n); if (nb.textContent !== s) nb.textContent = s; b.setAttribute("aria-pressed", String(!!w.on)); }
       if (box.children[i] !== b) box.insertBefore(b, box.children[i] || null);
     });

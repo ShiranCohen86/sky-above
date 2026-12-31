@@ -49,7 +49,7 @@ function harness({ doe, storeData = {} } = {}) {
     window: win, document: doc, screen: { orientation: { angle: 0 } },
     DeviceOrientationEvent: doe, console, localStorage, Date: { now: () => now },
     setInterval: (fn, ms) => { timers.push({ fn, ms, interval: true }); return timers.length; },
-    clearInterval: () => {}, setTimeout: fn => { timers.push({ fn }); return timers.length; },
+    clearInterval: () => {}, clearTimeout: id => { if (timers[id - 1]) timers[id - 1].fn = () => {}; }, setTimeout: fn => { timers.push({ fn }); return timers.length; },
   });
   return { ctx, win, doc, listeners, timers, storage, advance: ms => { now += ms; },
     fire: (t, e) => (listeners.window[t] || []).slice().forEach(f => f(e)),
@@ -464,4 +464,14 @@ test("app wiring: calBlock thresholds and camera cap", async () => {
   assert.match(ideas2, /Math\.abs\(nh\) > 60 \|\| Math\.abs\(np\) > 60/, "camera calibration rejects oversized deviation");
   assert.match(ideas2, /camCalBad/, "camera rejection explains itself he/en");
   assert.match(open, /Number\.isFinite\(p\.bearing \+ p\.km\)/, "plane back from feed before enrich: no NaN direction");
+});
+
+test("a permission answer that never comes does not leave the compass waiting, and the direction is said once", async () => {
+  const doe = function () {}; doe.requestPermission = () => new Promise(() => {});
+  const h = harness({ doe }); vm.runInContext(await read("pointer.js"), h.ctx);
+  h.win.openSkyPointer({ target: target(), lang: "he", close: "סגירה", permission: new Promise(() => {}), onClose() {} });
+  const el = h.doc.body.el, q = s => el.querySelector(s); await new Promise(r => setImmediate(r));
+  assert.match(q(".sp-turn").textContent, /דרום-מזרח/); assert.equal(q(".sp-sub").textContent, "", "not repeated under the headline");
+  assert.equal(q(".sp-retry").hidden, true); h.flushTimeouts();
+  assert.equal(q(".sp-retry").hidden, false, "can ask again");
 });
