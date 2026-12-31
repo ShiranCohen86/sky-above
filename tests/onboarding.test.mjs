@@ -53,13 +53,6 @@ test("recordPerm persists per permission and a better answer replaces a refusal"
   assert.equal(answers().loc, "city");
   record("push", "denied");
   assert.deepEqual({ ...answers() }, { loc: "city", push: "denied" });
-  // כל נתיב תשובה בזרימה רושם: אישור/סירוב/עיר/דילוג/לא נתמך
-  for (const v of ['recordPerm("loc", "granted")', 'recordPerm("loc", "denied")', 'recordPerm("loc", "city")',
-                   'recordPerm("push", "unsupported")', 'recordPerm(welcomeStep === 1 ? "loc" : "push", "skipped")'])
-    assert.ok(app.includes(v), v);
-  // סגירה באמצע (Esc) לא מסמנת כהושלם ולא מוחקת תשובות
-  const dismiss = app.slice(app.indexOf("function dismissWelcome"), app.indexOf("function closeWelcome"));
-  assert.doesNotMatch(dismiss, /sky-welcomed|removeItem/);
   // פתיחה חוזרת לא שואלת מיקום על המפה כשכבר ענה, ושינוי רק מהגדרות
   assert.match(app, /else if \(permAnswers\(\)\.loc\)/);
   assert.match(app, /\$\("inactive"\)\.addEventListener\("click", \(\) => \{ location\.hash = "#settings"; \}\)/);
@@ -78,31 +71,13 @@ test("flow: go and skip advance, denial stays on the step, close exits", () => {
   assert.equal(next(0, "close"), -1);
 });
 
-test("explanations come before permission requests, requests only from the button", () => {
-  const draw = app.slice(app.indexOf("function drawWelcome()"), app.indexOf('$("welcome-lang")'));
-  assert.match(draw, /step === 1 \? "locExplain"/); // הסבר מיקום מוצג בצעד 2 עצמו
-  assert.match(draw, /"welcomePushSub"/); // הסבר התראות בצעד 3 עצמו
-  assert.doesNotMatch(draw, /requestPermission|getCurrentPosition|locate\(/);
-  const go = app.slice(app.indexOf('$("welcome-go").addEventListener'));
-  assert.match(go, /locate\(true, \(ok, code\) =>/); // מיקום רק בלחיצה, עם טיפול בסירוב
-  assert.match(go, /welcomeMsg = t\("gpsFail"\)/);
-  assert.match(go, /Notification\.requestPermission\(\)/);
-  assert.match(go, /welcomeMsg = t\("welcomePushDenied"\)/); // סירוב התראות מוסבר, לא נסגר בשקט
-  assert.match(go, /welcomePushNoLoc/); // אושר בלי מיקום: אומרים את זה בכנות
-});
-
-test("step 1 shows the first plane honestly, step 3 picks categories and lead time", () => {
-  assert.match(app, /function drawWelcomePlane\(\)/);
-  assert.match(app, /welcomeNearTlv/); // בלי מיקום: אומרים שזה אזור לדוגמה
-  assert.match(app, /welcomePlaneNone/); // אין מטוס כרגע: אומרים, לא ממציאים
+// הסבר לפני בקשה, סירוב, עיר, דילוג והמטוס הראשון: נבדקים בהרצה אמיתית ב-welcome-run.test.mjs
+test("the screen has a place for the step, the plane, the city and the lead time", () => {
   assert.match(app, /data-lead="\$\{n\}"/);
-  assert.match(app, /S\.lead = \+b\.dataset\.lead/);
   assert.match(html, /id="welcome-step"/);
   assert.match(html, /id="welcome-plane"/);
   assert.match(html, /id="welcome-city"/); // אין GPS: אפשר לבחור עיר
   assert.match(html, /id="welcome-lead"/);
-  // דילוג בצעד הראשון יוצא ישר למפה, המפה לא חסומה
-  assert.match(app, /recordPerm\("loc", "skipped"\); recordPerm\("push", "skipped"\); closeWelcome\(\);/);
   assert.match(html, /id="welcome" hidden role="dialog" aria-modal="false"/);
 });
 

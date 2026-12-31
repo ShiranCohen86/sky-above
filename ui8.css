@@ -1,7 +1,7 @@
 /* השמיים מעלינו 2.47: סידור הממשק (סריקת UI/UX). נטען בראש הדף אחרי style.css ו-dark.css, ולא נספר בתקציב ה-shell. */
 
 /* --- מפה נקייה: מונה, חיפוש, שכבות ומיקום (שיפור 2, תיקונים 2, 16) --- */
-/* ההסתרה רק אחרי ש-ui8.js רץ (html.u8): בלעדיו המקרא, המידע והכלים נשארים במקומם הישן */
+/* ההסתרה רק אחרי ש-ui8.js רץ (html.u8): בלעדיו המקרא, המידע, הלוח והאלבום נשארים במקומם הישן, ושאר הכלים לא זמינים */
 html.u8 #legend-btn,html.u8 #info-btn,html.u8 #noise-btn,html.u8 #kids-btn{display:none!important}
 html.u8.u8-kid #kids-btn{display:grid!important}
 /* תפריט השכבות והמקרא נפתחים ליד הכפתורים ולא מעליהם (תיקון 20) */
@@ -68,7 +68,7 @@ body.u8-disc-open:has(#demo-bar:not([hidden])) .u8-disc{padding-bottom:96px}
 .u8-fb{display:flex;align-items:center;justify-content:center;gap:8px}
 
 /* --- "הכי קרוב": רק רשימה, אטומה, בשלושה גבהים (תיקונים 1, 5, 6, 8; שיפור 3) --- */
-html.u8 #nearlist .i2-h,html.u8 #nearlist .i2-row,html.u8 #near-chips{display:none!important}
+html.u8 #tlv-open,html.u8 #album-open2,html.u8 #near-chips{display:none!important}
 #nearlist,#alerts-sheet,#album-sheet,#sheet{background:var(--solid);opacity:1;backdrop-filter:none}
 #nearlist{max-height:calc(52dvh + var(--sb))}
 #nearlist[data-snap=peek]{max-height:calc(176px + var(--sb))}

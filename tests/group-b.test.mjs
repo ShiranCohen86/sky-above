@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
+import { GEO } from "./app-geo.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = f => readFile(new URL(f, root), "utf8");
@@ -21,7 +22,7 @@ async function loadI3(seed = {}) {
     Object.defineProperty(el, "innerHTML", { get: () => el._html, set: v => { el._html = v; } });
     rec.created.push(el); return el;
   };
-  const sb = {
+  const sb = { ...GEO,
     S: { lang: "he", me: [32.08, 34.78] }, DEMO: false, planes: new Map(), fails: 0, dataPartial: false, lastDataAt: Date.now(),
     store: { get: (k, d) => stored.has(k) ? stored.get(k) : d, set: (k, v) => stored.set(k, v) },
     note: () => {}, esc: s => String(s), $: () => null,
@@ -63,9 +64,7 @@ test("3: alert banner at the top edge, nothing clamped, look line separate, silh
   assert.match(app, /g\.km >= 2 \? "<br>" \+ esc\(t\("look", \{ d: dir\(g\.bearing\) \}\)\)/);
 });
 
-test("4: Closest list first, tools one scrolling row after it", () => {
-  assert.match(ideas2, /nearlist-body"\) \? "afterend"/);
-  assert.match(ideas2, /\.i2-row\{display:flex;flex-wrap:wrap/);
+test("4: the Closest list has its own height", () => {
   assert.match(css, /\.near-ul\{[^}]*max-height:52dvh/);
 });
 
@@ -173,7 +172,7 @@ test("blocker B: app beep/speak/sayText/showNotification gated by classroom clas
   const seg = (from, to) => app.slice(app.indexOf(from), app.indexOf(to, app.indexOf(from)));
   const run = classOn => {
     const rec = { osc: 0, spoken: [], notes: [], beeps: 0, speaks: 0 };
-    const sb = {
+    const sb = { ...GEO,
       S: { sound: true, voice: true, lang: "he", voiceStyle: "normal", voiceLang: "auto", pushOff: false },
       DEMO: false, EXTRA: new Map(), alertCtxByHex: new Map(),
       document: { hidden: false, body: { classList: { contains: c => classOn && c === "gb-class-on" } },

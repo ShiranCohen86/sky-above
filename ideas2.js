@@ -6,7 +6,7 @@
     he: {
       noise: "מה רועש עכשיו?", noiseIs: "כנראה זה {n}: {d} ק\"מ ממך, בגובה {a} מ'", noiseNone: "אין כרגע מטוס קרוב מספיק כדי שתשמע אותו.",
       needLoc: "צריך את המיקום שלך בשביל זה. אפשר להפעיל אותו בהגדרות.",
-      more: "עוד בשמיים", records: "🏆 השיאים שלי", pickup: "🛬 אוספים מהשדה", camera: "📷 מצב מצלמה", challenge: "🏅 האתגר של היום", departs: "🛫 מי ימריא מעליי",
+      records: "🏆 השיאים שלי", pickup: "🛬 אוספים מהשדה", camera: "📷 מצב מצלמה", challenge: "🏅 האתגר של היום", departs: "🛫 מי ימריא מעליי",
       close: "סגירה",
       recTitle: "🏆 השיאים שלי השבוע", recHint: "נספרים מטוסים שעברו עד 10 ק\"מ ממך כשהאפליקציה פתוחה. מתחיל מחדש בכל יום שני.",
       recHigh: "🏔️ הכי גבוה", recFast: "🚀 הכי מהיר", recBig: "🐋 הכי גדול", recNone: "עוד אין שיא השבוע", recLast: "בשבוע שעבר: {h}, {f}, {b}",
@@ -33,7 +33,7 @@
     en: {
       noise: "What's that noise?", noiseIs: "Probably {n}: {d} km from you, {a} m up", noiseNone: "No plane is close enough to hear right now.",
       needLoc: "This needs your location. You can turn it on in Settings.",
-      more: "More in the sky", records: "🏆 My records", pickup: "🛬 Airport pickup", camera: "📷 Camera mode", challenge: "🏅 Today's challenge", departs: "🛫 Who takes off over me",
+      records: "🏆 My records", pickup: "🛬 Airport pickup", camera: "📷 Camera mode", challenge: "🏅 Today's challenge", departs: "🛫 Who takes off over me",
       close: "Close",
       recTitle: "🏆 My records this week", recHint: "Counts planes that passed within 10 km of you while the app was open. Starts over every Monday.",
       recHigh: "🏔️ Highest", recFast: "🚀 Fastest", recBig: "🐋 Biggest", recNone: "No record yet this week", recLast: "Last week: {h}, {f}, {b}",
@@ -412,25 +412,13 @@
     out.innerHTML = nowLines.join("") + (lines.join("") || (nowLines.length ? "" : `<p>${esc(tx("dpNone"))}</p>`));
   }
 
-  // ---------- כפתורים: שורה אחת במסך "הכי קרוב" (רשימת המטוסים נשארת למעלה), וכפתור רמקול על המפה ----------
-  // האמוג'י בתחילת הכפתור מוסתר מקורא המסך, שיקרא רק את המילים
-  const lab = s => esc(s).replace(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u, '<span aria-hidden="true">$1</span> ');
+  // ---------- הכלים ל"גלו", וכפתור רמקול על המפה ----------
   function relabel() {
-    for (const b of document.querySelectorAll("[data-i2]")) b.innerHTML = lab(tx(b.dataset.i2));
-    if ($("i2-h")) $("i2-h").textContent = tx("more"); // סריקה 6, 66: כותרת גלויה, והשורה נשברת לכמה שורות במקום גלילה נסתרת
     const nb = $("noise-btn"); if (nb) { nb.setAttribute("aria-label", tx("noise")); nb.title = tx("noise"); }
     const sh = $("i2-share"); if (sh) sh.textContent = tx("share"); // "לשתף את האפליקציה" בשפה החדשה (ממצא 89)
   }
   if (typeof addEventListener === "function") addEventListener("skylang", relabel);
   function buildButtons() {
-    const tlv = $("tlv-open"), alb = $("album-open2");
-    if (tlv && !$("i2-row")) {
-      ($("nearlist-body") || tlv).insertAdjacentHTML($("nearlist-body") ? "afterend" : "beforebegin", `<h3 class="i2-h" id="i2-h">${esc(tx("more"))}</h3><div id="i2-row" class="i2-row" role="group" aria-labelledby="i2-h"></div>`); // כלים אחרי הרשימה, לא מחסן לפניה
-      const row = $("i2-row");
-      for (const b of [tlv, alb]) if (b) { b.classList.remove("wide"); row.appendChild(b); } // אותם כפתורים, רק במקום אחר
-      row.insertAdjacentHTML("beforeend", ["departs", "pickup", "camera", "records", "challenge"].map(k => `<button data-i2="${k}" aria-haspopup="dialog">${lab(tx(k))}</button>`).join(""));
-      row.addEventListener("click", e => { const b = e.target.closest("[data-i2]"); if (b) ACT[b.dataset.i2](); });
-    }
     const loc = $("locate");
     if (loc && !$("noise-btn")) {
       loc.insertAdjacentHTML("afterend", `<button class="fab i2-noise" id="noise-btn" aria-label="${esc(tx("noise"))}" title="${esc(tx("noise"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>`);
@@ -470,19 +458,20 @@
   }
 
   const ACT = { departs: departures, pickup, camera, records, challenge, noise };
+  // כלים ל"גלו" (ui8.js): שם ופעולה, בלי כפתור נוסף. כל קובץ ideas מוסיף את שלו
+  Object.assign(window.skyTools ||= {}, Object.fromEntries(Object.keys(ACT).map(k => ["i2:" + k, { label: () => tx(k), run: ACT[k] }])));
 
   // ---------- 4. קיצורים מהאייקון (manifest shortcuts): ./#noise, ./#near, ./#tlv, ./#kid ----------
   function shortcut() {
     const h = location.hash.slice(1);
-    const run = { noise, near: () => openList("nearlist"), tlv: () => $("tlv-open")?.click(), kid: () => window.skyIdeas?.openKid(), camera, pickup, departs: departures }[h];
+    const run = { noise, near: () => openList("nearlist"), tlv: () => openTlv(), kid: () => window.skyIdeas?.openKid(), camera, pickup, departs: departures }[h];
     if (!run) return;
     history.replaceState(null, "", "#home");
     run();
   }
 
   const css = document.createElement("style");
-  css.textContent = `.i2-row{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px;padding:2px 0 6px}.i2-h{margin:12px 0 0;font-size:var(--fs-4);font-weight:800}.i2-row button{flex:none;white-space:nowrap;min-height:48px;border-radius:999px;font-weight:700;padding:0 14px}
-#nav-closest.i2-new{position:relative}#nav-closest.i2-new::after{content:"";position:absolute;top:6px;inset-inline-end:calc(50% - 20px);width:10px;height:10px;border-radius:50%;background:var(--rec);border:2px solid var(--panel)}
+  css.textContent = `#nav-closest.i2-new{position:relative}#nav-closest.i2-new::after{content:"";position:absolute;top:6px;inset-inline-end:calc(50% - 20px);width:10px;height:10px;border-radius:50%;background:var(--rec);border:2px solid var(--panel)}
 .i2-pkbar{position:absolute;z-index:1001;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--sb));max-width:90%;min-height:48px;border-radius:999px;background:var(--panel);box-shadow:var(--shadow);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body:has(.sheet:not([hidden])) .i2-pkbar{display:none}
 body:has(.sheet.min:not([hidden])) .note{bottom:calc(88px + var(--sb))}

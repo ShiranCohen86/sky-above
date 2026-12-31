@@ -196,7 +196,7 @@ test("2.17.0 improvements: evening summary extras, Closest row, pickup bar, shar
   const app = await read("app.js"), css = await read("style.css"), ideas2 = await read("ideas2.js");
   assert.match(app, /\(\{ digest, pickup, takeoff, dx, watch, vis \}\) => \(\{ digest: !!digest, pickup, takeoff, dx, watch, vis \}\)/);
   assert.match(css, /\.areanote button\{min-height:48px/);
-  for (const k of ["i2-row", "i2-pkbar", "i2-share", "sky-new2160", "camOff", "syncDx"]) assert.ok(ideas2.includes(k), k);
+  for (const k of ["i2-pkbar", "i2-share", "sky-new2160", "camOff", "syncDx"]) assert.ok(ideas2.includes(k), k);
   for (const k of ["newHint", "pkBar", "share", "dxRec", "camCal"]) assert.equal((ideas2.match(new RegExp(`\\b${k}:`, "g")) || []).length, 2, `${k} in he and en`);
 });
 

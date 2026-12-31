@@ -76,7 +76,7 @@
     if (DEMO || !S.me || document.hidden || !fresh()) return;
     const me = S.me, day = dayStr(), h = new Date().getHours();
     let b = localBusy();
-    if (!b || Math.hypot((b.lat - me[0]) * 111, (b.lon - me[1]) * 94) > 10) b = { lat: me[0], lon: me[1], day, ...blank() }; // מיקום חדש: מתחילים מחדש
+    if (!b || distKm(me, [b.lat, b.lon]) > 10) b = { lat: me[0], lon: me[1], day, ...blank() }; // מיקום חדש: מתחילים מחדש
     const days = Math.round((Date.parse(day) - Date.parse(b.day)) / 86400000);
     if (days > 0) { const f = 0.93 ** Math.min(days, 60); b.s = b.s.map(x => x * f); b.n = b.n.map(x => x * f); b.day = day; }
     b.s[h] = Math.round((b.s[h] + countNow()) * 10) / 10; b.n[h] = Math.round((b.n[h] + 1) * 10) / 10;
@@ -463,7 +463,7 @@
     const b = $("search-btn");
     if (b && b.getAttribute("aria-label") !== tx("srchBtn")) { b.setAttribute("aria-label", tx("srchBtn")); b.title = tx("srchBtn"); b.querySelector("span").textContent = tx("srchBtn"); }
   };
-  $("lang")?.addEventListener("change", searchBtnLabel); // עם שאר המסך, לא עד שנייה אחר כך
+  addEventListener("skylang", searchBtnLabel); // עם שאר המסך, לא עד שנייה אחר כך
   addEventListener("click", e => { // לחיצה מחוץ לפאנל סוגרת, בלי לגנוב את הפעולה
     if (searchBox && !document.querySelector(".modal-backdrop.i2") && !e.target.closest("#search-panel,#search-btn")) closeSearch(false);
   }, true);
@@ -642,14 +642,7 @@ body:has(.kid) .alerts{display:none}
 
   // ---------- כפתורים וקיצורים ----------
   const ACT = { busy, my: myFlights };
-  const lab = s => esc(s).replace(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u, '<span aria-hidden="true">$1</span> ');
-  addEventListener("skylang", () => { for (const b of document.querySelectorAll("[data-i3]")) b.innerHTML = lab(tx(b.dataset.i3)); });
-  function buildButtons() {
-    const row = $("i2-row");
-    if (!row || row.querySelector("[data-i3]")) return;
-    row.insertAdjacentHTML("beforeend", ["busy", "my"].map(k => `<button data-i3="${k}" aria-haspopup="dialog">${lab(tx(k))}</button>`).join(""));
-    row.addEventListener("click", e => { const b = e.target.closest("[data-i3]"); if (b) ACT[b.dataset.i3](); });
-  }
+  Object.assign(window.skyTools ||= {}, Object.fromEntries(Object.keys(ACT).map(k => ["i3:" + k, { label: () => tx(k), run: ACT[k] }])));
   function shortcut() {
     const run = { busy, myflights: myFlights }[location.hash.slice(1)];
     if (!run) return;
@@ -682,7 +675,6 @@ body:has(.kid) .alerts{display:none}
 .srch-main small{color:var(--muted);font-size:var(--fs-2);line-height:1.35}`;
   document.head.appendChild(css);
 
-  buildButtons();
   buildSearchBtn();
   shortcut();
   addEventListener("hashchange", shortcut);

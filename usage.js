@@ -25,10 +25,8 @@
   // שם קצר וקבוע לאלמנט: id, מפתח כפתור הרעיונות או מחלקה, אף פעם לא הטקסט שעליו
   const tgt = el => {
     if (!el) return "";
-    const b = el.closest("[id],[data-i2],[data-i3],[data-cat],.near-row,.leaflet-marker-icon,button,a");
+    const b = el.closest("[id],[data-cat],.near-row,.leaflet-marker-icon,button,a");
     if (!b) return el.tagName.toLowerCase();
-    if (b.dataset.i2) return "i2:" + b.dataset.i2;
-    if (b.dataset.i3) return "i3:" + b.dataset.i3;
     if (b.dataset.cat) return "cat";
     if (b.classList.contains("near-row")) return "near-row";
     if (b.classList.contains("leaflet-marker-icon")) return "plane";
@@ -50,7 +48,7 @@
   const recent = [];
   document.addEventListener("click", e => {
     if (!on()) return;
-    const el = e.target.closest("button,a,[role=button],.near-row,[data-i2],[data-i3]");
+    const el = e.target.closest("button,a,[role=button],.near-row");
     if (!el || el.disabled) return;
     const t = tgt(el), m0 = muts, h0 = location.href, y0 = scrollY, now = Date.now();
     setTimeout(() => { if (muts === m0 && location.href === h0 && scrollY === y0 && document.visibilityState === "visible") add({ k: "dead", t }); }, 900);
@@ -89,7 +87,8 @@
       if (!open && openAt[id]) { if (Date.now() - openAt[id] < 1500 && !clicksIn[id]) add({ k: "quick", s: id }); openAt[id] = 0; if (screen === id) screen = "map"; }
     }
   }, 250);
-  document.addEventListener("click", e => { const b = e.target.closest("[data-i2],[data-i3]"); if (b && on()) { const s = b.dataset.i2 ? "i2:" + b.dataset.i2 : "i3:" + b.dataset.i3; add({ k: "open", s }); screen = s; } }, true);
+  // כלי שנפתח מ"גלו" (ui8.js). אותם שמות כמו קודם, כדי שהסיכומים ימשיכו (הרעש לא נספר גם קודם)
+  addEventListener("skytool", e => { const s = String(e.detail || ""); if (/^i[23]:(?!noise$)/.test(s) && on()) { add({ k: "open", s }); screen = s; } });
 
   // ---------- שליחה: כל דקה, ובמעבר לרקע ----------
   const dev = () => innerWidth < 600 ? "phone" : innerWidth < 1000 ? "tablet" : "desktop";

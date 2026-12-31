@@ -90,7 +90,7 @@
     // סריקה 6, 77: סולם בגוון אחד (ענבר בהיר עד כהה) במקום אדום/ירוק, מקרא בשלוש מדרגות ושורת טקסט על האזור העמוס
     const HC = ["#fcd34d", "#f59e0b", "#b45309"], top = list.slice().sort((a, b) => b[1] - a[1])[0];
     let topLine = "";
-    if (top && S.me) { const [la, lo] = top[0].split(",").map(Number), dy = (la - S.me[0]) * 110.6, dx = (lo - S.me[1]) * 111.32 * Math.cos(S.me[0] * Math.PI / 180), b = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360; topLine = `<p>${esc(tx("heatTop", { d: Math.max(1, Math.round(Math.hypot(dx, dy))), dir: typeof dir === "function" ? dir(b) : "" }))}</p>`; }
+    if (top && S.me) { const [la, lo] = top[0].split(",").map(Number), dy = (la - S.me[0]) * kyAt(S.me[0]), dx = dlon(lo, S.me[1]) * kxAt(S.me[0]), b = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360; topLine = `<p>${esc(tx("heatTop", { d: Math.max(1, Math.round(Math.hypot(dx, dy))), dir: typeof dir === "function" ? dir(b) : "" }))}</p>`; }
     const lg = `<p class="i6-hlg" aria-hidden="true">${(TX[S.lang] || TX.he).heatLg.map((n, i) => `<span><i style="background:${HC[i]}"></i>${esc(n)}</span>`).join("")}</p>`;
     const box = M()(tx("heatT"), `<p class="i3-muted">${esc(tx("heatHint"))}</p>` + (list.length < 5 ? `<p>${esc(tx("heatFew"))}</p>` : topLine + `<div id="i6-heat" class="i6-map"></div>` + lg));
     box.onClose = () => { if (heatMap) { try { heatMap.remove(); } catch {} heatMap = null; } };
@@ -120,8 +120,8 @@
       if (!(p.km <= OVER_KM && p.altM > 300) || Date.now() - (momentAt.get(p.hex) || 0) < 30 * 60000) continue;
       momentAt.set(p.hex, Date.now());
       if (moments().some(x => x.hex === p.hex && Date.now() - x.at < 6 * 3600000)) continue;
-      const r = route(p), kx = 111.32 * Math.cos(S.me[0] * Math.PI / 180);
-      const near = live().filter(q => q.km <= 15).slice(0, 15).map(q => [+((q.lon - S.me[1]) * kx).toFixed(2), +((q.lat - S.me[0]) * 110.57).toFixed(2), q.hex === p.hex ? 1 : 0]);
+      const r = route(p);
+      const near = live().filter(q => q.km <= 15).slice(0, 15).map(q => [+(dlon(q.lon, S.me[1]) * kxAt(S.me[0])).toFixed(2), +((q.lat - S.me[0]) * kyAt(S.me[0])).toFixed(2), q.hex === p.hex ? 1 : 0]);
       const m = { at: Date.now(), hex: p.hex, n: nameOf(p), t: typeName(p), alt: Math.round(p.altM), km: +p.km.toFixed(1), from: r?.from?.city || "", to: r?.to?.city || "", tr: Math.round(p.track || 0), near };
       store.set(MK, [m, ...moments()].slice(0, 50));
       if (typeof note === "function" && IS().momToast !== day()) { setIS("momToast", day()); note(tx("momNew", { n: m.n }), false, "win"); }
@@ -336,12 +336,7 @@
 
   // ---------- כפתורים ----------
   const ACT = { guess, grp: () => group(), mom: momentsView, res: rescue, heat: heatmap, week: weekly, cd: countdown, say: sayNow };
-  function buildButtons() {
-    const row = $("i2-row");
-    if (!row || row.querySelector("[data-i6]")) return;
-    row.insertAdjacentHTML("beforeend", Object.keys(ACT).map(k => `<button data-i6="${k}"${k === "say" ? "" : ' aria-haspopup="dialog"'}>${lab(tx(k))}</button>`).join(""));
-    row.addEventListener("click", e => { const b = e.target.closest("[data-i6]"); if (b && ACT[b.dataset.i6]) ACT[b.dataset.i6](); });
-  }
+  Object.assign(window.skyTools ||= {}, Object.fromEntries(Object.keys(ACT).map(k => ["i6:" + k, { label: () => tx(k), run: ACT[k] }])));
   addEventListener("skylang", () => { for (const b of document.querySelectorAll("[data-i6]")) b.innerHTML = b.tagName === "BUTTON" || b.tagName === "SPAN" ? lab(tx(b.dataset.i6)) : esc(tx(b.dataset.i6)); });
   function shortcut() { const run = { say: sayNow, countdown, guess, moments: momentsView }[location.hash.slice(1)]; if (run) { history.replaceState(null, "", "#home"); run(); } }
 
@@ -357,7 +352,7 @@
 `;
   document.head.appendChild(css);
 
-  buildButtons(); buildSettings(); applyNight(); joinFromLink(); shortcut();
+  buildSettings(); applyNight(); joinFromLink(); shortcut();
   addEventListener("hashchange", shortcut);
   setInterval(() => { collect(); watchMoments(); markRescue(); groupSync(); applyNight(); }, 60000);
   setInterval(() => { if (!document.hidden) { watchMoments(); markRescue(); } }, 5000);

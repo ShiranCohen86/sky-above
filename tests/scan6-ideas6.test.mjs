@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
+import { GEO } from "./app-geo.mjs";
 
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
 const src = await read("ideas6.js");
@@ -10,7 +11,7 @@ const src = await read("ideas6.js");
 function load({ LS = {}, planes = [], extra = {}, lang = "he", sunAlt = null, now = Date.now() } = {}) {
   const cls = new Set(), notes = [], said = [], modals = [];
   const el = () => ({ classList: { toggle() {}, add() {}, remove() {}, contains: () => false }, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, setAttribute() {}, insertAdjacentHTML() {}, remove() {} });
-  const sb = {
+  const sb = { ...GEO,
     S: { lang, me: [32.08, 34.78], alerts: [] }, DEMO: false, lastDataAt: now,
     planes: new Map(planes.map(p => [p.hex, p])), EXTRA: new Map(Object.entries(extra)),
     store: { get: (k, d) => k in LS ? LS[k] : d, set: (k, v) => { LS[k] = v; } },

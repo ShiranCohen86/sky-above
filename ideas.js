@@ -104,7 +104,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     const c = { land: {}, up: {} };
     for (const p of planes.values()) {
       if (p.stale || !p.trackKnown || !(p.altM < 1500)) continue;
-      if (Math.hypot((p.lat - TLV[0]) * 111, (p.lon - TLV[1]) * 94) > 15) continue;
+      if (distKm(TLV, [p.lat, p.lon]) > 15) continue;
       const ph = phaseOf(p); if (!ph) continue;
       let best = "", bd = 30;
       for (const [h, n] of RWY) { const diff = Math.abs(((p.track - h + 540) % 360) - 180); if (diff < bd) { bd = diff; best = n; } }

@@ -384,7 +384,7 @@ test("language: device language by default (Hebrew device = Hebrew first visit),
 test("feedback opens in one modal from settings and from Discover (2.47: no round button on the map)", async () => {
   const html = await read("index.html"), app = (await read("app.js")) + "\n" + (await read("more.js")), css = await read("style.css");
   assert.doesNotMatch(html, /id="feedback-fab"/, "2.47, fix 16: the map keeps only count, search, layers and locate");
-  assert.match(await read("ui8.js"), /\$\("fb-open-settings"\)\?\.click\(\)/, "Discover opens the same feedback modal");
+  assert.match(await read("ui8.js"), /openFeedback\(\$\("fb-open-settings"\)\)/, "Discover opens the same feedback modal");
   assert.match(html, /id="feedback-modal" hidden/);
   assert.match(html, /role="dialog" aria-modal="true" aria-labelledby="fb-modal-title"/);
   assert.equal((html.match(/id="fb-text"/g) || []).length, 1, "exactly one feedback form");

@@ -8,6 +8,7 @@ import { run, markRare, rareHist, digests, DIGEST_HOUR } from "../lib/pushhub.mj
 import { pick } from "../lib/alerts.mjs";
 import { route } from "../lib/route.mjs";
 import { b64u } from "../lib/webpush.mjs";
+import { GEO } from "./app-geo.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = f => readFile(new URL(f, root), "utf8");
@@ -89,7 +90,7 @@ test("route keeps the country code for the passport", async () => {
 // ideas.js רץ בסביבה מדומה
 async function loadIdeas(planes, extra = {}) {
   const store = { m: new Map(), get(k, d) { return this.m.has(k) ? this.m.get(k) : d; }, set(k, v) { this.m.set(k, v); } };
-  const sb = { S: { lang: "he", me: [32.08, 34.78] }, me: [32.08, 34.78], store, planes, ACINFO: globalThis.ACINFO, AIRLINES_EN: globalThis.AIRLINES_EN,
+  const sb = { ...GEO, S: { lang: "he", me: [32.08, 34.78] }, me: [32.08, 34.78], store, planes, ACINFO: globalThis.ACINFO, AIRLINES_EN: globalThis.AIRLINES_EN,
     phaseOf: globalThis.phaseOf, OVER_KM: 3, DEMO: false, EXTRA: new Map(), picked: null, esc: s => String(s), note() {},
     $: () => null, document: { hidden: false, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {} },
     location: { hash: "" }, setInterval() {}, MutationObserver: class { observe() {} }, Intl, ...extra };

@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { noteBusy, flushBusy, busyOf, busyCount, upsert, run } from "../lib/pushhub.mjs";
 import { b64u } from "../lib/webpush.mjs";
+import { GEO } from "./app-geo.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = f => readFile(new URL(f, root), "utf8");
@@ -57,7 +58,7 @@ test("busy data is returned only with the subscriber's own token", async () => {
 async function load(extra = {}) {
   const stored = new Map();
   const notes = [];
-  const sb = {
+  const sb = { ...GEO,
     S: { lang: "he", me: ME, layer: "terrain" }, DEMO: false, planes: new Map(), fails: 0, dataPartial: false, lastDataAt: Date.now(),
     store: { get: (k, d) => stored.has(k) ? stored.get(k) : d, set: (k, v) => stored.set(k, v) },
     note: (t) => notes.push(t), esc: s => String(s), $: () => null,
@@ -159,7 +160,6 @@ test("wiring: loaded after ideas2, cached per version, buttons in the Closest ro
   assert.match(privacy, /Busiest times/);
   assert.match(cl, /APP_VERSION = "\d+\.\d+\.\d+"/);
   const i3 = await read("ideas3.js");
-  assert.match(i3, /\["busy", "my"\]/);
   assert.match(i3, /sky-myflights/);
 });
 
