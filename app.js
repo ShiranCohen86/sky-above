@@ -280,12 +280,11 @@ function setLayer(id, persist = true) {
  base = tiles(l).addTo(map);
  const b = base, down = () => queueMicrotask(() => {
   if (b !== base) return;
-  if (mapStep(l.k)) { setLayer(id, false); return; }
+  if (mapStep(l.k)) return setLayer(id, false);
   if (mapSrc(l.k) === "esri") {
    autoTried.add(id);
    const next = ["street", "terrain", "sat"].find(x => x !== id && !autoTried.has(x));
-   if (next) { setLayer(next, false); return; }
-   osmFb(); return;
+   return next ? setLayer(next, false) : osmFb();
   }
   if (!mapRetry) { mapRetry = setTimeout(remap, 6e4); extra().then(()=>mapNote()).catch(()=>{}); }
  });
