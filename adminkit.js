@@ -37,7 +37,7 @@
     return new Promise((resolve) => {
       const back = document.activeElement;
       const field = input ? h("input", { type: input.type || "text", "aria-label": input.label,
-        placeholder: input.label, autocomplete: input.autocomplete || "off", required: true }) : null;
+        placeholder: input.label, autocomplete: input.autocomplete || "off", ...(input.type === "number" ? { min: input.min, max: input.max } : {}), required: true }) : null;
       let value = null;
       const okBtn = h("button", { type: "submit", class: danger ? "danger" : "primary" }, ok || "אישור");
       const cancel = h("button", { type: "button", on: { click: () => d.close() } }, "ביטול");

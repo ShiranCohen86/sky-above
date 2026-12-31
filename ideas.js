@@ -12,7 +12,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       places: "📍 מקומות שמורים", placeName: "שם המקום, למשל בית", placeSave: "לשמור את המיקום הנוכחי", placePick: "🗺️ לבחור מיקום על המפה",
       placeUse: "להשתמש ב{n}", placeDel: "למחוק את {n}", placeNone: "עוד אין מקומות שמורים.", placeFull: "אפשר לשמור עד 6 מקומות.", placeNeed: "קודם צריך מיקום, מה-GPS או מהמפה.",
       placeSet: "המיקום החי עכשיו {n}. מקומות מופעלים ממשיכים במקביל.", placeOn: "התראות על {n}", placeHint: "מקום מופעל מקבל התראות במקביל למיקום החי, גם כשהאפליקציה סגורה. שם, מיקום ושעות פעילות של מקום מופעל נשלחים לשרת ההתראות ונמחקים בכיבוי או במחיקה. עד 3 מקומות מופעלים.", placeMaxOn: "אפשר להפעיל עד 3 מקומות. כבו אחד כדי להפעיל אחר.", placeSavedOn: "{n} נשמר וההתראות עליו פועלות במקביל למיקום החי.", placeSavedOff: "{n} נשמר. אפשר להפעיל עליו התראות במתג.", pickNote: "הקש על המפה במקום שבו תרצה לקבל התראות.", picked: "המיקום נבחר. ההתראות עכשיו לפי הנקודה הזו.",
-      kidTitle: "✈️ מטוסים מעליי", kidBack: "חזרה למפה", kidAlbum: "📒 האלבום שלי", kidQuiz: "🎯 חידון", kidNone: "כרגע אין מטוסים קרובים. נחכה יחד!",
+      kidTitle: "✈️ מטוסים מעליי", kidTitleTlv: "✈️ מטוסים באזור תל אביב", kidOverTlv: "ממש מעל תל אביב!", kidLookTlv: "מתל אביב: {d}", kidBack: "חזרה למפה", kidAlbum: "📒 האלבום שלי", kidQuiz: "🎯 חידון", kidNone: "כרגע אין מטוסים קרובים. נחכה יחד!",
       kidLook: "הסתכלו ל{d}", kidSayLbl: "להקריא על {t}", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. הוא טס מ-{a} ל-{b}. {w}", kidOver: "ממש מעליך!", kidFar: "במרחק {d} ק\"מ", kidHigh: "גבוה מאוד בשמיים", kidMid: "באמצע השמיים", kidLow: "נמוך, קרוב לאופק",
       quiz: "🎯 נחש את המטוס", quizQ_model: "איזה דגם מטוס זה?", quizQ_airline: "איזו חברת תעופה זו?",
       quizQ_country: "לאיזו מדינה הוא טס?", quizQ_dest: "לאיזו עיר הוא טס?", quizQ_alt: "באיזה גובה הוא טס עכשיו?", quizQ_speed: "באיזו מהירות הוא טס עכשיו?",
@@ -46,7 +46,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       places: "📍 Saved places", placeName: "Place name, e.g. Home", placeSave: "Save the current location", placePick: "🗺️ Pick a location on the map",
       placeUse: "Use {n}", placeDel: "Delete {n}", placeNone: "No saved places yet.", placeFull: "You can save up to 6 places.", placeNeed: "First set a location, from GPS or the map.",
       placeSet: "Your live location is now {n}. Enabled places keep alerting in parallel.", placeOn: "Alerts for {n}", placeHint: "An enabled place gets alerts in parallel with your live location, even when the app is closed. An enabled place's name, location and active hours are sent to the alert server and deleted when you turn it off or delete it. Up to 3 enabled places.", placeMaxOn: "Up to 3 places can be on. Turn one off to enable another.", placeSavedOn: "{n} saved — alerts for it are on, in parallel with your live location.", placeSavedOff: "{n} saved. Turn on its switch for alerts.", pickNote: "Tap the map where you want to get alerts.", picked: "Location picked. Alerts are now for this spot.",
-      kidTitle: "✈️ Planes above me", kidBack: "Back to the map", kidAlbum: "📒 My album", kidQuiz: "🎯 Quiz", kidNone: "No planes nearby right now. Let's wait together!",
+      kidTitle: "✈️ Planes above me", kidTitleTlv: "✈️ Planes near Tel Aviv", kidOverTlv: "Right above Tel Aviv!", kidLookTlv: "From Tel Aviv: {d}", kidBack: "Back to the map", kidAlbum: "📒 My album", kidQuiz: "🎯 Quiz", kidNone: "No planes nearby right now. Let's wait together!",
       kidLook: "Look {d}", kidSayLbl: "Read about {t} aloud", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. It flies from {a} to {b}. {w}", kidOver: "Right above you!", kidFar: "{d} km away", kidHigh: "Very high in the sky", kidMid: "Halfway up the sky", kidLow: "Low, near the horizon",
       quiz: "🎯 Guess the plane", quizQ_model: "Which aircraft model is this?", quizQ_airline: "Which airline is this?",
       quizQ_country: "Which country is it flying to?", quizQ_dest: "Which city is it flying to?", quizQ_alt: "How high is it flying right now?", quizQ_speed: "How fast is it flying right now?",
@@ -334,12 +334,13 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
   // ---------- מצב ילדים ----------
   let kidBox = null, kidBack = null;
   // "ממש מעליך" לא נאמר על מטוס שנמוך באופק, אחרת השורה סותרת את עצמה
-  const kidWhere = p => p.km <= OVER_KM && lookUpOf(p.altM, p.km) !== "low" ? tx("kidOver") : tx("kidFar", { d: Math.max(1, Math.round(p.km)) });
+  const kidKey = k => S.me || DEMO ? k : k + "Tlv"; // בלי מיקום הכול נמדד מתל אביב
+  const kidWhere = p => p.km <= OVER_KM && lookUpOf(p.altM, p.km) !== "low" ? tx(kidKey("kidOver")) : tx("kidFar", { d: Math.max(1, Math.round(p.km)) });
   function kidCards() {
     const list = nearestPlanes().filter(p => !p.stale).slice(0, 3);
     if (!list.length) return `<p class="kid-none">${esc(tx("kidNone"))}</p>`;
     const p0 = list[0]; // חץ ענק למטוס הקרוב: אזימוט עולמי לפי צפון (N), בלי חיישן — כיול מצפן (camOff) לא חל כאן, הוא מתקן קריאת כיוון של הטלפון בלבד; הזזת החץ בו הייתה מצביעה למקום הלא נכון
-    const arrow = `<div class="kid-arrow" role="img" aria-label="${esc(tx("kidLook", { d: dir(p0.bearing) }))}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(${Math.round(p0.bearing)})"><path d="M0-44 14-14H5V40H-5V-14H-14Z"/></g><text x="38" y="-38" text-anchor="middle">N</text></svg><b>${esc(tx("kidLook", { d: dir(p0.bearing) }))}</b><small>${esc(kidWhere(p0))}</small></div>`;
+    const arrow = `<div class="kid-arrow" role="img" aria-label="${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(${Math.round(p0.bearing)})"><path d="M0-44 14-14H5V40H-5V-14H-14Z"/></g><text x="38" y="-38" text-anchor="middle">N</text></svg><b>${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}</b><small>${esc(kidWhere(p0))}</small></div>`;
     // משפט הלילה זהה לכל המטוסים: פעם אחת מעל הרשימה
     const night = tx("see_night"), dark = list.length > 1 && list.every(p => seeNote(p) === night) && night;
     return arrow + (dark ? `<p class="kid-night">${esc(dark)}</p>` : "") + list.map(p => {
@@ -365,7 +366,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     kidBack = trigger || document.activeElement;
     kidBox = document.createElement("section");
     kidBox.className = "kid"; kidBox.setAttribute("role", "dialog"); kidBox.setAttribute("aria-modal", "true"); kidBox.setAttribute("aria-labelledby", "kid-h");
-    kidBox.innerHTML = `<div class="kid-head"><h2 id="kid-h">${esc(tx("kidTitle"))}</h2><button class="kid-x">${esc(tx("kidBack"))}</button></div><div class="kid-ch"></div><div class="kid-list"></div>`
+    kidBox.innerHTML = `<div class="kid-head"><h2 id="kid-h">${esc(tx(kidKey("kidTitle")))}</h2><button class="kid-x">${esc(tx("kidBack"))}</button></div><div class="kid-ch"></div><div class="kid-list"></div>`
       + `<div class="kid-btns"><button class="kid-album">${esc(tx("kidAlbum"))}</button><button class="kid-quiz">${esc(tx("kidQuiz"))}</button></div>`;
     document.body.appendChild(kidBox);
     drawKid();
@@ -466,7 +467,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     const hourOpts = v => `<option value="">${esc(tx("placeAllDay"))}</option>` +
       Array.from({ length: 24 }, (_, h) => `<option value="${h}"${v === h ? " selected" : ""}>${String(h).padStart(2, "0")}:00</option>`).join("");
     const many = list.length > 1;
-    box.innerHTML = (list.length ? list.map((x, i) => `<div class="place-item" data-i="${i}"><div class="place-row">${many ? `<button class="place-grab" data-grab="${i}" aria-label="${esc(tx("placeDrag", { n: x.n }))}">⠿</button>` : ""}<button class="place-use" data-i="${i}" aria-label="${esc(tx("placeUse", { n: x.n }))}"><bdi>${esc(x.n)}</bdi></button><input type="checkbox" class="sw" data-on="${i}" aria-label="${esc(tx("placeOn", { n: x.n }))}"${x.on ? " checked" : ""}><button class="place-del" data-del="${i}" aria-label="${esc(tx("placeDel", { n: x.n }))}">✕</button></div>`
+    box.innerHTML = (list.length ? list.map((x, i) => `<div class="place-item" data-i="${i}"><div class="place-row">${many ? `<button class="place-grab" data-grab="${i}" aria-label="${esc(tx("placeDrag", { n: x.n }))}">⠿</button>` : ""}<button class="place-use" data-i="${i}" aria-label="${esc(tx("placeUse", { n: x.n }))}"><bdi>${esc(x.n)}</bdi></button><label class="place-on"><input type="checkbox" class="sw" data-on="${i}" aria-label="${esc(tx("placeOn", { n: x.n }))}"${x.on ? " checked" : ""}></label><button class="place-del" data-del="${i}" aria-label="${esc(tx("placeDel", { n: x.n }))}">✕</button></div>`
       + (x.on ? `<div class="place-hours"><span>${esc(tx("placeHours"))}</span><label>${esc(tx("placeFrom"))} <select data-h0="${i}" aria-label="${esc(tx("placeHours"))} ${esc(x.n)}">${hourOpts(x.h0)}</select></label><label>${esc(tx("placeTo"))} <select data-h1="${i}" aria-label="${esc(tx("placeHours"))} ${esc(x.n)}">${hourOpts(x.h1)}</select></label></div>` : "") + `</div>`).join("") : `<p class="hint">${esc(tx("placeNone"))}</p>`)
       + `<p class="hint">${esc(tx("placeHint"))}</p>`;
   }
@@ -636,11 +637,11 @@ window.alertDiag = (st = {}) => {
     });
     $("places").addEventListener("change", e => {
       const hi = e.target.dataset?.h0 ?? e.target.dataset?.h1;
-      if (hi != null) { // שעות פעילות למקום (רעיון 6): חסר/שווה = כל היום
+      if (hi != null) { // שעות פעילות למקום (רעיון 6): ריק/שווה = כל היום. צד אחד נשמר ומחכה לשני, ועד אז כל היום
         const list = places(), x = list[+hi]; if (!x) return;
         const v = e.target.value === "" ? null : +e.target.value;
         if (e.target.dataset.h0 != null) x.h0 = v; else x.h1 = v;
-        if (!(Number.isInteger(x.h0) && Number.isInteger(x.h1) && x.h0 !== x.h1)) { delete x.h0; delete x.h1; }
+        if (v == null || x.h0 === x.h1) { delete x.h0; delete x.h1; }
         setIS("places", list); placesChanged(); drawPlaces(); pushSync(true); load(true); return;
       }
       const i = e.target.dataset?.on; if (i == null) return;
@@ -673,7 +674,7 @@ window.alertDiag = (st = {}) => {
 .quiz-opt.ok{background:var(--ok);border-color:var(--ok);color:var(--on-strong)}.quiz-opt.bad{background:var(--err);border-color:var(--err);color:var(--on-strong)}.quiz-res{font-size:var(--fs-5);font-weight:800;margin:4px 0}.quiz .row{display:flex;gap:8px}.quiz .row button{flex:1}
 .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:8px 0}.pp-flag{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}.pp-flag b{font-size:var(--fs-hero);line-height:1}.pp-flag small{font-size:var(--fs-1)}
 .place-hours{display:flex;align-items:center;gap:8px;padding:0 6px 6px;font-size:var(--fs-3);color:var(--muted)}.place-hours select{min-height:48px}
-.place-row{display:flex;align-items:center;gap:8px;padding:2px 0;flex:1 1 100%}.place-row .place-use{flex:1;text-align:start;background:none;border:0;min-height:48px;font-weight:700;padding:0 6px;color:var(--ink)}.place-row .place-del{background:none;border:0;min-width:48px;min-height:48px;color:var(--muted)}.place-item{flex:1 1 100%}.place-item.dragging{position:relative;z-index:2;background:var(--solid);border-radius:12px;box-shadow:var(--shadow)}.place-grab,.place-mv{background:none;border:0;min-width:48px;min-height:48px;color:var(--muted);font-size:var(--fs-5);padding:0}.place-grab{touch-action:none;cursor:grab}.place-mv:disabled{opacity:.25}
+.place-on{display:flex;align-items:center;gap:8px;min-height:48px;flex:none}.place-row{display:flex;align-items:center;gap:8px;padding:2px 0;flex:1 1 100%}.place-row .place-use{flex:1;text-align:start;background:none;border:0;min-height:48px;font-weight:700;padding:0 6px;color:var(--ink)}.place-row .place-del{background:none;border:0;min-width:48px;min-height:48px;color:var(--muted)}.place-item{flex:1 1 100%}.place-item.dragging{position:relative;z-index:2;background:var(--solid);border-radius:12px;box-shadow:var(--shadow)}.place-grab,.place-mv{background:none;border:0;min-width:48px;min-height:48px;color:var(--muted);font-size:var(--fs-5);padding:0}.place-grab{touch-action:none;cursor:grab}.place-mv:disabled{opacity:.25}
 .kids-fab svg{width:28px;height:28px;stroke-width:2.4}.kids-fab[aria-expanded="true"]{background:var(--acc-soft);color:var(--acc);border-color:var(--acc)}
 .kids{position:fixed;z-index:1550;top:282px;inset-inline-end:12px;width:min(366px,calc(100vw - 24px));overflow-y:auto;background:var(--solid);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow-lg);padding:12px;animation:in .18s}
 .kids-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}.kids-head h2{margin:0;font-size:var(--fs-6);font-weight:800}

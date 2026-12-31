@@ -31,10 +31,11 @@
       seen: "נראה לפני {s}", passed: "עבר לפני {t}", notComing: "כבר לא בדרך לכאן", noData: "אין עליו מידע עדכני",
       mute: "להשתיק את המטוס הזה ל-24 שעות", waitingAlerts: "{n} התראות מחכות", waitingShort: "מחכות", moreHint: "עוד", lessHint: "פחות", moreAlerts: "עוד {n} התראות הופיעו", moreAlertsSos: "עוד {n} התראות הופיעו, כולל מצוקה", moreAlert1: "עוד התראה אחת הופיעה", moreAlertSos1: "עוד התראת מצוקה אחת הופיעה", muted: "השתקתי את {n} ל-24 שעות. מצוקה עדיין תגיע.",
       solo: "רק המטוס הזה במפה", soloOff: "להציג את כל המטוסים",
+      locClear: "🧹 ניקוי המיקום", locSure: "בטוח? ללחוץ שוב לניקוי", locClearHint: "מוחק את המיקום מהטלפון ומהשרת ואת מפת החום, ומכבה התראות לטלפון. מקומות ששמרת נשארים.", locBusy: "מנקה…", locFail: "לא התקבל אישור מהשרת, אז המיקום לא נמחק. נסה שוב כשיש חיבור.",
       gAlerts: "התראות מעליי", gVoice: "קול ושקט", gMap: "מפה ומקומות", gLoc: "מיקום ומקומות שמורים", gKids: "ילדים וכיתה", gApp: "אפליקציה ופרטיות",
       subAlerts: "{n} סוגים · עד {km} ק\"מ · {lead} דק׳ לפני", subAlertsNone: "לא נבחרו סוגים · עד {km} ק\"מ",
-      subVoice: "קול {style}", subVoiceOff: "קול כבוי", voiceTower: "מגדל", voiceReg: "רגיל",
-      subQuiet: "שקט {from}–{to}", subQuietOff: "בלי שעות שקט",
+      subSound: "צליל דולק", subSoundOff: "צליל כבוי", subVoice: "הקראה דולקת ({style})", subVoiceOff: "הקראה כבויה", subPushOff: "התראות לטלפון כבויות", dist: "מרחק מתל אביב", overTlv: "עובר מעל תל אביב עכשיו", fromTlv: "מתל אביב: {x}", voiceTower: "מגדל", voiceReg: "רגיל",
+      subQuiet: "שקט מ-{from} עד {to}", subQuietOff: "בלי שעות שקט",
       subPlaces: "{n} מקומות שמורים", subPlacesNone: "אין מקומות שמורים",
       subApp: "גרסה {v} · עברית",
       insNow: "מה קורה עכשיו מעליך", insGo: "חלון טוב לצאת", insNight: "לילה שקט",
@@ -42,7 +43,7 @@
       insNowNone: "אין מטוסים קרובים כרגע", insNoLoc: "בחרו מיקום כדי לראות מה מעליכם",
       insStale: "אין נתון עדכני", insDemo: "מצב דוגמה — אין נתון אמיתי",
       insGoSub: "{name} יעבור בעוד {t}, {km} ק\"מ ממך", insGoNone: "אין מעבר קרוב ב־15 הדקות הבאות",
-      insNightSub: "שקט {from}–{to} · מצוקה עדיין מגיעה", insNightOff: "שעות השקט כבויות · אפשר להדליק בהגדרות",
+      insNightSub: "שקט מ-{from} עד {to} · מצוקה עדיין מגיעה", insNightOff: "שעות השקט כבויות · אפשר להדליק בהגדרות",
       kidMode: "מצב ילד", kidModeHint: "מוסיף למפה כפתור למרכז הילדים. כבוי: כלי הילדים נמצאים רק ב\"גלו\" ובמקטע הזה.",
       labsSw: "להציג את המעבדה", labsSwHint: "כלים ניסיוניים במסך \"גלו\". נפתח לבד אחרי כמה ימים של שימוש.",
       quietMap: "מפה שקטה", quietMapHint: "מפת רקע בצבעים רכים, כדי שהמטוסים יבלטו.",
@@ -74,10 +75,12 @@
       seen: "seen {s} ago", passed: "passed {t} ago", notComing: "no longer heading here", noData: "no current data",
       mute: "Mute this plane for 24 hours", waitingAlerts: "{n} alerts waiting", waitingShort: "waiting", moreHint: "More", lessHint: "Less", moreAlerts: "{n} more alerts appeared", moreAlertsSos: "{n} more alerts appeared, including an emergency", moreAlert1: "1 more alert appeared", moreAlertSos1: "1 more emergency alert appeared", muted: "Muted {n} for 24 hours. Emergencies still come through.",
       solo: "Only this plane on the map", soloOff: "Show all planes",
+      locClear: "🧹 Clear my location", locSure: "Sure? Tap again to clear", locClearHint: "Deletes it from phone and server, clears the heat map and turns phone notifications off. Saved places stay.", locBusy: "Clearing…", locFail: "There was no confirmation from the server, so your location was not deleted. Try again when you're online.",
       gAlerts: "Overhead alerts", gVoice: "Voice & quiet", gMap: "Map & places", gLoc: "Location & saved places", gKids: "Kids and classroom", gApp: "App and privacy",
       subAlerts: "{n} types · within {km} km · {lead} min before", subAlertsNone: "No types picked · within {km} km",
       subVoice: "{style} voice", subVoiceOff: "Voice off", voiceTower: "Tower", voiceReg: "Normal",
-      subQuiet: "Quiet {from}–{to}", subQuietOff: "No quiet hours",
+      subSound: "Sound on", subSoundOff: "Sound off", subPushOff: "Phone alerts off", dist: "Distance from Tel Aviv", overTlv: "Passing over Tel Aviv now", fromTlv: "From Tel Aviv: {x}",
+      subQuiet: "Quiet {from} to {to}", subQuietOff: "No quiet hours",
       subPlaces: "{n} saved places", subPlacesNone: "No saved places",
       subApp: "Version {v} · English",
       insNow: "Above you now", insGo: "A good window to step out", insNight: "A quiet night",
@@ -85,7 +88,7 @@
       insNowNone: "No planes nearby right now", insNoLoc: "Pick a location to see what's above you",
       insStale: "No up-to-date data", insDemo: "Demo mode — no real data",
       insGoSub: "{name} passes in {t}, {km} km from you", insGoNone: "No close pass in the next 15 minutes",
-      insNightSub: "Quiet {from}–{to} · emergencies still come through", insNightOff: "Quiet hours are off · turn them on in settings",
+      insNightSub: "Quiet {from} to {to} · emergencies still come through", insNightOff: "Quiet hours are off · turn them on in settings",
       kidMode: "Kid mode", kidModeHint: "Adds a kids center button to the map. Off: the kids tools are only in Discover and in this section.",
       labsSw: "Show Labs", labsSwHint: "Experimental tools in Discover. Turns on by itself after a few days of use.",
       quietMap: "Quiet map", quietMapHint: "A softer base map, so the planes stand out.",
@@ -210,6 +213,7 @@
   // 2.55: שלושה כרטיסי תובנה קודם (מה מעליך / חלון טוב / לילה שקט), שאר הכלים רשימה שקטה מתחת.
   // הכרטיסים הם קיצורים לאותם כלים קיימים (say/go/sky7); שורת הכלי ברשימה מוסתרת רק כשהכרטיס שלו נראה.
   const INSIGHTS = [["say", "insNow", "plane"], ["go", "insGo", "walk"], ["sky7", "insNight", "timer"]];
+  const quietOn = () => S.quiet && S.quietFrom !== S.quietTo; // אותה שעה בשני הצדדים: אין שעות שקט, כמו בהתראות עצמן
   const hh = h => String(h).padStart(2, "0") + ":00";
   // תובנה היא טענה על השמיים של המשתמש, אז אותו שומר לשלושת הכרטיסים (say/go/sky7):
   // בדמו הנתון מומצא, בלי מיקום אין "ממך", ונתון ישן/מנותק (כמו fresh() ב-ideas6) לא מנבא מעבר.
@@ -230,7 +234,7 @@
         .sort((a, b) => a.cpaT - b.cpaT)[0];
       return c ? tx("insGoSub", { name: label(c), t: mins(c.cpaT), km: Math.max(1, Math.round(c.cpaKm)) }) : tx("insGoNone");
     }
-    return S.quiet ? tx("insNightSub", { from: hh(S.quietFrom), to: hh(S.quietTo) }) : tx("insNightOff");
+    return quietOn() ? tx("insNightSub", { from: hh(S.quietFrom), to: hh(S.quietTo) }) : tx("insNightOff");
   }
   function buildDisc() {
     if (disc) return disc;
@@ -621,6 +625,10 @@
 
   // ---------- כרטיס מטוס (שיפור 5, תיקונים 14, 18, 29) ----------
   // "מעליך בעוד X ולאן להסתכל" בראש הכרטיס, לפני התמונה; התראה כפולה על אותו מטוס מוסתרת
+  // בלי מיקום המרחקים נמדדים מתל אביב, ולכן לא כותבים "ממך" ו"מעליך"
+  const here = () => !!(S.me || DEMO);
+  for (const l of ["he", "en"]) { const own = TXT[l].dist; Object.defineProperty(TXT[l], "dist", { configurable: true, enumerable: true, get: () => here() ? own : TX[l].dist }); }
+  document.addEventListener("change", e => { if (e.target.closest?.("#settings")) setTimeout(groupSubs); });
   const baseSheet = drawSheet;
   drawSheet = function () {
     baseSheet();
@@ -631,8 +639,8 @@
       const sky = sh.querySelector(".live .skyline"), top = sh.querySelector(":scope > .top");
       let u = sh.querySelector(":scope > .u8-sky");
       if (sky && top) {
-        const eta = p.cpaT > 0 && p.cpaT < 1800 ? t("eta", { t: mins(p.cpaT), d: p.cpaKm.toFixed(1) }) : p.km < 3 ? t("overNow") : "";
-        const txt = [eta, lookLine(p)].filter(Boolean).join(" · ");
+        const eta = p.cpaT > 0 && p.cpaT < 1800 ? t("eta", { t: mins(p.cpaT), d: p.cpaKm.toFixed(1) }) : p.km < 3 ? here() ? t("overNow") : tx("overTlv") : "";
+        const parts = [eta, lookLine(p)].filter(Boolean).join(" · "), txt = here() || !parts || eta === tx("overTlv") ? parts : tx("fromTlv", { x: parts });
         if (!u) { u = document.createElement("p"); u.className = "skyline u8-sky"; }
         if (u.nextElementSibling !== top) sh.insertBefore(u, top);
         if (u.dataset.u8 !== txt) { u.dataset.u8 = txt; u.innerHTML = svg("eye") + `<span>${esc(txt)}</span>`; }
@@ -832,9 +840,9 @@
     const body = document.querySelector("#settings .setbody"); if (!body) return;
     const set = (key, text) => { const el = body.querySelector(`[data-u8g2="${key}"] .u8-gsub`); if (el && el.textContent !== text) el.textContent = text; };
     const n = Array.isArray(S.alerts) ? S.alerts.length : 0;
-    set("alerts", n ? tx("subAlerts", { n, km: S.near, lead: S.lead }) : tx("subAlertsNone", { km: S.near }));
-    set("voice", (S.voice ? tx("subVoice", { style: tx(S.voiceStyle === "tower" ? "voiceTower" : "voiceReg") }) : tx("subVoiceOff"))
-      + " · " + (S.quiet ? tx("subQuiet", { from: hh(S.quietFrom), to: hh(S.quietTo) }) : tx("subQuietOff")));
+    set("alerts", (pushLive || DEMO ? "" : tx("subPushOff") + " · ") + (n ? tx("subAlerts", { n, km: S.near, lead: S.lead }) : tx("subAlertsNone", { km: S.near })));
+    set("voice", tx(S.sound ? "subSound" : "subSoundOff") + " · " + (S.voice ? tx("subVoice", { style: tx(S.voiceStyle === "tower" ? "voiceTower" : "voiceReg") }) : tx("subVoiceOff"))
+      + " · " + (quietOn() ? tx("subQuiet", { from: hh(S.quietFrom), to: hh(S.quietTo) }) : tx("subQuietOff")));
     const layer = $("layer")?.selectedOptions?.[0]?.textContent?.trim();
     const places = document.querySelectorAll("#places .place-item").length;
     set("map", [layer, places ? tx("subPlaces", { n: places }) : tx("subPlacesNone")].filter(Boolean).join(" · "));
@@ -1148,6 +1156,40 @@
   // לשונית אחרת שינתה את המעקב: מתעדכנים, כדי שהעותק הישן כאן לא ימחק מעקב קבוע שנבחר שם
   addEventListener("storage", safe(e => { const l = e.key === "sky-settings" && JSON.parse(e.newValue || "null")?.watchHex; if (Array.isArray(l)) { S.watchHex = l; drawFlights(); } }));
   setTimeout(endReminder, 5000); setInterval(endReminder, 60000);
+  // ניקוי המיקום: קודם השרת, אחר כך הטלפון. נכשל בשרת = שום דבר לא נמחק ואומרים את זה
+  let locArmed = 0, locBusy = false;
+  const forget = () => { S.me = null; S.meManual = false; delete S.meAt; delete S.meAcc; delete S.pushSent; S.pushOff = true;
+    Object.defineProperty(S, "me", { get: () => null, set() {}, enumerable: true }); moveMe = () => {}; // תשובת GPS שמגיעה רגע לפני הטעינה מחדש לא נשמרת
+    for (const k of ["sky-heat", "sky-last-planes", "sky-tab"]) try { localStorage.removeItem(k); } catch {} // מטוסים סביב הבית מגלים אותו. sky-tab: לשונית בעמוד אחר לא מחזירה את המפה לשם
+    const bak = store.get("sky-bak-247", null), old = JSON.parse(bak?.o?.["sky-settings"] || "null"); // גם העותק מלפני העיצוב
+    if (old) { for (const k of ["me", "meAt", "meAcc", "pushSent"]) delete old[k]; bak.o["sky-settings"] = JSON.stringify(old); store.set("sky-bak-247", bak); }
+  };
+  const drawClear = safe(() => {
+    const after = $("use-center"); if (!after) return;
+    if (!$("loc-clear")) { after.insertAdjacentHTML("afterend", `<button class="wide" id="loc-clear"></button><p class="hint" id="loc-clear-h"></p>`); $("loc-clear").setAttribute("aria-describedby", "loc-clear-h"); $("loc-clear").addEventListener("click", clearPlace); }
+    const b = $("loc-clear"); b.hidden = $("loc-clear-h").hidden = DEMO || !S.me; b.textContent = tx(locBusy ? "locBusy" : Date.now() - locArmed < 5000 ? "locSure" : "locClear"); $("loc-clear-h").textContent = tx("locClearHint");
+  });
+  async function clearPlace() {
+    if (locBusy || !S.me) return;
+    if (Date.now() - locArmed >= 5000) { locArmed = Date.now(); drawClear(); setTimeout(drawClear, 5050); return; }
+    locBusy = true; locArmed = 0; drawClear();
+    const tell = on => { window.skyWipe(on); try { on ? localStorage.setItem("sky-wipe", Date.now()) : localStorage.removeItem("sky-wipe"); } catch {} }; // גם לשוניות אחרות לא שולחות בינתיים
+    tell(true);
+    try {
+      for (let i = 0; i < 20 && pushBusy; i++) await new Promise(r => setTimeout(r, 250));
+      if (navigator.serviceWorker?.controller) {
+        let slow = false; const gone = unsub();
+        gone.then(() => { if (slow && S.me && !S.pushOff) { pushLive = false; delete S.pushSent; save(); pushSync(true); } }, () => {}); // אישור שהגיע אחרי שאמרנו "לא נמחק": נרשמים שוב, אחרת ההתראות כבויות בלי שיודעים
+        await Promise.race([gone, new Promise((_, no) => setTimeout(() => { slow = true; no(new Error("slow")); }, 10000))]);
+      } else if (store.get("sky-push-token", "") && S.pushSent) throw new Error("sw");
+      await dropPushSync();
+    } catch { locBusy = false; tell(false); drawClear(); note(tx("locFail"), false, "explain"); return; }
+    recordPerm("loc", "city"); // תשובה קיימת: לא מאתרים שוב לבד בפתיחה הבאה
+    forget(); save(); store.set("sky-noplace", Date.now()); tell(false);
+    map.setView(TLV, 9, { animate: false }); location.reload();
+  }
+  addEventListener("storage", safe(e => { if (!DEMO && e.key === "sky-noplace" && e.newValue) { forget(); map.setView(TLV, 9, { animate: false }); location.reload(); } }));
+  const baseWhere = drawWhere; drawWhere = function () { baseWhere.apply(this, arguments); drawClear(); }; drawClear();
   // השעון של הטלפון הוזז אחורה: זמנים שנשמרו הם פתאום בעתיד, ובלי איפוס הנתונים וההתראות היו מחכים עד שהשעון ישיג אותם
   let clockWas = Date.now();
   const clockBack = safe(() => {

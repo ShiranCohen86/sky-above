@@ -214,13 +214,15 @@
   // בלשונית הזו בלבד (sessionStorage), חצי שעה, ובלי לכתוב אחרי מחיקת נתונים. קישור להתראה או לשיתוף קודם למקום השמור
   const VIEW = "sky-view", VIEW_MS = 18e5, TAB = "sky-tab", setOpen = () => [...document.querySelectorAll("#settings details[open]")];
   const setKey = d => d.id || d.dataset.u8g2 || d.querySelector("summary")?.textContent || "";
+  // מה פתוח מעל המפה, לפי הכפתור שפותח אותו. "עכשיו" ראשון, כי ההתראות נפתחות מעליו
+  const opened = () => [[document.body.classList.contains("now-on"), "nav-closest"], [$("discover") && !$("discover").hidden, "nav-disc"], [!$("alerts-sheet").hidden, "nav-alerts"], [!$("nearlist").hidden, "count"]].filter(x => x[0]).map(x => x[1]);
   function keepView() {
     try {
       if (DEMO || window.skyGone || !localStorage.getItem("sky-settings")) return sessionStorage.removeItem(VIEW);
       // המזהה נמחק עם שאר הנתונים, גם כשהלשונית הזו בעמוד הפרטיות ולא שומעת על המחיקה. בלי מזהה זהה לא משחזרים
       const w = localStorage.getItem(TAB) || Math.random().toString(36).slice(2); localStorage.setItem(TAB, w);
       const c = map.getCenter(), on = location.hash === "#settings", text = $("fb-text")?.value;
-      sessionStorage.setItem(VIEW, JSON.stringify({ w, at: Date.now(), c: [c.lat, c.lng], z: map.getZoom(), p: picked || null, min: $("sheet").classList.contains("min"),
+      sessionStorage.setItem(VIEW, JSON.stringify({ w, at: Date.now(), c: [c.lat, c.lng], z: map.getZoom(), p: picked || null, tabs: on ? [] : opened(), min: $("sheet").classList.contains("min"),
         ...(on ? { y: scrollY, open: setOpen().map(setKey), q: $("set-search")?.value || "" } : {}), ...(text ? { fb: text } : {}) }));
     } catch {}
   }
@@ -231,13 +233,19 @@
     if (/[?&](focus|demo|f|group)=/.test(location.search)) return;
     // הקובץ נטען מאוחר. אם המפה כבר זזה מהמקום שבו האפליקציה נפתחת, נבחר מטוס או נפתחה רשימה (גם מקיצור דרך), לא נוגעים
     const c = map.getCenter(), o = typeof at0 === "undefined" ? me : at0, home = map.getZoom() === 9 && Math.abs(c.lat - o[0]) < .01 && Math.abs(c.lng - o[1]) < .01; // at0: איפה המפה נפתחה. me כבר יכול להתעדכן מה-GPS
-    const set = location.hash === "#settings"; if (!set && (!home || picked || LISTS.some(id => !$(id).hidden))) return;
-    const start = Date.now(), late = () => hit || lastAct > start, did = new Set(); let hit = false; addEventListener("click", () => { hit = true; }, { capture: true, once: true }); // קורא מסך שולח רק click
-    // נגיעה של המשתמש קודמת לשחזור, וכל קבוצה משוחזרת פעם אחת
+    const set = location.hash === "#settings"; if (!set && (!home || picked || LISTS.some(id => !$(id).hidden) || opened().length)) return;
+    const start = Date.now(), late = () => hit || lastAct > start || !!acted, did = new Set(); let hit = false, own = false; addEventListener("click", () => { if (!own) hit = true; }, { capture: true }); // קורא מסך שולח רק click
+    // קיצור דרך (מרכז הילדים, לוח נתב״ג) נפתח בחלון משלו: לא פותחים כלום מתחתיו. הכתובת כבר התחלפה, אז קוראים את זו שהדף נטען איתה (hash0 ו-acted: app.js)
+    const came = hash0.slice(1), short = !!came && !/^(home|settings)$/.test(came);
+    // נגיעה של המשתמש, גם לפני שהקובץ הזה נטען, קודמת לשחזור, וכל קבוצה משוחזרת פעם אחת
     if (home && !picked) map.setView(v.c, v.z || 9, { animate: false });
     const settle = n => { // המטוסים וההגדרות מגיעים אחרי הטעינה
       let more = false;
       if (v.p && !picked && !late()) { if (planes.get(v.p)?.km != null) { pick(v.p); $("sheet").classList.toggle("min", !!v.min); map.setView(v.c, v.z || 9, { animate: false }); } else more = true; }
+      if (v.tabs?.length && !short && !set && !picked && !v.p && !late()) {
+        if (!$("nav-disc") || v.tabs[0] === "nav-closest" && !document.querySelector(".now-p,[data-a]")) more = true; // הקבצים שפותחים אותם עוד נטענים
+        else { own = true; for (const id of v.tabs.splice(0)) if (!opened().includes(id)) $(id)?.click(); own = false; }
+      }
       if (v.y != null && location.hash === "#settings" && !late()) {
         for (const d of document.querySelectorAll("#settings details")) if (!did.has(d)) { did.add(d); d.open = v.open.includes(setKey(d)); }
         const q = $("set-search"); if (q && v.q && q.value !== v.q) { q.value = v.q; filterSettings(); }
