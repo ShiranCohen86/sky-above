@@ -203,6 +203,20 @@
       ${globalThis.ROUTE_OUT ? `<div class="i3-form"><button id="i3-share">${esc(tx("myShare"))}</button><button id="i3-csv">${esc(tx("myCsv"))}</button></div>` : ""}
       <div id="i3-map" class="i3-map"></div>` + list.map(x => `<p class="i2-rec i3-row"><span><b><bdi>${esc(x.f)}</bdi></b> · ${esc(x.date || "")}<br><bdi dir="ltr">${esc(place(x.from))} (${esc(x.from.iata)}) → ${esc(place(x.to))} (${esc(x.to.iata)})</bdi></span><button class="i3-del" data-del="${esc(x.id)}" aria-label="${esc(tx("myDel", { f: x.f }))}">✕</button></p>`).join("");
   }
+  // רקע למפה קטנה (הטיסות שלי, מפת החום). מקור שלא עונה מתחלף: Esri, אחריו CARTO כשיש מפתח, ובסוף OpenStreetMap. המפה לא נשארת ריקה
+  function smallMap(m, max, last) {
+    if (typeof LAYERS !== "object" || typeof mapSrc !== "function") return; // app.js מגרסה קודמת, עד הרענון
+    m.attributionControl?.setPrefix?.(false); // רק הקרדיט של המפה. Leaflet רשום במסך המקורות
+    const l = LAYERS[S.layer] || LAYERS.terrain, was = mapSrc(l.k), t = tiles(l, max, last); let bad = 0, got = false;
+    t.on("tileload", () => { got = true; });
+    const next = () => queueMicrotask(() => { // לא מתוך האירוע עצמו: Leaflet עוד משתמש בשכבה אחריו
+      if (got || last || !bad || !m.hasLayer(t)) return; // נטענה, כבר הוחלפה, או שהחלון נסגר
+      m.removeLayer(t); smallMap(m, max, !(mapSrc(l.k) !== was || mapStep(l.k)));
+    });
+    t.on("tileerror", () => { if (++bad >= 3) next(); });
+    t.on("load", next); // מעט אריחים, וכולם נכשלו
+    t.addTo(m);
+  }
   let mapObj = null;
   function drawMap(box) {
     const el = box.querySelector("#i3-map");
@@ -210,8 +224,7 @@
     if (!el || typeof L === "undefined") return;
     const list = mine();
     mapObj = L.map(el, { zoomControl: false, attributionControl: true, worldCopyJump: true });
-    const l = (typeof LAYERS === "object" && (LAYERS[S.layer] || LAYERS.terrain)) || null;
-    if (l) tiles(l.url, 8, l.k, l.attr).addTo(mapObj);
+    smallMap(mapObj, 8);
     const all = [];
     for (const x of list) { const pts = gcPath(x.from, x.to); all.push(...pts); L.polyline(pts, { color: "#b96a00", weight: 3, opacity: .9 }).addTo(mapObj); for (const a of [x.from, x.to]) L.circleMarker([a.lat, a.lon], { radius: 4, color: "#1e3a8a", fillOpacity: 1 }).addTo(mapObj).bindTooltip(a.iata || place(a)); }
     if (all.length) mapObj.fitBounds(all, { padding: [16, 16], maxZoom: 6 }); else mapObj.setView([32, 34.8], 3);
@@ -652,6 +665,7 @@ body:has(.kid) .alerts{display:none}
   const css = document.createElement("style");
   css.textContent = `.i3-chart{width:100%;height:auto;color:var(--muted);margin:6px 0}.i3-muted{color:var(--muted)}
 .i3-form{display:flex;gap:8px;flex-wrap:wrap}.i3-form input{flex:1 1 120px;min-height:48px;border-radius:12px;border:1px solid var(--line);padding:0 10px;font-size:var(--fs-4);background:var(--bg);color:inherit}.i3-form button,#i3-add{min-height:48px;border-radius:12px;font-weight:700;padding:0 14px}
+.leaflet-container .leaflet-control-attribution{font-size:var(--fs-1);line-height:1.5;padding:2px 6px;color:var(--ink);background:var(--solid);direction:ltr}.leaflet-container .leaflet-control-attribution a{color:var(--acc)}
 .i3-map{height:220px;border-radius:16px;overflow:hidden;margin:8px 0;border:1px solid var(--line)}
 .i3-row{flex-direction:row!important;justify-content:space-between;align-items:center}.i3-del{min-width:48px;min-height:48px;border-radius:50%}
 .srch-btn{display:flex;align-items:center;gap:7px;min-height:48px;font-weight:800}
@@ -682,5 +696,5 @@ body:has(.kid) .alerts{display:none}
   setInterval(() => { sample(); emptyCheck(); }, 60000);
   setInterval(() => { if (document.hidden) return; searchBtnLabel(); if (searchBox) { if (location.hash === "#settings") closeSearch(false); else drawSearch(); } }, 1000); // תוצאות חיות, בלי לגנוב פוקוס
   serverBusy();
-  window.skyIdeas3 = { logCsv, logCard, busy, busyAvg, busyText, chartSvg, sample, localBusy, emptyCheck, myFlights, myStats, gcKm, gcPath, lookup, cleanAp, searchPlanes, openSearch, closeSearch, relTag, tagReliability, winOk, speakDir, classOn: () => !!classBox, speakDirText, openClass, closeClass, buildGroupB };
+  window.skyIdeas3 = { smallMap, logCsv, logCard, busy, busyAvg, busyText, chartSvg, sample, localBusy, emptyCheck, myFlights, myStats, gcKm, gcPath, lookup, cleanAp, searchPlanes, openSearch, closeSearch, relTag, tagReliability, winOk, speakDir, classOn: () => !!classBox, speakDirText, openClass, closeClass, buildGroupB };
 })();

@@ -17,7 +17,7 @@ const KNOWN = [
   [/adsbdb\.com$/, "adsbdb", "adsbdb"], [/planespotters\.net$|plnspttrs\.net$/, "Planespotters.net", "Planespotters"],
   [/^data\.gov\.il$/, "data.gov.il", "data.gov.il"], [/^celestrak\.org$/, "CelesTrak", "CelesTrak"], [/open-meteo\.com$/, "Open-Meteo.com", "Open-Meteo"],
   [/arcgisonline\.com$|\.arcgis\.com$|^www\.esri\.com$/, "Powered by Esri", "Esri"], [/tile\.openstreetmap\.org$/, "© OpenStreetMap contributors", "OpenStreetMap"],
-  [/tts\.speech\.microsoft\.com$/, null, "Azure Speech"], [/clarity\.ms$|^c\.bing\.com$/, null, "Microsoft Clarity"], [/sentry\.io$/, null, "Sentry"]
+  [/basemaps\.cartocdn\.com$|^carto\.com$/, "© CARTO", "CARTO"], [/tts\.speech\.microsoft\.com$/, null, "Azure Speech"], [/clarity\.ms$|^c\.bing\.com$/, null, "Microsoft Clarity"], [/sentry\.io$/, null, "Sentry"]
 ];
 const OWN = /^sky-above\.shiranc86\.workers\.dev$|^github\.com$|^www\.openstreetmap\.org$|^tts-cache\.invalid$/; // github: קישור ב-User-Agent. openstreetmap: קישור שהמשתמש לוחץ עליו, בלי משיכה
 async function hosts() {
@@ -41,7 +41,7 @@ test("every outside server in the code is on the sources page and in the privacy
 });
 test("the map keeps a short credit for the layer and the live sources, with the full wording and the sources page one tap away", async () => {
   const app = await read("app.js"), els = {}, cut = (a, b) => app.slice(app.indexOf(a), app.indexOf(b, app.indexOf(a)));
-  const run = (srcList, layer) => new Function("$", "esc", "t", "S", "curLayer", "srcList", cut("const ESRI =", "\n};") + "\n};\n" + cut("const SOURCES=", "\n") + "\n" + cut("const tilesOff", "\n") + "\n" + cut("function drawInfo()", "\nconst PANELS") + "\ndrawInfo(); return SOURCES;")(id => els[id] ||= {}, x => x, k => k, { layer }, null, srcList);
+  const run = (srcList, layer) => new Function("$", "esc", "t", "S", "curLayer", "srcList", "let base = null;" + cut("const HERE =", "function tiles(") + cut("const SOURCES=", "\n") + "\n" + cut("function drawInfo()", "\nconst PANELS") + "\ndrawInfo(); return SOURCES;")(id => els[id] ||= {}, x => x, k => k, { layer }, null, srcList);
   const S = run([], "terrain"); run([S[0], S[2]], "terrain");
   const text = x => x.replace(/<[^>]+>/g, "");
   assert.equal(text(els.credit.innerHTML), "© OpenStreetMap contributors · adsb.fi · FlyItalyADSB · sources"); // בלי מפתח: גיבוי OSM

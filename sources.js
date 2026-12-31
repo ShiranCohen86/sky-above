@@ -15,6 +15,7 @@
     [["מפות", "Maps"], [
       ["GeoNames", "https://www.geonames.org", "https://creativecommons.org/licenses/by/4.0/", ["שמות יישובים ומיקומם, לחיפוש יישוב. הרשימה קוצרה ותוקנה", "Town names and places, for the town search. The list was shortened and corrected"], ["CC BY 4.0", "CC BY 4.0"]],
       ["© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright", "https://opendatacommons.org/licenses/odbl/1-0/", ["מפת גיבוי כשהמפה הראשית לא זמינה", "Fallback map when the main map is unavailable"], ["ODbL 1.0", "ODbL 1.0"]],
+      ["© CARTO", "https://carto.com/attributions", "https://carto.com/legal/basemap-terms/", ["מפת גיבוי לשטח, לרחובות ולמפה הכהה, על בסיס © OpenStreetMap contributors (ODbL)", "Fallback for the terrain, street and dark maps, based on © OpenStreetMap contributors (ODbL)"], SITE],
       ["Powered by Esri", "https://www.esri.com", "https://www.esri.com/en-us/legal/terms/data-attributions", ["מפת שטח, רחובות, לוויין ומפה כהה. מקורות: HERE, Garmin, FAO, NOAA, USGS, © OpenStreetMap contributors (ODbL), Maxar, Earthstar Geographics", "Terrain, street, satellite and dark maps. Sources: HERE, Garmin, FAO, NOAA, USGS, © OpenStreetMap contributors (ODbL), Maxar, Earthstar Geographics"], SITE]]],
     [["מזג אוויר וחלל", "Weather and space"], [
       ["Weather data by Open-Meteo.com", "https://open-meteo.com", "https://open-meteo.com/en/license", ["עננים, ראות, רוח ואיכות אוויר. איכות האוויר מבוססת על CAMS של Copernicus", "Clouds, visibility, wind and air quality. Air quality is based on CAMS (Copernicus)"], ["CC BY 4.0. הנתונים מעובדים", "CC BY 4.0. Data is processed"]],
@@ -30,7 +31,7 @@
   document.title = title + " · Sky Above";
   document.getElementById("t").textContent = title;
   document.getElementById("body").innerHTML = `<p>${["הנתונים, המפות והתמונות מגיעים מהמקורות האלה. תודה להם.", "The data, maps and photos come from these sources. Thank you to all of them."][n]}</p>`
-    + G.map(([h, rows]) => [h, rows.filter(([name]) => !["adsb.fi", "adsbdb", "Planespotters", "Open-Meteo", "Esri"].some(k => name.includes(k) && globalThis.srcOff?.(k)))]).filter(([, rows]) => rows.length).map(([h, rows]) => `<h2>${h[n]}</h2><ul class="src">${rows.map(([name, home, terms, use, lic]) => `<li><a href="${home}"${ext(home)}><bdi>${name}</bdi></a><br>${use[n]}.<br>${["רישיון", "License"][n]}: <a href="${terms}"${ext(terms)}>${lic[n]}</a></li>`).join("")}</ul>`).join("")
+    + G.map(([h, rows]) => [h, rows.filter(([name]) => !["adsb.fi", "adsbdb", "Planespotters", "Open-Meteo", "Esri", "CARTO"].some(k => name.includes(k) && globalThis.srcOff?.(k)))]).filter(([, rows]) => rows.length).map(([h, rows]) => `<h2>${h[n]}</h2><ul class="src">${rows.map(([name, home, terms, use, lic]) => `<li><a href="${home}"${ext(home)}><bdi>${name}</bdi></a><br>${use[n]}.<br>${["רישיון", "License"][n]}: <a href="${terms}"${ext(terms)}>${lic[n]}</a></li>`).join("")}</ul>`).join("")
     + `<p class="hint">${["הנתונים עלולים להיות חסרים או לאחר. לא לניווט.", "Data can be missing or late. Not for navigation."][n]}</p>`;
   if (en) { const b = document.querySelector(".back"); b.setAttribute("aria-label", "Back"); b.textContent = "←"; }
 })();

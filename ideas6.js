@@ -98,8 +98,7 @@
     setTimeout(() => {
       const el = box.querySelector("#i6-heat"); if (!el) return;
       heatMap = L.map(el, { zoomControl: false, attributionControl: true });
-      const l = (typeof LAYERS === "object" && (LAYERS[S.layer] || LAYERS.terrain)) || null;
-      if (l) tiles(l.url, 13, l.k, l.attr).addTo(heatMap);
+      window.skyIdeas3?.smallMap?.(heatMap, 13);
       const max = Math.max(...list.map(([, n]) => n));
       for (const [k, n] of list) {
         const [la, lo] = k.split(",").map(Number), f = n / max;

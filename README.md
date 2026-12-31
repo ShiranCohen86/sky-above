@@ -177,6 +177,7 @@ paid features or large scale requires re-checking each source's terms first.
 | [Open-Meteo](https://open-meteo.com) | current clouds/visibility/rain via `/api/weather` (location rounded to ~1 km, cached 15 min, silent `{ok:false}` on failure); hourly wind, 250 hPa temperature/humidity direct from device (contrails, quiet night, best hour) | CC BY 4.0, free non-commercial, no key |
 | [CelesTrak](https://celestrak.org) | space station orbit (TLE), via `/api/iss`; often does not answer Cloudflare, so the cron retries every 2 h and the last good orbit is kept in the Durable Object (shown with its age, up to 30 days) | public orbital data |
 | [satellite.js](https://github.com/shashwatak/satellite-js) 5.0.0 | space station pass math, vendored as `sat.js` | MIT, license header kept in the file |
+| [CARTO](https://carto.com/basemaps) | fallback for the terrain, street and dark maps when Esri static tiles fail | needs a free key (`CARTO_API_KEY`, Worker secret); without it CARTO is never contacted |
 | [Esri](https://www.esri.com) | map tiles | attribution shown on the map at all times; every source and licence is listed in `sources.html` (`sources.js`) |
 
 Data is incomplete: planes without a transponder, or broadcasting without

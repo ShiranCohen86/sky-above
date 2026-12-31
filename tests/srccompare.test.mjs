@@ -88,7 +88,7 @@ async function worker() {
 }
 async function rig(answer, hubEnv = {}) {
   const W = await worker(), s = mem(), H = new W.Hub({ storage: s }, hubEnv), x = { s, urls: [], waits: [], logs: [], checks: 0, broken: false };
-  const stub = { check: async () => { x.checks++; return {}; }, cmpBegin: id => H.cmpBegin(id), cmpStore: (id, d) => H.cmpStore(id, d), cmpReport: () => { if (x.broken) throw new Error("x"); return H.cmpReport(); } };
+  const stub = { check: async () => { x.checks++; return {}; }, cmpBegin: id => H.cmpBegin(id), cmpStore: (id, d) => H.cmpStore(id, d), cmpReport: () => { if (x.broken) throw new Error("x"); return H.cmpReport(); }, fieldsAdd: v => H.fieldsAdd(v), fieldsReport: () => H.fieldsReport() };
   x.env = { HUB: { idFromName: () => 1, get: () => stub }, FLYITALYADSB_API_KEY: "k", PLANES_API: "https://backup.example/api/planes" };
   x.start = async (min, e = x.env) => { const w = []; await W.default.scheduled({ scheduledTime: T0 + min * MIN }, e, { waitUntil: p => w.push(p) }); return Promise.all(w); };
   const rf = globalThis.fetch, rt = globalThis.setTimeout, rl = console.log; clearPlanesCache();
