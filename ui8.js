@@ -1130,6 +1130,8 @@
 
   // MKT-31b: תזכורת (מעקב עם תוקף) נגמרת גם כשהעיצוב החדש כובה באמצע ו-now.js לא נטען
   const endReminder = safe(() => { const l = S.watchHex.filter(w => !(w.till <= Date.now())); if (l.length < S.watchHex.length) { S.watchHex = l; save(); pushSync(true); } });
+  // לשונית אחרת שינתה את המעקב: מתעדכנים, כדי שהעותק הישן כאן לא ימחק מעקב קבוע שנבחר שם
+  addEventListener("storage", safe(e => { const l = e.key === "sky-settings" && JSON.parse(e.newValue || "null")?.watchHex; if (Array.isArray(l)) { S.watchHex = l; drawFlights(); } }));
   setTimeout(endReminder, 5000); setInterval(endReminder, 60000);
 
   // ---------- שיבוש GPS וסנכרון ----------
