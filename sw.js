@@ -3,8 +3,8 @@
 // ולא מתרענן קובץ-קובץ ברקע — רענון חלקי ערבב גרסאות באותו cache (ממצא 3).
 // STATIC שורד עדכון גרסה: Leaflet (כתובת עם גרסה קבועה), קבצי lazy ואייקונים,
 // כדי שעדכון לא ימחק ~327KB ופתיחה ראשונה אחריו בלי רשת לא תאבד מפה (ממצא 16).
-const CACHE = "sky-b5055ee4e6";
-const VERSION = "2.63.0"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
+const CACHE = "sky-55d586d4ef";
+const VERSION = "2.63.1"; // נכתב ב-bump-cache מ-changelog.js; install מאמת תוכן (ממצא 11)
 const STATIC = "sky-static", RECENT = "sky-recent";
 const SHELL = ["./", "index.html", "lang.js", "style.css", "app.js", "data.js", "cats.js", "changelog.js", "config.js", "manifest.webmanifest", "privacy.html", "privacy.js", "terms.html", "terms.js", "icons/icon-192.png?v=2.56.0", "icons/icon-512.png?v=2.56.0", "icons/icon-maskable-512.png?v=2.56.0", "icons/apple-touch-icon.png?v=2.56.0"];
 // צלליות סוג כלי הטיס להתראות: נטענות ברקע ל-STATIC כדי שהאייקון יהיה זמין גם בלי רשת
@@ -105,8 +105,8 @@ self.addEventListener("activate", e => { e.waitUntil((async () => {
   try {
     const all = (await st.keys()).filter(k => /arcgis|openstreetmap|opentopomap/.test(k.url));
     // מפות שהוסרו ב-2.60.0: לא נשארות בטלפון
-    const tiles = all.filter(k => /arcgis/.test(k.url));
-    await Promise.all(all.filter(k => !tiles.includes(k)).map(k => st.delete(k).catch(() => {})));
+    const tiles = all.filter(k => /openstreetmap/.test(k.url));
+    await Promise.all(all.filter(k => /arcgis/.test(k.url)).map(k => st.delete(k).catch(() => {})));
     const excess = tiles.slice(0, Math.max(0, tiles.length - 160));
     await Promise.all(excess.map(k => st.delete(k).catch(() => {})));
     for (const k of tiles.slice(excess.length)) {
@@ -136,16 +136,16 @@ self.addEventListener("fetch", e => {
     // שמירה ברקע ב-waitUntil עם try, ותקרה נמוכה בהרבה.
     // שים לב: fetch מכאן כפוף ל-CSP של sw.js, לכן מארחי האריחים חייבים
     // להיות גם ב-connect-src ב-_headers, לא רק ב-img-src.
-    if (/(^|\.)(arcgisonline|arcgis)\.com$/.test(u.hostname)) {
+    if (/(^|\.)(arcgisonline|arcgis)\.com$/.test(u.hostname) || u.hostname === "tile.openstreetmap.org") {
       e.respondWith((async () => {
         const c = await caches.open(STATIC);
-        const hit = await c.match(e.request); if (hit) return hit;
+        const hit = u.searchParams.has("token") ? null : await c.match(e.request); if (hit) return hit;
         let r;
         // שגיאת HTTP חוזרת כמו שהיא ולא נשמרת: אריח שגיאה במטמון היה מרעיל
         // את התא לצמיתות (אין revalidation). נפילה ל-no-cors רק על כשל רשת/CORS.
         try { r = await fetch(u.href, { mode: "cors", credentials: "omit" }); }
         catch { r = await fetch(e.request); }
-        if (r.ok) {
+        if (r.ok && !u.searchParams.has("token")) {
           const copy = r.clone();
           e.waitUntil((async () => { try {
             const tiles = (await c.keys()).filter(k => /arcgis|openstreetmap|opentopomap/.test(k.url));

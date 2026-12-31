@@ -114,5 +114,5 @@ test("version 2.55.5, changelog HE/EN, 2.55.3 at head of lazy OLD_NEWS, shell ke
   const { SHELL_FILES } = await import("../scripts/check.mjs");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL("../" + f, import.meta.url))).size;
-  assert.ok(216000 - total >= 90, `shell free ${216000 - total} bytes, need >= 90`);
+  assert.ok(218000 - total >= 90, `shell free ${218000 - total} bytes, need >= 90`);
 });

@@ -46,15 +46,15 @@ const layerRun = id => { const made = [], els = {}; // מפעיל את setLayer 
   const el = i => els[i] ||= { children: [], innerHTML: "" };
   new Function("L", "map", "$", "S", "save", "esc", "t", "let base = null, over = null, srcList = [], curLayer = null; const autoTried = new Set(), mapOk = () => autoTried.clear();" + cut("const ESRI =", "let booted;") + cut("const SOURCES=", "\n") + "\n" + cut("function setLayer(", "const PANELS") + `setLayer("${id}");`)(L, { removeLayer() {} }, el, {}, () => {}, x => x, k => k);
   return { made, els }; };
-test("map: every layer comes from Esri; with the switch on there are no tiles until there is a key", async () => {
-  for (const id of ["terrain", "street", "sat", "dark"]) { const { made } = layerRun(id); assert.ok(made.length); for (const [u] of made) assert.match(u, /^https:\/\/server\.arcgisonline\.com\//); }
-  await off(() => { const { made, els } = layerRun("terrain"); assert.deepEqual(made, []); assert.equal(els["layers-btn"].hidden, true);
-    const txt = els.infobox.innerHTML.replace(/<[^>]+>/g, ""); assert.doesNotMatch(txt, /Esri|adsb\.fi/); assert.match(txt, /^adsb\.lol/); });
+test("map: without a key every layer is the OSM fallback, never Esri without a token; with a key, Esri token tiles", async () => {
+  for (const id of ["terrain", "street", "sat", "dark"]) { const { made } = layerRun(id); assert.equal(made.length, 1); assert.match(made[0][0], /^https:\/\/tile\.openstreetmap\.org\//); }
+  await off(() => { const { made, els } = layerRun("terrain"); assert.match(made[0][0], /tile\.openstreetmap/); assert.equal(els["layers-btn"].hidden, false);
+    const txt = els.infobox.innerHTML.replace(/<[^>]+>/g, ""); assert.doesNotMatch(txt, /Powered by Esri|adsb\.fi/); assert.match(txt, /^© OpenStreetMap/); });
   await off(() => { for (const id of ["terrain", "street", "sat", "dark"]) { const { made, els } = layerRun(id); assert.ok(made.length); assert.equal(els["layers-btn"].hidden, false);
     for (const [u, o] of made) { assert.match(u, /^https:\/\/(static-map-tiles-api|ibasemaps-api)\.arcgis\.com\/arcgis\/.*\?token=KEY$/); assert.equal(o.tileSize === 512, u.includes("static-map")); } } }, "KEY");
 });
 test("a layer that was removed falls back to the default map", () => {
-  assert.ok(layerRun("topo").made[0][0].includes("World_Topo_Map"));
+  assert.match(layerRun("topo").made[0][0], /tile\.openstreetmap/); // בלי מפתח גם ברירת המחדל היא OSM
 });
 test("card: no photo request, and a drawing of the model instead", () => off(() => {
   const calls = []; new Function("DEMO", "extra", "extraGet", cut("\nfunction loadPhoto(", "\n}\n") + "\n}\n" + 'loadPhoto("abc123");')(false, async () => { calls.push("photo"); }, () => ({ photoAt: 0 }));
@@ -112,8 +112,8 @@ test("the small maps (my flights, heat map) go through the same switch", async (
   const i3 = await read("ideas3.js"), fn = i3.slice(i3.indexOf("function drawMap(box)"), i3.indexOf("// ייצוא היומן"));
   const run = () => { const made = [], lay = () => ({ addTo() { return this; }, bindTooltip() {} }), L = { map: () => ({ setView() {}, fitBounds() {} }), tileLayer: (u, o) => { made.push([u, o]); return lay(); }, layerGroup: lay };
     new Function("L", "S", "mine", cut("const ESRI =", "let booted;") + "let mapObj = null;" + fn + "drawMap({ querySelector: () => ({}) });")(L, { layer: "terrain" }, () => []); return made; };
-  assert.match(run()[0][0], /server\.arcgisonline/); assert.match(run()[0][1].attribution, /Esri.*OpenStreetMap/);
-  await off(() => assert.deepEqual(run(), [])); await off(() => assert.match(run()[0][0], /token=KEY$/), "KEY");
+  assert.match(run()[0][0], /tile\.openstreetmap/); assert.match(run()[0][1].attribution, /OpenStreetMap/);
+  await off(() => assert.match(run()[0][0], /tile\.openstreetmap/)); await off(() => assert.match(run()[0][0], /token=KEY$/), "KEY");
 });
 test("map: when every layer fails it goes back to the chosen one, says so once and retries", async () => {
   const notes = [], timers = new Map(), S = { layer: "dark" }, ref = {}, nav = { onLine: true }, wins = {}; let live = null, now = 1e9, id = 0, built = 0;
@@ -123,8 +123,8 @@ test("map: when every layer fails it goes back to the chosen one, says so once a
     ({ tileLayer: layer, layerGroup: layer }, { removeLayer() {} }, i => ref[i] ||= { children: [] }, S, () => {}, x => x, k => k, nav, async () => {}, note, f => { timers.set(++id, f); return id; }, i => timers.delete(i), (e, f) => { wins[e] = f; });
   const settle = () => new Promise(r => setTimeout(r)), tick = async () => { const f = [...timers.values()][0]; timers.clear(); now += 6e4; f(); };
   const failAll = async cached => { for (let i = 0; i < 60; i++) { if (cached && i < 2) live.h.tileload(); live.h.tileerror(); } await settle(); };
-  go("dark"); await failAll(); assert.deepEqual(notes, ["tilesFail"]); assert.equal(timers.size, 1); assert.match(live.u, /Dark_Gray/, "back to the chosen layer at once");
-  for (let i = 0; i < 5; i++) { await tick(); assert.match(live.u, /Dark_Gray/); await failAll(true); assert.equal(timers.size, 1, "still retrying"); }
+  go("dark"); await failAll(); assert.deepEqual(notes, ["tilesFail"]); assert.equal(timers.size, 1); assert.match(live.u, /tile\.openstreetmap/, "OSM fallback at once");
+  for (let i = 0; i < 5; i++) { await tick(); assert.match(live.u, /tile\.openstreetmap/); await failAll(true); assert.equal(timers.size, 1, "still retrying"); }
   assert.equal(notes.length, 1, "one message per outage, also when some tiles are cached"); assert.equal(S.layer, "dark");
   go("street"); assert.equal(timers.size, 0, "a choice by the user cancels the retry"); const b = built; wins.online(); assert.equal(built, b, "a working map is left alone");
   now += 36e5; nav.onLine = false; await failAll(); assert.equal(notes.length, 1, "no message without a network");

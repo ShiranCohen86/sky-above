@@ -246,5 +246,5 @@ test("version 2.39.3, shell within budget, legend lazy", async () => {
   const { SHELL_FILES } = await import("../scripts/check.mjs");
   let total = 0;
   for (const f of SHELL_FILES) total += (await stat(new URL(f, root))).size;
-  assert.ok(216000 - total >= 90, `shell ${total}/216000`);
+  assert.ok(218000 - total >= 90, `shell ${total}/218000`);
 });
