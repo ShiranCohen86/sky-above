@@ -1220,6 +1220,7 @@
     const q = Object.assign(document.createElement("input"), { type: "search", id: sel.id + "-q", className: "town-q", autocomplete: "off", enterKeyHint: "search", maxLength: 40 });
     const box = Object.assign(document.createElement("div"), { className: "town-box" }), list = Object.assign(document.createElement("ul"), { className: "town-list", hidden: true }),
       say = Object.assign(document.createElement("p"), { className: "hint", tabIndex: -1 }), had = document.activeElement === sel;
+    const by = document.createElement("small"), byText = () => { by.innerHTML = `${tx("רשימת היישובים:", "Town list:")} <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>`; }; by.className = "town-by"; byText();
     say.setAttribute("role", "status"); say.id = sel.id + "-say"; q.setAttribute("aria-describedby", say.id);
     let hits = [];
     const clear = () => { hits = []; list.hidden = true; list.textContent = ""; };
@@ -1234,10 +1235,10 @@
       else if (e.key === "ArrowDown" && hits.length) { e.preventDefault(); list.querySelector("button").focus(); } });
     list.addEventListener("keydown", e => { const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0; if (!d) return; e.preventDefault(); const b = [...list.querySelectorAll("button")]; (b[b.indexOf(document.activeElement) + d] || (d < 0 ? q : b[0])).focus(); });
     list.addEventListener("click", e => choose(hits[+e.target.closest("button")?.dataset.i]));
-    document.addEventListener("change", e => { if (e.target.id === "lang") { q.value = say.textContent = ""; clear(); } }, true); // שפה חדשה: בלי שאריות בשפה הקודמת
-    sel.before(q); sel.hidden = true; box.append(say, list); (sel.closest("label") || sel).after(box);
+    document.addEventListener("change", e => { if (e.target.id === "lang") { q.value = say.textContent = ""; clear(); setTimeout(byText); } }, true); // שפה חדשה: בלי שאריות בשפה הקודמת
+    sel.before(q); sel.hidden = true; box.append(say, list, by); (sel.closest("label") || sel).after(box);
     if (had) q.focus({ preventScroll: true });
   }
-  if (typeof document !== "undefined") document.head.append(Object.assign(document.createElement("style"), { textContent: ".town-q{flex:1;min-width:0;max-width:60%;min-height:48px;font:inherit;padding:0 12px;border:1px solid var(--field-line);border-radius:var(--r-sm);background:var(--bg);color:inherit}.welcome-city .town-q{display:block;width:100%;max-width:none;box-sizing:border-box;margin-top:4px}select[hidden]{display:none!important}[hidden]+.town-box{display:none}.town-list{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}.town-list button{width:100%;min-height:48px;text-align:start;padding:0 14px;font-weight:600}.town-box .hint{margin:4px 0;outline:0}.town-box .hint:empty{display:none}" }));
+  if (typeof document !== "undefined") document.head.append(Object.assign(document.createElement("style"), { textContent: ".town-q{flex:1;min-width:0;max-width:60%;min-height:48px;font:inherit;padding:0 12px;border:1px solid var(--field-line);border-radius:var(--r-sm);background:var(--bg);color:inherit}.welcome-city .town-q{display:block;width:100%;max-width:none;box-sizing:border-box;margin-top:4px}select[hidden]{display:none!important}[hidden]+.town-box{display:none}.town-list{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}.town-list button{width:100%;min-height:48px;text-align:start;padding:0 14px;font-weight:600}.town-box .hint{margin:4px 0;outline:0}.town-box .hint:empty{display:none}.town-by{display:block;margin:0;font-size:var(--fs-1);color:var(--muted)}.town-by a{display:inline-block;min-width:44px;padding:15px 4px;color:inherit;text-align:center}#settings .town-by{margin-inline:16px}" }));
   window.skyTowns = { find, mount, all };
 })();
