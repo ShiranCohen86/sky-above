@@ -28,7 +28,9 @@ test("the page remembers a real touch and the address it was opened with", () =>
 });
 test("a row reached with the keyboard is not under the fixed header, and in Now the update bar leaves the card alone", () => {
   const pad = +css.match(/:is\(#nearlist,#alerts-sheet,#album-sheet\)\{padding-top:0;scroll-padding-top:(\d+)px\}/)[1], head = +css.match(/>h2\{position:sticky;[^}]*min-height:(\d+)px/)[1]; assert.ok(pad >= head);
-  assert.match(read("now.js"), /body\.now-on:not\(:has\(\.sheet:not\(\[hidden\]\)\)\) #update-bar\{top:calc\([^}]*var\(--noteh,0px\)\);bottom:auto\}/);
+  assert.match(read("now.js"), /body\.now-on:not\(:has\(\.sheet:not\(\[hidden\]\)\)\) #update-bar\{top:calc\(104px [^}]*var\(--noteh,0px\)\);bottom:auto\}/);
+  assert.match(read("now.js"), /:has\(#demo-bar:not\(\[hidden\]\)\)[^{]*#update-bar\{top:calc\(168px /, "below the demo bar");
+  assert.match(read("more.js"), /@media\(max-height:700px\)\{\.welcome:has\(#welcome-priv:not\(\[hidden\]\)\) \.welcome-logo\{display:none\}\}/, "the town field is not under the sticky buttons");
 });
 test("the share button and the usage switch find their place by the settings link, not by the first privacy link on the page", () => {
   assert.match(read("index.html"), /<a href="privacy\.html" data-i18n="privacyLink">/);
