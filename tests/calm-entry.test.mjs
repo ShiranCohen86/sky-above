@@ -105,9 +105,12 @@ test("מטוס שקפץ במקום אחד לא מוסיף התראה שנייה 
 test("השעון של הטלפון הוזז אחורה: מיקום המטוס נשאר מספר תקין, והנתונים וההתראות ממשיכים", () => {
   const p = phone([]); vm.runInContext("var gg = { lat: 32, lon: 34, eLat: 0, eLon: .01, eAt: Date.now() + 36e5, eTau: 900 }", p.c.sb);
   assert.deepEqual([...vm.runInContext("REDUCED = false; shown(gg)", p.c.sb)], [32, 34.01]);
-  const clock = { n: 5e6 }, card = { born: 5e6, last: 14e5, cap: 506e4, remain: 361e4 }, g = watcher({ Date: { now: () => clock.n }, planes: new Map([["a", { seen: 5e6, t0: 5e6 }]]), $: () => ({ children: [{ __top: card }, {}] }), calm: 1, calmTo: { me: 5e6 }, nextLoadAt: 5e6 + 15000 });
+  const clock = { n: 5e6 }, card = { born: 5e6, last: 14e5, cap: 506e4, remain: 361e4 }, young = { born: 5002e3 - 36e5, last: 5002e3 - 36e5, cap: 5062e3 - 36e5, remain: 15000 }, note = { __top: { born: 5e6, last: 14e5, cap: 5045e3, remain: 36e5 } }, g = watcher({ Date: { now: () => clock.n }, planes: new Map([["a", { seen: 5e6, t0: 5e6 }]]), $: id => id === "note" ? note : { children: [{ __top: card }, {}, { __top: young }] }, voiceCancelledAt: 5e6, placesAt: 5e6, calm: 1, calmTo: { me: 5e6 }, nextLoadAt: 5e6 + 15000 });
   clock.n += 2000; g.run(); assert.equal(g.nextLoadAt, 5015000, "שעון רגיל"); assert.equal(card.remain, 361e4); clock.n -= 36e5; g.run();
-  assert.deepEqual([g.nextLoadAt, { ...g.calmTo }, g.calm, g.planes.get("a").seen <= clock.n], [0, {}, clock.n + 6e4, true]); assert.ok(card.remain <= 15000 && card.born <= clock.n && card.cap - clock.n <= 60000, "כרטיס פתוח נסגר בזמן"); g.nextLoadAt = 7; g.run(); assert.equal(g.nextLoadAt, 7, "פעם אחת");
+  assert.deepEqual([g.nextLoadAt, { ...g.calmTo }, g.calm, g.planes.get("a").seen <= clock.n], [0, {}, clock.n + 6e4, true]); assert.ok(card.remain <= 15000 && card.born <= clock.n && card.cap - clock.n <= 60000, "כרטיס פתוח נסגר בזמן");
+  assert.deepEqual(young, { born: clock.n, last: clock.n, cap: clock.n + 6e4, remain: 15000 }, "כרטיס שנפתח אחרי ההזזה נשאר פתוח"); assert.ok(note.__top.remain <= 15000 && note.__top.born <= clock.n, "גם סרגל ההודעות");
+  assert.ok(g.planes.get("a").t0 <= clock.n && g.voiceCancelledAt <= clock.n && g.placesAt === 0);
+  note.__top = { born: clock.n, last: clock.n, cap: clock.n + 864e5, remain: 864e5 }; clock.n -= 36e5; g.run(); assert.equal(note.__top.remain, 864e5, "ההסבר על המיקום נשאר"); g.nextLoadAt = 7; g.run(); assert.equal(g.nextLoadAt, 7, "פעם אחת");
 });
 // השומר של השעון מתוך ui8.js, על המשתנים של האפליקציה
 function watcher(g) {
