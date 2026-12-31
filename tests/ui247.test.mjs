@@ -43,8 +43,8 @@ test("2.47, map: only count, search, layers and locate on the map; legend and in
   assert.match(css, /#layers,\.legend\{top:calc\(12px \+ var\(--st\)\);inset-inline-end:68px/, "menus open beside the buttons, not over them (fix 20)");
 });
 
-test("2.47, Closest: only the list, solid, sorted by distance, in three heights; no warehouse of buttons under it", () => {
-  assert.match(css, /html\.u8 #tlv-open,html\.u8 #album-open2,html\.u8 #near-chips\{display:none!important\}/);
+test("2.47, Closest: only the list, solid, sorted by distance, in three heights; one button above it (the airport board, by the 31.12.2026 live check), no warehouse", () => {
+  assert.match(css, /html\.u8 #nearlist:is\(\.min,\[data-snap=peek\]\) #tlv-open,html\.u8 #album-open2,html\.u8 #near-chips\{display:none!important\}/);
   assert.match(css, /#nearlist,#alerts-sheet,#album-sheet,#sheet\{background:var\(--solid\);opacity:1/);
   assert.match(css, /#nearlist\[data-snap=peek\]/); assert.match(css, /#nearlist\[data-snap=full\]/);
   assert.match(css, /#nearlist \.near-ul\{max-height:none;overflow:visible\}/, "one scroll, not a scroll inside a scroll");
