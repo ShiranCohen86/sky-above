@@ -142,3 +142,7 @@ test("מטוסים שנשמרו 'בעתיד' (השעון הוזז כשהאפלי
   const line = app.split("\n").find(l => l.includes('store.get("sky-last-planes"')), go = at => { let n = 0; vm.runInNewContext(line, { store: { get: () => ({ at, ac: [1] }) }, DEMO: false, ingest: () => n++, lastDataAt: 0, dataStale: false }); return n; };
   assert.deepEqual([go(Date.now() - 6e4), go(Date.now() + 12e5), go(Date.now() - 36e5)], [1, 0, 0]);
 });
+test("PHOTO-credit-link: מטוס מתקרב מתריע בלי שנטענת עליו תמונה מראש", () => {
+  const p = phone([leaving, coming]), asked = []; p.c.sb.loadPhoto = h => asked.push(h); p.run(0, 8);
+  assert.ok(p.hexes().includes("bbbbb1")); assert.deepEqual(asked, []);
+});

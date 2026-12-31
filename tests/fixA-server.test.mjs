@@ -39,7 +39,7 @@ test("4: groups fetch in parallel (<=4) and unused call budget is refunded", asy
     return out(want.sources || ["adsb.fi"], { calls: 1, via: "direct" });
   };
   // תקציב 10: בלי החזר רק 4 קבוצות נכנסות (שמורות מראש + רזרבת שליחה 2)
-  const r = await run(s, fetchPlanes, async () => 201, NOW, null, null, 10, { daily: 450 });
+  const r = await run(s, fetchPlanes, async () => 201, NOW, null, 10, { daily: 450 });
   assert.ok(maxActive >= 3 && maxActive <= GROUP_CONCURRENCY, `maxActive=${maxActive}`);
   assert.equal(r.scanned, 6, "all groups scanned in one invocation");
   assert.equal(r.fetchOk, 6);
@@ -54,7 +54,7 @@ test("4: budget still stops groups when every fetch really spends the reservatio
   const s = mem(seed);
   const r = await run(s, async (la, lo, want = {}) =>
     out(want.sources || ["adsb.fi"], { calls: 2, via: "fallback" }), // fi נכשל + fallback
-    async () => 201, NOW, null, null, 8, { daily: 450 });
+    async () => 201, NOW, null, 8, { daily: 450 });
   assert.ok(r.calls <= 8, `calls=${r.calls}`);
   assert.equal(r.budgetHit, true);
   assert.equal(r.more, true, "continuation picks up the rest in a fresh call");
@@ -68,7 +68,7 @@ test("5: health exposes fallback share and last via, without secrets", async () 
   });
   const r = await run(s, async la => out(["adsb.fi"],
     { calls: 2, via: Number(la) > 31.5 ? "fallback" : "direct" }),
-    async () => 201, NOW, null, null, 45, { daily: 450 });
+    async () => 201, NOW, null, 45, { daily: 450 });
   assert.deepEqual(r.via, { direct: 1, fallback: 1, rescue: 0 });
   assert.equal(r.fallbackShare, 0.5);
   const h = healthOf(await s.get("metrics"), NOW + 1000, 450);
@@ -91,7 +91,7 @@ test("6: enrichment pacing holds a rescue reserve that decays over the day", asy
   // בריצה: אחרי העשרה, סלוט החילוץ הבא מוקדם מסלוט ההעשרה הבא
   const s = mem({ "sub:a": subAt(32, 34.8) });
   const r = await run(s, async (la, lo, want = {}) => out(want.sources || ["adsb.fi"]),
-    async () => 201, NOW, null, null, 45, { daily: 450 });
+    async () => 201, NOW, null, 45, { daily: 450 });
   assert.equal(r.lolEnrich, 1);
   assert.ok(r.lolReserve > 0, `reserve=${r.lolReserve}`);
   assert.ok(r.nextRescueAt < r.nextEnrichAt,
@@ -108,14 +108,14 @@ test("6: rescue can fire before the next enrichment slot; cache hit releases the
       const e = new Error("down"); e.fiCalls = 1; e.lolCalls = 0; e.calls = 1; throw e;
     }
     return out(["adsb.lol"], { via: "direct" });
-  }, async () => 201, NOW, null, null, 45, { daily: 450 });
+  }, async () => 201, NOW, null, 45, { daily: 450 });
   assert.equal(r.lolRescue, 1);
   assert.equal(r.fetchOk, 1);
   // פגיעת מטמון בהעשרה: לא נשרפה קריאת lol, הסלוט לא נעלם
   const s2 = mem({ "sub:a": subAt(32, 34.8) });
   const r2 = await run(s2, async () => out(["adsb.fi", "adsb.lol"],
     { calls: 0, fiCalls: 0, lolCalls: 0, cached: true, via: "fallback" }),
-    async () => 201, NOW, null, null, 45, { daily: 450 });
+    async () => 201, NOW, null, 45, { daily: 450 });
   assert.equal(r2.lolEnrich, 0, "cache hit is not an enrichment spend");
   assert.equal(r2.upstream, 0);
   assert.ok((await s2.get("lolPace")).nextAt <= NOW, "slot released for the next minute");

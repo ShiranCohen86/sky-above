@@ -38,12 +38,11 @@ test("184: friends group keeps only a name and scores, sorted, capped and expiri
   assert.match(worker, /u\.pathname\.startsWith\("\/group\/"\)/);
 });
 
-test("188: watch mode keeps a one-line body and no big photo", async () => {
+test("188: watch mode keeps a one-line body", async () => {
   const c = clean({ sub: { endpoint: "https://fcm.googleapis.com/fcm/send/w", keys: { p256dh, auth } }, lat: 32, lon: 34.8, watch: true });
   assert.equal(c.sub.watch, true);
   const hub = await read("lib/pushhub.mjs"), alerts = await read("lib/alerts.mjs");
   assert.match(hub, /if \(s\.watch && a\.watchLine\) \{/); // ההתנהגות נבדקת ב-scan6.test.mjs (ממצא 8)
-  assert.match(hub, /photo && !s\.watch \? \{ image: photo\.image \}/);
   assert.match(alerts, /watchLine: rtl\(lang, where \|\| name\)/);
 });
 

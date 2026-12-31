@@ -77,7 +77,7 @@ test("run: far places alert independently, each named; close places dedupe to on
   // אותו hex בשני מיקומים רחוקים באותה ריצה הוא קפיצת מיקום ונזרק (jumpGuard, 2.30.3).
   // groupCap מפורש: תקציב המקור הכן (2.30.1) מגביל לרוב לקבוצה לדקה, והטסט בודק מיקומים, לא מכסה
   const fetchPlanes = async la => [{ ...inboundTo([+la, +la > 32 ? TLV[1] : JLM[1]]), hex: +la > 32 ? "abc123" : "def456" }];
-  await run(st, fetchPlanes, async (s, p) => { sent.push(p); return 201; }, NOW, null, null, undefined, { groupCap: 99 });
+  await run(st, fetchPlanes, async (s, p) => { sent.push(p); return 201; }, NOW, null, undefined, { groupCap: 99 });
   assert.equal(sent.length, 2, JSON.stringify(sent.map(p => p.body)));
   assert.ok(sent.some(p => /המיקום שלי/.test(p.body)) && sent.some(p => /ירושלים/.test(p.body)));
 
@@ -95,7 +95,7 @@ test("run: no daily cap per location; legacy sent key still blocks the live loca
   const st = memStorage({ "sub:a": liveSub(places), [`cap:a:${day}`]: 999, [`sent:a:abc123`]: NOW - 60000 });
   const sent = [];
   const fetchPlanes = async la => [{ ...inboundTo([+la, +la > 32 ? TLV[1] : JLM[1]]), hex: +la > 32 ? "abc123" : "def456" }];
-  await run(st, fetchPlanes, async (s, p) => { sent.push(p); return 201; }, NOW, null, null, undefined, { groupCap: 99 });
+  await run(st, fetchPlanes, async (s, p) => { sent.push(p); return 201; }, NOW, null, undefined, { groupCap: 99 });
   assert.equal(sent.length, 1); // החי חסום (cooldown ותיק בלבד, בלי מכסה), ירושלים מתריעה
   assert.match(sent[0].body, /ירושלים/);
 });
@@ -159,7 +159,7 @@ test("review2: server dedup picks smallest CPA in a <=12km cluster (home keeps i
   const s = { ...liveSub(places), lat: live[0], lon: live[1] };
   const st = memStorage({ "sub:a": s });
   const sent = [];
-  await run(st, async () => [inboundTo(home)], async (x, p) => { sent.push(p); return 201; }, NOW, null, null, undefined, { groupCap: 99 });
+  await run(st, async () => [inboundTo(home)], async (x, p) => { sent.push(p); return 201; }, NOW, null, undefined, { groupCap: 99 });
   assert.equal(sent.length, 1, JSON.stringify(sent.map(p => p.body)));
   assert.match(sent[0].body, /בית/); // CPA של הבית ~0, של החי ~4 ק"מ
   assert.ok([...st.map.keys()].some(k => k === `q:a:${places[0].id}:abc123:over`), "over stage queued for home: " + [...st.map.keys()]);
@@ -171,10 +171,10 @@ test("review3: a scheduled stage that is actually sent still names the place in 
   const st = memStorage({ "sub:a": liveSub(places) });
   const first = [], staged = [];
   // מטוס אחר לכל מיקום: אותו hex בשני מקומות רחוקים באותה ריצה הוא קפיצה ונזרק (סריקה 6, ממצא 1)
-  await run(st, async la => [{ ...inboundTo([+la, +la > 32 ? TLV[1] : JLM[1]]), hex: +la > 32 ? "abc123" : "abc124" }], async (x, p) => { first.push(p); return 201; }, NOW, null, null, undefined, { groupCap: 99 });
+  await run(st, async la => [{ ...inboundTo([+la, +la > 32 ? TLV[1] : JLM[1]]), hex: +la > 32 ? "abc123" : "abc124" }], async (x, p) => { first.push(p); return 201; }, NOW, null, undefined, { groupCap: 99 });
   assert.ok([...st.map.keys()].some(k => k.startsWith("q:")), "stages queued");
   // המטוס עדיין בסריקות: סריקה נוספת מרעננת את המיקומים בזיכרון (posSeenAt)
-  await run(st, async la => [{ ...inboundTo([+la - 0.1, +la > 32 ? TLV[1] : JLM[1]]), hex: +la > 32 ? "abc123" : "abc124" }], async () => 201, NOW + 60000, null, null, undefined, { groupCap: 99 });
+  await run(st, async la => [{ ...inboundTo([+la - 0.1, +la > 32 ? TLV[1] : JLM[1]]), hex: +la > 32 ? "abc123" : "abc124" }], async () => 201, NOW + 60000, null, undefined, { groupCap: 99 });
   await flushTests(st, async (x, p) => { staged.push(p); return 201; }, NOW + 120000);
   assert.ok(staged.length >= 1, "a staged push was sent");
   for (const p of staged) assert.match(p.body, /ירושלים|המיקום שלי/, "staged body names its place: " + p.body);
@@ -284,12 +284,12 @@ test("delta: close place whose group failed is still marked sent/sos1, no re-ale
     const sent = [], plane = { ...inboundTo(home), ...(sos ? { squawk: "7700" } : {}) };
     const send = async (x, p) => { sent.push(p); return 201; };
     // ריצה 1: קבוצת הבית (תא lon 35.10) נכשלת, רק החי נאסף ומתריע
-    await run(st, async (la, lo) => { if (lo === "35.10") throw new Error("source down"); return [plane]; }, send, NOW, null, null, undefined, { groupCap: 99 });
+    await run(st, async (la, lo) => { if (lo === "35.10") throw new Error("source down"); return [plane]; }, send, NOW, null, undefined, { groupCap: 99 });
     assert.equal(sent.length, 1, `sos=${sos} first run alerts once`);
     assert.ok(st.map.has(`sent:a:${places[0].id}:abc123`), `sos=${sos} failed-group place marked sent: ` + [...st.map.keys()]);
     if (sos) assert.ok(st.map.has(`sos1:a:${places[0].id}:abc123`), "failed-group place marked sos1");
     // ריצה 2: שתי הקבוצות תקינות, אותו מטוס — הבית לא מתריע שוב על אותה התראה
-    await run(st, async () => [plane], send, NOW + 60000, null, null, undefined, { groupCap: 99 });
+    await run(st, async () => [plane], send, NOW + 60000, null, undefined, { groupCap: 99 });
     assert.equal(sent.length, 1, `sos=${sos} no duplicate alert next run`);
   }
 });

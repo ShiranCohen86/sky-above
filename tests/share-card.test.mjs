@@ -1,6 +1,6 @@
-// 2.27.0: כרטיס מטוס לשיתוף — canvas עם תמונה+קרדיט Planespotters, מסלול ונתונים,
+// 2.27.0: כרטיס מטוס לשיתוף — canvas עם צללית, מסלול ונתונים,
 // Web Share עם קובץ כשנתמך, fallback הורדת PNG + העתקת טקסט/קישור, ונפילה חיננית
-// בלי תמונה כש-CORS חוסם. הרצה: npm test
+// לטקסט כשאי אפשר לצייר. בלי צילום של המטוס (PHOTO-share-card). הרצה: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
@@ -34,7 +34,7 @@ const dataSandbox = (lang, extra) => ({
 const plane = { hex: "abc123", call: "ELY001", reg: "4X-EDA", km: 12.34, altM: 10668, kmh: 912, gsKnown: true, lat: 33, lon: 30, info: { c: "wide" } };
 const route = { from: { iata: "TLV", city: "Tel Aviv", country: "Israel", lat: 32, lon: 34.9 }, to: { iata: "LHR", city: "London", country: "United Kingdom", lat: 51.5, lon: -0.45 } };
 
-test("card data: English names, route, distance/altitude/speed, photo credit", () => {
+test("card data: English names, route, distance/altitude/speed, and nothing about the photo", () => {
   const fn = extractFn("shareCardData", dataSandbox("he", { route, photo: { src: "https://cdn.plnspttrs.net/x.jpg", by: "Jane Doe", link: "https://www.planespotters.net/photo/123" } }));
   const d = fn(plane);
   assert.equal(d.name, "El Al");
@@ -48,21 +48,16 @@ test("card data: English names, route, distance/altitude/speed, photo credit", (
     { label: "גובה", value: "10,668 מ'" },
     { label: "מהירות", value: "912 קמ\"ש" }
   ]);
-  assert.equal(d.credit, "צילום: Jane Doe · Planespotters"); // קרדיט צלם + מקור על הכרטיס
-  assert.equal(d.photo.link, "https://www.planespotters.net/photo/123"); // קישור הצלם עובר לכיתוב (תנאי Planespotters)
+  assert.doesNotMatch(JSON.stringify(d), /plnspttrs|planespotters|Jane Doe/i);
   assert.equal(d.app, "השמיים מעלינו");
   assert.equal(d.shape, "M0-9.9L1 2z");
 });
 
-test("card data: missing route/photo/numbers stay honest, credit never duplicates", () => {
+test("card data: missing route/numbers stay honest", () => {
   const fn = extractFn("shareCardData", dataSandbox("en", { route: null, photo: { src: "https://cdn.plnspttrs.net/x.jpg", by: "" } }));
   const d = fn({ ...plane, km: NaN, altM: null, gsKnown: false });
   assert.equal(d.route, null);
   assert.deepEqual([...d.stats.map(s => s.value)], ["—", "—", "—"]); // חסר מוצג כחסר, לא 0
-  assert.equal(d.credit, "Planespotters");
-  const noPhoto = extractFn("shareCardData", dataSandbox("en", {}))(plane);
-  assert.equal(noPhoto.photo, null);
-  assert.equal(noPhoto.credit, "");
 });
 
 // canvas מזויף שמקליט מה צויר
@@ -82,24 +77,24 @@ function fakeCanvas() {
   const canvas = { width: 0, height: 0, getContext: () => ctx };
   return { canvas, texts, calls };
 }
-const drawWith = (lang, extra, img) => {
+const drawWith = (lang, extra) => {
   const d = extractFn("shareCardData", dataSandbox(lang, extra))(plane);
   const f = fakeCanvas();
   const draw = extractFn("drawShareCard", {
     document: { createElement: () => f.canvas },
     Path2D: class { constructor(d) { this.d = d; } }
   });
-  const c = draw(d, img);
+  const c = draw(d);
   return { ...f, c, d };
 };
 
-test("draw: photo banner with readable credit, route arrow follows language direction", () => {
-  const img = { naturalWidth: 420, naturalHeight: 280 };
-  const he = drawWith("he", { route, photo: { src: "x", by: "Jane Doe" } }, img);
+test("draw: silhouette even when the plane has a photo, route arrow follows language direction", () => {
+  const he = drawWith("he", { route, photo: { src: "x", by: "Jane Doe" } });
   assert.equal(he.c.width, 1080); assert.equal(he.c.height, 1280);
-  assert.ok(he.calls.includes("drawImage"), "photo drawn");
+  assert.ok(!he.calls.includes("drawImage")); assert.ok(he.calls.includes("fillPath"), "silhouette drawn from the plane shape");
+  assert.ok(!he.texts.some(x => /Jane Doe|Planespotters/.test(x.t)), "no photographer line");
   const all = he.texts.map(x => x.t);
-  for (const want of ["צילום: Jane Doe · Planespotters", "El Al", "Boeing 787-9 · ELY001 · 4X-EDA", "TLV", "LHR", "←", "12.3 ק\"מ", "sky-above.shiranc86.workers.dev"])
+  for (const want of ["El Al", "Boeing 787-9 · ELY001 · 4X-EDA", "TLV", "LHR", "←", "12.3 ק\"מ", "sky-above.shiranc86.workers.dev"])
     assert.ok(all.includes(want), "missing on card: " + want);
   assert.ok(all.some(t => t.includes("השמיים מעלינו") && t.includes("Sky Above")), "app name HE+EN");
   // עברית: שם החברה מיושר לימין (צד ההתחלה), TLV מימין ל-LHR
@@ -107,22 +102,14 @@ test("draw: photo banner with readable credit, route arrow follows language dire
   assert.equal(name.align, "right"); assert.ok(name.x > 540);
   assert.ok(he.texts.find(x => x.t === "TLV").x > he.texts.find(x => x.t === "LHR").x);
 
-  const en = drawWith("en", { route, photo: { src: "x", by: "Jane Doe" } }, img);
+  const en = drawWith("en", { route, photo: { src: "x", by: "Jane Doe" } });
   const enAll = en.texts.map(x => x.t);
   assert.ok(enAll.includes("→") && !enAll.includes("←"), "EN arrow points right");
-  assert.ok(enAll.includes("Photo: Jane Doe · Planespotters"));
   assert.equal(en.texts.find(x => x.t === "El Al").align, "left");
   assert.ok(en.texts.find(x => x.t === "TLV").x < en.texts.find(x => x.t === "LHR").x);
 });
 
-test("draw without photo: sky banner + one yellow silhouette, no credit line", () => {
-  const f = drawWith("en", { route }, null);
-  assert.ok(!f.calls.includes("drawImage"));
-  assert.ok(f.calls.includes("fillPath"), "silhouette drawn from the plane shape");
-  assert.ok(!f.texts.some(x => x.t.includes("Planespotters")), "no photo, no credit");
-});
-
-test("canvasBlob: tainted canvas resolves null instead of throwing at the user", async () => {
+test("canvasBlob: a failed canvas resolves null instead of throwing at the user", async () => {
   const fn = extractFn("canvasBlob");
   assert.equal(await fn({ toBlob() { throw new Error("SecurityError"); } }), null);
   assert.equal(await fn({ toBlob(cb) { cb(null); } }), null);
@@ -130,26 +117,18 @@ test("canvasBlob: tainted canvas resolves null instead of throwing at the user",
   assert.equal(await fn({ toBlob(cb) { cb(blob); } }), blob);
 });
 
-test("loadSharePhoto: CORS mode on, failure/timeout resolve null (graceful no-photo card)", async () => {
-  const imgs = [];
-  class FakeImage { constructor() { imgs.push(this); } set src(v) { this._src = v; queueMicrotask(() => this.onerror?.()); } }
-  const fn = extractFn("loadSharePhoto", { Image: FakeImage, setTimeout, Promise });
-  assert.equal(await fn("https://cdn.plnspttrs.net/x.jpg"), null);
-  assert.equal(imgs[0].crossOrigin, "anonymous"); // בלי זה canvas מזדהם
-});
-
 // sharePlane עם סביבה מבוקרת: בודקים את מסלולי השיתוף עצמם
-function shareEnv({ canShareFiles = true, shareImpl, blobSeq = [{ type: "image/png" }], clipboardOk = true, card = { photo: { src: "https://cdn.plnspttrs.net/x.jpg" } } } = {}) {
-  const events = { share: [], downloads: [], copied: [], notes: [], draws: [] };
+function shareEnv({ canShareFiles = true, shareImpl, blobSeq = [{ type: "image/png" }], clipboardOk = true } = {}) {
+  const events = { share: [], downloads: [], copied: [], notes: [], fetched: [] };
   let blobI = 0;
   const sandbox = {
     planes: new Map([["abc123", plane]]),
     label: () => "El Al",
     t: k => k,
     shareText: () => "✈️ El Al in the sky right now",
-    shareCardData: () => card,
-    loadSharePhoto: async () => ({ naturalWidth: 420 }),
-    drawShareCard: (d, img) => { events.draws.push(!!img); return {}; },
+    EXTRA: new Map([["abc123", { photo: { src: "https://cdn.plnspttrs.net/x.jpg", by: "Jane Doe", link: "https://www.planespotters.net/photo/123" } }]]),
+    fetch: async u => { events.fetched.push(u); throw new Error("no"); },
+    Image: class { set src(u) { events.fetched.push(u); this.naturalWidth = 420; queueMicrotask(() => this.onload?.()); } },
     canvasBlob: async () => blobSeq[Math.min(blobI++, blobSeq.length - 1)],
     location: { origin: "https://sky-above.shiranc86.workers.dev", pathname: "/" },
     navigator: {
@@ -167,6 +146,10 @@ function shareEnv({ canShareFiles = true, shareImpl, blobSeq = [{ type: "image/p
     note: (text, retry, kind) => events.notes.push({ text, kind }),
     setTimeout
   };
+  Object.assign(sandbox, dataSandbox("en"), { EXTRA: sandbox.EXTRA, t: k => k, Path2D: class {} });
+  sandbox.document.createElement = tag => tag === "canvas" ? fakeCanvas().canvas : { click() { events.downloads.push(this.download); }, remove() {} };
+  for (const f of ["shareCardData", "drawShareCard"]) sandbox[f] = extractFn(f, sandbox);
+  if (more.includes("function loadSharePhoto(")) sandbox.loadSharePhoto = extractFn("loadSharePhoto", sandbox);
   return { fn: extractFn("sharePlane", sandbox), events };
 }
 
@@ -182,16 +165,15 @@ test("share: Web Share with PNG file, text and focus link when supported", async
   assert.deepEqual(events.downloads, []);
 });
 
-test("share caption: photographer credit+link included only when the photo is on the card", async () => {
-  const card = { photo: { src: "https://cdn.plnspttrs.net/x.jpg", link: "https://www.planespotters.net/photo/123" }, credit: "Photo: Jane Doe · Planespotters" };
-  const ok = shareEnv({ card });
-  await ok.fn("abc123");
-  assert.match(ok.events.share[0].text, /Photo: Jane Doe · Planespotters: https:\/\/www\.planespotters\.net\/photo\/123/, "credit+link in caption");
-  assert.match(ok.events.share[0].text, /\?focus=abc123/, "app link still there");
-  const tainted = shareEnv({ card, blobSeq: [null, { type: "image/png" }] }); // ציור מחדש בלי תמונה
-  await tainted.fn("abc123");
-  assert.deepEqual(tainted.events.draws, [true, false]);
-  assert.doesNotMatch(tainted.events.share[0].text, /planespotters\.net\/photo/, "no photo on card, no photographer link");
+test("PHOTO-share-card: sharing never asks for the photo and has no photographer line", async () => {
+  for (const canShareFiles of [true, false]) {
+    const { fn, events } = shareEnv({ canShareFiles });
+    await fn("abc123");
+    assert.deepEqual(events.fetched, []);
+    const said = canShareFiles ? events.share[0].text : events.copied[0];
+    assert.doesNotMatch(said, /Jane Doe|planespotters/i);
+    assert.match(said, /\?focus=abc123/, "app link still there");
+  }
 });
 
 test("share: user cancelling the share sheet does not trigger a download", async () => {
@@ -219,15 +201,8 @@ test("share fallback: clipboard denied still saves the PNG and says only that", 
   assert.deepEqual(events.notes, [{ text: "shareDl", kind: "win" }]);
 });
 
-test("share: tainted photo canvas redraws without the photo, never errors", async () => {
-  const { fn, events } = shareEnv({ blobSeq: [null, { type: "image/png" }] });
-  await fn("abc123");
-  assert.deepEqual(events.draws, [true, false], "first with photo, then without");
-  assert.equal(events.share.length, 1, "card still shared");
-});
-
 test("share: no card possible falls back to plain text share with the link", async () => {
-  const { fn, events } = shareEnv({ blobSeq: [null, null] });
+  const { fn, events } = shareEnv({ blobSeq: [null] });
   await fn("abc123");
   assert.equal(events.share.length, 1);
   assert.equal(events.share[0].files, undefined);

@@ -1175,7 +1175,6 @@ function checkAlerts() {
  for (const loc of locs) {
   const g = loc.id === "me" ? p : geom(p, loc.ll), st = p.ls[loc.id] ||= { alerted: loc.id === "me" ? p.alerted || 0 : 0, stages: loc.id === "me" ? p.alertStages || [] : [] };
   if (st.alerted && g.km > nk + 10 && g.cpaT <= 0) { st.alerted = 0; st.stages = []; st.sosAlerted = false; }
-  if (p.motionKnown && g.cpaT > 0 && g.cpaT <= lead + 120 && g.cpaKm <= nk) loadPhoto(p.hex);
   if (nk > S.near && g.km > S.near && p.motionKnown && g.cpaT <= 0) continue;
   const sosDue = p.sos && !st.sosAlerted && (S.alerts.includes("sos") || p.followed) && g.km <= nk;
   if(st.q&&g.km<=OVER_KM&&!(p.motionKnown&&g.cpaT<=0)){st.q=st.alerted=0;st.stages=[]}
@@ -1213,7 +1212,7 @@ function alertWording(p, when, soon, g = p) {
 const RLM = "\u200F";
 const dirLine = s => S.lang === "en" || !s ? s : RLM + s;
 const reasonLine = (p, cat) => cat?.id === "flight" ? [p.planeWatch && !matchFlight(p.call, S.flights) ? t("followedPlane") : t("followedFlight", { f: p.call || p.followed }), p.sos ? t("sos_" + p.sos) : ""].filter(Boolean).join("\n") : cat?.id === "sos" && p.sos ? t("sos_" + p.sos) : t("pnChose", { c: catName(cat) });
-function pushNote(p, cat, when, photo, credit, soon, g = p, loc = null) {
+function pushNote(p, cat, when, soon, g = p, loc = null) {
  const d = Math.max(1, Math.round(soon ? g.cpaKm : g.km)), over = (soon && g.lands ? g.cpaKm : d) <= OVER_KM, call = (l => l === p.hex.toUpperCase() ? typeName(p) : l)(label(p));
  const head = soon ? t(Math.abs(p.rateNow ?? p.rate ?? 0) > .3 ? "pnMayIn" : over ? "pnOverIn" : "pnNearIn", { call, d, when }) : t(over ? "pnOverNow" : "pnNearNow", { call, d });
  const n = x => Math.round(x).toLocaleString("en-US");
@@ -1224,11 +1223,10 @@ function pushNote(p, cat, when, photo, credit, soon, g = p, loc = null) {
  soon && g.km >= 2 ? [t("pnDist", { km: Math.round(g.km) }), look].join(" · ") : look,
  typeName(p) + (p.altM > 0 && p.gsKnown ? " · " + t("pnAlt", { m: n(p.altM), kmh: n(p.kmh) }) : ""),
  r && pl(r.from) && pl(r.to) ? t("pnRoute", { a: pl(r.from), b: pl(r.to) }) : "",
- ...reasonLine(p, cat).split("\n"),
- credit ? t("photoBy", { n: credit }) : ""
+ ...reasonLine(p, cat).split("\n")
  ].filter(Boolean).map(dirLine).join("\n");
  const k = alertShape(p);
- return [dirLine(head), { body, tag: p.hex + (loc && loc.id !== "me" ? "|" + loc.id : ""), renotify: true, vibrate: globalThis.skyVib?.[p.sos ? "sos" : cat.id] || [300, 150, 300], dir: S.lang === "en" ? "ltr" : "rtl", lang: S.lang === "en" ? "en" : "he", icon: `icons/n-${k}.png?v=2.56.0`, ...(photo ? { image: photo } : {}), badge: `icons/b-${k}.png?v=2.56.0`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
+ return [dirLine(head), { body, tag: p.hex + (loc && loc.id !== "me" ? "|" + loc.id : ""), renotify: true, vibrate: globalThis.skyVib?.[p.sos ? "sos" : cat.id] || [300, 150, 300], dir: S.lang === "en" ? "ltr" : "rtl", lang: S.lang === "en" ? "en" : "he", icon: `icons/n-${k}.png?v=2.56.0`, badge: `icons/b-${k}.png?v=2.56.0`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
 }
 function armTop(el,ms,cap,close){
  const st=el.__top={born:Date.now(),last:Date.now(),remain:ms,cap:Date.now()+cap,held:0,was:1},on=(ev,fn)=>el.addEventListener(ev,fn);
@@ -1281,8 +1279,7 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
  if (getComputedStyle(b).display !== "none") { clearInterval(wait); sound(); }
  }, 400); }
  if (!DEMO && !S.pushOff && swReg && canNotify() && !classOn()) {
- const photo = EXTRA.get(p.hex)?.photo?.src, credit = EXTRA.get(p.hex)?.photo?.by;
- const [h, o] = pushNote(p, cat, when, photo, credit, soon, g, loc); o.data.st = stage === "over" || stage === "t60" ? stage : "a";
+ const [h, o] = pushNote(p, cat, when, soon, g, loc); o.data.st = stage === "over" || stage === "t60" ? stage : "a";
  const go = () => swReg.showNotification(h, o);
  swReg.getNotifications({ tag: o.tag }).then(ns => { if (ns.some(n => n.data?.st === o.data.st && Date.now() - n.timestamp < 3e5 && (!document.hidden || !n.silent))) { o.renotify = false; o.silent = true; delete o.vibrate; } return go(); }).catch(go);
  }

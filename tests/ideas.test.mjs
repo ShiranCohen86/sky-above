@@ -227,3 +227,22 @@ test("quiz: deck cycles every kind once, never the same kind twice in a row", as
   assert.equal(got.kind, "alt");
   assert.deepEqual([...got.deck], ["dest"]);
 });
+
+test("PHOTO-credit-link: the quiz photo itself links to its page, unchanged, and the photographer stays beside it", async () => {
+  const link = "https://www.planespotters.net/photo/1234567/4x-eda-el-al?utm_source=api&x=1", made = [];
+  const el = () => ({ setAttribute() {}, addEventListener() {}, classList: { contains: () => false }, querySelector: () => ({ focus() {} }), querySelectorAll: () => [], focus() {}, remove() {} });
+  const p = { hex: "abc123", t: "B738", pre: "ELY", altM: 10668, kmh: 850, gsKnown: true };
+  const w = await loadIdeas(new Map([["abc123", p]]), {
+    EXTRA: new Map([["abc123", { photo: { src: "https://t.plnspttrs.net/2.jpg", link, by: "Jane Doe" }, route: null }]]),
+    esc: s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;"), loadExtra() {}, setTimeout: f => f(),
+    document: { hidden: false, activeElement: null, createElement: () => { const e = el(); made.push(e); return e; }, head: { appendChild() {} }, body: { appendChild() {} }, addEventListener() {} }
+  });
+  await w.skyIdeas.quiz(el());
+  const html = made.find(e => /quiz-opts/.test(e.innerHTML || ""))?.innerHTML;
+  assert.ok(html, "a question was asked");
+  const [, href, inside] = /<a [^>]*href="([^"]+)"[^>]*target="_blank"[^>]*>(.*?)<\/a>/.exec(html);
+  assert.equal(href.replace(/&amp;/g, "&"), link);
+  assert.match(inside, /^<img [^>]*src="https:\/\/t\.plnspttrs\.net\/2\.jpg"/);
+  assert.match(html, /צילום: Jane Doe/);
+  assert.doesNotMatch(/alt="([^"]*)"/.exec(inside)[1], /737|Boeing|El Al/, "the link text does not give the answer away");
+});

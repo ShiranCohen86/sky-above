@@ -187,7 +187,7 @@ test("11: run() with many groups reports interval > 1", async () => {
     lat: 29 + i * 0.31, lon: 34.8, alerts: ["over"], lead: 3, near: 5, lang: "he",
     quiet: false, updated: now };
   const s = mem(seed);
-  const r = await run(s, async () => [], async () => 201, now, null, null, 10000);
+  const r = await run(s, async () => [], async () => 201, now, null, 10000);
   assert.ok(r.groups >= 55, `groups=${r.groups}`);
   assert.ok(r.scanIntervalMin > 1, `interval=${r.scanIntervalMin}`);
   assert.equal(r.scanState, "slowed");

@@ -5,7 +5,6 @@ import { readFile, readdir } from "node:fs/promises";
 import { planesCached, clearPlanesCache } from "../lib/flights.mjs";
 import { handleApi } from "../lib/api.mjs";
 import { route } from "../lib/route.mjs";
-import { photoFor } from "../lib/photo.mjs";
 import { fetchWeather } from "../lib/weather.mjs";
 const read = f => readFile(new URL("../" + f, import.meta.url), "utf8");
 const app = await read("app.js"), cut = (a, b) => app.slice(app.indexOf(a), app.indexOf(b, app.indexOf(a)));
@@ -30,9 +29,9 @@ test("server: planes keep coming from allowed sources only, also through the bac
   assert.ok(b.urls.some(u => u.startsWith("https://backup.example")));
   for (const u of [...a.urls, ...b.urls]) { assert.doesNotMatch(u, BLOCKED); assert.doesNotMatch(u, /src=(both|[^&]*\bfi\b)/); }
 }));
-test("server: routes, photos and weather answer empty without calling anyone", () => off(async () => {
+test("server: routes and weather answer empty without calling anyone", () => off(async () => {
   const n = net();
-  assert.equal(await route("ELY315", n.f), null); assert.equal(await photoFor("abc123", n.f), null); assert.deepEqual(await fetchWeather(32, 34.8, n.f), { ok: false });
+  assert.equal(await route("ELY315", n.f), null); assert.deepEqual(await fetchWeather(32, 34.8, n.f), { ok: false });
   assert.deepEqual(await (await get("/api/route?call=ELY315", n.f)).json(), { route: null });
   assert.deepEqual(await (await get("/api/weather?lat=32&lon=34.8", n.f)).json(), { ok: false });
   assert.deepEqual(n.urls, []);

@@ -24,8 +24,8 @@ test("1: one bad position fix is not confirmed by the second location group in t
   const bad = { ...good, lat: HOME[0] + 0.5 / KY, lon: HOME[1] + 0.3 / KX, type: "mlat" };
   const st = memStorage({ "sub:a": sub({ places: [{ id: "p1", name: "Grandma", lat: GRANDMA[0], lon: GRANDMA[1] }] }) }), sent = [];
   const send = async (s, p) => { sent.push(p.title); return 201; };
-  await quiet(() => run(st, async () => [good], send, N, null, null, undefined, { groupCap: 99 }));
-  await quiet(() => run(st, async () => [bad], send, N + 60000, null, null, undefined, { groupCap: 99 }));
+  await quiet(() => run(st, async () => [good], send, N, null, undefined, { groupCap: 99 }));
+  await quiet(() => run(st, async () => [bad], send, N + 60000, null, undefined, { groupCap: 99 }));
   assert.deepEqual(sent, []);
 });
 
@@ -104,8 +104,8 @@ test("8: watch mode keeps the emergency line and doesn't repeat the first stage'
   const sent = [];
   const send = async (s, p) => { sent.push(p); return 201; };
   const ely = { hex: "738077", flight: "ELY1", t: "B789", lat: HOME[0] + 28 / KY, lon: HOME[1], track: 180, gs: 450, alt_baro: 9000, seen_pos: 0 };
-  await quiet(() => run(st, async () => [sosP, ely], send, N - 25000, null, null, undefined, { groupCap: 99 }));
-  await quiet(() => run(st, async () => [{ ...sosP, lat: sosP.lat - 0.0012 }, { ...ely, lat: ely.lat - 0.06 }], send, N, null, null, undefined, { groupCap: 99 }));
+  await quiet(() => run(st, async () => [sosP, ely], send, N - 25000, null, undefined, { groupCap: 99 }));
+  await quiet(() => run(st, async () => [{ ...sosP, lat: sosP.lat - 0.0012 }, { ...ely, lat: ely.lat - 0.06 }], send, N, null, undefined, { groupCap: 99 }));
   const sosPush = sent.find(p => /🆘/.test(p.body || ""));
   assert.ok(sosPush, "an SOS push is sent: " + JSON.stringify(sent.map(p => [p.title, p.body])));
   assert.match(sosPush.title, /^🆘 /);
