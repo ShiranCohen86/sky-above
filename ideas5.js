@@ -234,13 +234,15 @@
     // הקובץ נטען מאוחר. אם המפה כבר זזה מהמקום שבו האפליקציה נפתחת, נבחר מטוס או נפתחה רשימה (גם מקיצור דרך), לא נוגעים
     const c = map.getCenter(), o = typeof at0 === "undefined" ? me : at0, home = map.getZoom() === 9 && Math.abs(c.lat - o[0]) < .01 && Math.abs(c.lng - o[1]) < .01; // at0: איפה המפה נפתחה. me כבר יכול להתעדכן מה-GPS
     const set = location.hash === "#settings"; if (!set && (!home || picked || LISTS.some(id => !$(id).hidden) || opened().length)) return;
-    const start = Date.now(), late = () => hit || lastAct > start, did = new Set(); let hit = false, own = false; addEventListener("click", () => { if (!own) hit = true; }, { capture: true }); // קורא מסך שולח רק click
-    // נגיעה של המשתמש קודמת לשחזור, וכל קבוצה משוחזרת פעם אחת
+    const start = Date.now(), late = () => hit || lastAct > start || !!navigator.userActivation?.hasBeenActive, did = new Set(); let hit = false, own = false; addEventListener("click", () => { if (!own) hit = true; }, { capture: true }); // קורא מסך שולח רק click
+    // קיצור דרך (מרכז הילדים, לוח נתב״ג) נפתח בחלון משלו: לא פותחים כלום מתחתיו. הכתובת כבר התחלפה, אז קוראים את זו שהדף נטען איתה
+    const came = (performance.getEntriesByType?.("navigation")[0]?.name || "").split("#")[1], short = !!came && !/^(home|settings)$/.test(came);
+    // נגיעה של המשתמש, גם לפני שהקובץ הזה נטען, קודמת לשחזור, וכל קבוצה משוחזרת פעם אחת
     if (home && !picked) map.setView(v.c, v.z || 9, { animate: false });
     const settle = n => { // המטוסים וההגדרות מגיעים אחרי הטעינה
       let more = false;
       if (v.p && !picked && !late()) { if (planes.get(v.p)?.km != null) { pick(v.p); $("sheet").classList.toggle("min", !!v.min); map.setView(v.c, v.z || 9, { animate: false }); } else more = true; }
-      if (v.tabs?.length && !set && !picked && !v.p && !late()) {
+      if (v.tabs?.length && !short && !set && !picked && !v.p && !late()) {
         if (!$("nav-disc") || v.tabs[0] === "nav-closest" && !document.querySelector(".now-p,[data-a]")) more = true; // הקבצים שפותחים אותם עוד נטענים
         else { own = true; for (const id of v.tabs.splice(0)) if (!opened().includes(id)) $(id)?.click(); own = false; }
       }

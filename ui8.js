@@ -31,7 +31,7 @@
       seen: "נראה לפני {s}", passed: "עבר לפני {t}", notComing: "כבר לא בדרך לכאן", noData: "אין עליו מידע עדכני",
       mute: "להשתיק את המטוס הזה ל-24 שעות", waitingAlerts: "{n} התראות מחכות", waitingShort: "מחכות", moreHint: "עוד", lessHint: "פחות", moreAlerts: "עוד {n} התראות הופיעו", moreAlertsSos: "עוד {n} התראות הופיעו, כולל מצוקה", moreAlert1: "עוד התראה אחת הופיעה", moreAlertSos1: "עוד התראת מצוקה אחת הופיעה", muted: "השתקתי את {n} ל-24 שעות. מצוקה עדיין תגיע.",
       solo: "רק המטוס הזה במפה", soloOff: "להציג את כל המטוסים",
-      locClear: "🧹 ניקוי המיקום", locSure: "בטוח? ללחוץ שוב לניקוי", locClearHint: "מוחק את המיקום מהטלפון ומהשרת, ומכבה את ההתראות לטלפון. מקומות ששמרת נשארים ברשימה.", locBusy: "מנקה…", locFail: "השרת לא אישר, אז המיקום לא נמחק. נסה שוב כשיש חיבור.",
+      locClear: "🧹 ניקוי המיקום", locSure: "בטוח? ללחוץ שוב לניקוי", locClearHint: "מוחק את המיקום מהטלפון ומהשרת ואת מפת החום, ומכבה התראות לטלפון. מקומות ששמרת נשארים.", locBusy: "מנקה…", locFail: "לא התקבל אישור מהשרת, אז המיקום לא נמחק. נסה שוב כשיש חיבור.",
       gAlerts: "התראות מעליי", gVoice: "קול ושקט", gMap: "מפה ומקומות", gLoc: "מיקום ומקומות שמורים", gKids: "ילדים וכיתה", gApp: "אפליקציה ופרטיות",
       subAlerts: "{n} סוגים · עד {km} ק\"מ · {lead} דק׳ לפני", subAlertsNone: "לא נבחרו סוגים · עד {km} ק\"מ",
       subSound: "צליל דולק", subSoundOff: "צליל כבוי", subVoice: "הקראה דולקת ({style})", subVoiceOff: "הקראה כבויה", subPushOff: "התראות לטלפון כבויות", dist: "מרחק מתל אביב", overTlv: "עובר מעל תל אביב עכשיו", fromTlv: "מתל אביב: {x}", voiceTower: "מגדל", voiceReg: "רגיל",
@@ -75,7 +75,7 @@
       seen: "seen {s} ago", passed: "passed {t} ago", notComing: "no longer heading here", noData: "no current data",
       mute: "Mute this plane for 24 hours", waitingAlerts: "{n} alerts waiting", waitingShort: "waiting", moreHint: "More", lessHint: "Less", moreAlerts: "{n} more alerts appeared", moreAlertsSos: "{n} more alerts appeared, including an emergency", moreAlert1: "1 more alert appeared", moreAlertSos1: "1 more emergency alert appeared", muted: "Muted {n} for 24 hours. Emergencies still come through.",
       solo: "Only this plane on the map", soloOff: "Show all planes",
-      locClear: "🧹 Clear my location", locSure: "Sure? Tap again to clear", locClearHint: "Deletes it from the phone and the server, and turns phone notifications off. Saved places stay.", locBusy: "Clearing…", locFail: "The server didn't confirm, so your location was not deleted. Try again when you're online.",
+      locClear: "🧹 Clear my location", locSure: "Sure? Tap again to clear", locClearHint: "Deletes it from phone and server, clears the heat map and turns phone notifications off. Saved places stay.", locBusy: "Clearing…", locFail: "There was no confirmation from the server, so your location was not deleted. Try again when you're online.",
       gAlerts: "Overhead alerts", gVoice: "Voice & quiet", gMap: "Map & places", gLoc: "Location & saved places", gKids: "Kids and classroom", gApp: "App and privacy",
       subAlerts: "{n} types · within {km} km · {lead} min before", subAlertsNone: "No types picked · within {km} km",
       subVoice: "{style} voice", subVoiceOff: "Voice off", voiceTower: "Tower", voiceReg: "Normal",
@@ -1156,9 +1156,11 @@
   // לשונית אחרת שינתה את המעקב: מתעדכנים, כדי שהעותק הישן כאן לא ימחק מעקב קבוע שנבחר שם
   addEventListener("storage", safe(e => { const l = e.key === "sky-settings" && JSON.parse(e.newValue || "null")?.watchHex; if (Array.isArray(l)) { S.watchHex = l; drawFlights(); } }));
   setTimeout(endReminder, 5000); setInterval(endReminder, 60000);
-  // ניקוי המיקום: קודם השרת, אחר כך הטלפון. נכשל בשרת = שום דבר לא נמחק ואומרים את זה. טעינה מחדש עוצרת איתור שכבר רץ
+  // ניקוי המיקום: קודם השרת, אחר כך הטלפון. נכשל בשרת = שום דבר לא נמחק ואומרים את זה
   let locArmed = 0, locBusy = false;
   const forget = () => { S.me = null; S.meManual = false; delete S.meAt; delete S.meAcc; delete S.pushSent; S.pushOff = true;
+    Object.defineProperty(S, "me", { get: () => null, set() {}, enumerable: true }); // תשובת GPS שמגיעה רגע לפני הטעינה מחדש לא נשמרת
+    for (const k of ["sky-heat", "sky-last-planes", "sky-tab"]) try { localStorage.removeItem(k); } catch {} // מטוסים סביב הבית מגלים אותו. sky-tab: לשונית בעמוד אחר לא מחזירה את המפה לשם
     const bak = store.get("sky-bak-247", null), old = JSON.parse(bak?.o?.["sky-settings"] || "null"); // גם העותק מלפני העיצוב
     if (old) { for (const k of ["me", "meAt", "meAcc", "pushSent"]) delete old[k]; bak.o["sky-settings"] = JSON.stringify(old); store.set("sky-bak-247", bak); }
   };
@@ -1175,7 +1177,7 @@
     tell(true);
     try {
       for (let i = 0; i < 20 && pushBusy; i++) await new Promise(r => setTimeout(r, 250));
-      if (navigator.serviceWorker?.controller) await unsub(); else if (store.get("sky-push-token", "") && S.pushSent) throw new Error("sw");
+      if (navigator.serviceWorker?.controller) await Promise.race([unsub(), new Promise((_, no) => setTimeout(no, 10000, new Error("slow")))]); else if (store.get("sky-push-token", "") && S.pushSent) throw new Error("sw");
       await dropPushSync();
     } catch { locBusy = false; tell(false); drawClear(); note(tx("locFail"), false, "explain"); return; }
     recordPerm("loc", "city"); // תשובה קיימת: לא מאתרים שוב לבד בפתיחה הבאה

@@ -27,4 +27,7 @@ test("a range of hours never uses a dash, which Hebrew shows the wrong way round
 });
 test("every switch in the settings says on, off or partly on, in both languages", () => {
   for (const w of ["כבוי", "דולק", "חלקי", "Off", "On", "Partly on"]) assert.ok(less.includes(`content:"${w}"`), w); assert.match(less, /:indeterminate\)::after/);
+  for (const [state, he, en] of [["", "כבוי", "Off"], [":checked", "דולק", "On"], [":indeterminate", "חלקי", "Partly on"]]) for (const w of [he, en]) assert.ok(less.includes(`>input.sw${state})::after{content:"${w}";content:"${w}" / ""`), w + ": the right state, and silent for a screen reader that already reads the switch");
+  assert.match(ideas, /<label class="place-on"><input type="checkbox" class="sw" data-on/);
+  assert.match(ui8, /document\.addEventListener\("change"[^\n]*groupSubs/);
 });

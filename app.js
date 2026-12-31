@@ -286,9 +286,9 @@ function setLayer(id, persist = true) {
   if (mapSrc(l.k) === "esri") {if(l.k){osmMode=true;mapRetry||=setTimeout(remap,18e5)}return setLayer(l.k?S.layer:"terrain",false)}
   if(!told){told=1;clearTimeout(mapRetry);mapRetry=setTimeout(remap,6e4);extra().then(()=>mapNote()).catch(()=>{}); }
  });
- base.on("tileload", () => { loaded = true; fails = Math.max(0, fails - 1); });
- base.on("tileerror", () => { if (++fails<<!!tilesLow >= (loaded ? 8 : 4)) down(); });
- base.on("load", () => { if (fails && !loaded) down(); });
+ base.on("tileload", () => {loaded=true;fails=Math.max(0,fails-1)});
+ base.on("tileerror", () => { if (++fails<<(tilesLow&&/carto/.test(base._url)) >= (loaded ? 8 : 4))down(); });
+ base.on("load",()=>{if(fails&&!loaded)down()});
  if (l.labels && mapSrc() === "esri") { over = tiles(l.labels).addTo(map); let lf = 0; over.on("tileload",()=>{lf = Math.max(0, lf - 1); }); over.on("tileerror",()=>{if(++lf>3&&over&&curLayer===id){map.removeLayer(over);over=null}}); }
  $("layers-btn").hidden = $("layer").disabled = false;
  if (persist) { S.layer = id; save(); mapOk(); }

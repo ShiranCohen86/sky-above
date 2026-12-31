@@ -6,14 +6,14 @@ const read = f => readFileSync(new URL("../" + f, import.meta.url), "utf8"), i5 
 const code = i5.slice(i5.indexOf('  const VIEW = "sky-view"'), i5.indexOf('  addEventListener("pagehide", keepView);'));
 const box = seed => { const o = { ...seed }; return { o, getItem: k => o[k] ?? null, setItem: (k, v) => { o[k] = v; }, removeItem: k => { delete o[k]; } }; };
 const phone = box({ "sky-settings": "{}" });
-function tab({ ses = box(), local = phone, list = false, view = [[32, 34], 9], picked = null, hash = "", search = "", open = [], planes = new Map(), now = 1e9, demo = false } = {}) {
+function tab({ ses = box(), local = phone, list = false, view = [[32, 34], 9], picked = null, hash = "", search = "", open = [], ready = { v: true }, nav = "", touched = false, planes = new Map(), now = 1e9, demo = false } = {}) {
   const els = { sheet: { cls: new Set(), classList: { contains: c => els.sheet.cls.has(c), toggle: (c, on) => { on ? els.sheet.cls.add(c) : els.sheet.cls.delete(c); } } }, "fb-text": { value: "", dispatchEvent() { els.fired = true; } }, "set-search": { value: "" } };
   const det = ["alerts", "map", "app"].map(k => ({ id: "", dataset: { u8g2: k }, open: false, querySelector: () => null }));
   const x = { ses, els, det, clock: now, view, picked, timers: [], scrolled: null, y: 0, win: {}, act: 0 };
   const map = { getCenter: () => ({ lat: x.view[0][0], lng: x.view[0][1] }), getZoom: () => x.view[1], setView: (c, z) => { x.view = [c, z]; } };
   Object.assign(x, new Function("DEMO", "sessionStorage", "localStorage", "map", "$", "document", "location", "planes", "pick", "filterSettings", "scrollTo", "setTimeout", "Date", "window", "Event", "g",
-    "with (g) {" + code + "return { keepView, backView }; }")(demo, ses, local, map, i => els[i] || { hidden: !list && !open.includes({ discover: "nav-disc", "alerts-sheet": "nav-alerts", nearlist: "count" }[i]), click: () => { x.click?.(); open.push(i); } }, { body: { classList: { contains: () => open.includes("nav-closest") } }, querySelector: () => ({}), querySelectorAll: s => /\[open\]/.test(s) ? det.filter(d => d.open) : det }, { hash, search }, planes,
-    h => { x.picked = h; }, () => { x.filtered = true; }, (a, b) => { x.scrolled = b; }, (f, ms, n) => x.timers.push(() => f(n)), { now: () => x.clock }, x.win, class {}, { get picked() { return x.picked; }, get scrollY() { return x.y; }, get lastAct() { return x.act; }, me: [31.5, 34.6], at0: [32, 34], LISTS: ["nearlist"], addEventListener: (e, f) => { x[e] = f; } }));
+    "with (g) {" + code + "return { keepView, backView }; }")(demo, ses, local, map, i => i === "nav-disc" && !ready.v ? null : els[i] || { hidden: !list && !open.includes({ discover: "nav-disc", "alerts-sheet": "nav-alerts", nearlist: "count" }[i]), click: () => { x.click?.(); open.push(i); } }, { body: { classList: { contains: () => open.includes("nav-closest") } }, querySelector: () => ready.v ? {} : null, querySelectorAll: s => /\[open\]/.test(s) ? det.filter(d => d.open) : det }, { hash, search }, planes,
+    h => { x.picked = h; }, () => { x.filtered = true; }, (a, b) => { x.scrolled = b; }, (f, ms, n) => x.timers.push(() => f(n)), { now: () => x.clock }, x.win, class {}, { performance: { getEntriesByType: () => [{ name: "http://x/" + nav }] }, navigator: { userActivation: { hasBeenActive: touched } }, get picked() { return x.picked; }, get scrollY() { return x.y; }, get lastAct() { return x.act; }, me: [31.5, 34.6], at0: [32, 34], LISTS: ["nearlist"], addEventListener: (e, f) => { x[e] = f; } }));
   x.run = n => { for (let i = 0; i < n; i++) x.timers.splice(0).forEach(f => f()); };
   return x;
 }
@@ -68,4 +68,13 @@ test("a refresh brings back what was open over the map, once, unless the user al
     const a = tab({ open: [...open] }); a.keepView(); const raw = a.ses.getItem("sky-view"), o1 = [], b = tab({ ses: a.ses, open: o1 }); b.backView(); b.run(30); assert.deepEqual(o1, open);
     const o2 = [], c = tab({ ses: box({ "sky-view": raw }), open: o2, search: "?focus=abc123" }); c.backView(); c.run(3); assert.deepEqual(o2, [], "an alert link comes first");
   }
+});
+test("the open screen waits for late files, and gives way to a touch, a shortcut or something already open", () => {
+  const a = tab({ open: ["nav-closest"] }); a.keepView(); const raw = a.ses.getItem("sky-view"), back = o => { const open = [], b = tab({ ses: box({ "sky-view": raw }), open, ...o }); b.backView(); return { b, open }; };
+  const ready = { v: false }, l = back({ ready }); l.b.run(4); assert.deepEqual(l.open, []); ready.v = true; l.b.run(1); assert.deepEqual(l.open, ["nav-closest"]);
+  const r2 = { v: false }, m = back({ ready: r2 }); m.b.click(); r2.v = true; m.b.run(30); assert.deepEqual(m.open, [], "touched while waiting");
+  assert.deepEqual(back({ touched: true }).open, [], "touched before this file loaded");
+  for (const k of ["kid", "tlv", "near", "moments"]) assert.deepEqual(back({ nav: "#" + k }).open, [], k);
+  for (const k of ["", "#home", "#settings"]) assert.deepEqual(back({ nav: k }).open, ["nav-closest"], k);
+  const busy = ["nav-alerts"]; back({ open: busy }); assert.deepEqual(busy, ["nav-alerts"]);
 });
