@@ -37,15 +37,16 @@ test("המחיקה הצליחה: ההגנה לא מוסרת כשהסימן נמ�
 });
 test("wipeData מגן גם על הלשונית שלו לפני ביטול הרישום, ומסיר את ההגנה אם הביטול נכשל", async () => {
   const ex = readFileSync(new URL("../extra.js", import.meta.url), "utf8"), i = ex.indexOf("async function wipeData()");
-  const run = async (fail, stall = 0) => {
-    let n = 1e6;
+  const run = async (fail, stall = 0, freeze = 0) => {
+    let n = 1e6, tick;
     const log = [], ls = { "sky-settings": "{}" }; Object.defineProperties(ls, { setItem: { value: (k, v) => { ls[k] = v; log.push("set " + k); } }, removeItem: { value: k => { delete ls[k]; } } });
-    const S = { me: [32, 34] }, g = { S, pushBusy: 1, setInterval: () => 1, clearInterval: () => log.push("stop"), setTimeout: f => { log.push("wait"); g.pushBusy = 0; f(); }, skyWipe: on => log.push("guard " + on), store: { get: () => null }, localStorage: ls, sessionStorage: {}, Date: { now: () => n }, caches: { delete: async () => { n += stall; stall = 0; }, open: async () => ({ keys: async () => [] }) }, location: {}, unsub: async () => { log.push("unsub"); if (fail) throw new Error("503"); } };
+    const S = { me: [32, 34] }, g = { S, pushBusy: 1, setInterval: f => { tick = f; return 1; }, clearInterval: () => log.push("stop"), setTimeout: f => { log.push("wait"); g.pushBusy = 0; f(); }, skyWipe: on => log.push("guard " + on), store: { get: () => null }, localStorage: ls, sessionStorage: {}, Date: { now: () => n }, caches: { delete: async k => { log.push("cache " + k); }, open: async () => { n += stall; stall = 0; return { keys: async () => [] }; } }, location: {}, unsub: async () => { log.push("unsub"); if (fail) throw new Error("503"); if (freeze) { n += freeze; freeze = 0; tick(); } } };
     g.window = g; vm.runInNewContext(ex.slice(i, ex.indexOf("\n}\n", i) + 3), g); let err = ""; await g.wipeData().catch(e => { err = e.message; }); return { log, ls, err, me: S.me };
   };
-  const ok = await run(false); assert.deepEqual(ok.log, ["guard true", "set sky-wipe", "wait", "unsub", "stop"]); assert.deepEqual([Object.keys(ok.ls), ok.me], [[], null]);
+  const ok = await run(false); assert.deepEqual(ok.log, ["guard true", "set sky-wipe", "wait", "unsub", "cache sky-recent", "stop"]); assert.deepEqual([Object.keys(ok.ls), ok.me], [[], null]);
   const bad = await run(true); assert.deepEqual(bad.log.slice(3), ["unsub", "guard false", "stop"]); assert.deepEqual([bad.err, Object.keys(bad.ls), bad.me], ["503", ["sky-settings"], [32, 34]]);
-  const slow = await run(false, 55000); assert.deepEqual(slow.log.slice(3), ["unsub", "stop", "guard true", "set sky-wipe", "unsub", "stop"], "הדף נתקע אחרי האישור: מבטלים שוב, כי לשונית אחרת כבר יכלה להירשם"); assert.deepEqual([Object.keys(slow.ls), slow.me], [[], null]);
+  // הדף נתקע אחרי האישור או בזמן ההמתנה לו: מבטלים ומנקים שוב, כי לשונית אחרת כבר יכלה להירשם ולשמור עותק
+  for (const args of [[false, 55000], [false, 0, 55000]]) { const slow = await run(...args); assert.equal(slow.log.filter(x => x === "unsub").length, 2); assert.deepEqual(slow.log.slice(-5), ["guard true", "set sky-wipe", "unsub", "cache sky-recent", "stop"]); assert.deepEqual([Object.keys(slow.ls), slow.me], [[], null]); }
 });
 test("הלשונית המוחקת נסגרה באמצע: כשההגנה פגה השינוי שחיכה נשלח בכוח, ורק אם חיכה משהו", async () => {
   for (const t of [tab(), tab(false, { "sky-settings": {}, "sky-wipe": 1e6 - 5000 })]) { t.fire({ key: "sky-wipe", newValue: "1" }); assert.equal(await send(t), "wipe"); t.log.length = 0; t.pass(40000); t.fire({ key: "sky-wipe", newValue: "2" }); t.pass(40000); assert.deepEqual(t.log, [], "המחיקה עוד רצה"); t.pass(30000); assert.deepEqual(t.log, ["sync"]); }
