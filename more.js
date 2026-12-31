@@ -178,7 +178,7 @@ function shareCardData(p) {
   const shape = [...(p.info ? planeShape(p) : SHAPES.jet).matchAll(/ d="([^"]+)"/g)].map(m => m[1]).join(""); // במסוק הרוטור והגוף הם שני paths
   return {
     lang: S.lang, name: label(p, 1),
-    sub: [typeName(p), p.call, p.reg].filter((v, i, a) => v && a.indexOf(v) === i).join(" · "),
+    sub: [typeName(p), p.call, p.reg].filter((v, i, a) => v && v !== label(p, 1) && a.indexOf(v) === i).join(" · "),
     sos: p.sos ? t("sos_" + p.sos) : "",
     route: from && to && (from.code || from.city) && (to.code || to.city) ? { from, to, pct } : null,
     stats: [

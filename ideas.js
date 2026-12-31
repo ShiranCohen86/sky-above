@@ -322,10 +322,10 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     });
     quizBox.addEventListener("keydown", e => { // מלכודת פוקוס בתוך הדיאלוג
       if (e.key !== "Tab") return;
-      const els = [...quizBox.querySelectorAll("a[href], button:not(:disabled), [tabindex]")].filter(el => el.offsetParent !== null);
+      const els = [...quizBox.querySelectorAll('a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])')].filter(el => el.offsetParent !== null);
       if (!els.length) return;
       const first = els[0], last = els[els.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      if (e.shiftKey && (document.activeElement === first || !els.includes(document.activeElement))) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
     quizBox.querySelector("#quiz-h").focus(); // הפוקוס על השאלה, לא על תשובה שנראית נבחרה

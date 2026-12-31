@@ -600,7 +600,7 @@ function catById(id) {
 const dir = deg => tx("dirs")[Math.round(deg / 45) % 8];
 const airline = p => AIRLINES_EN[p.pre] || (p.mil ? t("mil") : p.owner) || "";
 const code = p => p.call || p.reg || p.hex.toUpperCase();
-const label = (p, out) => airline(p) || (!out || globalThis.ROUTE_OUT) && EXTRA.get(p.hex)?.route?.airline || code(p);
+const label = (p, out) => airline(p) || (!out || out < 2 && globalThis.ROUTE_OUT) && EXTRA.get(p.hex)?.route?.airline || code(p);
 const GROUPS = {
  narrow:  { color: "#eda100", he: "מטוס נוסעים", en: "Airliner" },
  wide:    { color: "#d35400", he: "רחב גוף / ענק", en: "Wide-body / giant" },
@@ -919,7 +919,7 @@ function extraGet(hex) {
 function extraSweep(now = Date.now()) {
  for (const [hex, x] of EXTRA) if (hex !== picked && now - (x.at || 0) > EXTRA_TTL) EXTRA.delete(hex);
 }
-function loadExtra(hex) {
+function loadExtra(hex, bare) {
  const p = planes.get(hex);
  if (!p) return;
  const x = extraGet(hex);
@@ -930,7 +930,7 @@ function loadExtra(hex) {
  }
  const redraw = () => { if (picked === hex) { drawExtra(); drawSheet(); trailDirty = true; drawTrackSoon(); } };
  const now = Date.now(), retryMs = 60000;
- loadPhoto(hex, redraw);
+ if (!bare) loadPhoto(hex, redraw);
  const call = (p.call || "").toUpperCase();
  if (x.routeCall && x.routeCall !== call) { x.route = null; x.noRoute = false; x.routeAt = 0; }
  x.routeCall = call;

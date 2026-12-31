@@ -56,8 +56,8 @@
   const nameOf = (p, out) => (typeof label === "function" ? label(p, out) : p.call) || typeName(p);
   // שם למה שיוצא מהאפליקציה (ROUTE_OUT, lib/licensed.mjs): חברה שידועה רק מהמסלול לא יוצאת.
   // בשמירה: o = השם שמותר להוציא, רק כשהוא לא מובן מאליו. רשומה ישנה בלי o ועם שם לא מוכר יוצאת בלי שם.
-  const plain = n => /\d/.test(n) || typeof AIRLINES_EN === "object" && Object.values(AIRLINES_EN).includes(n);
-  const names = p => { const n = String(nameOf(p) || "").slice(0, 40), o = String(nameOf(p, 1) || "").slice(0, 40); return o === n && plain(n) ? { n } : { n, o }; };
+  const plain = n => /^(?=.*\d)[\w-]+$/.test(n) || typeof AIRLINES_EN === "object" && Object.values(AIRLINES_EN).includes(n);
+  const names = p => { const n = String(nameOf(p) || "").slice(0, 40), o = String(nameOf(p, 2) || "").slice(0, 40); return o === n && plain(n) ? { n } : { n, o }; };
   const outName = x => globalThis.ROUTE_OUT ? x.n : x.o ?? (plain(x.n) ? x.n : "");
   const fresh = () => !DEMO && typeof lastDataAt !== "undefined" && Date.now() - lastDataAt < 120000;
   const API = () => (typeof API_URL === "string" ? API_URL : "").replace(/\/$/, "");

@@ -20,7 +20,7 @@ function boot(on) {
   const sb = { ...GEO, console, Blob, File, URL: { createObjectURL: b => { files.push(b); return "blob:x"; }, revokeObjectURL() {} }, URLSearchParams, TextEncoder, Path2D: class {}, setTimeout() {}, setInterval() {}, clearInterval() {},
     ROUTE_OUT: on, S: { lang: "en", me: ME, alerts: [], near: 3, watchHex: [] }, me: ME, DEMO: false, planes: new Map([["abc123", P]]), picked: "abc123", lastDataAt: Date.now(), okAt: Date.now(), dataPartial: false, dataStale: false, fails: 0,
     EXTRA: new Map([["abc123", { route: ROUTE }]]), AIRLINES_EN: { ELY: "El Al" }, ACINFO: { B738: { en: "Boeing 737-800" } }, SHAPES: { jet: "" }, planeShape: () => ' d="M0 0"', routeProgress: () => ({ pct: 5 }),
-    t: (k, v = {}) => k + Object.values(v).join(","), typeName: () => "Boeing 737-800", dirLine: s => s, esc: s => String(s ?? ""), $: () => null, note() {}, sunAlt: () => 30, phaseOf: () => "", flightNorm: s => String(s || ""), matchFlight: () => "",
+    t: (k, v = {}) => k + Object.values(v).join(","), typeName: () => "Boeing 737-800", dirLine: s => s, esc: s => String(s ?? ""), $: () => null, note() {}, sunAlt: () => 30, loadExtra() {}, phaseOf: () => "", flightNorm: s => String(s || ""), matchFlight: () => "",
     store: { get: (k, d) => k in LS ? LS[k] : d, set: (k, v) => { LS[k] = JSON.parse(JSON.stringify(v)); } }, location: { origin: "https://x", pathname: "/", hash: "", search: "", href: "https://x/" }, history: { replaceState() {} }, addEventListener() {}, fetch: async () => ({ ok: false }), AbortSignal: { timeout() {} },
     navigator: { canShare: () => true, share: async d => { shared.push(d); } }, document: { title: "Sky", hidden: false, createElement: el, head: el(), body: el(), documentElement: el(), addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] },
     skyIdeas2: { modal: (title, body, onClick) => { const b = { ...el(), title, body, onClick, querySelector: () => el() }; boxes.push(b); return b; } } };
@@ -36,7 +36,7 @@ function boot(on) {
 test("sharing a plane: the text, the title and the picture carry the flight number and no route", async () => {
   const off = boot(false); await off.sb.sharePlane("abc123");
   const s = off.shared[0], all = [s.title, s.text, ...off.drawn].join("\n");
-  assert.doesNotMatch(all, LEAK); assert.match(s.title, /ZYX77/); assert.ok(off.drawn.includes("ZYX77"));
+  assert.doesNotMatch(all, LEAK); assert.match(s.title, /ZYX77/); assert.equal(off.drawn.join("\n").split("ZYX77").length, 2, "the flight number appears once");
   const on = boot(true); await on.sb.sharePlane("abc123");
   assert.equal(on.shared[0].title, "Zyx Airways"); assert.match(on.shared[0].text, /Tel Aviv,London/); assert.ok(on.drawn.includes("TLV") && on.drawn.includes("LHR"));
 });
@@ -74,13 +74,19 @@ test("year picture and noise file: an airline known only from the route is repla
   }
 });
 
+test("a record saved while the switch was on goes out without the route's airline once it is off again", async () => {
+  const x = boot(true); x.sb.skyIdeas7.noiseRec(); x.sb.ROUTE_OUT = false;
+  x.sb.skyIdeas7.noiseReport(); x.press(".i7-csv", x.boxes[0]); const csv = await x.files.at(-1).text();
+  assert.doesNotMatch(csv, LEAK); assert.match(csv, /ZYX77/);
+});
+
 test("records saved before this version: a known airline or a flight number goes out, an unknown name does not", async () => {
   const x = boot(false), t = Date.now();
-  x.LS["sky-noise7"] = [{ t, n: "El Al", ty: "", db: 80, km: 1, m: 500 }, { t, n: "ABC12", ty: "", db: 80, km: 1, m: 500 }, { t, n: "Zyx Airways", ty: "", db: 80, km: 1, m: 500 }];
+  x.LS["sky-noise7"] = [{ t, n: "El Al", ty: "", db: 80, km: 1, m: 500 }, { t, n: "ABC12", ty: "", db: 80, km: 1, m: 500 }, { t, n: "Zyx Airways", ty: "", db: 80, km: 1, m: 500 }, { t, n: "748 Zyx Airways", ty: "", db: 80, km: 1, m: 500 }];
   x.LS["sky-year7"] = { y: new Date().getFullYear(), days: { "12-01": 9 }, types: {}, seen: [], near: { km: 1, n: "Zyx Airways", at: t } };
   x.sb.skyIdeas7.noiseReport(); x.press(".i7-csv", x.boxes[0]);
   const csv = await x.files.at(-1).text();
-  assert.match(csv, /"El Al"/); assert.match(csv, /"ABC12"/); assert.doesNotMatch(csv, LEAK); assert.equal(csv.trim().split("\n").length, 4, "every pass is still counted");
+  assert.match(csv, /"El Al"/); assert.match(csv, /"ABC12"/); assert.doesNotMatch(csv, LEAK); assert.equal(csv.trim().split("\n").length, 5, "every pass is still counted");
   x.sb.skyIdeas7.yearView(); assert.match(x.boxes[1].body, /Zyx Airways/); x.press(".i7-ycard", x.boxes[1]); await x.tick();
   assert.doesNotMatch(x.drawn.join("\n"), LEAK); assert.equal(x.LS["sky-year7"].near.n, "Zyx Airways", "nothing saved is changed");
 });
