@@ -33,7 +33,7 @@ export function makeClient(opts = {}) {
     lineSrc("const title = s =>"), fnSrc("cleanRecord"), fnSrc("infoFor"), "const sosFirst = new Map(), ghost = new Map();", fnSrc("sosSeen"),
     fnSrc("dropOld"), fnSrc("ingest"), fnSrc("pos"), lineSrc("function shown(p)"), "let placesCache = null, placesAt = 0;", lineSrc("const placeId ="), fnSrc("alertLocs"),
     fnSrc("geom"), fnSrc("enrich"), fnSrc("nearFor"), lineSrc("const canNotify ="), fnSrc("alertCooldown"),
-    "function showAlert(p, cat, when, soon, stage, g = p, loc = null) { if (globalThis.__entry && calmed(p, g, loc)) return; fired.push({ hex: p.hex, cat: cat.id, when, soon, stage, km: g.km, cpaKm: g.cpaKm, cpaT: g.cpaT, loc: loc && loc.id }); }",
+    "function showAlert(p, cat, when, soon, stage, g = p, loc = null) { if (globalThis.__entry && calmed(p, g, loc)) return 1; fired.push({ hex: p.hex, cat: cat.id, when, soon, stage, km: g.km, cpaKm: g.cpaKm, cpaT: g.cpaT, loc: loc && loc.id }); }",
     "var DEMO = false, lastDataAt = 1, dataStale = false;", ...(opts.entry ? [lineSrc("let alertOver ="), lineSrc("const popped="), "function calmTick() {", lineSrc(" if(!lastDataAt||dataStale"), "}"] : ["var calmTick;"]), fnSrc("checkAlerts"),
     "globalThis.__c = { calmTick, planes, ingest, enrich, checkAlerts, alertLocs, geom, nearFor, sosFirst, cleanRecord, infoFor };"
   ].join("\n");

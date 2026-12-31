@@ -39,7 +39,7 @@ function phone(list, { places, S } = {}) {
   const c = makeClient({ entry: true, Date: D, S: { alerts: ["over"], lead: 3, near: 3, me: HOME, ...S } }); if (places) c.sb.store.set("sky-ideas", { places });
   const at = s => { clock.n = now0 + s * 1000;
     c.ingest(list.filter(l => s >= (l.at || 0)).map(l => { const d = l.kts * 1.852 / 3600 * (s - (l.at || 0)), r = l.tr * Math.PI / 180;
-      return { hex: l.hex, flight: l.hex.toUpperCase(), t: "B738", r: "4X-AAA", alt_baro: 6000, gs: l.kts, track: l.tr, lat: HOME[0] + (l.n + Math.cos(r) * d) / 111.2, lon: HOME[1] + (l.e + Math.sin(r) * d) / 94.2, seen: 0, seen_pos: 0, type: "adsb_icao" }; }), 0, true);
+      return { hex: l.hex, flight: l.hex.toUpperCase(), t: "B738", r: "4X-AAA", alt_baro: 6000, ...(l.blind && s < l.blind ? {} : { gs: l.kts, track: l.tr }), lat: HOME[0] + (l.n + Math.cos(r) * d) / 111.2, lon: HOME[1] + (l.e + Math.sin(r) * d) / 94.2, seen: 0, seen_pos: 0, type: "adsb_icao" }; }), 0, true);
     for (const p of c.planes.values()) c.enrich(p); c.calmTick(); c.checkAlerts(); };
   return { c, at, run: (a, b) => { for (let s = a; s <= b; s++) at(s); }, hexes: () => c.fired.map(f => f.hex) };
 }
@@ -63,4 +63,14 @@ test("תשעה מטוסים בדרך: אחת בכניסה, גם כשהנתוני
 });
 test("א, אחריו ב, ואז א מעל הראש: אף אחת לא נבלעת", () => {
   const c = boot(); c.show("a"); c.clock.n += 11000; c.show("b"); c.clock.n += 3000; c.show("a", { km: 2.5 }); assert.deepEqual(c.box, ["a", "b", "a"]);
+});
+// הושתק כשעוד היה רחוק: כשהוא מגיע מעליך הוא מתריע בכל זאת
+const first = { hex: "aaaaa1", n: -3.2, e: 0, tr: 0, kts: 150 };
+for (const [name, b, S, to] of [
+  ["התראה דקה מראש", { n: -6, kts: 300 }, { lead: 1 }, 60],
+  ["כיוון ומהירות לא ידועים בהתחלה", { n: -4, kts: 200, blind: 8 }, { near: 5, alerts: ["over", "narrow"] }, 40],
+  ["מסוק איטי", { n: -3.6, kts: 26 }, { near: 5, alerts: ["over", "narrow"] }, 75]]) test("מטוס שהושתק בכניסה מתריע כשהוא מגיע מעליך: " + name, () => {
+  const p = phone([{ ...first }, { hex: "bbbbb1", e: .2, tr: 0, ...b }], { S }); p.run(0, to);
+  assert.equal(p.hexes()[0], "aaaaa1", "המטוס הראשון תפס את ההתראה"); const f = p.c.fired.filter(x => x.hex === "bbbbb1");
+  assert.ok(f.length && f[0].km <= 3 && f[0].km > 2, JSON.stringify(p.c.fired));
 });

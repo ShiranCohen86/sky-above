@@ -111,7 +111,7 @@ async function client(plane, { alerts = ["sos"], storeSeed = {}, locs = null, ge
     alertCooldown: (kmh, mk) => globalThis.alertCooldownMin(kmh, mk) * 60000,
     movedKm: () => 4, CATS: [{ id: "sos" }, { id: "wide" }, { id: "over" }], FLIGHT_CAT: { id: "flight" },
     store: { get: (k, d) => storeMap.get(k) ?? d, set: (k, v) => storeMap.set(k, v) },
-    SOS_ONCE_MS: 86400000, showAlert: (p, cat, when, soon, stage, g, loc) => shown.push({ cat: cat.id, stage, loc: loc.id }),
+    SOS_ONCE_MS: 86400000, showAlert: (p, cat, when, soon, stage, g, loc) => { shown.push({ cat: cat.id, stage, loc: loc.id }); },
     t: k => k, mins: () => "x" };
   const check = vm.runInNewContext(seg + "\ncheckAlerts;", sandbox);
   return { check, shown, storeMap };

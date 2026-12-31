@@ -627,6 +627,7 @@ let picked = null, tracked = null;
 let tickN = 0;
 function tick() {
  tickN++;
+ if(!lastDataAt||dataStale||!alertLocs().length)calm=Date.now()+6e4;
  if (welcomeStep === 0 && !$("welcome").hidden) window.drawWelcomePlane?.();
  if (document.hidden || !$("settings").hidden) {
  if (document.hidden && (!canNotify() || tickN % 5 || Date.now() - lastDataAt > 6e4)) return;
@@ -697,7 +698,6 @@ function tick() {
  if (st.textContent !== stText) st.textContent = stText;
  st.classList.toggle("stale", state==="loading"||state==="error" || old);
  if (planes.size <= 60 || tickN % 2 === 0) layoutLabels();
- if(!lastDataAt||dataStale||!alertLocs().length)calm=Date.now()+6e4;
  checkAlerts();
  if (!$("nearlist").hidden && tickN % 3 === 0 && !document.activeElement?.closest?.("#nearlist-body")) drawNearList();
  if (picked) { drawSheet(); if (tickN % 10 === 0) loadExtra(picked); }
@@ -1159,6 +1159,7 @@ function checkAlerts() {
   if (p.motionKnown && g.cpaT > 0 && g.cpaT <= lead + 120 && g.cpaKm <= nk) loadPhoto(p.hex);
   if (nk > S.near && g.km > S.near && p.motionKnown && g.cpaT <= 0) continue;
   const sosDue = p.sos && !st.sosAlerted && (S.alerts.includes("sos") || p.followed) && g.km <= nk;
+  if(st.q&&g.km<=OVER_KM&&!(p.motionKnown&&g.cpaT<=0)){st.q=st.alerted=0;st.stages=[]}
   const stage = alertStageDue({ ...p, ...g }, lead, nk, st.stages) || (sosDue ? "sos" : null);
   if (!stage) continue;
   if (!sosDue && !st.stages.length && now - st.alerted < alertCooldown(p.kmh, p.motionKnown)) continue;
@@ -1181,7 +1182,7 @@ function checkAlerts() {
   if (d.loc.id === "me") { p.alerted = now; p.alertStages = d.st.stages; }
   fired.push(d);
   const soon = d.stage !== "over" && d.stage !== "sos";
-  showAlert(p, cat, soon ? t("in", { t: mins(d.g.cpaT) }) : t("now"), soon, d.stage, d.g, d.loc, hush);
+  d.st.q=showAlert(p, cat, soon ? t("in", { t: mins(d.g.cpaT) }) : t("now"), soon, d.stage, d.g, d.loc, hush);
  }
  }
 }
@@ -1232,7 +1233,7 @@ function topTap(el,e){const q=el.__top;if(!q||!e.detail)return true;
  if(Date.now()-q.born<500||!q.down||q.down.at<q.born||q.down.bad)return false;
  return Date.now()>=(q.sup||0)||!!e.target.closest(".alert-x,button:not(.alert-main)");}
 let alertOver = 0, alertSos = 0, calm=Date.now()+6e4,calmTo={};
-const popped=new Set,calmed=(p,g,l)=>{const n=Date.now(),k=l?.id;if(DEMO||document.hidden||p.sos||p.followed||n>calm||popped.has(p.hex)||g.km<=OVER_KM&&!(p.motionKnown&&g.cpaT<=0))return;if(n<calmTo[k])return 1;calmTo[k]=n+1e4;popped.add(p.hex)}; // כניסה: אחת לכל מקום
+const popped=new Set,calmed=(p,g,l)=>{const n=Date.now(),k=l?.id;if(DEMO||document.hidden||p.sos||p.followed||n>calm||popped.has(p.hex)||g.km<=OVER_KM&&!(p.motionKnown&&g.cpaT<=0))return;if(n<calmTo[k])return 1;calmTo[k]=n+1e4;popped.add(p.hex)};
 function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
  const b = document.createElement("div");
  b.className = "alert" + (p.sos ? " sos" : stage === "over" ? " over" : ""); b.dataset.hex = p.hex;
@@ -1240,7 +1241,7 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
  b.innerHTML = `<button class="alert-main"><span aria-hidden="true"><svg viewBox="-10 -10 20 20" width="22" height="22">${planeShape(p)}</svg></span><span class="alert-txt">${p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b> ` : ""}<bdi>${esc(loc?.name || t("myLoc"))}</bdi><br>${alertWording(p, when, soon, g)}${g.km >= 2 ? "<br>" + esc(t("look", { d: dir(g.bearing) })) : ""}</span></button><button class="alert-x" aria-label="${esc(t("dismiss"))}">✕</button>`;
  const ctx = ctxOf(p, cat, g, loc); alertCtxByHex.delete(p.hex); alertCtxByHex.set(p.hex, ctx); if (alertCtxByHex.size > 50) alertCtxByHex.delete(alertCtxByHex.keys().next().value);
  if (DEMO) (globalThis.__demoRecent ??= []).unshift({ ...ctx, cat: cat.id, at: Date.now() }); else saveRecent(p, cat, ctx);
- if (calmed(p,g,loc)) return;
+ if (calmed(p,g,loc)) return 1;
  $("alerts").prepend(b);
  while ($("alerts").children.length > 2) {
   const k = [...$("alerts").children], v = [...k].reverse().find(x => !x.classList?.contains("sos")) || k[k.length - 1];
@@ -1388,7 +1389,6 @@ $("test-btn").addEventListener("click", async () => {
  } catch { el.textContent = t("testFail"); }
  setTimeout(() => { b.disabled = false; }, 20000);
 });
-// גם בלי מנוי בדפדפן, לפי הטוקן
 async function unsub() {
  const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
  if (!sub && !store.get("sky-push-token", "")) return;
