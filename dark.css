@@ -34,7 +34,7 @@ html.dark input.sw:checked::after{background:var(--bg)}
 
 /* צפייה לילית (סריקה 6, ממצא 25): אדום טהור בלי שחור נוסף, כך שטקסט על רקע כהה נשאר קריא, והמטוס הנבחר מסומן גם בגודל ובמסגרת ולא רק בצבע */
 html.night::after{content:"";position:fixed;inset:0;z-index:99990;pointer-events:none;background:var(--night);mix-blend-mode:multiply}
-html.night :is(a:not([class]),.credit a){color:var(--ink)}/* האדום מוחק את הכחול: קישור בצבע הטקסט, עם הקו התחתון */
+html.night :is(a:not([class],[id]),.credit a,.bottomnav [aria-current]){color:var(--ink)}/* האדום מוחק את הכחול: קישור והלשונית הפעילה בצבע הטקסט */
 html.night .ac.sel svg{width:42px;height:42px;left:-21px;top:-21px;filter:drop-shadow(0 0 3px var(--on-strong))}
 html.night .ac.sel .cs{outline:2px solid var(--on-strong)}
 
