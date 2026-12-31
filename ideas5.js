@@ -234,9 +234,9 @@
     // הקובץ נטען מאוחר. אם המפה כבר זזה מהמקום שבו האפליקציה נפתחת, נבחר מטוס או נפתחה רשימה (גם מקיצור דרך), לא נוגעים
     const c = map.getCenter(), o = typeof at0 === "undefined" ? me : at0, home = map.getZoom() === 9 && Math.abs(c.lat - o[0]) < .01 && Math.abs(c.lng - o[1]) < .01; // at0: איפה המפה נפתחה. me כבר יכול להתעדכן מה-GPS
     const set = location.hash === "#settings"; if (!set && (!home || picked || LISTS.some(id => !$(id).hidden) || opened().length)) return;
-    const start = Date.now(), late = () => hit || lastAct > start || !!navigator.userActivation?.hasBeenActive, did = new Set(); let hit = false, own = false; addEventListener("click", () => { if (!own) hit = true; }, { capture: true }); // קורא מסך שולח רק click
-    // קיצור דרך (מרכז הילדים, לוח נתב״ג) נפתח בחלון משלו: לא פותחים כלום מתחתיו. הכתובת כבר התחלפה, אז קוראים את זו שהדף נטען איתה
-    const came = (performance.getEntriesByType?.("navigation")[0]?.name || "").split("#")[1], short = !!came && !/^(home|settings)$/.test(came);
+    const start = Date.now(), late = () => hit || lastAct > start || !!acted, did = new Set(); let hit = false, own = false; addEventListener("click", () => { if (!own) hit = true; }, { capture: true }); // קורא מסך שולח רק click
+    // קיצור דרך (מרכז הילדים, לוח נתב״ג) נפתח בחלון משלו: לא פותחים כלום מתחתיו. הכתובת כבר התחלפה, אז קוראים את זו שהדף נטען איתה (hash0 ו-acted: app.js)
+    const came = hash0.slice(1), short = !!came && !/^(home|settings)$/.test(came);
     // נגיעה של המשתמש, גם לפני שהקובץ הזה נטען, קודמת לשחזור, וכל קבוצה משוחזרת פעם אחת
     if (home && !picked) map.setView(v.c, v.z || 9, { animate: false });
     const settle = n => { // המטוסים וההגדרות מגיעים אחרי הטעינה

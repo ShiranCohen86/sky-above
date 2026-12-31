@@ -1159,7 +1159,7 @@
   // ניקוי המיקום: קודם השרת, אחר כך הטלפון. נכשל בשרת = שום דבר לא נמחק ואומרים את זה
   let locArmed = 0, locBusy = false;
   const forget = () => { S.me = null; S.meManual = false; delete S.meAt; delete S.meAcc; delete S.pushSent; S.pushOff = true;
-    Object.defineProperty(S, "me", { get: () => null, set() {}, enumerable: true }); // תשובת GPS שמגיעה רגע לפני הטעינה מחדש לא נשמרת
+    Object.defineProperty(S, "me", { get: () => null, set() {}, enumerable: true }); moveMe = () => {}; // תשובת GPS שמגיעה רגע לפני הטעינה מחדש לא נשמרת
     for (const k of ["sky-heat", "sky-last-planes", "sky-tab"]) try { localStorage.removeItem(k); } catch {} // מטוסים סביב הבית מגלים אותו. sky-tab: לשונית בעמוד אחר לא מחזירה את המפה לשם
     const bak = store.get("sky-bak-247", null), old = JSON.parse(bak?.o?.["sky-settings"] || "null"); // גם העותק מלפני העיצוב
     if (old) { for (const k of ["me", "meAt", "meAcc", "pushSent"]) delete old[k]; bak.o["sky-settings"] = JSON.stringify(old); store.set("sky-bak-247", bak); }
@@ -1177,7 +1177,11 @@
     tell(true);
     try {
       for (let i = 0; i < 20 && pushBusy; i++) await new Promise(r => setTimeout(r, 250));
-      if (navigator.serviceWorker?.controller) await Promise.race([unsub(), new Promise((_, no) => setTimeout(no, 10000, new Error("slow")))]); else if (store.get("sky-push-token", "") && S.pushSent) throw new Error("sw");
+      if (navigator.serviceWorker?.controller) {
+        let slow = false; const gone = unsub();
+        gone.then(() => { if (slow && S.me && !S.pushOff) { pushLive = false; delete S.pushSent; save(); pushSync(true); } }, () => {}); // אישור שהגיע אחרי שאמרנו "לא נמחק": נרשמים שוב, אחרת ההתראות כבויות בלי שיודעים
+        await Promise.race([gone, new Promise((_, no) => setTimeout(() => { slow = true; no(new Error("slow")); }, 10000))]);
+      } else if (store.get("sky-push-token", "") && S.pushSent) throw new Error("sw");
       await dropPushSync();
     } catch { locBusy = false; tell(false); drawClear(); note(tx("locFail"), false, "explain"); return; }
     recordPerm("loc", "city"); // תשובה קיימת: לא מאתרים שוב לבד בפתיחה הבאה

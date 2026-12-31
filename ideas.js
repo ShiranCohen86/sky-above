@@ -637,11 +637,11 @@ window.alertDiag = (st = {}) => {
     });
     $("places").addEventListener("change", e => {
       const hi = e.target.dataset?.h0 ?? e.target.dataset?.h1;
-      if (hi != null) { // שעות פעילות למקום (רעיון 6): חסר/שווה = כל היום
+      if (hi != null) { // שעות פעילות למקום (רעיון 6): ריק/שווה = כל היום. צד אחד נשמר ומחכה לשני, ועד אז כל היום
         const list = places(), x = list[+hi]; if (!x) return;
         const v = e.target.value === "" ? null : +e.target.value;
         if (e.target.dataset.h0 != null) x.h0 = v; else x.h1 = v;
-        if (!(Number.isInteger(x.h0) && Number.isInteger(x.h1) && x.h0 !== x.h1)) { delete x.h0; delete x.h1; }
+        if (v == null || x.h0 === x.h1) { delete x.h0; delete x.h1; }
         setIS("places", list); placesChanged(); drawPlaces(); pushSync(true); load(true); return;
       }
       const i = e.target.dataset?.on; if (i == null) return;

@@ -240,6 +240,7 @@ function tiles(l, max = 19, osm) {
 }
 let booted;const failRoute=()=>{if(booted)return;const s=location.hash==="#settings";$("settings").hidden=!s;$("main").hidden=s;setNav(s?"nav-settings":"nav-map");if(s)scrollTo(0,0)};
 addEventListener("hashchange",failRoute);
+let acted,hash0=location.hash;onpointerdown=onkeydown=onclick=e=>{acted||=e.isTrusted};
 $("nav-settings").onclick=e=>{if(!booted&&location.hash==="#settings"){e.preventDefault();location.hash="#home"}};
 $("lang").addEventListener("change",e=>{S.lang=e.target.value;save();
 if(!booted){const n=$("note");$("count").textContent=t(n.hidden?"statusError":"loading");$("status").textContent=t(n.hidden?"mapFail":"statusWait");if(!n.hidden){n.firstChild.textContent=t("mapFail");n.querySelector("button").textContent=t("retry");}try{applyLang();}catch{}return;}
@@ -342,15 +343,15 @@ function moveMe(ll, fly) {
 const gpsFake = ({latitude:a,longitude:o}) => !(store.get("sky-gps",0)>Date.now()) && /Jerusalem|Tel_Aviv/.test(zoneName()) && [[33.6,34.1,35.3,35.8],[29.7,30.4,30.9,31.8],[31.6,32.2,35.75,36.2]].some((b,i) => a>b[0]&&a<b[1]&&o>b[2]&&o<b[3]&&(window.gpsHeld=i+1,window.gpsNote?.(),1));
 const savedFake = () => !S.meManual && gpsFake({ latitude: S.me[0], longitude: S.me[1] });
 function locate(fly, done) {
- if (!navigator.geolocation) { done?.(false); return; }
- navigator.geolocation.getCurrentPosition(pos => {
- if (gpsFake(pos.coords)) { done?.(false); return; }
- if (pos.coords.accuracy > 1000 && S.me) { note(t("gpsCoarse"),0,"explain"); done?.(true); return; }
- const prev=S.me;
- S.me = [pos.coords.latitude, pos.coords.longitude]; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; S.meManual = false; save(); recordPerm("loc", "granted"); moveMe(S.me, fly); load(true); startWatch(); drawInactive();
- const mv=!prev||movedKm(prev,S.me)>.5||(S.pushSent&&movedKm([S.pushSent.lat,S.pushSent.lon],S.me)>.5);pushSync(mv,mv);
- done?.(true);
- }, err => { if (fly && !done) note(t("gpsFail"), false, "explain"); done?.(false, err?.code); }, { timeout: 10000, maximumAge: 60000 });
+if (!navigator.geolocation) { done?.(false); return; }
+navigator.geolocation.getCurrentPosition(pos => {
+if (gpsFake(pos.coords)) { done?.(false); return; }
+if (pos.coords.accuracy > 1000 && S.me) { note(t("gpsCoarse"),0,"explain"); done?.(true); return; }
+const prev=S.me;
+S.me = [pos.coords.latitude, pos.coords.longitude]; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; S.meManual = false; save(); recordPerm("loc", "granted"); moveMe(S.me, fly); load(true); startWatch(); drawInactive();
+const mv=!prev||movedKm(prev,S.me)>.5||(S.pushSent&&movedKm([S.pushSent.lat,S.pushSent.lon],S.me)>.5);pushSync(mv,mv);
+done?.(true);
+}, err => { if (fly && !done) note(t("gpsFail"), false, "explain"); done?.(false, err?.code); }, { timeout: 10000, maximumAge: 60000 });
 }
 const kyAt = lat => 111.13292 - 0.55982 * Math.cos(2 * lat * Math.PI / 180) + 0.00117 * Math.cos(4 * lat * Math.PI / 180);
 const kxAt = lat => Math.max(5, 111.32 * Math.cos(lat * Math.PI / 180));
@@ -1397,30 +1398,30 @@ async function pushSend(force) {
 }
 $("push-btn").addEventListener("click", async () => { if (S.pushOff) { S.pushOff = false; save(); } try { await Notification.requestPermission(); } catch {} pushStatus(); restartWatch(); if (!S.me) locate(false); pushSync(true); });
 $("test-btn").addEventListener("click", async () => {
- const b = $("test-btn"), el = $("push-status");
- if (DEMO) return;
- if (!S.me) { el.textContent = t("pushNeedLoc"); locate(false); return; }
- b.disabled = true;
- try {
- await pushSend(true);
- const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
- const r = await fetch(pushApi() + "/push/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub && (sub.endpoint || sub.toJSON().endpoint), token: pushToken() }) });
- el.textContent = r.ok ? t("testSent") : t("testFail");
- } catch { el.textContent = t("testFail"); }
- setTimeout(() => { b.disabled = false; }, 20000);
+const b = $("test-btn"), el = $("push-status");
+if (DEMO) return;
+if (!S.me) { el.textContent = t("pushNeedLoc"); locate(false); return; }
+b.disabled = true;
+try {
+await pushSend(true);
+const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+const r = await fetch(pushApi() + "/push/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub && (sub.endpoint || sub.toJSON().endpoint), token: pushToken() }) });
+el.textContent = r.ok ? t("testSent") : t("testFail");
+} catch { el.textContent = t("testFail"); }
+setTimeout(() => { b.disabled = false; }, 20000);
 });
 async function unsub() {
- const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
- if (!sub && !store.get("sky-push-token", "")) return;
- const r = await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub?.endpoint, token: pushToken(), at: Date.now() }) });
- if (!r.ok) throw new Error(r.status);
- await sub?.unsubscribe();
+const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+if (!sub && !store.get("sky-push-token", "")) return;
+const r = await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub?.endpoint, token: pushToken(), at: Date.now() }) });
+if (!r.ok) throw new Error(r.status);
+await sub?.unsubscribe();
 }
 $("push-off").addEventListener("click", async () => {
- try {
- await unsub();
- } catch { $("push-status").textContent = t(TXT.en.pushOffFail ? "pushOffFail" : "deleteFail"); return; }
- pushLive = false; delete S.pushSent; S.pushOff = true; save(); pushStatus(); dropPushSync();
+try {
+await unsub();
+} catch { $("push-status").textContent = t(TXT.en.pushOffFail ? "pushOffFail" : "deleteFail"); return; }
+pushLive = false; delete S.pushSent; S.pushOff = true; save(); pushStatus(); dropPushSync();
 });
 let deleteArmed = 0;
 $("delete-data").addEventListener("click", async e => {
