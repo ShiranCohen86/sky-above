@@ -31,7 +31,6 @@ body:has(:is(.sheet:not(.min),#settings):not([hidden])) .alert:not(:has(.alert-s
 .alert-main{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;min-height:48px;text-align:start;flex:1;min-width:0;color:inherit}
 .alert-main>span:first-child{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--k) 16%,var(--solid))}
 .alert-txt{display:block;min-width:0;overflow-wrap:anywhere;line-height:1.35} .alert-x{flex:none;width:48px;min-height:48px;margin:-4px;margin-inline-start:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted)}
-/* מסך צר לפני ui8: מקום לטקסט */
 @media(max-width:599px){.alert{font-size:var(--fs-3)}}
 @media(max-width:360px){.alert{font-size:var(--fs-1);padding-block:2px}.alert .alert-txt{line-height:1.2}.alert-main>span:first-child{display:none}.alert-x{margin:0}}
 .alert :focus-visible,.note button:focus-visible{outline-color:var(--acc)}

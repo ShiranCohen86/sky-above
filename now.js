@@ -5,9 +5,9 @@
   const TX = {
     he: {
       now: "עכשיו", coll: "האוסף שלי", n0: "אין מטוסים בשמיים שלך", n1: "מטוס אחד בשמיים שלך", nN: "{n} מטוסים בשמיים שלך",
-      inT: "מעליך בעוד {t}", over: "עובר מעליך עכשיו", near: "הכי קרוב עכשיו, לא עובר מעליך", picked: "המטוס שבחרת",
+      inT: "מעליך בעוד {t}", over: "עובר מעליך עכשיו", near: "הכי קרוב עכשיו, לא עובר מעליך",
       fromTo: "{a} אל {b}", up: "להסתכל ישר למעלה", look: "להסתכל ל{d}", low: "נמוך בשמיים", mid: "באמצע השמיים", high: "גבוה בשמיים", away: "{k} ק\"מ ממך",
-      remind: "להזכיר לי", reminded: "התזכורת פעילה", fixed: "יש לך מעקב קבוע אחרי המטוס הזה.", remSwap: "התזכורת הקודמת בוטלה.", remOn: "נתריע לך כשהמטוס יתקרב.", remOnApp: "נתריע לך כשהמטוס יתקרב, אם האפליקציה פתוחה. כדי לקבל התראה גם כשהיא סגורה, אפשר להפעיל התראות לטלפון בהגדרות.", more: "עוד על המטוס", back: "למטוס הבא",
+      remind: "להזכיר לי", reminded: "התזכורת פעילה", fixed: "יש לך מעקב קבוע אחרי המטוס הזה.", remSwap: "התזכורת הקודמת בוטלה.", remOn: "נתריע לך כשהמטוס יתקרב.", remOnApp: "נתריע לך כשהמטוס יתקרב, אם האפליקציה פתוחה. כדי לקבל התראה גם כשהיא סגורה, אפשר להפעיל התראות לטלפון בהגדרות.", more: "לראות במפה",
       loadT: "מחפשים מטוסים מעליך", loadS: "זה לוקח כמה שניות.",
       offT: "אין חיבור לנתוני הטיסות", offS: "ננסה שוב לבד. המטוסים יחזרו לשמיים כשיהיה חיבור.", retry: "לנסות שוב",
       emptyT: "השמיים שלך ריקים עכשיו", emptyS: "ברגע שמטוס יתקרב הוא יופיע כאן.", toMap: "לפתוח את המפה",
@@ -16,9 +16,9 @@
     },
     en: {
       now: "Now", coll: "Collection", n0: "No planes in your sky", n1: "1 plane in your sky", nN: "{n} planes in your sky",
-      inT: "Above you in {t}", over: "Passing above you now", near: "Closest now, not passing above you", picked: "The plane you chose",
+      inT: "Above you in {t}", over: "Passing above you now", near: "Closest now, not passing above you",
       fromTo: "{a} to {b}", up: "Look straight up", look: "Look {d}", low: "low in the sky", mid: "halfway up the sky", high: "high in the sky", away: "{k} km from you",
-      remind: "Remind me", reminded: "Reminder is on", fixed: "You already follow this plane.", remSwap: "The previous reminder was cancelled.", remOn: "We'll alert you when the plane gets close.", remOnApp: "We'll alert you when the plane gets close, while the app is open. To get it when the app is closed too, turn on phone notifications in settings.", more: "More about the plane", back: "To the next plane",
+      remind: "Remind me", reminded: "Reminder is on", fixed: "You already follow this plane.", remSwap: "The previous reminder was cancelled.", remOn: "We'll alert you when the plane gets close.", remOnApp: "We'll alert you when the plane gets close, while the app is open. To get it when the app is closed too, turn on phone notifications in settings.", more: "Show on the map",
       loadT: "Looking for planes above you", loadS: "This takes a few seconds.",
       offT: "No connection to flight data", offS: "We'll keep trying. The planes come back to the sky when there is a connection.", retry: "Try again",
       emptyT: "Your sky is empty right now", emptyS: "As soon as a plane gets close it will show up here.", toMap: "Open the map",
@@ -42,13 +42,13 @@
   // אותם מסננים של ההתראות: מטוס על הקרקע או עם מיקום לא אמין לא "עובר מעליך"
   const flying = p => !p.stale && !p.gnd && !p.suspect && Number.isFinite(p.bearing) && (typeof alertableOf !== "function" || alertableOf(p));
   // המטוס של הכרטיס: מי שמעליך עכשיו, אחריו מי שיגיע ראשון, ואם אין, הקרוב ביותר שאפשר לראות
-  function choose(list, want) {
-    const ok = list.filter(p => seen(p) && flying(p)), mine = want && ok.find(p => p.hex === want);
+  function choose(list) {
+    const ok = list.filter(p => seen(p) && flying(p));
     const best = (arr, f) => arr.reduce((m, p) => !m || f(p) < f(m) ? p : m, null);
     const over = best(list.filter(p => flying(p) && p.km <= OVER_KM), p => p.km); // גם נמוך מאוד או בלי גובה ידוע: הוא מעליך
     const next = best(list.filter(p => flying(p) && p.motionKnown && p.cpaT > 0 && p.cpaT < 3600 && p.cpaKm <= OVER_KM), p => p.cpaT);
-    const p = mine || over || next || best(ok, x => x.km); if (!p) return null;
-    return { p, kind: p.km <= OVER_KM ? "over" : p.motionKnown && p.cpaT > 0 && p.cpaT < 3600 && p.cpaKm <= OVER_KM ? "next" : mine ? "picked" : "near" };
+    const p = over || next || best(ok, x => x.km); if (!p) return null;
+    return { p, kind: p.km <= OVER_KM ? "over" : p.motionKnown && p.cpaT > 0 && p.cpaT < 3600 && p.cpaKm <= OVER_KM ? "next" : "near" };
   }
   const stateOf = ({ demo, loc, at, now, online, fails }) => demo ? "ok" : !loc ? "loc" : !at ? fails || !online ? "off" : "load" : now - at > OLD_S * 1000 ? fails || !online ? "off" : "load" : "ok";
   const skyOf = sun => sun < -6 ? "night" : sun < 6 ? "dusk" : "day";
@@ -143,7 +143,7 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
   const wel = $("welcome"); box.inert = !wel.hidden;
   new MutationObserver(() => { if (wel.hidden) { box.inert = false; const a = document.activeElement; if (open && (!a || a === document.body || a === $("count"))) nav.focus(); } }).observe(wel, { attributes: true, attributeFilter: ["hidden"] });
   const q = s => box.querySelector(s), nBox = q(".now-n"), src = q(".now-src"), sky = q(".now-sky"), ps = q(".now-ps"), pathEl = q(".now-path path"), dirs = q(".now-dir"), card = q(".now-card"), live = q("[aria-live]");
-  let open = false, trying = false, want = "", centre = null, main = null, said = "";
+  let open = false, trying = false, centre = null, main = null, said = "";
   const put = (el, h) => { if (el.__h !== h) { el.__h = h; el.innerHTML = h; return true; } };
 
   const keep = list => { if (list === S.watchHex) return; S.watchHex = list; save(); pushSync(true); drawFlights(); };
@@ -177,7 +177,7 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
     return `<p class="k">${esc(k)}</p><h2><bdi>${esc(label(p))}</bdi></h2><p class="s"><bdi>${esc(typeName(p))}</bdi></p>`
       + (a && b ? `<p class="s">${esc(tx("fromTo", { a: "\u2068" + a + "\u2069", b: "\u2068" + b + "\u2069" }))}</p>` : "")
       + `<p class="look">${esc(lookTxt(p))}</p>${fixed ? `<p class="s">${esc(tx("fixed"))}</p>` : ""}<div class="now-b">`
-      + (kind === "next" && !DEMO && !fixed ? btn("remind", on ? "reminded" : "remind", !on, on) : "") + btn("more", "more", kind !== "next" || DEMO || fixed) + (want ? btn("back", "back") : "") + "</div>";
+      + (kind === "next" && !DEMO && !fixed ? btn("remind", on ? "reminded" : "remind", !on, on) : "") + btn("more", "more", kind !== "next" || DEMO || fixed) + "</div>";
   }
   // הדרך של המטוס עד הנקודה הקרובה, באותה תנועה שהמפה מציירת
   function pathD(p) {
@@ -215,8 +215,7 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
     if (!open || document.hidden) return;
     const st = trying ? "load" : stateOf({ demo: DEMO, loc: !!S.me, at: lastDataAt, now: Date.now(), online: navigator.onLine, fails });
     const list = st === "ok" ? [...planes.values()] : [], near = list.filter(seen);
-    if (want && !list.some(p => p.hex === want && seen(p))) want = "";
-    main = choose(list, want); if (main) centre = centreFor(main.p.bearing, centre); else centre ??= 270;
+    main = choose(list); if (main) centre = centreFor(main.p.bearing, centre); else centre ??= 270;
     box.dataset.st = st;
     sky.dataset.sky = skyOf(typeof window.sunAlt === "function" ? window.sunAlt(me[0], me[1], Date.now()) : 30);
     sky.setAttribute("aria-label", tx("sky"));
@@ -231,12 +230,19 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
     // קורא מסך שומע רק כשמתחלף המטוס או המצב, ולא כל שנייה
     const key = st + (main ? main.p.hex + main.kind : ""); if (key !== said) { said = key; live.textContent = card.querySelector(main ? ".look" : "h2") ? [...card.querySelectorAll("p,h2")].map(x => x.textContent).join(", ") : ""; }
   }
+  // המטוס שנבחר כאן נפתח על המפה, באמצע השטח שנשאר מעל הכרטיס שלו
+  function onMap(hex) {
+    const p = planes.get(hex); if (!p) return;
+    show(false); map.setView([p.lat, p.lon], Math.max(map.getZoom(), 10), { animate: false });
+    pick(hex); const sh = $("sheet"); map.stop();
+    if (!WIDE.matches) { sh.style.transition = "none"; sh.classList.add("min"); } // הכרטיס מכווץ, אחרת הוא מסתיר את המטוס. נגיעה פותחת אותו
+    centerAbove([p.lat, p.lon], { animate: false }); setTimeout(() => { sh.style.transition = ""; if (sh.classList.contains("min")) sh.querySelector(".u8-grab2")?.focus({ preventScroll: true }); }, 50);
+  }
   box.addEventListener("click", e => {
-    const pl = e.target.closest(".now-p"); if (pl) { want = pl.dataset.hex; draw(); return; }
+    const pl = e.target.closest(".now-p"); if (pl) { onMap(pl.dataset.hex); return; }
     const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
     if (a === "remind" && main) remind(main.p);
-    else if (a === "more" && main) pick(main.p.hex);
-    else if (a === "back") { want = ""; draw(); }
+    else if (a === "more" && main) onMap(main.p.hex);
     else if (a === "map") { show(false); $("nav-map").focus(); }
     else if (a === "gps") { window.gpsHeld = 0; locate(true, ok => { draw(); if (!ok && !$("gps-ok")) note(t("gpsFail"), false, "explain"); }); }
     else if (a === "city") { location.hash = "#settings"; setTimeout(() => { const c = $("city"); for (let d = c.closest("details"); d; d = d.parentNode.closest("details")) d.open = true; c.scrollIntoView({ block: "center" }); c.focus({ preventScroll: true }); }, 350); }
@@ -244,7 +250,7 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
     else if (a === "retry" && !trying) { trying = true; draw(); const end = () => { trying = false; draw(); }; Promise.all([load(true).catch(() => {}), new Promise(r => setTimeout(r, 800))]).then(end, end); }
   });
 
-  // ---------- ניווט: "עכשיו" במקום "הכי קרוב", והוא המסך שנפתח ----------
+  // ---------- ניווט: "עכשיו" במקום "הכי קרוב". המסך שנפתח הוא המפה (החלטת הבעלים, 31.12.2026) ----------
   const nav = $("nav-closest"), baseNav = setNav;
   setNav = function (id) { baseNav.call(this, open && id === "nav-map" ? "nav-closest" : !open && id === "nav-closest" ? "nav-map" : id); if (id !== "nav-closest" || open) $("count").setAttribute("aria-expanded", !$("nearlist").hidden); nav.removeAttribute("aria-expanded"); };
   function show(on) {
@@ -280,14 +286,10 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
     const s = nav.querySelector("span") || nav.lastChild; if (s?.dataset) delete s.dataset.i18n; if (s && s.textContent !== tx("now")) s.textContent = tx("now");
     if (nav.dataset.now) return; nav.dataset.now = "1"; nav.setAttribute("aria-controls", "now");
     const i = nav.querySelector("svg"); if (i) i.innerHTML = '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>';
-    nav.parentNode.insertBefore(nav, $("nav-map"));
+    nav.parentNode.insertBefore(nav, $("nav-map").nextSibling);
   }
   addEventListener("skylang", () => { try { names(); draw(); } catch {} });
   setInterval(() => { try { names(); sweepReminder(); draw(); } catch (e) { if (window.skyUi8Debug) console.error(e); } }, 1000);
   Object.assign(window.skyNow, { TX, show, draw, isOpen: () => open });
   names();
-  // נכנסו מהתראה או לחלון אחר: לא מחליפים להם את המסך
-  // הקובץ התעכב והמשתמש כבר עושה משהו: נשארים איפה שהוא
-  const busy = performance.now() > 6000 && navigator.userActivation?.hasBeenActive && wel.hidden;
-  if (!busy && !picked && $("settings").hidden && !new URLSearchParams(location.search).has("focus")) show(true);
 })();

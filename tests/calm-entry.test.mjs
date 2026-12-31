@@ -1,0 +1,76 @@
+// כניסה לאפליקציה כשהרבה מטוסים כבר בטווח: התראה אחת קופצת ומשמיעה צליל, ולא אחת לכל מטוס
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { makeClient } from "./client-harness.mjs";
+const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+function boot(o = {}) {
+  const box = [], recent = [], sounds = [], clock = { n: 1e6 };
+  const el = () => ({ dataset: {}, classList: { contains: () => false }, setAttribute() {}, isConnected: true });
+  const g = { DEMO: !!o.demo, S: { pushOff: true }, swReg: null, document: { hidden: false, createElement: el }, Date: { now: () => clock.n }, $: () => ({ prepend: b => box.push(b.dataset.hex), children: [] }),
+    esc: String, t: k => k, planeShape: () => "", ctxOf: () => ({}), alertCtxByHex: new Map(), saveRecent: p => recent.push(p.hex), armTop() {}, dismissAlert() {}, beep: () => sounds.push(1), speak() {}, setInterval() {}, clearInterval() {}, stopAlertSound() {},
+    alertWording: () => "", dirLine: String, lookLine: () => "", reasonLine: () => "", typeName: () => "", label: () => "", dir: () => "", catName: () => "", OVER_KM: 3 };
+  g.globalThis = g; vm.createContext(g);
+  const a = app.indexOf("let alertOver ="); vm.runInContext(app.slice(a, app.indexOf("\n}\n", app.indexOf("function showAlert(", a)) + 3) + ";globalThis.reopen = () => { calm = Date.now() + 6e4; popped.clear(); };reopen();", g);
+  return { box, recent, sounds, clock, g, show: (hex, x = {}) => g.showAlert({ hex, km: 5, cpaT: 60, motionKnown: true, ...x }, { id: "over" }, "now", false, "over") };
+}
+test("בכניסה: תשעה מטוסים, התראה אחת וצליל אחד, וכולם נשמרים ברשימת ההתראות", () => {
+  const c = boot(); for (let i = 0; i < 9; i++) c.show("a" + i);
+  assert.deepEqual([c.box, c.sounds.length, c.recent.length], [["a0"], 1, 9]);
+  c.clock.n += 11000; c.show("later"); assert.deepEqual(c.box, ["a0", "later"], "מטוס שמגיע אחר כך מתריע כרגיל");
+});
+test("מצוקה ומטוס במעקב לא מושתקים בכניסה", () => {
+  const c = boot(); c.show("a0"); c.show("sos", { sos: "7700" }); c.show("mine", { followed: "LY1" }); c.show("a1");
+  assert.deepEqual(c.box, ["a0", "sos", "mine"]);
+  c.show("a0"); assert.equal(c.box.at(-1), "a0", "השלב הבא של המטוס שכבר התריע לא נבלע");
+});
+test("באמצע השימוש כל מטוס מתריע, חזרה לאפליקציה היא שוב כניסה, וברקע ובדוגמה אין השתקה", () => {
+  const c = boot(); c.clock.n += 61000; c.show("a"); c.show("b"); assert.deepEqual(c.box, ["a", "b"]);
+  c.g.reopen(); c.show("c"); c.show("d"); assert.deepEqual(c.box, ["a", "b", "c"]);
+  c.g.document.hidden = true; c.show("e"); assert.equal(c.box.at(-1), "e");
+  const d = boot({ demo: true }); d.show("a"); d.show("b"); assert.equal(d.box.length, 2);
+});
+
+// מכאן: כל מסלול ההתראה (קליטה, חישוב, בחירה) ולא רק הכרטיס
+const HOME = [32.0853, 34.7818], now0 = Date.now();
+function phone(list, { places, S } = {}) {
+  const clock = { n: now0 }; class D extends Date { constructor(...a) { a.length ? super(...a) : super(clock.n); } static now() { return clock.n; } }
+  const c = makeClient({ entry: true, Date: D, S: { alerts: ["over"], lead: 3, near: 3, me: HOME, ...S } }); if (places) c.sb.store.set("sky-ideas", { places });
+  const at = s => { clock.n = now0 + s * 1000;
+    c.ingest(list.filter(l => s >= (l.at || 0)).map(l => { const d = l.kts * 1.852 / 3600 * (s - (l.at || 0)), r = l.tr * Math.PI / 180;
+      return { hex: l.hex, flight: l.hex.toUpperCase(), t: "B738", r: "4X-AAA", alt_baro: 6000, ...(l.blind && s < l.blind ? {} : { gs: l.kts, track: l.tr }), lat: HOME[0] + (l.n + Math.cos(r) * d) / 111.2, lon: HOME[1] + (l.e + Math.sin(r) * d) / 94.2, seen: 0, seen_pos: 0, type: "adsb_icao" }; }), 0, true);
+    for (const p of c.planes.values()) c.enrich(p); c.calmTick(); c.checkAlerts(); };
+  return { c, at, run: (a, b) => { for (let s = a; s <= b; s++) at(s); }, hexes: () => c.fired.map(f => f.hex) };
+}
+const leaving = { hex: "aaaaa1", n: 2, e: 0, tr: 0, kts: 120 }, coming = { hex: "bbbbb1", n: -3.9, e: .2, tr: 0, kts: 480 };
+test("מטוס שמגיע מעליך מתריע בכניסה, גם כשמטוס שכבר מתרחק קרוב ממנו", () => {
+  const p = phone([leaving, coming]); p.run(0, 8);
+  assert.ok(p.c.fired.some(f => f.hex === "bbbbb1" && f.stage === "over"), JSON.stringify(p.c.fired)); assert.equal(p.hexes()[0], "bbbbb1");
+});
+test("מטוס שמגיע מעליך אחרי שמטוס אחר כבר התריע לא מושתק", () => {
+  const p = phone([{ hex: "aaaaa1", n: -9, e: 0, tr: 0, kts: 200 }, { ...coming, at: 2 }]); p.run(0, 9);
+  assert.ok(p.c.fired.some(f => f.hex === "bbbbb1" && f.km <= 3), JSON.stringify(p.c.fired));
+});
+test("מקום שמור נוסף מקבל את ההתראה שלו בכניסה", () => {
+  const p = phone([leaving, { hex: "ccccc1", n: 80, e: -4, tr: 90, kts: 250 }], { places: [{ n: "Home", ll: [HOME[0] + 80 / 111.2, HOME[1]], on: true }], S: { alerts: ["over", "narrow"] } }); p.run(0, 3);
+  assert.ok(p.hexes().includes("ccccc1"), JSON.stringify(p.c.fired));
+});
+test("תשעה מטוסים בדרך: אחת בכניסה, גם כשהנתונים הראשונים הגיעו אחרי יותר מדקה", () => {
+  const nine = Array.from({ length: 9 }, (_, i) => { const a = i * 40 * Math.PI / 180; return { hex: "d0000" + i, n: Math.cos(a) * (9 + i), e: Math.sin(a) * (9 + i), tr: (i * 40 + 180) % 360, kts: 200 }; });
+  const p = phone(nine); p.at(0); assert.deepEqual(p.hexes(), ["d00000"]);
+  const q = phone(nine.map(x => ({ ...x, at: 70 }))); vm.runInContext("lastDataAt = 0", q.c.sb); q.run(0, 65); vm.runInContext("lastDataAt = 1", q.c.sb); q.at(70); assert.equal(q.hexes().length, 1);
+});
+test("א, אחריו ב, ואז א מעל הראש: אף אחת לא נבלעת", () => {
+  const c = boot(); c.show("a"); c.clock.n += 11000; c.show("b"); c.clock.n += 3000; c.show("a", { km: 2.5 }); assert.deepEqual(c.box, ["a", "b", "a"]);
+});
+// הושתק כשעוד היה רחוק: כשהוא מגיע מעליך הוא מתריע בכל זאת
+const first = { hex: "aaaaa1", n: -3.2, e: 0, tr: 0, kts: 150 };
+for (const [name, b, S, to] of [
+  ["התראה דקה מראש", { n: -6, kts: 300 }, { lead: 1 }, 60],
+  ["כיוון ומהירות לא ידועים בהתחלה", { n: -4, kts: 200, blind: 8 }, { near: 5, alerts: ["over", "narrow"] }, 40],
+  ["מסוק איטי", { n: -3.6, kts: 26 }, { near: 5, alerts: ["over", "narrow"] }, 75]]) test("מטוס שהושתק בכניסה מתריע כשהוא מגיע מעליך: " + name, () => {
+  const p = phone([{ ...first }, { hex: "bbbbb1", e: .2, tr: 0, ...b }], { S }); p.run(0, to);
+  assert.equal(p.hexes()[0], "aaaaa1", "המטוס הראשון תפס את ההתראה"); const f = p.c.fired.filter(x => x.hex === "bbbbb1");
+  assert.ok(f.length && f[0].km <= 3 && f[0].km > 2, JSON.stringify(p.c.fired));
+});

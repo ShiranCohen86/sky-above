@@ -70,9 +70,8 @@ for(;t<900;t+=2){const h=(tr+r*(1-.94**(t+1))/.061875)*Math.PI/180;px+=v*2*Math.
 const d=Math.hypot(x+px,y+py);if(d<best[1])best=[t+2,d];if(t>180&&d>prev)break;prev=d;}
 if(best[0]>=898){const h=(tr+r/.061875)*Math.PI/180,ux=v*Math.sin(h),uy=v*Math.cos(h),s=-((x+px)*ux+(y+py)*uy)/(v*v);
 if(s>0)return[900+s,Math.hypot(x+px+ux*s,y+py+uy*s)];}return best;};
-// T: שניות עד הנחיתה, ושם המסלול נגמר
+// T: שניות עד הנחיתה
 window.cpaOf=(x,y,k,tr,r,T)=>{const c=cpa0(x,y,k,tr,r);if(!(T<c[0]))return c;if(T<=0)return[-1,Math.hypot(x,y)];const p=pathOf(k,tr,r,T).at(-1);return[T,Math.hypot(x+p[0],y+p[1]),1];};
-// שניות עד הקרקע. בנתב"ג לפי המסלול
 const FINALS = [117, 297, 78, 258, 26, 206];
 window.landSec = a => {
 const vs = a.baro_rate ?? a.geom_rate, v = vs == null ? null : vs * .00508, ft = a.alt_geom ?? a.alt_baro, tr = a.track ?? a.true_heading;

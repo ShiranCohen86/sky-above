@@ -22,10 +22,6 @@ test("הכרטיס לא מציג מטוס ישן, מטוס בלי תנועה י�
   assert.equal(N.choose([plane({ km: 55, altM: 500, cpaKm: 50 })]), null, "צמוד לאופק");
   assert.equal(N.choose([plane({ km: 80, altM: 11000, cpaKm: 50 })]), null, "רחוק מדי");
 });
-test("מטוס שנבחר בשמיים נשאר בכרטיס, גם כשאחר יגיע לפניו", () => {
-  const c = N.choose([plane({ hex: "first", cpaT: 60 }), plane({ hex: "mine", cpaKm: 9 })], "mine");
-  assert.deepEqual([c.p.hex, c.kind], ["mine", "picked"]);
-});
 test("המקום על המסך הוא הכיוון והגובה האמיתיים, גם סביב הצפון", () => {
   const w = N.project(270, 20, 270); assert.equal(w.x, 50);
   assert.ok(N.project(300, 20, 270).x > 50 && N.project(240, 20, 270).x < 50, "כשמסתכלים מערבה, צפון מימין");
