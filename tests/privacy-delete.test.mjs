@@ -138,10 +138,25 @@ test("app: deletion reaches the server without a push subscription, and stops wh
   const run = async (token, ok, sub = null) => { const sent = [];
     await new Function("navigator", "store", "fetch", "pushApi", "pushToken", fn + "return unsub();")({ serviceWorker: { ready: Promise.resolve({ pushManager: { getSubscription: async () => sub } }) } }, { get: () => token },
       async (_u, o) => { sent.push(JSON.parse(o.body)); return { ok, status: 500 }; }, () => "", () => token); return sent; };
-  assert.deepEqual(await run(TOKEN, true), [{ token: TOKEN }]); assert.deepEqual(await run("", true), []);
+  const [m] = await run(TOKEN, true); assert.deepEqual([m.token, Math.abs(m.at - Date.now()) < 5000, Object.keys(m).length], [TOKEN, true, 2], "the time lets the server refuse a registration sent earlier"); assert.deepEqual(await run("", true), []);
   let off = 0; const sub = { endpoint: EP(1), unsubscribe: async () => { off++; } };
   await assert.rejects(run(TOKEN, false, sub)); assert.equal(off, 0); await run(TOKEN, true, sub); assert.equal(off, 1);
   const lv = ideas6.slice(ideas6.indexOf("async function leave("), ideas6.indexOf("function table("));
   const leave = async (must, r) => { let kept = true; await new Function("grp", "post", "setIS", "must", lv + "return leave(must);")(() => ({ id: "a", mid: "b" }), async () => r, () => { kept = false; }, must).catch(() => {}); return kept; };
   assert.equal(await leave(true, { ok: false, status: 429 }), true, "the ID stays, so the row can still be deleted"); assert.equal(await leave(true, { ok: true }), false); assert.equal(await leave(undefined, { ok: false }), false);
+});
+test("a registration sent before the deletion and arriving after it is refused; turning alerts on again works", async () => {
+  for (const was of [true, false]) {
+    const s = mem(); if (was) await add(s, 1, NOW);
+    assert.deepEqual(await remove(s, EP(1), TOKEN, NOW + 1000, null, 5000), { ok: true });
+    assert.ok((await upsert(s, { ...body(1), at: 4000 }, NOW + 1200)).error); assert.ok((await upsert(s, { ...body(3), token: TOKEN, at: 4999 }, NOW + 1300)).error); assert.deepEqual(subs(s), []);
+    assert.ok(!(await upsert(s, { ...body(2), at: 4000 }, NOW + 1400)).error, "another device");
+    assert.ok(!(await upsert(s, { ...body(1), at: 5001 }, NOW + 1500)).error); assert.deepEqual(subs(s).sort(), [EP(1), EP(2)]);
+  }
+});
+test("a phone clock that moved back does not block alerts for long, and the mark is cleaned up", async () => {
+  const s = mem(); await remove(s, EP(1), TOKEN, NOW, null, 9e15); assert.ok((await upsert(s, { ...body(1), at: NOW }, NOW + 1000)).error);
+  assert.ok(!(await upsert(s, { ...body(1), at: NOW }, NOW + 11 * 60000)).error);
+  await tidy(s, NOW + 2 * 3600000); assert.equal([...s.map.keys()].filter(k => k.startsWith("goneat:")).length, 0);
+  const o = mem(); await remove(o, EP(1), TOKEN, NOW, null, "x"); assert.ok(!(await upsert(o, { ...body(1), at: 1 }, NOW + 1)).error, "an older app version sends no time");
 });

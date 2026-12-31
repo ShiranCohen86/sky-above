@@ -37,7 +37,7 @@ const HOME = [32.0853, 34.7818], now0 = Date.now();
 function phone(list, { places, S } = {}) {
   const clock = { n: now0 }; class D extends Date { constructor(...a) { a.length ? super(...a) : super(clock.n); } static now() { return clock.n; } }
   const c = makeClient({ entry: true, Date: D, S: { alerts: ["over"], lead: 3, near: 3, me: HOME, ...S } }); if (places) c.sb.store.set("sky-ideas", { places });
-  const at = s => { clock.n = now0 + s * 1000;
+  const at = (s, data = true) => { clock.n = now0 + s * 1000; if (data) vm.runInContext("lastDataAt = " + clock.n, c.sb);
     c.ingest(list.filter(l => s >= (l.at || 0)).map(l => { const d = l.kts * 1.852 / 3600 * (s - (l.at || 0)), r = l.tr * Math.PI / 180;
       return { hex: l.hex, flight: l.hex.toUpperCase(), t: "B738", r: "4X-AAA", alt_baro: 6000, ...(l.blind && s < l.blind ? {} : { gs: l.kts, track: l.tr }), lat: HOME[0] + (l.n + Math.cos(r) * d) / 111.2, lon: HOME[1] + (l.e + Math.sin(r) * d) / 94.2, seen: 0, seen_pos: 0, type: "adsb_icao" }; }), 0, true);
     for (const p of c.planes.values()) c.enrich(p); c.calmTick(); c.checkAlerts(); };
@@ -59,7 +59,7 @@ test("מקום שמור נוסף מקבל את ההתראה שלו בכניסה"
 test("תשעה מטוסים בדרך: אחת בכניסה, גם כשהנתונים הראשונים הגיעו אחרי יותר מדקה", () => {
   const nine = Array.from({ length: 9 }, (_, i) => { const a = i * 40 * Math.PI / 180; return { hex: "d0000" + i, n: Math.cos(a) * (9 + i), e: Math.sin(a) * (9 + i), tr: (i * 40 + 180) % 360, kts: 200 }; });
   const p = phone(nine); p.at(0); assert.deepEqual(p.hexes(), ["d00000"]);
-  const q = phone(nine.map(x => ({ ...x, at: 70 }))); vm.runInContext("lastDataAt = 0", q.c.sb); q.run(0, 65); vm.runInContext("lastDataAt = 1", q.c.sb); q.at(70); assert.equal(q.hexes().length, 1);
+  const q = phone(nine.map(x => ({ ...x, at: 70 }))); vm.runInContext("lastDataAt = 0", q.c.sb); for (let s = 0; s <= 65; s++) q.at(s, false); q.at(70, false); assert.equal(q.hexes().length, 1);
 });
 test("א, אחריו ב, ואז א מעל הראש: אף אחת לא נבלעת", () => {
   const c = boot(); c.show("a"); c.clock.n += 11000; c.show("b"); c.clock.n += 3000; c.show("a", { km: 2.5 }); assert.deepEqual(c.box, ["a", "b", "a"]);
@@ -73,4 +73,23 @@ for (const [name, b, S, to] of [
   const p = phone([{ ...first }, { hex: "bbbbb1", e: .2, tr: 0, ...b }], { S }); p.run(0, to);
   assert.equal(p.hexes()[0], "aaaaa1", "המטוס הראשון תפס את ההתראה"); const f = p.c.fired.filter(x => x.hex === "bbbbb1");
   assert.ok(f.length && f[0].km <= 3 && f[0].km > 2, JSON.stringify(p.c.fired));
+});
+test("מקום שמור: ההתראה של הכניסה היא על המטוס הקרוב אליו, ולא על הקרוב לבית", () => {
+  const p = phone([{ hex: "ccccc1", n: 73, e: 0, tr: 0, kts: 250 }, { hex: "ddddd1", n: 76, e: 0, tr: 0, kts: 250 }], { places: [{ n: "Work", ll: [HOME[0] + 80 / 111.2, HOME[1]], on: true }], S: { alerts: ["over", "narrow"] } }); p.run(0, 3);
+  assert.deepEqual(p.hexes(), ["ddddd1"]);
+});
+test("החיבור חזר אחרי ניתוק ארוך באמצע השימוש: שוב התראה אחת. ניתוק קצר לא משתיק", () => {
+  const nine = Array.from({ length: 9 }, (_, i) => { const a = i * 40 * Math.PI / 180; return { hex: "d0000" + i, n: Math.cos(a) * (9 + i), e: Math.sin(a) * (9 + i), tr: (i * 40 + 180) % 360, kts: 200, at: 400 }; });
+  const go = last => { const p = phone(nine); for (let s = 0; s < 400; s += 5) p.at(s, s <= last); p.at(400); return p.hexes().length; };
+  assert.equal(go(200), 1); assert.equal(go(300), 1, "ניתוק של 100 שניות"); assert.ok(go(360) > 1, "ניתוק של 40 שניות");
+});
+test("מטוס שהתריע לפני הניתוק לא עוקף אחריו את ההתראה האחת", () => {
+  const p = phone([]), popped = () => vm.runInContext("popped.size", p.c.sb); p.at(0); vm.runInContext("popped.add('aaaaa1')", p.c.sb);
+  p.at(60, false); assert.equal(popped(), 1, "ניתוק קצר"); p.at(200, false); assert.equal(popped(), 0);
+});
+test("כרטיס אחד שנכשל לא מבטל את ההתראות של שאר המטוסים, והתקלה מדווחת", () => {
+  const p = phone([{ hex: "aaaaa1", n: -.5, e: 0, tr: 0, kts: 60 }, { hex: "bbbbb1", n: -1, e: 0, tr: 0, kts: 60 }, { hex: "ccccc1", n: -2, e: 0, tr: 0, kts: 60 }]), thrown = [];
+  p.c.sb.setTimeout = f => { try { f(); } catch (e) { thrown.push(e.message); } }; p.c.sb.boom = true;
+  vm.runInContext("const real = showAlert; showAlert = function (p) { if (p.hex === 'aaaaa1' && boom) { boom = false; throw new Error('card'); } return real.apply(this, arguments); };", p.c.sb);
+  p.at(0); assert.deepEqual([p.hexes(), thrown], [["bbbbb1", "ccccc1"], ["card"]]);
 });

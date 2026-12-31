@@ -15,13 +15,20 @@ async function wipeData() {
   if (store.get("sky-card")) await more(), await dropCard();
   if (store.get("sky-ideas", {})?.group) await loadIdeas(), await window.skyIdeas6.leave(true);
   // סימן ללשונית הזאת ולאחרות (ui8.js): בזמן המחיקה לא נרשמים שוב להתראות. מתחדש, כי ברשת איטית הביטול יכול לקחת יותר מדקה
-  const tell = on => { window.skyWipe?.(on); try { on ? localStorage.setItem("sky-wipe", Date.now()) : localStorage.removeItem("sky-wipe"); } catch {} };
-  tell(true); const again = setInterval(() => tell(true), 20000);
-  try {
-    for (let i = 0; i < 20 && pushBusy; i++) await new Promise(r => setTimeout(r, 250)); // שליחה שכבר יצאה מכאן מסתיימת לפני הביטול
-    await unsub(); // אחרון: אם משהו לפניו נכשל, ההתראות עוד רשומות ואפשר לנסות שוב
-  } catch (e) { tell(false); throw e; } finally { clearInterval(again); }
-  try { await caches.delete("sky-recent"); const st = await caches.open("sky-static"); for (const r of await st.keys()) if (/arcgis|openstreetmap|opentopomap/.test(r.url)) await st.delete(r); } catch {}
+  let told = 0, gap = false;
+  const late = () => told && Date.now() - told > 50000; // הדף נתקע: ההגנה בלשוניות האחרות פגה
+  const tell = on => { gap ||= late(); told = Date.now(); window.skyWipe?.(on); try { on ? localStorage.setItem("sky-wipe", Date.now()) : localStorage.removeItem("sky-wipe"); } catch {} };
+  const drop = async () => {
+    told = 0; gap = false; tell(true); const again = setInterval(() => tell(true), 20000);
+    try {
+      for (let i = 0; i < 20 && pushBusy; i++) await new Promise(r => setTimeout(r, 250)); // שליחה שכבר יצאה מכאן מסתיימת לפני הביטול
+      await unsub(); // אחרי הכרטיס והקבוצה: אם משהו לפניו נכשל, ההתראות עוד רשומות ואפשר לנסות שוב
+      try { await caches.delete("sky-recent"); } catch {}
+    } catch (e) { tell(false); throw e; } finally { clearInterval(again); }
+  };
+  await drop();
+  try { const st = await caches.open("sky-static"); for (const r of await st.keys()) if (/arcgis|openstreetmap|opentopomap/.test(r.url)) await st.delete(r); } catch {}
+  if (gap || late()) await drop(); // לשונית אחרת יכלה להירשם שוב ולשמור עותק
   try { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s).filter(k => k.startsWith("sky-"))) s.removeItem(k); } catch {}
   S.me = null; // הסנכרון של סגירת הדף (pagehide) לא שולח את המיקום שוב
   location.href = "./";

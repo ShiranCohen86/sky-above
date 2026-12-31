@@ -36,7 +36,7 @@ export class Hub extends DurableObject {
   async key() { return (await vapid(this.ctx.storage)).publicKey; }
   // מכשיר חדש מקבל מיד התראת "ההתראות פעילות". מינוי מזויף נדחה כבר בשליחה הזו
   async subscribe(body, who, meta) { return upsert(this.ctx.storage, body, Date.now(), who, welcome(this.ctx.storage, sendPush), meta, !(await opsSettings(this.ctx.storage)).newSubs); }
-  async unsubscribe(endpoint, token, who) { return remove(this.ctx.storage, endpoint, token, Date.now(), who); }
+  async unsubscribe(endpoint, token, who, at) { return remove(this.ctx.storage, endpoint, token, Date.now(), who, at); }
   async shown(endpoint, token, n) { return noteShown(this.ctx.storage, endpoint, token, n); }
   async mute(endpoint, token, hex, off) { return muteHex(this.ctx.storage, endpoint, token, hex, Date.now(), off === true); }
   async busy(endpoint, token) { return busyOf(this.ctx.storage, endpoint, token); }
@@ -325,7 +325,7 @@ export default {
     }
     if (u.pathname === "/push/unsub" && req.method === "POST") {
       const body = await readJson(req);
-      const r = await hub(env).unsubscribe(body && body.endpoint, body && body.token, await hashIp(req.headers.get("CF-Connecting-IP"), env.IP_HASH_SECRET));
+      const r = await hub(env).unsubscribe(body && body.endpoint, body && body.token, await hashIp(req.headers.get("CF-Connecting-IP"), env.IP_HASH_SECRET), body && body.at);
       return json(req, r, r.error === "bad token" ? 403 : r.error ? 429 : 200);
     }
     if (u.pathname === "/push/mute" && req.method === "POST") {
