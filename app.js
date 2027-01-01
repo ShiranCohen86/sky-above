@@ -361,7 +361,7 @@ function movedKm(a, b) { return Math.hypot((a[0] - b[0]) * kyAt(a[0]), dlon(a[1]
 function watchDecision(syncedMe, loadMe, ll, now, lastSyncAt) {
  return { sync: movedKm(syncedMe, ll) > .5 && now - lastSyncAt > 60000, reload: movedKm(loadMe, ll) > 5 };
 }
-var geoHold = 0;
+var geoHold = 0, geoP;
 let watchId = null, watchSyncedMe = null, watchLoadMe = null, watchSyncAt = 0, watchRetry = 0, watchAt = 0;
 function startWatch() {
  if (geoHold || document.hidden || watchId != null || !navigator.geolocation || !S.me || S.meManual) return;
@@ -384,7 +384,7 @@ function startWatch() {
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) { if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } } else geoSync(); });
 function restartWatch() { if (watchId != null && navigator.geolocation) { navigator.geolocation.clearWatch(watchId); watchId = null; } startWatch(); }
-const geoQ = f => { try { navigator.permissions.query({ name: "geolocation" }).then(p => { p.onchange = geoSync; f(p.state); }, () => f()); } catch { f(); } };
+const geoQ = f => { try { navigator.permissions.query({ name: "geolocation" }).then(p => { (geoP ||= p).onchange = geoSync; f(p.state); }, () => f()); } catch { f(); } };
 function geoSync() { geoQ(s => { geoHold = s === "prompt"; restartWatch(); }); }
 function showLocExplain() {
  if (DEMO) return;

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const read = f => readFileSync(new URL("../" + f, import.meta.url), "utf8"), app = read("app.js"), ui8 = read("ui8.js"), cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return s.slice(i, j); };
 const settle = () => new Promise(r => setImmediate(r));
 async function boot({ state, S = { me: [32, 34], meManual: false }, loc = "granted", welcome = false }) {
-  const log = [], perm = { state }, doc = { hidden: false, addEventListener: (_, f) => { doc.fire = f; } }, nav = { geolocation: { watchPosition: () => (log.push("watch"), 7), clearWatch() {} }, permissions: state ? { query: async () => perm } : undefined };
+  const log = [], perms = [], perm = { state, asked: 0, onchange: () => perms.filter(p => p.onchange).forEach(p => { p.state = perm.state; p.onchange(); }) }, doc = { hidden: false, addEventListener: (_, f) => { doc.fire = f; } }, nav = { geolocation: { watchPosition: () => (log.push("watch"), 7), clearWatch() {} }, permissions: state ? { query: async () => { perm.asked++; const p = { state: perm.state }; perms.push(p); return p; } } : undefined };
   const code = cut(app, "var geoHold = 0", " watchId = navigator.geolocation.watchPosition") + " watchId = navigator.geolocation.watchPosition(); }\n" + cut(app, 'document.addEventListener("visibilitychange", () => { if (document.hidden) { if (watchId', "function showLocExplain") + cut(app, "if (S.me && !S.meManual) geoQ", "pushSync();loadJs") + "\nreturn { startWatch, hold: () => geoHold };";
   const r = new Function("S", "navigator", "locate", "showLocExplain", "permAnswers", "welcomeShown", "document", code)(S, nav, () => log.push("ask"), () => log.push("explain"), () => ({ loc }), welcome, doc); await settle(); return { ...r, log, perm, show: async h => { doc.hidden = h; doc.fire(); await settle(); }, change: async s => { perm.state = s; perm.onchange(); await settle(); } };
 }
@@ -22,6 +22,10 @@ test("a one-time permission that ends in the background, or is reset: no dialog 
   const d = await boot({ state: "denied" }); await d.change("prompt"); assert.deepEqual(d.log, ["ask"]);
   const g = await boot({ state: "granted" }); g.startWatch(); await g.show(true); await g.show(false); assert.deepEqual(g.log, ["ask", "watch", "watch"]);
   const n = await boot({ state: undefined }); n.startWatch(); await n.show(true); await n.show(false); assert.deepEqual(n.log, ["ask", "watch", "watch"], "a browser that cannot be asked: as before");
+});
+test("many returns and permission changes: one check and one start each time, they do not pile up", async () => {
+  const r = await boot({ state: "granted" }); for (let i = 0; i < 5; i++) { await r.show(true); await r.show(false); }
+  for (const s of ["prompt", "granted", "prompt", "granted"]) { r.perm.asked = r.log.length = 0; await r.change(s); assert.equal(r.perm.asked, 1); assert.deepEqual(r.log, s === "granted" ? ["watch"] : []); }
 });
 test("a GPS answer ends the hold even when it is too rough, and the message with the button stays 10 seconds", () => {
   const S = { me: [1, 2] }, r = new Function("S", "navigator", "gpsFake", "note", "t", "let geoHold = 1;" + cut(app, "function locate(fly, done)", "const kyAt") + "return { locate, hold: () => geoHold };")(S, { geolocation: { getCurrentPosition: f => f({ coords: { accuracy: 5000 } }) } }, () => false, () => {}, k => k);
