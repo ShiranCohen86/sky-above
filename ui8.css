@@ -266,7 +266,7 @@ details.group>*:not(summary){margin-inline:16px}
 details.group>:last-child{margin-bottom:12px}
 #settings .hint{font-size:var(--fs-2);line-height:1.45;margin:0 16px 6px}
 #settings .hint-cont{display:none}
-#settings .hint a[href="terms.html"],#settings .hint a[href="terms.html"]~a,#settings .hint a[href="privacy.html"]{display:inline-flex;align-items:center;min-height:44px}
+#settings .hint a[href="terms.html"],#settings .hint a[href="terms.html"]~a,#settings .hint a[href="privacy.html"]{display:inline-flex;align-items:center;min-height:48px}
 #settings .hints-open .hint-cont{display:block}
 #settings .line{padding:6px 0;min-height:48px}
 #settings details.sub>summary{min-height:48px;padding:6px 0}
