@@ -9,5 +9,5 @@ test("smooth motion: short prediction, soft correction, fade+drop, fast active p
   assert.match(app, /dropOld\(Date\.now\(\), 9e4\)/, "no-data/reconnect keeps last planes longer (quiet reconnect rule)");
   assert.match(app, /const fo = dim \? 1 : Math\.max\(\.25, 1 - Math\.max\(0, Date\.now\(\) - p\.seen - 8e3\) \/ 16e3\)/, "fade after 8s without a report, dim never overridden");
   assert.match(app, /ac\.style\.opacity = \(ac\._fo = fo\) < 1 \? fo : ""/, "full opacity clears inline style so stale/dim classes rule");
-  assert.match(app, /\? 5000 : 15000\)/, "5s polling when picked/approaching/stale, 15s quiet (server cell cache still gates source quota)");
+  assert.match(app, /\?12e3:15e3\)/, "12s polling when picked/approaching/stale, 15s quiet: never faster than the data changes (SCAN-38)");
 });

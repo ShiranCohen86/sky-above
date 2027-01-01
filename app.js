@@ -489,7 +489,7 @@ function ingest(list, extraAge = 0, fresh = true, lost) {
  try {
  const a = cleanRecord(raw);
  if (!a) continue;
- if (a.alt_baro === "ground") { const g = planes.get(a.hex); if (g) g.down = 1; continue; } // נחת
+ if (a.alt_baro === "ground") { const g = planes.get(a.hex); if (g) g.down = 1; continue; }
  const recAge = raw._age ?? extraAge, recFresh = fresh && !raw._stale;
  const call = (a.flight || "").trim();
  let p = planes.get(a.hex);
@@ -555,7 +555,7 @@ async function load(force) {
 ingest(res.ac, res.age || 0, !res.stale, res.lost);
  if (!DEMO && res.ac.length) store.set("sky-last-planes", { at: Date.now() - (res.age || 0) * 1e3, ac: res.ac.slice(0, 120) });
  const hadFails = fails > 0;
-fails=0;okAt=Date.now();nextLoadAt = Date.now() + (picked || res.stale || [...planes.values()].some(p => p.approaching && !p.stale) ? 5000 : 15000);lastDataAt=okAt-(res.age||0)*1e3;dataPartial=!!res.partial;dataStale=!!res.stale;
+fails=0;okAt=Date.now();nextLoadAt=Date.now()+(picked||res.stale||[...planes.values()].some(p=>p.approaching&&!p.stale)?12e3:15e3);lastDataAt=okAt-(res.age||0)*1e3;dataPartial=!!res.partial;dataStale=!!res.stale;
  if (noteKind === "data") $("note").hidden = true;
  if (hadFails && $("data-live")) $("data-live").textContent = t("dataBack");
  } catch (e) {
@@ -564,7 +564,7 @@ fails++;
  const delay=Math.min(2000*2**(fails-1),30000);
 nextLoadAt=Date.now()+delay;
 loadTimer=globalThis.setTimeout?.(()=>{if(typeof document==="undefined"||!document.hidden)load()},delay);
- const c=e?.code;failWhy=t("f"+(c===429?429:c>=400?"Srv":c==="slow"?"Slow":c==="net"?"Net":"Err"),{n:c});if(!lastDataAt||fails>=3)note(t("noData"),true);
+ const c=e?.code,m=c==502&&self.noSrc?.();failWhy=m||t("f"+(c===429?429:c>=400?"Srv":c==="slow"?"Slow":c==="net"?"Net":"Err"),{n:c});if(!lastDataAt||fails>=3)note(m||t("noData"),true);
  } finally { if (seq === loadSeq) loadInFlight = false; }
 }
 const KX = () => kxAt(me[0]), KY = () => kyAt(me[0]);
@@ -729,7 +729,7 @@ n ||= Date.now() - lastDataAt > 3e4 ? m : 0;
  const ago = age < 90 ? t("secs", { n: age }) : mins(age);
  const stText = state === "demo" ? t("statusDemo") : state==="loading"||state==="error"&&noteOn?t("statusWait"):state==="error"?t("statusError")+(failWhy?" ("+failWhy+")":"")
 : !navigator.onLine ? t("statusOffline", { s: ago })
-: fails || dataStale ? t("statusReconnect", { s: ago })
+: fails || dataStale ? fails>2&&failWhy==self.noSrc?.()?failWhy:t("statusReconnect", { s: ago })
 : t(old ? "statusStale" : "statusFresh", { s: ago }) + (dataPartial ? " · " + t("statusPartial") : srcList.length ? " · " + srcList.map(s => s.name).join(", ") : "");
  if (st.textContent !== stText) st.textContent = stText;
 st.classList.toggle("stale", state==="loading"||state==="error" || old);

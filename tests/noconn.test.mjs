@@ -58,7 +58,7 @@ test("noconn: same-origin failure does not duplicate the request", async () => {
 test("noconn: failure note carries a small reason, one message only", () => {
   assert.match(app, /f429: "עומס 429"/);
   assert.match(app, /f429: "busy 429"/);
-  assert.match(app, /failWhy=t\("f"\+/);
+  assert.match(app, /failWhy=m\|\|t\("f"\+/);
   // כשהחלון התחתון גלוי הוא ההודעה היחידה; כותרת/תגית לא חוזרות עליה
   assert.match(app, /state==="error"&&!lastDataAt \? t\("statusError"\)/);
   assert.match(app, /state==="error"&&noteOn\?t\("statusWait"\):state==="error"\?t\("statusError"\)\+\(failWhy/);

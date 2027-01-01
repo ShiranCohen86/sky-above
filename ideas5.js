@@ -277,15 +277,16 @@
   // זה רוב העומס על מכסת הבקשות היומית של השרת. מטוס נבחר נשאר בקצב מלא, ונגיעה ראשונה מושכת מיד
   const IDLE_MS = 180000, IDLE_GAP = 20000;
   let lastAct = Date.now();
-  const woke = () => { const was = Date.now() - lastAct > IDLE_MS; lastAct = Date.now(); self.staleS = undefined; if (was && !fails && Date.now() < nextLoadAt) { nextLoadAt = 0; load(); } };
+  const woke = () => { const was = Date.now() - lastAct > IDLE_MS; lastAct = Date.now(); self.staleS = typeof planes !== "undefined" && !planes.size ? 60 : undefined; if (was && !fails && Date.now() < nextLoadAt) { nextLoadAt = 0; load(); } };
   for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(ev, woke, { capture: true, passive: true });
   if (typeof load === "function" && !load.__i5) {
     const ld = load;
     load = async function (force) {
       const r = await ld(force), idle = !fails && !picked && Date.now() - lastAct > IDLE_MS;
       // במנוחה הנתון מגיע כל ~24 שניות ויכול להיות בן 25 שניות מהשרת: הסטטוס לא נצבע "ישן" לפני 60 שניות
-      self.staleS = idle ? 60 : undefined;
+      self.staleS = idle ? 60 : typeof planes !== "undefined" && !planes.size ? 60 : undefined; // SCAN-38: שמיים ריקים נשאלים כל 30 שניות
       if (idle) nextLoadAt = Math.max(nextLoadAt, Date.now() + IDLE_GAP);
+      if (!fails && typeof planes !== "undefined" && !planes.size) nextLoadAt = Math.max(nextLoadAt, Date.now() + 3e4);
       return r;
     };
     load.__i5 = true;
