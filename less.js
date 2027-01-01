@@ -4,11 +4,13 @@
   if (typeof window === "undefined" || window.skyLess) return;
   // כלים שיוצאים מ"האוסף שלי": הוסרו, הוסתרו, או נמצאים עכשיו במקום אחר (מסך "עכשיו", לוח נתב"ג, האלבום, שיתוף, מרכז הילדים)
   const OUT = new Set(["mom", "guess", "sky7", "heat", "link", "grp", "wall", "camera", "spots", "busy", "res", "cd", "say", "challenge", "sky4", "departs", "pickup", "day", "records", "week"]);
-  // כלי שנכנס לתוך כלי אחר: כפתור בתוך החלון שלו
-  const INSIDE = { tlv: ["i4:sky", "i2:departs"], "i3:my": ["i7:day", "i2:pickup"], album: ["i2:records"], "i7:year": ["i6:week"] };
+  // SCAN-107 (החלטת הבעלים, 1.1.2027): להשקה רק מה שסביב ההתראה. הכלים כאן כבויים, ומחזירים אותם אחד אחד לפי שימוש: מוחקים מהרשימה. הנתונים נשמרים
+  const LATER = new Set(["album", "year", "noise", "replay", "iss"]);
+  // כלי שנכנס לתוך כלי אחר: כפתור בתוך החלון שלו. לוח שמיים ויום הטיסה כבויים (SCAN-107). האלבום נפתח רק ממרכז הילדים
+  const INSIDE = { tlv: ["i2:departs"], "i3:my": ["i2:pickup"], album: ["i2:records"] };
   // מי שכבר בקבוצת חברים רואה אותה: משם יוצאים ממנה
   function items(ITEMS, inGroup) {
-    for (let i = ITEMS.length - 1; i >= 0; i--) if (OUT.has(ITEMS[i][0]) && !(inGroup && ITEMS[i][0] === "grp")) ITEMS.splice(i, 1);
+    for (let i = ITEMS.length - 1; i >= 0; i--) if ((OUT.has(ITEMS[i][0]) || LATER.has(ITEMS[i][0])) && !(inGroup && ITEMS[i][0] === "grp")) ITEMS.splice(i, 1);
     for (const it of ITEMS) { if (it[1] === "labs") it[1] = "special"; if (it[0] === "noise") it[2] = "i7:noise"; if (it[0] === "go") it[1] = "special"; }
   }
   // 13 סוגים הפכו לחמש קבוצות. כל סוג נמצא בקבוצה אחת בדיוק, ושאר התנאים תחת "מתקדם"
@@ -22,7 +24,7 @@
     ...GROUPS.map(([k, ids]) => { const st = groupState(on, ids); return st === "off" ? "" : st === "on" ? group(k) : `${group(k)} (${group("only")} ${ids.filter(i => on.includes(i)).map(name).join(", ")})`; }),
     ...MORE.filter(i => on.includes(i)).map(name)].filter(Boolean).join(", ");
   const noteOk = (kind, acted, waiting) => kind !== "win" || acted || waiting;
-  window.skyLess = { noteOk, items, GROUPS, TOP, MORE, INSIDE, OUT, summaryOf, groupState, groupSet, groupWant };
+  window.skyLess = { noteOk, items, GROUPS, TOP, MORE, INSIDE, OUT, LATER, summaryOf, groupState, groupSet, groupWant };
   if (typeof document === "undefined" || !document.getElementById?.("nav-closest")) return;
 
   const TX = {
@@ -162,7 +164,8 @@ html[dir=rtl] .ac .cs i{direction:rtl}.less-d{display:block;color:var(--muted);f
     if (acted || e.target.closest?.("#welcome")) return; acted = true;
   }, true);
   const baseNote = note;
-  note = function (text, retry, kind) { if (!noteOk(kind, acted, !!store.get("sky-ideas", null)?.pickup)) { held = [...arguments]; return; } return baseNote.apply(this, arguments); };
+  note = function (text, retry, kind) { if (kind === "win" && !document.documentElement.classList.contains("u8-kid") && String(text).startsWith(t("albumNew", { name: "" }))) return; // SCAN-107: המדבקה נאספת, בלי להפנות לאלבום. במצב ילדים כן
+    if (!noteOk(kind, acted, !!store.get("sky-ideas", null)?.pickup)) { held = [...arguments]; return; } return baseNote.apply(this, arguments); };
   function news() {
     const v = $("version"); if (!v || typeof CHANGELOG === "undefined") return;
     let d = $("less-news"); if (!d) { v.insertAdjacentHTML("beforebegin", `<details class="sub" id="less-news"><summary></summary><ul></ul></details>`); d = $("less-news"); }

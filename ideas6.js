@@ -80,7 +80,7 @@
     if (now.getDay() !== 0 || IS().weekNote === key || DEMO) return;
     const s = weekStats(); if (s.n < 5) return;
     if (window.skyNoteOnce) window.skyNoteOnce(tx("weekNote", { n: s.n, c: s.c }), () => setIS("weekNote", key)); // סריקה 6, 94
-    else { setIS("weekNote", key); if (typeof note === "function") note(tx("weekNote", { n: s.n, c: s.c }), false, "win"); }
+    else { setIS("weekNote", key); if (typeof note === "function" && !window.skyLess?.LATER.has("year")) note(tx("weekNote", { n: s.n, c: s.c }), false, "win"); }
   }
   let heatMap = null;
   function heatmap() {

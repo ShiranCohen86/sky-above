@@ -26,11 +26,12 @@ test("מי שנמצא בקבוצת חברים עדיין מגיע אליה, כד
 });
 test("מה שיצא מהאוסף יצא, ומה שאוחד נמצא בתוך כלי אחר", () => {
   const it = ITEMS(); L.items(it); const ids = it.map(i => i[0]);
-  assert.deepEqual([...ids].sort(), ["album", "fly", "go", "iss", "kids", "my", "noise", "replay", "tlv", "year"]);
+  assert.deepEqual([...ids].sort(), ["fly", "go", "kids", "my", "tlv"]);
   assert.ok(!it.some(i => i[1] === "labs"), "אין מעבדה");
   const before = ITEMS(), sel = k => before.find(i => i[0] === k)[2];
-  for (const k of ["sky4", "departs", "day", "pickup", "records", "week"]) assert.ok(Object.values(L.INSIDE).flat().includes(sel(k)), k);
-  for (const host of Object.keys(L.INSIDE)) assert.ok(it.some(i => i[2] === host), host);
+  for (const k of ["departs", "pickup", "records"]) assert.ok(Object.values(L.INSIDE).flat().includes(sel(k)), k);
+  for (const host of Object.keys(L.INSIDE)) assert.ok(host === "album" /* ממרכז הילדים */ || it.some(i => i[2] === host), host);
+  for (const k of ["sky4", "day", "week"]) assert.ok(!Object.values(L.INSIDE).flat().includes(sel(k)), k + " כבוי");
 });
 test("הודעת הישג מחכה עד שהמשתמש עשה משהו, ושאר ההודעות לא", () => {
   assert.equal(L.noteOk("win", false, false), false); assert.equal(L.noteOk("win", true, false), true);
@@ -55,4 +56,8 @@ test("SCAN-F: הסיכום אומר בדיוק מה שהמתגים מראים, �
 });
 test("SCAN-G: למתג של קבוצה יש שטח מגע של 48 פיקסלים, לא רק למתג עצמו", () => {
   assert.match(read("less.js"), /\.less-g label\{[^}]*min-height:48px/); assert.match(read("less.js"), /\.less-o\{[^}]*min-height:48px/);
+});
+test("SCAN-107: לאוסף נשארים הלוח, הטיסה שלי, מצב ילדים ו\"לצאת עכשיו\"; השאר כבויים במקום אחד, והודעת המדבקה לא מפנה לאלבום", () => {
+  assert.deepEqual([...L.LATER].sort(), ["album", "iss", "noise", "replay", "year"]);
+  assert.match(read("less.js"), /!document\.documentElement\.classList\.contains\("u8-kid"\) && String\(text\)\.startsWith\(t\("albumNew"/);
 });
