@@ -21,6 +21,20 @@ Flight data comes from the same Cloudflare Worker (`/api/*`, see `config.js`);
 locally without the worker the app falls back to asking the flight sources
 directly. Demo mode works fully offline except map tiles.
 
+## Where the drawings come from
+
+"Drawn from numbers" = calculated in `scripts/shapes.mjs` from proportions we chose (length, span, sweep), written in Claude Code on 1 Jan 2027. `scripts/icons.mjs` renders the files from them. "No outside source found" = compared on 1 Jan 2027 with 16 open icon sets and nothing matched. The comparison itself is not kept in this repo, so both are statements by the author and not proof of who drew something. The project has no license file, so its own drawings are not offered for reuse.
+
+| Drawing | Made | By | Status |
+|---|---|---|---|
+| Five map silhouettes (`app.js`: jet, wide, fighter, prop, heli), the legend button and the settings gear and bell (`index.html`) | 1 Jan 2027 | Claude Code, for the owner | Drawn from numbers |
+| `plane`, `chat`, `mute`, `eye` in `ui8.js` | 1 Jan 2027 | Claude Code, for the owner | Drawn from numbers. They replace drawings whose source was not documented |
+| App icons, share picture and notification icons in `lib/logo-icons.mjs`; status bar icons `icons/b-*.png` | 1 Jan 2027 | `scripts/icons.mjs` | Rendered from the silhouettes. Text in Rubik (OFL) |
+| `icons/n-*.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `og.png` in `icons/` | 17-19 Dec 2026 | Scripts by Claude | Old, not served: the Worker answers these addresses from `lib/logo-icons.mjs` |
+| Other icons in `ui8.js` and `index.html` | 18-22 Dec 2026 | Commits by Claude; the moment of drawing was not found | No outside source found. `star`, `rew`, `sun` and the speaker are common shapes in many sets |
+| Icons in `now.js` | 31 Dec 2026 | Commit by Claude Code | No outside source found |
+| Icons and arrows in `ideas.js`, `ideas2.js`, `ideas3.js`, `ideas6.js`, `pointer.js` | 19-22 Dec 2026 | Not known | No outside source found |
+
 ## Test and check
 
 ```sh

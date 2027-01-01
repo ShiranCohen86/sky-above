@@ -10,7 +10,7 @@
       ["Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0", "https://flyitalyadsb.com", "https://creativecommons.org/licenses/by-sa/4.0/", ["מיקומי מטוסים בזמן אמת", "Live aircraft positions"], ["CC BY-SA 4.0. הנתונים מאוחדים עם מקורות אחרים", "CC BY-SA 4.0. Merged with other sources"]]]],
     [["פרטי טיסות", "Flight details"], [
       ["adsbdb", "https://www.adsbdb.com", "https://github.com/mrjackwills/adsbdb", ["מאיפה ולאן. נתוני המסלולים הם עבודה של David Taylor, Edinburgh ו-Jim Mason, Glasgow", "Where from and where to. The flight route data is the work of David Taylor, Edinburgh and Jim Mason, Glasgow"], SITE],
-      ["data.gov.il", "https://data.gov.il", "https://data.gov.il/he/terms-of-use", ["לוח הטיסות של נתב\"ג, מרשות שדות התעופה", "The Ben Gurion flight board, from the Israel Airports Authority"], SITE],
+      ["data.gov.il", "https://data.gov.il", "https://data.gov.il/he/terms-of-use", ["לוח הטיסות של נתב\"ג, מרשות שדות התעופה", "The Ben Gurion flight board, from the Israel Airports Authority"], ["מסומן במאגר כפתוח (Other Open), לפי תנאי האתר", "Marked as open in the dataset (Other Open), under the site's terms"]],
       ["Planespotters.net", "https://www.planespotters.net", "https://www.planespotters.net/photo/api", ["תמונות מטוסים. הזכויות של הצלם, ששמו מופיע ליד התמונה", "Plane photos. © the photographer named next to each photo"], SITE]]],
     [["מפות", "Maps"], [
       ["GeoNames", "https://www.geonames.org", "https://creativecommons.org/licenses/by/4.0/", ["שמות יישובים ומיקומם, לחיפוש יישוב. הרשימה קוצרה ותוקנה", "Town names and places, for the town search. The list was shortened and corrected"], ["CC BY 4.0", "CC BY 4.0"]],

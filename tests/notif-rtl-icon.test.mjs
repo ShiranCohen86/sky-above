@@ -109,15 +109,15 @@ async function pushToSw(payload) {
 test("SW: Hebrew payload keeps dir/lang and heli silhouette; no photo, even when an older server sends one", async () => {
   const [, o] = await pushToSw({ title: "\u200Fמסוק מעליך", body: "\u200Fעכשיו במרחק 2 ק\"מ", hex: "abc123", dir: "rtl", lang: "he", icon: "icons/n-heli.png", badge: "icons/b-heli.png", image: "https://t.plnspttrs.net/2.jpg" });
   assert.equal(o.dir, "rtl"); assert.equal(o.lang, "he");
-  assert.equal(o.icon, "icons/n-heli.png?v=2.56.0"); assert.equal(o.badge, "icons/b-heli.png?v=2.56.0");
+  assert.equal(o.icon, "icons/n-heli.png?v=2.63.15"); assert.equal(o.badge, "icons/b-heli.png?v=2.63.15");
   assert.ok(!("image" in o));
 });
 
 test("SW: missing/foreign/app-logo icon falls back to generic silhouette, never the app logo", async () => {
-  for (const icon of [undefined, "icons/icon-192.png", "https://evil.example/logo.png", "icons/n-bogus.png?v=2.56.0"]) {
+  for (const icon of [undefined, "icons/icon-192.png", "https://evil.example/logo.png", "icons/n-bogus.png?v=2.63.15"]) {
     const [, o] = await pushToSw({ title: "x", body: "y", hex: "abc123", icon });
-    assert.equal(o.icon, "icons/n-jet.png?v=2.56.0", String(icon));
-    assert.equal(o.badge, "icons/b-jet.png?v=2.56.0");
+    assert.equal(o.icon, "icons/n-jet.png?v=2.63.15", String(icon));
+    assert.equal(o.badge, "icons/b-jet.png?v=2.63.15");
     assert.equal(o.image, undefined);
   }
   const [, o] = await pushToSw({ title: "x", body: "y", hex: "abc123", image: "https://evil.example/p.jpg" });
@@ -126,14 +126,14 @@ test("SW: missing/foreign/app-logo icon falls back to generic silhouette, never 
 
 test("SW: old payload without dir derives direction from lang; English is ltr", async () => {
   assert.equal((await pushToSw({ title: "x", body: "y", lang: "he" }))[1].dir, "rtl");
-  const [, en] = await pushToSw({ title: "El Al passes over you", body: "22 km away", dir: "ltr", lang: "en", icon: "icons/n-wide.png?v=2.56.0" });
-  assert.equal(en.dir, "ltr"); assert.equal(en.lang, "en"); assert.equal(en.icon, "icons/n-wide.png?v=2.56.0");
+  const [, en] = await pushToSw({ title: "El Al passes over you", body: "22 km away", dir: "ltr", lang: "en", icon: "icons/n-wide.png?v=2.63.15" });
+  assert.equal(en.dir, "ltr"); assert.equal(en.lang, "en"); assert.equal(en.icon, "icons/n-wide.png?v=2.63.15");
   assert.equal((await pushToSw({ title: "x", body: "y" }))[1].dir, "auto");
 });
 
 test("SW precaches the silhouette icons so they exist offline", () => {
-  for (const s of ["jet", "wide", "fighter", "prop", "heli"]) assert.ok(swCode.includes(`icons/n-${s}.png?v=2.56.0`) || swCode.includes("flatMap"), s);
-  assert.match(swCode, /flatMap\(s => \[`icons\/n-\$\{s\}\.png\?v=2\.56\.0`, `icons\/b-\$\{s\}\.png\?v=2\.56\.0`\]/);
+  for (const s of ["jet", "wide", "fighter", "prop", "heli"]) assert.ok(swCode.includes(`icons/n-${s}.png?v=2.63.15`) || swCode.includes("flatMap"), s);
+  assert.match(swCode, /flatMap\(s => \[`icons\/n-\$\{s\}\.png\?v=2\.63\.15`, `icons\/b-\$\{s\}\.png\?v=2\.63\.15`\]/);
 });
 
 // --- התראה מקומית (app.js pushNote) ---
@@ -161,7 +161,7 @@ function localNote(lang) {
 test("local notification: Hebrew rtl + silhouette icon, no photo or photographer, route after altitude", () => {
   const [title, o] = localNote("he");
   assert.equal(o.dir, "rtl"); assert.equal(o.lang, "he");
-  assert.equal(o.icon, "icons/n-wide.png?v=2.56.0"); assert.equal(o.badge, "icons/b-wide.png?v=2.56.0");
+  assert.equal(o.icon, "icons/n-wide.png?v=2.63.15"); assert.equal(o.badge, "icons/b-wide.png?v=2.63.15");
   assert.ok(!("image" in o)); assert.equal(o.body.split("\n").length, 5); assert.doesNotMatch(o.body, /צילום|Someone/);
   assert.match(title, /^\u200FEl Al יעבור מעליך/);
   const lines = o.body.split("\n");

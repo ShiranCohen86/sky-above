@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { handleApi, clearApiMemCache } from "../lib/api.mjs";
 import { clearPlanesCache } from "../lib/flights.mjs";
-import { spendGlobal } from "../lib/budget.mjs";
+import { spendGlobal, crossedOf, budgetNotice, budgetUsed } from "../lib/budget.mjs";
 
 const store = () => { const m = new Map(), s = { puts: 0, m, get: async k => structuredClone(m.get(k)), put: async (k, v) => { s.puts++; m.set(k, structuredClone(v)); } }; return s; };
 const NOW = 1_800_000_000_000, DAY = 86400000;
@@ -70,4 +70,15 @@ test("OPS-do-writes: a failed write or a damaged record never opens a cap", asyn
     assert.equal(await spendGlobal(d, [["f-day", 1, 1, DAY]], NOW), true);
     assert.equal(await spendGlobal(d, [["f-day", 1, 1, DAY]], NOW), false);
   }
+});
+
+test("SRC-weather guard: the admin hears at 50, 70, 85 and 100 percent, once each per window, and a failing notice never blocks the spend", async () => {
+  const m = new Map(), s = { get: async k => m.get(k), put: async (k, v) => { m.set(k, v); } }, got = [], T = Date.UTC(2027, 0, 1);
+  const one = (now = T) => spendGlobal(s, [["weather-min", 2, 1e6, 60000], ["weather-day", 2, 200, 864e5]], now, x => { got.push(x.at); throw new Error("no device"); });
+  for (let i = 0; i < 100; i++) assert.equal(await one(), true);
+  assert.deepEqual(got, [50, 70, 85, 100]); assert.equal(await budgetUsed(s, "weather-day", 864e5, T), 200);
+  assert.equal(await one(), false, "over the limit: refused"); assert.equal(got.length, 4, "and silent");
+  assert.equal(await budgetUsed(s, "weather-day", 864e5, T + 864e5), 0); assert.equal(await one(T + 864e5), true); assert.equal(got.length, 4, "a new window starts from zero");
+  assert.equal(crossedOf("fly-day", 0, 200, 200), null, "only what is watched"); assert.equal(crossedOf("weather-day", 196, 198, 199).at, 100, "a limit that does not divide evenly"); assert.equal(crossedOf("weather-day", 194, 196, 199), null); assert.equal(crossedOf("weather-day", 0, 90, 100).at, 100); assert.equal(crossedOf("weather-day", 168, 180, 200).at, 85, "a jump reports the highest only");
+  assert.match(budgetNotice({ key: "weather-day", at: 70, used: 5600, limit: 8000 }).body, /5,600 מתוך 8,000/); assert.match(budgetNotice({ key: "weather-day", at: 100, used: 8000, limit: 8000 }).title, /נעצר/);
 });
