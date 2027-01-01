@@ -345,6 +345,7 @@ const savedFake = () => !S.meManual && gpsFake({ latitude: S.me[0], longitude: S
 function locate(fly, done) {
 if (!navigator.geolocation) { done?.(false); return; }
 navigator.geolocation.getCurrentPosition(pos => {
+geoHold = 0;
 if (gpsFake(pos.coords)) { done?.(false); return; }
 if (pos.coords.accuracy > 1000 && S.me) { note(t("gpsCoarse"),0,"explain"); done?.(true); return; }
 const prev=S.me;
@@ -360,9 +361,10 @@ function movedKm(a, b) { return Math.hypot((a[0] - b[0]) * kyAt(a[0]), dlon(a[1]
 function watchDecision(syncedMe, loadMe, ll, now, lastSyncAt) {
  return { sync: movedKm(syncedMe, ll) > .5 && now - lastSyncAt > 60000, reload: movedKm(loadMe, ll) > 5 };
 }
+var geoHold = 0, geoP;
 let watchId = null, watchSyncedMe = null, watchLoadMe = null, watchSyncAt = 0, watchRetry = 0, watchAt = 0;
 function startWatch() {
- if (watchId != null || !navigator.geolocation || !S.me || S.meManual) return;
+ if (geoHold || document.hidden || watchId != null || !navigator.geolocation || !S.me || S.meManual) return;
  watchSyncedMe = watchLoadMe = S.me;
  watchId = navigator.geolocation.watchPosition(pos => {
  if (S.meManual || gpsFake(pos.coords)) return;
@@ -380,9 +382,10 @@ function startWatch() {
  }, err => { if (err.code === 1) { navigator.geolocation.clearWatch(watchId); watchId = null; } },
  { enableHighAccuracy: false, maximumAge: 30000, timeout: 20000 });
 }
-document.addEventListener("visibilitychange", () => { if (document.hidden) { if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } } else startWatch(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } } else geoSync(); });
 function restartWatch() { if (watchId != null && navigator.geolocation) { navigator.geolocation.clearWatch(watchId); watchId = null; } startWatch(); }
-if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => { p.onchange = restartWatch; }).catch(() => {});
+const geoQ = f => { try { navigator.permissions.query({ name: "geolocation" }).then(p => { (geoP ||= p).onchange = geoSync; f(p.state); }, () => f()); } catch { f(); } };
+function geoSync() { geoQ(s => { geoHold = s === "prompt"; restartWatch(); }); }
 function showLocExplain() {
  if (DEMO) return;
  noteKind = "explain"; clearTimeout(noteTimer); $("note").dataset.kind = "explain";
@@ -1244,7 +1247,7 @@ function armTop(el,ms,cap,close){
  on("focusin",()=>el.__top&&(el.__top.held|=4));
  on("focusout",e=>{if(!el.contains(e.relatedTarget))el.__top&&(el.__top.held&=~4);});}
  const tick=()=>{if(el.__top!==st||el.hidden||el.isConnected===false)return;const now=Date.now();
- if(!st.act&&el.querySelector?.("#loc-btn,#retry-btn")){st.act=1;st.remain=Math.max(st.remain,10000);}
+ if(!st.act&&el.querySelector?.("#loc-btn,#loc-new,#retry-btn")){st.act=1;st.remain=Math.max(st.remain,10000);}
  const off=getComputedStyle(el).display==="none"||document.querySelector(".modal-backdrop:not([hidden])");
  if(st.held||document.hidden||off){st.was=1;if(off)st.cap=Math.min(st.cap+now-st.last,st.born+6e5)}
  else{if(st.was){st.was=0;st.remain=Math.max(st.remain,Math.min(3000,ms));}st.remain-=now-st.last;}
@@ -1469,7 +1472,7 @@ $("use-center").addEventListener("click", () => { const c = map.getCenter(); set
 $("layers-btn").addEventListener("click", togglePanel("layers"));
 $("layers").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (b) { setLayer(b.dataset.id); shutPanels(); $("layers-btn").focus(); } });
 $("inactive").addEventListener("click", () => { location.hash = "#settings"; });
-$("locate").addEventListener("click", () => S.me && !S.meManual ? map.setView(me, Math.max(map.getZoom(), 9)) : locate(true));
+$("locate").addEventListener("click", () => S.me && !S.meManual && !geoHold ? map.setView(me, Math.max(map.getZoom(), 9)) : locate(true));
 function setNav(id) {
  for (const n of ["nav-map", "nav-closest", "nav-alerts", "nav-settings"]) {
  if (n === id) $(n).setAttribute("aria-current", "page"); else $(n).removeAttribute("aria-current");
@@ -1703,12 +1706,8 @@ if (DEMO) { $("demo-bar").hidden = false; $("demo-exit").addEventListener("click
 const welcomeShown = showWelcome();
 if (welcomeShown) store.set("sky-seen-version", APP_VERSION);
 if (!welcomeShown && !DEMO && typeof APP_VERSION !== "undefined" && whatsNewEntries(store.get("sky-seen-version", null)).length) more().then(() => showWhatsNew()).catch(() => {});
-if (welcomeShown) { if (S.me && !S.meManual) locate(false); }
-else if (S.me && !S.meManual) locate(false);
-else if (S.me) { /* ידני */ }
-else if (permAnswers().loc) { }
-else if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => p.state === "granted" ? locate(true) : showLocExplain()).catch(showLocExplain);
-else showLocExplain();
+if (S.me && !S.meManual) geoQ(s => s === "prompt" ? geoHold = 1 : locate(false));
+else if (!welcomeShown && !S.me && !permAnswers().loc) geoQ(s => s === "granted" ? locate(true) : showLocExplain());
 pushSync();loadJs("back.js").catch(()=>{});
 const focus = new URLSearchParams(location.search).get("focus");
 if (focus) enterFromAlert(focus);

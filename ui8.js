@@ -27,7 +27,7 @@
       fAll: "הכול", fOn: "מסנן פעיל: {n} מוצגים · ניקוי", fAllHidden: "המסנן מסתיר עכשיו את כל המטוסים הקרובים.", fClear: "לנקות את המסנן", fOnly: "רק הסוגים שלי · ניקוי", filterLbl: "סינון מטוסים במפה",
       legend: "מקרא", mapInfo: "על המפה והמקורות",
       grab: "גובה הרשימה", sheetMin: "למזער", sheetMax: "להרחיב", grabPeek: "הרשימה מוקטנת", grabHalf: "חצי מסך", grabFull: "מסך מלא",
-      gpsHeld: "ה-GPS מראה שאתה ב{p}. יש באזור שיבושי GPS, אז לא שינינו את המיקום שלך.", gpsSaved: "המיקום השמור שלך הוא {p}, וזה כנראה שיבוש GPS. אפשר לבחור עיר בהגדרות, או לחכות שה-GPS יחזור.", gpsReal: "אני באמת שם", gpsAt: ["ביירות", "קהיר", "עמאן"],
+      gpsHeld: "ה-GPS מראה שאתה ב{p}. יש באזור שיבושי GPS, אז לא שינינו את המיקום שלך.", gpsSaved: "המיקום השמור שלך הוא {p}, וזה כנראה שיבוש GPS. אפשר לבחור עיר בהגדרות, או לחכות שה-GPS יחזור.", gpsReal: "אני באמת שם", locOld: "המיקום שלך מלפני {t}. המטוסים וההתראות הם לפי המקום הזה.", locNew: "לעדכן מיקום", locAgo: ["{n} דקות", "{n} דקות", "שעתיים", "{n} שעות", "יומיים", "{n} ימים"], gpsAt: ["ביירות", "קהיר", "עמאן"],
       seen: "נראה לפני {s}", passed: "עבר לפני {t}", notComing: "כבר לא בדרך לכאן", noData: "אין עליו מידע עדכני",
       mute: "להשתיק את המטוס הזה ל-24 שעות", waitingAlerts: "{n} התראות מחכות", waitingShort: "מחכות", moreHint: "עוד", lessHint: "פחות", moreAlerts: "עוד {n} התראות הופיעו", moreAlertsSos: "עוד {n} התראות הופיעו, כולל מצוקה", moreAlert1: "עוד התראה אחת הופיעה", moreAlertSos1: "עוד התראת מצוקה אחת הופיעה", muted: "השתקתי את {n} ל-24 שעות. מצוקה עדיין תגיע.",
       solo: "רק המטוס הזה במפה", soloOff: "להציג את כל המטוסים",
@@ -72,7 +72,7 @@
       fAll: "All", fOn: "Filter on: {n} shown · clear", fAllHidden: "The filter is hiding every nearby plane right now.", fClear: "Clear the filter", fOnly: "Only my types · clear", filterLbl: "Filter planes on the map",
       legend: "Legend", mapInfo: "About the map and sources",
       grab: "List height", sheetMin: "Minimize", sheetMax: "Expand", grabPeek: "List minimized", grabHalf: "Half screen", grabFull: "Full screen",
-      gpsHeld: "GPS shows you in {p}. GPS is disrupted in this region, so we kept your location as it was.", gpsSaved: "Your saved location is {p}, probably because GPS was disrupted. You can pick a city in settings, or wait for GPS to recover.", gpsReal: "I'm really there", gpsAt: ["Beirut", "Cairo", "Amman"],
+      gpsHeld: "GPS shows you in {p}. GPS is disrupted in this region, so we kept your location as it was.", gpsSaved: "Your saved location is {p}, probably because GPS was disrupted. You can pick a city in settings, or wait for GPS to recover.", gpsReal: "I'm really there", locOld: "Your location is from {t} ago. Planes and alerts use that place.", locNew: "Update location", locAgo: ["{n} minutes", "{n} minutes", "2 hours", "{n} hours", "2 days", "{n} days"], gpsAt: ["Beirut", "Cairo", "Amman"],
       seen: "seen {s} ago", passed: "passed {t} ago", notComing: "no longer heading here", noData: "no current data",
       mute: "Mute this plane for 24 hours", waitingAlerts: "{n} alerts waiting", waitingShort: "waiting", moreHint: "More", lessHint: "Less", moreAlerts: "{n} more alerts appeared", moreAlertsSos: "{n} more alerts appeared, including an emergency", moreAlert1: "1 more alert appeared", moreAlertSos1: "1 more emergency alert appeared", muted: "Muted {n} for 24 hours. Emergencies still come through.",
       solo: "Only this plane on the map", soloOff: "Show all planes",
@@ -1225,6 +1225,18 @@
     b.addEventListener("click", () => { store.set("sky-gps", Date.now() + 864e5); hideNote(); locate(true); });
     $("note").append(document.createElement("br"), b);
   });
+  // מיקום שמור שלא התעדכן בפתיחה (הרשאה של "רק הפעם", סירוב, או GPS שלא ענה): אומרים בני כמה הוא, ומעדכנים רק בהקשה. פעם אחת בכל פתיחה
+  let oldTold = false;
+  const locOld = safe(() => {
+    const m = Math.round((Date.now() - S.meAt) / 60000);
+    if (oldTold || DEMO || !S.me || S.meManual || !(m >= 30) || document.hidden || !$("welcome").hidden || !$("note").hidden) return;
+    oldTold = true;
+    const [u, n] = m < 90 ? [0, m] : m < 2880 ? [1, Math.round(m / 60)] : [2, Math.round(m / 1440)];
+    note(tx("locOld", { t: L8().locAgo[u * 2 + (n === 2 ? 0 : 1)].replace("{n}", n) }), false, "explain");
+    const b = document.createElement("button"); b.id = "loc-new"; b.textContent = tx("locNew");
+    b.addEventListener("click", () => { hideNote(); locate(true); });
+    $("note").append(document.createElement("br"), b);
+  });
   // גם מיקום שנשמר לפני שההגנה נוספה נבדק בפתיחה, והסנכרון (pushSend) לא שולח אותו
   if (S.me) savedFake();
   window.gpsNote();
@@ -1235,6 +1247,8 @@
   document.addEventListener("visibilitychange", renew); setInterval(renew, 3600000);
 
   // ---------- הפעלה ----------
+  const moveOld = moveMe; window.moveMe = (...a) => { moveOld(...a); oldTold = false; if ($("loc-new")) hideNote(); };
+  const heldOld = () => setTimeout(() => { if (window.geoHold) locOld(); }, 2500); heldOld(); document.addEventListener("visibilitychange", () => { if (!document.hidden) heldOld(); }); setTimeout(locOld, 12000); setTimeout(locOld, 30000);
   const boot = safe(() => {
     applyModes(); navBtn(); navLabel(); chipsBox(); drawChips(); skipLink(); grab(); touchSheets(); alertSwipe(); airportPin(); layersExtra(); stateClasses(); topOffset();
     $("u8-skip") && ($("u8-skip").textContent = tx("skipList"));

@@ -52,7 +52,7 @@ test("2: location banner has accessible X, never in demo, hidden over sheets", (
   assert.match(readFileSync(new URL("../dark.css", import.meta.url), "utf8"), /\.note \.note-x\{position:absolute/);
   assert.doesNotMatch(ideas3, /\.note-x\{/);
   // טוסט נסגר לבד גם עם X וגם עם כפתור פעולה (זמן פעולה, לא לנצח)
-  assert.match(app, /el\.querySelector\?\.\("#loc-btn,#retry-btn"\)/);
+  assert.match(app, /el\.querySelector\?\.\("#loc-btn,#loc-new,#retry-btn"\)/);
   assert.match(app, /armTop\(\$\("note"\), 864e5, 864e5/);
 });
 

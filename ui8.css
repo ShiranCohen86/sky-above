@@ -281,3 +281,5 @@ details.group>:last-child{margin-bottom:12px}
 #settings .hint-fold{border-block:4px solid transparent;margin-bottom:0}
 #settings #cats .hint-fold{border-block-width:13px}
 .nav-alert-badge{inset-inline-end:calc(50% - 36px);white-space:nowrap}
+
+#settings :is(input,select,textarea,button){scroll-margin-block:140px calc(92px + var(--sb))}

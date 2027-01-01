@@ -54,7 +54,7 @@ test("recordPerm persists per permission and a better answer replaces a refusal"
   record("push", "denied");
   assert.deepEqual({ ...answers() }, { loc: "city", push: "denied" });
   // פתיחה חוזרת לא שואלת מיקום על המפה כשכבר ענה, ושינוי רק מהגדרות
-  assert.match(app, /else if \(permAnswers\(\)\.loc\)/);
+  assert.match(app, /!S\.me && !permAnswers\(\)\.loc\) geoQ/);
   assert.match(app, /\$\("inactive"\)\.addEventListener\("click", \(\) => \{ location\.hash = "#settings"; \}\)/);
 });
 
