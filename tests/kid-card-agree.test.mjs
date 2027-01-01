@@ -13,7 +13,7 @@ const NOON = Date.UTC(2026, 5, 21, 9, 40);
 function load(planes, extra = {}) {
   const store = { get: (k, d) => d, set() {} };
   class D extends Date { constructor(...a) { super(...(a.length ? a : [NOON])); } static now() { return NOON; } }
-  const sb = { S: { lang: "he", me: [32.08, 34.78] }, me: [32.08, 34.78], store, planes: new Map(), ACINFO: globalThis.ACINFO, AIRLINES_EN: globalThis.AIRLINES_EN, lookUpOf: globalThis.lookUpOf,
+  const sb = { S: { lang: "he", me: [32.08, 34.78] }, me: [32.08, 34.78], store, planes: new Map(), ACINFO: globalThis.ACINFO, AIRLINES_EN: globalThis.AIRLINES_EN, lookUpOf: globalThis.lookUpOf, eyeOk: globalThis.eyeOk, mins: s => Math.round(s / 60) + " דק׳",
     OVER_KM: 3, DEMO: false, fetch: () => new Promise(() => {}), API_URL: "", AbortSignal, EXTRA: new Map(), picked: null, esc: s => String(s), Date: D, Intl,
     nearestPlanes: () => planes, planeGroup: () => "narrow", groupColor: () => "#000", planeShape: () => "", typeName: p => p.info.en || p.t, dir: () => "צפון",
     t: (k, v) => k === "look" ? "הסתכל לכיוון " + v.d : UP[k.slice(3)],

@@ -19,7 +19,7 @@ test("settings: exactly 4 grouped rows, info first, open state persisted, second
   assert.match(ui8, /setU\("setOpen", open\)/);
   assert.match(ui8, /const open = Array\.isArray\(U\(\)\.setOpen\) \? U\(\)\.setOpen : \[\]/);
   // status lines are computed from real settings, never invented
-  assert.match(ui8, /tx\("subAlerts", \{ n, km: S\.near, lead: S\.lead \}\)/);
+  assert.match(ui8, /tx\("subAlerts", \{ x, km: S\.near, lead: S\.lead \}\)/);
   assert.match(ui8, /tx\("subQuiet", \{ from: hh\(S\.quietFrom\), to: hh\(S\.quietTo\) \}\)/);
 });
 

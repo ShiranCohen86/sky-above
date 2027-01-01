@@ -4,32 +4,31 @@
   if (typeof window === "undefined" || window.skyNow) return;
   const TX = {
     he: {
-      now: "עכשיו", coll: "האוסף שלי", n0: "אין מטוסים בשמיים שלך", n1: "מטוס אחד בשמיים שלך", nN: "{n} מטוסים בשמיים שלך",
+      now: "עכשיו", coll: "האוסף שלי", n0: "אין עכשיו מטוס שאפשר לראות מכאן", n1: "מטוס אחד שאפשר לראות מכאן", nN: "{n} מטוסים שאפשר לראות מכאן",
       inT: "מעליך בעוד {t}", over: "עובר מעליך עכשיו", near: "הכי קרוב עכשיו, לא עובר מעליך", lowNote: "מטוסים נמוכים ומסוקים לא תמיד מופיעים כאן.",
       fromTo: "{a} אל {b}", up: "להסתכל ישר למעלה", look: "להסתכל ל{d}", low: "נמוך בשמיים", mid: "באמצע השמיים", high: "גבוה בשמיים", away: "{k} ק\"מ ממך",
       remind: "להזכיר לי", reminded: "התזכורת פעילה", fixed: "יש לך מעקב קבוע אחרי המטוס הזה.", remSwap: "התזכורת הקודמת בוטלה.", remOn: "נתריע לך כשהמטוס יתקרב.", remOnApp: "נתריע לך כשהמטוס יתקרב, אם האפליקציה פתוחה. כדי לקבל התראה גם כשהיא סגורה, אפשר להפעיל התראות לטלפון בהגדרות.", more: "לראות במפה",
       loadT: "מחפשים מטוסים מעליך", loadS: "זה לוקח כמה שניות.",
       offT: "אין חיבור לנתוני הטיסות", offS: "ננסה שוב לבד. המטוסים יחזרו לשמיים כשיהיה חיבור.", retry: "לנסות שוב",
-      emptyT: "השמיים שלך ריקים עכשיו", emptyS: "ברגע שמטוס יתקרב הוא יופיע כאן.", toMap: "לפתוח את המפה",
+      tooLow: "עוד לא רואים אותו: נמוך מדי באופק", emptyT: "לא קיבלנו כרגע נתונים על מטוס קרוב", emptyS: "ייתכן שיש מטוס שהמקור שלנו לא רואה. ברגע שנקבל נתונים הוא יופיע כאן.", farT: "עכשיו אין מטוס שאפשר לראות מכאן", farS: "יש {n} במפה, רחוקים או נמוכים מדי באופק.", farS1: "יש מטוס אחד במפה, רחוק או נמוך מדי באופק.", nextS: "הבא שאולי אפשר יהיה לראות: {x}, בעוד {t}.", toMap: "לפתוח את המפה",
       locT: "איפה להסתכל?", locS: "עם המיקום שלך נראה איזה מטוס עובר מעליך ולאן להסתכל.", gps: "להשתמש במיקום שלי", cancel: "ביטול", city: "לבחור יישוב", cityL: "שם היישוב",
       deg: "{d} מעלות מעל האופק", sky: "השמיים עכשיו"
     },
     en: {
-      now: "Now", coll: "Collection", n0: "No planes in your sky", n1: "1 plane in your sky", nN: "{n} planes in your sky",
+      now: "Now", coll: "Collection", n0: "No plane you can see from here now", n1: "1 plane you can see from here", nN: "{n} planes you can see from here",
       inT: "Above you in {t}", over: "Passing above you now", near: "Closest now, not passing above you", lowNote: "Low-flying planes and helicopters do not always appear here.",
       fromTo: "{a} to {b}", up: "Look straight up", look: "Look {d}", low: "low in the sky", mid: "halfway up the sky", high: "high in the sky", away: "{k} km from you",
       remind: "Remind me", reminded: "Reminder is on", fixed: "You already follow this plane.", remSwap: "The previous reminder was cancelled.", remOn: "We'll alert you when the plane gets close.", remOnApp: "We'll alert you when the plane gets close, while the app is open. To get it when the app is closed too, turn on phone notifications in settings.", more: "Show on the map",
       loadT: "Looking for planes above you", loadS: "This takes a few seconds.",
       offT: "No connection to flight data", offS: "We'll keep trying. The planes come back to the sky when there is a connection.", retry: "Try again",
-      emptyT: "Your sky is empty right now", emptyS: "As soon as a plane gets close it will show up here.", toMap: "Open the map",
+      tooLow: "You can't see it yet: too low on the horizon", emptyT: "We have no data on a nearby plane right now", emptyS: "There may be a plane our source does not see. It will show up here as soon as we get data.", farT: "No plane you can see from here right now", farS: "There are {n} on the map, too far or too low on the horizon.", farS1: "There is 1 plane on the map, too far or too low on the horizon.", nextS: "Next one you may be able to see: {x}, in {t}.", toMap: "Open the map",
       locT: "Where should you look?", locS: "With your location we can show which plane passes above you and where to look.", gps: "Use my location", cancel: "Cancel", city: "Choose a town", cityL: "Town name",
       deg: "{d} degrees above the horizon", sky: "The sky now"
     }
   };
-  const SEE_KM = 60, MIN_ELEV = 4, HALF = 75, OLD_S = 60, SHOW_MAX = 7, SIDE = 40;
+  const HALF = 75, OLD_S = 60, SHOW_MAX = 7, SIDE = 40;
 
   // ---------- חישוב בלבד, בלי דף ----------
-  const elevOf = (altM, km) => altM > 0 && km >= 0 ? Math.atan2(altM, km * 1000) * 180 / Math.PI : null;
   const turn = (a, b) => ((a - b + 540) % 360) - 180; // כמה צריך להסתובב מ-b אל a, בין 180- ל-180
   // מקום על המסך באחוזים: שמאל וימין לפי הכיוון, למעלה ולמטה לפי הזווית מעל האופק. null = מאחורי הגב
   function project(bearing, elev, centre) {
@@ -38,18 +37,23 @@
   }
   // מרכז המבט: אחת משמונה רוחות. מתחלף רק כשהמטוס כבר בצד, כדי שהשמיים לא יקפצו
   const centreFor = (bearing, was) => was != null && Math.abs(turn(bearing, was)) <= 40 ? was : Math.round(bearing / 45) * 45 % 360;
-  const seen = p => !p.stale && !p.gnd && p.km <= SEE_KM && Number.isFinite(p.bearing) && elevOf(p.altM, p.km) >= MIN_ELEV;
   // אותם מסננים של ההתראות: מטוס על הקרקע או עם מיקום לא אמין לא "עובר מעליך"
   const flying = p => !p.stale && !p.gnd && !p.suspect && Number.isFinite(p.bearing) && (typeof alertableOf !== "function" || alertableOf(p));
+  // "השמיים שלך": מטוס שאפשר לראות בעין (eyeOk ב-cats.js, אחד לכל האפליקציה) ושהנתון שלו אמין. אותו כלל למונה, לציור ולכרטיס (SCAN-H)
+  const seen = p => flying(p) && eyeOk(p.altM, p.km);
+  // מי הבא שאפשר יהיה לראות: לפי הנקודה הכי קרובה במעבר, בחצי השעה הקרובה
+  const nextSeen = l => l.filter(p => flying(p) && !seen(p) && p.motionKnown && p.cpaT > 0 && p.cpaT < 1800 && eyeOk(p.altM, p.cpaKm)).sort((a, b) => a.cpaT - b.cpaT)[0] || null;
   // המטוס של הכרטיס: מי שמעליך עכשיו, אחריו מי שיגיע ראשון, ואם אין, הקרוב ביותר שאפשר לראות
   function choose(list) {
-    const ok = list.filter(p => seen(p) && flying(p));
+    const ok = list.filter(seen);
     const best = (arr, f) => arr.reduce((m, p) => !m || f(p) < f(m) ? p : m, null);
     const over = best(list.filter(p => flying(p) && p.km <= OVER_KM), p => p.km); // גם נמוך מאוד או בלי גובה ידוע: הוא מעליך
     const next = best(list.filter(p => flying(p) && p.motionKnown && p.cpaT > 0 && p.cpaT < 3600 && p.cpaKm <= OVER_KM), p => p.cpaT);
     const p = over || next || best(ok, x => x.km); if (!p) return null;
     return { p, kind: p.km <= OVER_KM ? "over" : p.motionKnown && p.cpaT > 0 && p.cpaT < 3600 && p.cpaKm <= OVER_KM ? "next" : "near" };
   }
+  // המונה אומר כמה אפשר לראות עכשיו. מטוס שבדרך ועוד נמוך לא נספר; מטוס שמעליך בלי גובה ידוע כן
+  const countOf = (near, m) => near.length + (m?.kind === "over" && m.p.altM == null ? 1 : 0);
   const stateOf = ({ demo, loc, at, now, online, fails }) => demo ? "ok" : !loc ? "loc" : !at ? fails || !online ? "off" : "load" : now - at > OLD_S * 1000 ? fails || !online ? "off" : "load" : "ok";
   const skyOf = sun => sun < -6 ? "night" : sun < 6 ? "dusk" : "day";
   // תזכורת היא מעקב אחרי מטוס אחד עם תוקף (till), ואחת בכל פעם. התוקף נשמר על המעקב עצמו, ולכן מעקב בלי תוקף הוא תמיד קבוע ולא נמחק
@@ -69,7 +73,7 @@
     if (kids && at >= 0) { kids[1] = "mine"; ITEMS.splice(ITEMS.indexOf(kids), 1); ITEMS.splice(ITEMS.findIndex(i => i[1] === "mine"), 0, kids); }
     INSIGHTS.length = 0; // הכרטיסים האלה הם עכשיו המסך "עכשיו", והכלים שלהם חוזרים לשורות רגילות
   }
-  window.skyNow = { collection, remindFor, remindOver, project, centreFor, choose, stateOf, elevOf, skyOf, seen };
+  window.skyNow = { collection, remindFor, remindOver, project, centreFor, choose, stateOf, elevOf, skyOf, seen, nextSeen, countOf };
   if (typeof document === "undefined" || !document.getElementById?.("nav-closest")) return;
 
   // ---------- המסך ----------
@@ -172,8 +176,13 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
       .then(j => { if (!j || x.routeCall !== call) return; x.noRoute = !(j.route?.from && j.route.to); if (!x.noRoute) { x.route = j.route; draw(); } }).catch(() => {});
   }
   const city = a => a?.city || a?.name || a?.iata || "";
-  const lookTxt = p => { const e = elevOf(p.altM, p.km); if (e == null) return tx("look", { d: dir(p.bearing) }); if (p.km < 1 || e > 75) return tx("up"); const u = lookUpOf(p.altM, p.km); return tx("look", { d: dir(p.bearing) }) + (u ? ", " + tx(u) : ""); };
+  const lookTxt = p => { const e = elevOf(p.altM, p.km); if (e != null && !eyeOk(p.altM, p.km)) return tx("tooLow"); if (e == null) return tx("look", { d: dir(p.bearing) }); if (p.km < 1 || e > 75) return tx("up"); const u = lookUpOf(p.altM, p.km); return tx("look", { d: dir(p.bearing) }) + (u ? ", " + tx(u) : ""); };
   const btn = (a, k, pri, pressed) => `<button class="btn3${pri ? " pri" : ""}" data-a="${a}"${pressed == null ? "" : ` aria-pressed="${pressed}"`}>${esc(tx(k))}</button>`;
+  // SCAN-74: אין נתונים על מטוס קרוב, או שיש מטוסים במפה ולא רואים אותם מכאן. אלה שני דברים שונים
+  function emptyCard(list) {
+    const n = list.filter(p => !p.stale && p.km <= 90).length, nx = nextSeen(list), b = btn("map", "toMap", 1); if (!n) return plain("emptyT", "emptyS", b);
+    return `<h2>${esc(tx("farT"))}</h2><p class="s">${esc(tx(n > 1 ? "farS" : "farS1", { n }))}</p>${nx ? `<p class="look">${esc(tx("nextS", { x: "\u2068" + label(nx) + "\u2069", t: mins(nx.cpaT) }))}</p>` : ""}<div class="now-b">${b}</div>`;
+  }
   const plain = (t, s, b) => `<h2>${esc(tx(t))}</h2><p class="s">${esc(tx(s))}</p>${b ? `<div class="now-b">${b}</div>` : ""}`;
 
   function planeCard({ p, kind }) {
@@ -224,12 +233,12 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
     box.dataset.st = st;
     sky.dataset.sky = skyOf(typeof window.sunAlt === "function" ? window.sunAlt(me[0], me[1], Date.now()) : 30);
     sky.setAttribute("aria-label", tx("sky"));
-    const n = near.length + (main && !near.includes(main.p) ? 1 : 0); nBox.hidden = st !== "ok"; const nt = tx(n > 1 ? "nN" : "n" + n, { n }); if (nBox.textContent !== nt) nBox.textContent = nt;
+    const n = countOf(near, main); nBox.hidden = st !== "ok"; const nt = tx(n > 1 ? "nN" : "n" + n, { n }); if (nBox.textContent !== nt) nBox.textContent = nt;
     src.hidden = st !== "ok"; const age = $("status").textContent; if (src.firstChild.textContent !== age) src.firstChild.textContent = age; // גיל הנתון, "חלק מהמקורות", ובלחיצה המקורות
     drawSky(list);
     if (main) loadRoute(main.p);
     const html = st === "loc" ? cityOn ? plain("locT", "locS", btn("gps", "gps", 1) + btn("nocity", "cancel")).replace('<div class="now-b">', `<div class="welcome-city"><label><span>${esc(tx("cityL"))}</span><select id="now-city" hidden></select><small class="now-wait">${esc(t("loading"))}</small></label></div>$&`) : plain("locT", "locS", btn("gps", "gps", 1) + btn("city", "city")) : st === "load" ? plain("loadT", "loadS") : st === "off" ? plain("offT", "offS", btn("retry", "retry", 1))
-      : (main ? planeCard(main) : plain("emptyT", "emptyS", btn("map", "toMap", 1))) + (globalThis.oneSrc?.() ? `<p class="now-low">${esc(tx("lowNote"))}</p>` : ""); // מקור אחד בלבד: רואה פחות מטוסים נמוכים
+      : (main ? planeCard(main) : emptyCard(list)) + (globalThis.oneSrc?.() ? `<p class="now-low">${esc(tx("lowNote"))}</p>` : ""); // מקור אחד בלבד: רואה פחות מטוסים נמוכים
     if (st !== "loc") cityOn = false;
     const f = document.activeElement?.closest?.("#now [data-a]")?.dataset.a;
     if (put(card, html) && f) (card.querySelector(`[data-a="${f}"]`) || card.querySelector("[data-a]"))?.focus({ preventScroll: true });

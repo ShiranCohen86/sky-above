@@ -24,7 +24,7 @@
       noiseHint: "שלוש דרכים לראות רעש מטוסים: מה שעובר עכשיו, מה צפוי בחצי השעה הקרובה, וסיכום של החודש.",
       kids: "מרכז הילדים", fb: "לשלוח לנו משוב",
       fMil: "צבאי", fHeli: "מסוק", fWide: "רחב גוף", fSos: "מצוקה", fFol: "במעקב",
-      fAll: "הכול", fOn: "מסנן פעיל: {n} מוצגים · ניקוי", fAllHidden: "המסנן מסתיר עכשיו את כל המטוסים הקרובים.", fClear: "לנקות את המסנן", fOnly: "רק הסוגים שלי · ניקוי", filterLbl: "סינון מטוסים במפה",
+      ofN: "{n} מתוך {m}", fAll: "הכול", fOn: "מסנן פעיל: {n} מוצגים · ניקוי", fAllHidden: "המסנן מסתיר עכשיו את כל המטוסים הקרובים.", fClear: "לנקות את המסנן", fOnly: "רק הסוגים שלי · ניקוי", filterLbl: "סינון מטוסים במפה",
       legend: "מקרא", mapInfo: "על המפה והמקורות",
       grab: "גובה הרשימה", sheetMin: "למזער", sheetMax: "להרחיב", grabPeek: "הרשימה מוקטנת", grabHalf: "חצי מסך", grabFull: "מסך מלא",
       gpsHeld: "ה-GPS מראה שאתה ב{p}. יש באזור שיבושי GPS, אז לא שינינו את המיקום שלך.", gpsSaved: "המיקום השמור שלך הוא {p}, וזה כנראה שיבוש GPS. אפשר לבחור עיר בהגדרות, או לחכות שה-GPS יחזור.", gpsReal: "אני באמת שם", locOld: "המיקום שלך מלפני {t}. המטוסים וההתראות הם לפי המקום הזה.", locNew: "לעדכן מיקום", locAgo: ["{n} דקות", "{n} דקות", "שעתיים", "{n} שעות", "יומיים", "{n} ימים"], gpsAt: ["ביירות", "קהיר", "עמאן"],
@@ -34,7 +34,7 @@
       delWhat: "המחיקה מסירה מהטלפון ומהשרת כל מה שקשור אליך. תגובות ונתוני שימוש אנונימיים נמחקים רק בתאריך שלהם. אם המנהל כבר הוריד עותק גיבוי מוצפן, הוא נשאר אצלו, והמיקום בו מעוגל לכ-1 ק\"מ.", delMore: "מה נשמר ולכמה זמן",
       locClear: "🧹 ניקוי המיקום", locSure: "בטוח? ללחוץ שוב לניקוי", locClearHint: "מוחק את המיקום מהטלפון ומהשרת ואת מפת החום, ומכבה התראות לטלפון. מקומות ששמרת נשארים.", locBusy: "מנקה…", locFail: "לא התקבל אישור מהשרת, אז המיקום לא נמחק. נסה שוב כשיש חיבור.",
       gAlerts: "התראות מעליי", gVoice: "קול ושקט", gMap: "מפה ומקומות", gLoc: "מיקום ומקומות שמורים", gKids: "ילדים וכיתה", gApp: "אפליקציה ופרטיות",
-      subAlerts: "{n} סוגים · עד {km} ק\"מ · {lead} דק׳ לפני", subAlertsNone: "לא נבחרו סוגים · עד {km} ק\"מ",
+      subAlerts: "{x} · עד {km} ק\"מ · {lead} דק׳ לפני", subAlertsNone: "לא נבחרו סוגים · עד {km} ק\"מ",
       subSound: "צליל דולק", subSoundOff: "צליל כבוי", subVoice: "הקראה דולקת ({style})", subVoiceOff: "הקראה כבויה", subPushOff: "התראות לטלפון כבויות", dist: "מרחק מתל אביב", overTlv: "עובר מעל תל אביב עכשיו", fromTlv: "מתל אביב: {x}", voiceTower: "מגדל", voiceReg: "רגיל",
       subQuiet: "שקט מ-{from} עד {to}", subQuietOff: "בלי שעות שקט",
       subPlaces: "{n} מקומות שמורים", subPlacesNone: "אין מקומות שמורים",
@@ -69,7 +69,7 @@
       noiseHint: "Three ways to look at plane noise: what's passing now, what's expected in the next half hour, and a monthly summary.",
       kids: "Kids center", fb: "Send us feedback",
       fMil: "Military", fHeli: "Helicopter", fWide: "Wide-body", fSos: "Emergency", fFol: "Followed",
-      fAll: "All", fOn: "Filter on: {n} shown · clear", fAllHidden: "The filter is hiding every nearby plane right now.", fClear: "Clear the filter", fOnly: "Only my types · clear", filterLbl: "Filter planes on the map",
+      ofN: "{n} of {m}", fAll: "All", fOn: "Filter on: {n} shown · clear", fAllHidden: "The filter is hiding every nearby plane right now.", fClear: "Clear the filter", fOnly: "Only my types · clear", filterLbl: "Filter planes on the map",
       legend: "Legend", mapInfo: "About the map and sources",
       grab: "List height", sheetMin: "Minimize", sheetMax: "Expand", grabPeek: "List minimized", grabHalf: "Half screen", grabFull: "Full screen",
       gpsHeld: "GPS shows you in {p}. GPS is disrupted in this region, so we kept your location as it was.", gpsSaved: "Your saved location is {p}, probably because GPS was disrupted. You can pick a city in settings, or wait for GPS to recover.", gpsReal: "I'm really there", locOld: "Your location is from {t} ago. Planes and alerts use that place.", locNew: "Update location", locAgo: ["{n} minutes", "{n} minutes", "2 hours", "{n} hours", "2 days", "{n} days"], gpsAt: ["Beirut", "Cairo", "Amman"],
@@ -79,7 +79,7 @@
       delWhat: "Deletes everything linked to you, on the phone and the server. Anonymous feedback and usage data go only on their own date. If the admin already downloaded an encrypted backup, that copy stays with them, with your location rounded to about 1 km.", delMore: "What is kept and for how long",
       locClear: "🧹 Clear my location", locSure: "Sure? Tap again to clear", locClearHint: "Deletes it from phone and server, clears the heat map and turns phone notifications off. Saved places stay.", locBusy: "Clearing…", locFail: "There was no confirmation from the server, so your location was not deleted. Try again when you're online.",
       gAlerts: "Overhead alerts", gVoice: "Voice & quiet", gMap: "Map & places", gLoc: "Location & saved places", gKids: "Kids and classroom", gApp: "App and privacy",
-      subAlerts: "{n} types · within {km} km · {lead} min before", subAlertsNone: "No types picked · within {km} km",
+      subAlerts: "{x} · within {km} km · {lead} min before", subAlertsNone: "No types picked · within {km} km",
       subVoice: "{style} voice", subVoiceOff: "Voice off", voiceTower: "Tower", voiceReg: "Normal",
       subSound: "Sound on", subSoundOff: "Sound off", subPushOff: "Phone alerts off", dist: "Distance from Tel Aviv", overTlv: "Passing over Tel Aviv now", fromTlv: "From Tel Aviv: {x}",
       subQuiet: "Quiet {from} to {to}", subQuietOff: "No quiet hours",
@@ -395,6 +395,8 @@
     ["sos", "fSos", p => !!p.sos], ["fol", "fFol", p => !!p.followed || isWatched(p) || hexWatched(p.hex)]];
   let flt = new Set((() => { try { return JSON.parse(sessionStorage.getItem("sky-u8f") || "[]"); } catch { return []; } })().filter(k => FILTERS.some(f => f[0] === k)));
   const fltOn = () => flt.size > 0, seenF = {};
+  // SCAN-H: בסינון פעיל המונה במפה אומר כמה מתוך כמה, לפי אותו כלל של הרשימה
+  globalThis.cntOf = n => { if (!fltOn() && !S.only) return n; const live = [...planes.values()].filter(p => p.km <= 90 && !p.stale); return live.length ? tx("ofN", { n: live.filter(p => (!S.only || p.hot) && passes(p)).length, m: live.length }) : n; };
   const passes = p => !fltOn() || FILTERS.some(([k, , f]) => flt.has(k) && f(p));
   const saveFlt = () => { try { sessionStorage.setItem("sky-u8f", JSON.stringify([...flt])); } catch {} };
   function chipsBox() {
@@ -860,8 +862,8 @@
   function groupSubs() {
     const body = document.querySelector("#settings .setbody"); if (!body) return;
     const set = (key, text) => { const el = body.querySelector(`[data-u8g2="${key}"] .u8-gsub`); if (el && el.textContent !== text) el.textContent = text; };
-    const n = Array.isArray(S.alerts) ? S.alerts.length : 0;
-    set("alerts", (pushLive || DEMO ? "" : tx("subPushOff") + " · ") + (n ? tx("subAlerts", { n, km: S.near, lead: S.lead }) : tx("subAlertsNone", { km: S.near })));
+    const x = window.skyLess?.summary ? window.skyLess.summary() : CATS.filter(c => S.alerts?.includes(c.id)).map(catName).join(", ");
+    set("alerts", (pushLive || DEMO ? "" : tx("subPushOff") + " · ") + (x ? tx("subAlerts", { x, km: S.near, lead: S.lead }) : tx("subAlertsNone", { km: S.near })));
     set("voice", tx(S.sound ? "subSound" : "subSoundOff") + " · " + (S.voice ? tx("subVoice", { style: tx(S.voiceStyle === "tower" ? "voiceTower" : "voiceReg") }) : tx("subVoiceOff"))
       + " · " + (quietOn() ? tx("subQuiet", { from: hh(S.quietFrom), to: hh(S.quietTo) }) : tx("subQuietOff")));
     const layer = $("layer")?.selectedOptions?.[0]?.textContent?.trim();

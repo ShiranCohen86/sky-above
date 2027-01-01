@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 const read = f => readFileSync(new URL("../" + f, import.meta.url), "utf8");
-const load = () => { const sb = { console, Math, OVER_KM: 3, HEX_MAX: 10 }; sb.window = sb; vm.createContext(sb); vm.runInContext(read("now.js"), sb); return sb.skyNow; };
+import "../lib/alerts.mjs"; // cats.js
+const { elevOf, eyeOk, lookUpOf } = globalThis;
+const load = (more = {}) => { const sb = { console, Math, OVER_KM: 3, HEX_MAX: 10, elevOf, eyeOk, lookUpOf, ...more }; sb.window = sb; vm.createContext(sb); vm.runInContext(read("now.js"), sb); return sb.skyNow; };
 const N = load(), plain = x => JSON.parse(JSON.stringify(x));
 const plane = o => ({ hex: "a00001", stale: false, motionKnown: true, km: 20, bearing: 270, altM: 6000, cpaT: 120, cpaKm: 1, ...o });
 

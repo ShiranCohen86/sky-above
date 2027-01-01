@@ -73,7 +73,7 @@ test("main info without scrolling: SOS, alert-why, route, sky sentence, 4 stats"
   assert.deepEqual([...stats.matchAll(/t\("(\w+)"\)/g)].map(m => m[1]).filter(k => ["dist", "alt", "speed", "relLbl"].includes(k)),
     ["dist", "alt", "speed", "relLbl"]); // שלב 2: מרחק/גובה/מהירות/אמינות ב-peek, כיוון מקופל
   assert.doesNotMatch(stats, /vspeed|reg/); // קצב טיפוס ורישום כפול יצאו מהראשי
-  assert.match(css, /\.stats\{display:grid;grid-template-columns:repeat\(4,1fr\)/);
+  assert.match(css, /\.stats\{display:grid;grid-template-columns:1fr 1fr;/); assert.equal(css.match(/\.stats[^{}]*\{[^}]*grid-template-columns/g).length, 1, "MUSE-33: two columns at every width, so a long value never covers its neighbour");
   assert.doesNotMatch(live, /class="tags"|trailkey|fact/); // צ'יפים/מקרא/עובדה לא דוחקים
   const det = app.match(/const detHtml = `([\s\S]*?)`;/)[1];
   for (const part of ["vspeed", 'class="tags"', "trailkey", "fact"]) assert.ok(det.includes(part), `${part} not in details`);

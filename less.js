@@ -17,15 +17,19 @@
   const groupState = (on, ids) => { const n = ids.filter(i => on.includes(i)).length; return !n ? "off" : n === ids.length ? "on" : "part"; };
   const groupWant = (on, ids) => groupState(on, ids) !== "on";
   const groupSet = (on, ids, want) => want ? [...new Set([...on, ...ids])] : on.filter(x => !ids.includes(x));
+  // SCAN-F: הסיכום נבנה מאותם מתגים שרואים: שורות למעלה, קבוצות, ומה שתחת "מתקדם". קבוצה חלקית כתובה עם מה שדלוק בה
+  const summaryOf = (on, name, group) => [...TOP.filter(i => on.includes(i)).map(name),
+    ...GROUPS.map(([k, ids]) => { const st = groupState(on, ids); return st === "off" ? "" : st === "on" ? group(k) : `${group(k)} (${group("only")} ${ids.filter(i => on.includes(i)).map(name).join(", ")})`; }),
+    ...MORE.filter(i => on.includes(i)).map(name)].filter(Boolean).join(", ");
   const noteOk = (kind, acted, waiting) => kind !== "win" || acted || waiting;
-  window.skyLess = { noteOk, items, GROUPS, TOP, MORE, INSIDE, OUT, groupState, groupSet, groupWant };
+  window.skyLess = { noteOk, items, GROUPS, TOP, MORE, INSIDE, OUT, summaryOf, groupState, groupSet, groupWant };
   if (typeof document === "undefined" || !document.getElementById?.("nav-closest")) return;
 
   const TX = {
     he: { g_mil: "צבאיים", g_heli: "מסוקים", g_big: "גדולים וענקים", g_pax: "מטוסי נוסעים", g_small: "קטנים ומנהלים", d_mil: "מטוסי קרב ומטוסים צבאיים", d_big: "רחבי גוף, ג'מבו, 4 מנועים ומטען", d_pax: "כולל חברות ישראליות ומטוסי מדחף", d_small: "מטוסים קטנים ומטוסי מנהלים",
-      part: "רק: {x}", types: "סוגי מטוסים", adv: "מתקדם", advH: "רדיוס, תנאים נוספים ובדיקת התראות", filter: "סינון", only: "רק הסוגים שלי", up: "עולה", down: "יורד", more: "עוד כאן" },
+      part: "רק: {x}", s_only: "רק", s_over: "מעליי", s_sos: "מצוקה", open: "לבחור מה בתוך {x}", types: "סוגי מטוסים", adv: "מתקדם", advH: "רדיוס, תנאים נוספים ובדיקת התראות", filter: "סינון", only: "רק הסוגים שלי", up: "עולה", down: "יורד", more: "עוד כאן" },
     en: { g_mil: "Military", g_heli: "Helicopters", g_big: "Large and giant", g_pax: "Airliners", g_small: "Small and business", d_mil: "Fighter jets and military aircraft", d_big: "Wide-body, jumbo, 4 engines and cargo", d_pax: "Including Israeli airlines and propeller planes", d_small: "Small planes and business jets",
-      part: "Only: {x}", types: "Plane types", adv: "Advanced", advH: "Distance, more conditions and alert checks", filter: "Filter", only: "Only my types", up: "climbing", down: "descending", more: "Also here" }
+      part: "Only: {x}", s_only: "only", s_over: "Overhead", s_sos: "Emergency", open: "Choose what is in {x}", types: "Plane types", adv: "Advanced", advH: "Distance, more conditions and alert checks", filter: "Filter", only: "Only my types", up: "climbing", down: "descending", more: "Also here" }
   };
   window.skyLess.TX = TX;
   const tx = k => TX[S.lang][k] ?? k, safe = f => function () { try { return f.apply(this, arguments); } catch (e) { if (window.skyUi8Debug) console.error(e); } };
@@ -47,21 +51,34 @@ html.sky3 #settings label:has(>input.sw:indeterminate)::after{content:"חלקי"
 html.sky3[lang=en] #settings label:has(>input.sw)::after{content:"Off";content:"Off" / ""}
 html.sky3[lang=en] #settings label:has(>input.sw:checked)::after{content:"On";content:"On" / ""}
 html.sky3[lang=en] #settings label:has(>input.sw:indeterminate)::after{content:"Partly on";content:"Partly on" / ""}
-html.sky3 input.sw:indeterminate::after{content:"–";inset-inline-start:17px;color:var(--acc)}
+html.sky3 input.sw:indeterminate::before{background:color-mix(in srgb,var(--warn-tx) 70%,var(--solid));border-color:var(--warn-tx)}
+html.sky3 input.sw:indeterminate::after{content:"–";inset-inline-start:17px;color:var(--warn-tx)}
+#settings .less-g{cursor:default}.less-g label{display:flex;align-items:center;gap:10px;cursor:pointer}
+#settings .less-o{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;min-height:48px;text-align:start;color:var(--text);font-family:inherit;font-weight:inherit}
+.less-o i{flex:none;width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}.less-o[aria-expanded=true] i{transform:rotate(-135deg)}
+.less-sub{margin-inline-start:12px;padding-inline-start:12px;border-inline-start:2px solid var(--line)}.less-sub[hidden]{display:none}
 html[dir=rtl] .ac .cs i{direction:rtl}.less-d{display:block;color:var(--muted);font-size:var(--fs-2);font-weight:400}`;
   document.head.appendChild(css);
 
   // ---------- סוגי ההתראות ----------
   const catRow = c => `<label class="cat"><span class="nm">${esc(catName(c))}</span><input type="checkbox" class="sw" data-cat="${c.id}"${S.alerts.includes(c.id) ? " checked" : ""}></label>`;
   const byId = id => CATS.find(c => c.id === id);
-  const baseCats = drawCats;
+  const baseCats = drawCats, opened = new Set(); // קבוצות פתוחות, עד שיוצאים מהאפליקציה
+  window.skyLess.summary = () => summaryOf(Array.isArray(S.alerts) ? S.alerts : [], id => TX[S.lang]["s_" + id] || catName(byId(id)), k => tx(k === "only" ? "s_only" : "g_" + k));
   drawCats = function () {
     baseCats.apply(this, arguments);
-    const grp = ([k, ids]) => { const st = groupState(S.alerts, ids), d = st === "part" ? tx("part").replace("{x}", ids.filter(i => S.alerts.includes(i)).map(i => catName(byId(i))).join(", ")) : TX[S.lang]["d_" + k] || ""; return `<label class="cat"><span class="nm">${esc(tx("g_" + k))}${d ? `<small class="less-d">${esc(d)}</small>` : ""}</span><input type="checkbox" class="sw" data-grp="${k}"${st === "off" ? "" : " checked"}></label>`; };
+    const grp = ([k, ids]) => { const st = groupState(S.alerts, ids), d = st === "part" ? tx("part").replace("{x}", ids.filter(i => S.alerts.includes(i)).map(i => catName(byId(i))).join(", ")) : TX[S.lang]["d_" + k] || ""; const nm = `${esc(tx("g_" + k))}${d ? `<small class="less-d">${esc(d)}</small>` : ""}`, sw = `<input type="checkbox" class="sw" data-grp="${k}"${st === "off" ? "" : " checked"}`;
+      if (ids.length < 2) return `<label class="cat"><span class="nm">${nm}</span>${sw}></label>`;
+      const o = opened.has(k); // SCAN-G: השם פותח את הסוגים שבפנים, והמתג מדליק או מכבה את כולם
+      return `<div class="cat less-g"><button type="button" class="nm less-o" data-open="${k}" aria-expanded="${o}" aria-controls="less-g-${k}" aria-label="${esc(tx("open").replace("{x}", tx("g_" + k)) + (d ? ". " + d : ""))}"><i aria-hidden="true"></i><span>${nm}</span></button><label>${sw} aria-label="${esc(tx("g_" + k))}"></label></div><div class="less-sub" id="less-g-${k}"${o ? "" : " hidden"}>${ids.map(id => catRow(byId(id))).join("")}</div>`; };
     $("cats").innerHTML = TOP.map(id => catRow(byId(id))).join("") + `<p class="hint">${esc(t("sosNote"))}</p><h3 class="cat-h">${esc(tx("types"))}</h3>` + GROUPS.map(grp).join("");
     for (const [k, ids] of GROUPS) { const b = $("cats").querySelector(`[data-grp="${k}"]`); if (b) b.indeterminate = groupState(S.alerts, ids) === "part"; }
     const m = $("less-cats"); if (m) m.innerHTML = MORE.map(id => catRow(byId(id))).join("");
   };
+  document.addEventListener("click", safe(e => {
+    const k = e.target.closest?.("[data-open]")?.dataset.open; if (!k) return;
+    opened.has(k) ? opened.delete(k) : opened.add(k); drawCats(); document.querySelector(`[data-open="${k}"]`)?.focus();
+  }));
   document.addEventListener("change", safe(e => {
     const g = e.target.dataset?.grp, c = e.target.closest?.("#less-cats") && e.target.dataset.cat; if (!g && !c) return;
     const ids = g ? GROUPS.find(x => x[0] === g)[1] : [c];
