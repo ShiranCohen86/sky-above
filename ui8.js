@@ -19,7 +19,7 @@
       disc: "גלו", discH: "גלו", close: "סגירה",
       sNow: "עכשיו", sTlv: "נתב\"ג", sMine: "השמיים שלי", sPlay: "משחק", sSpecial: "מיוחד", sLabs: "מעבדה",
       labsHint: "כלים חדשים שעוד לומדים איך הם עובדים. אפשר לנסות, ואם משהו מוזר, לספר לנו.",
-      showAll: "להציג גם כלים שלא רלוונטיים עכשיו", hideCtx: "להסתיר כלים שלא רלוונטיים עכשיו", ctxOff: "לא רלוונטי עכשיו",
+      showAll: "להציג גם כלים שלא רלוונטיים עכשיו", hideCtx: "להסתיר כלים שלא רלוונטיים עכשיו", ctxOff: "לא רלוונטי עכשיו", lowNote: "מטוסים נמוכים, מסוקים ומטוסים על הקרקע לא תמיד מופיעים. כשמטוס לא מופיע, גם לא תגיע עליו התראה.",
       noiseHub: "רעש מטוסים", noiseNow: "מה רועש עכשיו?", noisePred: "רעש צפוי במעברים הקרובים", noiseMonth: "דוח רעש חודשי",
       noiseHint: "שלוש דרכים לראות רעש מטוסים: מה שעובר עכשיו, מה צפוי בחצי השעה הקרובה, וסיכום של החודש.",
       kids: "מרכז הילדים", fb: "לשלוח לנו משוב",
@@ -64,7 +64,7 @@
       disc: "Discover", discH: "Discover", close: "Close",
       sNow: "Now", sTlv: "Ben Gurion airport", sMine: "My sky", sPlay: "Play", sSpecial: "Special", sLabs: "Labs",
       labsHint: "New tools we're still learning about. Try them, and tell us if something looks odd.",
-      showAll: "Also show tools that don't apply right now", hideCtx: "Hide tools that don't apply right now", ctxOff: "Not relevant right now",
+      showAll: "Also show tools that don't apply right now", hideCtx: "Hide tools that don't apply right now", ctxOff: "Not relevant right now", lowNote: "Low-flying planes, helicopters and planes on the ground do not always appear. When a plane does not appear, no alert comes for it either.",
       noiseHub: "Plane noise", noiseNow: "What's that noise?", noisePred: "Expected noise at upcoming passes", noiseMonth: "Monthly noise report",
       noiseHint: "Three ways to look at plane noise: what's passing now, what's expected in the next half hour, and a monthly summary.",
       kids: "Kids center", fb: "Send us feedback",
@@ -1260,7 +1260,7 @@
     const sig = (off, a, b) => [off.join(), !!a, !!b].join("|");
     if (!Array.isArray(j?.off) || sig(j.off, j.esriKey, j.cartoKey) === sig(window.SRC_OFF || [], window.ESRI_KEY, window.CARTO_KEY)) return;
     store.set("sky-off", window.SRC_OFF = j.off); window.ESRI_KEY = j.esriKey || ""; window.CARTO_KEY = j.cartoKey || ""; tilesLow = j.low; // גם ספק שנעצר במכסה: מפתח ישן לא נשאר
-    osmMode = !anyKey(); carto = 0; setLayer(S.layer, false); drawExtra(); noMap();
+    osmMode = !anyKey(); carto = 0; setLayer(S.layer, false); drawExtra(); noMap(); lowNote();
   });
   document.addEventListener("visibilitychange", askOff); setInterval(askOff, 1800000);
   const moveOld = moveMe; window.moveMe = (...a) => { moveOld(...a); oldTold = false; if ($("loc-new")) hideNote(); };
@@ -1271,13 +1271,24 @@
   addEventListener("online", () => setTimeout(() => { if (lostNames()) putNames(); }, 3000));
   setInterval(() => { if (over) nameTry = 3; else if (nameTry > 0 && lostNames()) { nameTry--; putNames(); } }, 180000);
   const heldOld = () => setTimeout(() => { if (window.geoHold) locOld(); }, 2500); heldOld(); document.addEventListener("visibilitychange", () => { if (!document.hidden) heldOld(); }); setTimeout(locOld, 12000); setTimeout(locOld, 30000);
+  // מקור מטוסים אחד בלבד (PLANES_ONE): אומרים מה הוא פחות רואה, ליד ההתראות, ברשימת הקרובים ובהגדרות
+  window.oneSrc = () => srcOff("adsb.fi") && srcOff("adsb.lol");
+  const lowNote = safe(() => {
+    const on = !!globalThis.oneSrc?.() && !DEMO, say = tx("lowNote");
+    for (const [id, at] of [["u8-low-set", "push-status"], ["u8-low-near", "nearlist-title"], ["u8-low-al", "alerts-sheet-title"]]) {
+      let n = $(id); if (!on) { n?.remove(); continue; }
+      if (!n && $(at)) { n = document.createElement("p"); n.id = id; n.className = "hint"; $(at).insertAdjacentElement("afterend", n); }
+      if (n && n.textContent !== say) n.textContent = say;
+    }
+  });
   const boot = safe(() => {
+    lowNote();
     applyModes(); navBtn(); navLabel(); chipsBox(); drawChips(); skipLink(); grab(); touchSheets(); alertSwipe(); airportPin(); layersExtra(); stateClasses(); topOffset();
     $("u8-skip") && ($("u8-skip").textContent = tx("skipList"));
     if (!$("settings").hidden) regroup();
   });
   boot();
-  addEventListener("skylang", safe(() => { document.querySelectorAll(".u8-grab2").forEach(b => b._sync?.()); navLabel(); drawDisc(); drawChips(); regroupSoon(); layersExtra(); $("u8-skip") && ($("u8-skip").textContent = tx("skipList")); }));
+  addEventListener("skylang", safe(() => { lowNote(); document.querySelectorAll(".u8-grab2").forEach(b => b._sync?.()); navLabel(); drawDisc(); drawChips(); regroupSoon(); layersExtra(); $("u8-skip") && ($("u8-skip").textContent = tx("skipList")); }));
   addEventListener("hashchange", () => { if (location.hash === "#settings") { closeDisc(false); try { setNav("nav-settings"); } catch {} regroupSoon(); } else if (location.hash === "#closest") { history.replaceState(null, "", "#home"); try { openList("nearlist"); } catch {} } });
   const setBody = document.querySelector("#settings .setbody");
   if (setBody) new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && !n.closest?.("[data-u8g]") && !(n.id || "").startsWith("u8-")))) regroupSoon(); }).observe(setBody, { childList: true, subtree: true });

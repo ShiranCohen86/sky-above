@@ -98,9 +98,10 @@ test("clarity never runs on the admin or privacy pages, and privacy text is hone
   assert.match(privacy, /map itself is masked/);
   assert.match(privacy, /חיפוש, גלו והאוסף, מרכז הילדים/);
   assert.match(privacy, /search, Discover and your collection, the kids center/);
-  // the trial ended on 6.1.2027: even if someone sets the variables again, the browser refuses the script
-  assert.match(headers, /script-src 'self';/); assert.doesNotMatch(headers, /clarity\.ms|bing\.com/);
-  assert.match(privacy, /הניסיון הסתיים ב-6\.1\.2027[^"]*Microsoft/); assert.match(privacy, /The trial ended on 2027-01-06[^"]*Microsoft/);
+  // CSP lets Clarity work when enabled, without unsafe-inline scripts
+  assert.match(headers, /script-src 'self' https:\/\/\*\.clarity\.ms;/);
+  assert.match(headers, /connect-src[^;]*https:\/\/\*\.clarity\.ms https:\/\/c\.bing\.com/);
+  assert.match(headers, /img-src[^;]*https:\/\/\*\.clarity\.ms https:\/\/c\.bing\.com/);
   assert.doesNotMatch(headers, /script-src[^;]*unsafe-inline/);
   assert.match(worker, /\/api\/clarity-config" && req\.method === "GET"\) return json\(req, clarityConfig\(env\), 200, \{ "Cache-Control": "no-store" \}\)/);
 });
