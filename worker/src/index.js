@@ -2,7 +2,7 @@
 // הרשמה להתראות פוש, ובדיקה של השמיים כל דקה. הכול באותו Worker ובאותו origin.
 
 import { DurableObject } from "cloudflare:workers";
-import { vapid, upsert, remove, run, tidy, dropQueued, HELD, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, restorePre, RESTORE_MAX, stats, welcome, muteHex, noteShown, adminTest, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor, sourceDownNotice, CONT_MAX } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, tidy, dropQueued, HELD, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, restorePre, RESTORE_MAX, stats, welcome, muteHex, noteShown, adminTest, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor, sourceDownNotice, goOn } from "../../lib/pushhub.mjs";
 import { handleApi, limitOf } from "../../lib/api.mjs";
 import { spendGlobal, budgetNotice } from "../../lib/budget.mjs";
 import { planesCached } from "../../lib/flights.mjs";
@@ -165,11 +165,16 @@ export class Hub extends DurableObject {
     // המשך של סריקה שנעצרה בתקציב הקריאות: קריאה חדשה מקבלת תקציב חדש. עד 4 המשכים באותה דקה
     // הקריאה הזו מוקדשת לסריקה, ושאר העבודה (התראות מתוזמנות, בדיקת תגובות) רצה בקריאה הבאה עם תקציב משלה
     const more = await this.ctx.storage.get("scanMore");
-    if (more && typeof more === "object" && !(more.due > Date.now())) {
+    // שלב שהגיע זמנו ("בעוד דקה", "מעליך") לא מחכה לסוף השרשרת: פעם אחת הוא קודם להמשך
+    const due = more && !more.gave ? await nextDue(this.ctx.storage) : null, stage = due != null && due <= Date.now();
+    if (stage) await this.ctx.storage.put("scanMore", { ...more, gave: true });
+    if (!stage && more && typeof more === "object" && !(more.due > Date.now())) {
       await this.ctx.storage.delete("scanMore");
       if (Date.now() - (more.at || 0) < 50000) {
         const r = await this.scan({ cont: true }).catch(() => null);
-        if (r && r.more && (more.n || 0) < (r.unsent ? CONT_MAX : 3)) await this.ctx.storage.put("scanMore", { at: more.at, n: (more.n || 0) + 1, due: Date.now() + 1000 });
+        // cron שדולג כי ההמשך רץ: השרשרת מקבלת את הדקה החדשה, אחרת מי שמחכה נשאר עד ה-cron הבא
+        const late = (this.skipped || 0) > more.at, at = late ? this.skipped : more.at, n = late ? 0 : more.n || 0;
+        if (goOn(r, n)) await this.ctx.storage.put("scanMore", { at, n: n + 1, due: Date.now() + 1000 });
       }
       await this.ctx.storage.setAlarm(Date.now() + 1000);
       return;
@@ -276,7 +281,7 @@ export class Hub extends DurableObject {
   onePull() { return this.pull1 ||= onePull({ key: this.env.FLYITALYADSB_API_KEY, spend: e => this.spend(e), day: limitOf(this.env, "FLYITALY_DAY", 8000) }); }
   async planesAll() { return this.onePull().get(); }
   async scan(opts = {}) {
-    if (this.scanning) return { skipped: true }; // ריצה ארוכה מהדקה לא חופפת את הבאה
+    if (this.scanning) { if (!opts.cont) this.skipped = Date.now(); return { skipped: true }; } // ריצה ארוכה מהדקה לא חופפת את הבאה
     this.scanning = true;
     try { return await this.scanInner(opts); } finally { this.scanning = false; }
   }
