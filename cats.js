@@ -102,7 +102,7 @@ let flyC = [-1, false];
 window.flyoverDay = (ms = Date.now()) => { const k = Math.floor(ms / 36e5); if (flyC[0] !== k) { const o = {}; try { for (const x of new Intl.DateTimeFormat("en-u-ca-hebrew", { timeZone: "Asia/Jerusalem", month: "long", day: "numeric", weekday: "short" }).formatToParts(ms)) o[x.type] = x.value; } catch {} const d = +o.day, w = o.weekday;
 flyC = [k, o.month === "Iyar" && (d === 5 ? !/Mon|Fri|Sat/.test(w) : (d === 3 || d === 4) && w === "Thu" || d === 6 && w === "Tue")]; } return flyC[1]; };
 window.CATS = [
-{id:"sos", icon:"🆘", en:"Plane in an emergency (squawk 7700/7600/7500)", name:"מטוס במצוקה (קוד חירום)", t:p => !!p.sos},
+{id:"sos", icon:"🆘", en:"Plane in an emergency (squawk 7700/7600/7500)", name:"מטוס בחירום", t:p => !!p.sos},
 {id:"fighter", icon:"⚡", en:"Fighter jets", name:"מטוסי קרב", t:p => p.info.c === "fighter"},
 {id:"mil", icon:"🎖️", en:"Military aircraft", name:"מטוסים צבאיים", t:p => !!(p.mil || p.info.mil)},
 {id:"four", icon:"✳️", en:"4+ engines", name:"4 מנועים ויותר", t:p => p.info.e >= 4},

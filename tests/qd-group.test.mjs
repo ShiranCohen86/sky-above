@@ -88,7 +88,7 @@ function voiceSandbox({ voiceLang = "fr", style = "normal", voices = [], loadVoi
   const speechSynthesis = { speaking: false, pending: false, paused: false, getVoices: () => voices,
     addEventListener() {}, speak: u => { spoken.push(u); u.onstart?.(); }, cancel() {}, resume() {} };
   const HE = { sayFlight: "טיסה {f}", sayRoute: "מ-{a} ל-{b}", from: "יוצא מ", to: "נוחת ב", towerHead: "הכרזת מגדל פיקוח",
-    sosSay: "שימו לב, מטוס במצוקה", aircraft: "מטוס", in: "בעוד {t}", now: "עכשיו", voiceNoLang: "אין קול ב{lang}",
+    sosSay: "שימו לב, מטוס בחירום", aircraft: "מטוס", in: "בעוד {t}", now: "עכשיו", voiceNoLang: "אין קול ב{lang}",
     pnOverIn: "יעבור מעליך {when}", pnMayIn: "עשוי לעבור לידך {when}", pnNearIn: "יעבור כ-{d} ק\"מ ממך {when}",
     pnOverNow: "מעליך ממש עכשיו", pnNearNow: "עובר עכשיו כ-{d} ק\"מ ממך", look: "הסתכל לכיוון {d}",
     dirs: ["צפון", "צפון-מזרח", "מזרח", "דרום-מזרח", "דרום", "דרום-מערב", "מערב", "צפון-מערב"],

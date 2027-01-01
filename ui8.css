@@ -137,6 +137,7 @@ select,.flight-form input,#fb-text,textarea,.set-search input,.i3-form input,inp
 @media(pointer:coarse){.u8-camkeys{display:none}}
 
 /* --- 2.47.1: מסך צפוף עם גופן גדול (צילום מהטלפון 22.12) --- */
+html.u8 #u8-loc{font-size:var(--fs-1);padding:4px 10px}
 html.u8 #status{white-space:normal;overflow-wrap:anywhere;font-size:var(--fs-1);padding:4px 10px;border-radius:16px}
 html.u8 .alert{min-height:48px;padding:4px 4px 4px 10px;font-size:var(--fs-3)}
 html.u8 .alert-main>span:first-child{width:28px;height:28px}

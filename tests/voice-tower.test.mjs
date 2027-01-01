@@ -49,7 +49,7 @@ function sandbox({ lang = "he", style = "tower", voices = [], sound = true, buff
     clearTimeout: id => rec.timers.delete(id),
     Date: { now: () => rec.now },
     t: (k, v = {}) => (({ he: { sayFlight: "טיסה {f}", sayRoute: "מ-{a} ל-{b}", from: "יוצא מ", to: "נוחת ב", towerHead: "הכרזת מגדל פיקוח",
-        sosSay: "שימו לב, מטוס במצוקה", aircraft: "מטוס", in: "בעוד {t}", voiceNoLang: "לא נמצא קול בעברית במכשיר",
+        sosSay: "שימו לב, מטוס בחירום", aircraft: "מטוס", in: "בעוד {t}", voiceNoLang: "לא נמצא קול בעברית במכשיר",
         pnOverIn: "{call} יעבור מעליך {when}", pnNearIn: "{call} יעבור כ-{d} ק\"מ ממך {when}", pnOverNow: "{call} מעליך ממש עכשיו", pnNearNow: "{call} עובר עכשיו כ-{d} ק\"מ ממך" },
       en: { sayFlight: "flight {f}", sayRoute: "From {a} to {b}", from: "From", to: "To", towerHead: "Tower announcement",
         sosSay: "Heads up, a plane in an emergency", aircraft: "Aircraft", in: "in {t}", voiceNoLang: "No English voice on this device",
@@ -202,7 +202,7 @@ test("2.30.4 SOS text first, clean: no tower head even in tower style", () => {
   const p = { hex: "abc123", pre: "ELY", call: "ELY517", sos: "general", km: 1, cpaKm: 1, info: { en: "Boeing 787 Dreamliner" },
     route: { from: { city: "Tel Aviv" }, to: { city: "London" } } };
   assert.equal(sandbox({ style: "tower" }).spokenAlert(p, "עכשיו", false),
-    "שימו לב, מטוס במצוקה. El Al, טיסה 5 1 7. Boeing 787 Dreamliner. מ-Tel Aviv ל-London. מעליך ממש עכשיו. הסתכל לכיוון צפון-מזרח");
+    "שימו לב, מטוס בחירום. El Al, טיסה 5 1 7. Boeing 787 Dreamliner. מ-Tel Aviv ל-London. מעליך ממש עכשיו. הסתכל לכיוון צפון-מזרח");
 });
 
 test("setting: default tower, saved choice survives cleanSettings, UI + sample in alerts settings", async () => {
@@ -304,7 +304,7 @@ test("SOS voice preempts queued speech (not blocked behind a regular alert)", ()
   assert.ok(s.rec.cancels >= 1, "SOS cancels the utterance ahead of it in the queue");
   s.fireTimers();
   assert.equal(s.rec.spoken.length, 2, "SOS itself still speaks (deferred past cancel)");
-  assert.match(s.rec.spoken[1].text, /^שימו לב, מטוס במצוקה/);
+  assert.match(s.rec.spoken[1].text, /^שימו לב, מטוס בחירום/);
 });
 
 test("2.30.2: tower click+hiss are filtered noise, hiss very quiet and stops at end", () => {

@@ -27,7 +27,7 @@
 
   const TX = {
     he: { g_mil: "צבאיים", g_heli: "מסוקים", g_big: "גדולים וענקים", g_pax: "מטוסי נוסעים", g_small: "קטנים ומנהלים", d_mil: "מטוסי קרב ומטוסים צבאיים", d_big: "רחבי גוף, ג'מבו, 4 מנועים ומטען", d_pax: "כולל חברות ישראליות ומטוסי מדחף", d_small: "מטוסים קטנים ומטוסי מנהלים",
-      part: "רק: {x}", s_only: "רק", line: "הקו המנוקד במפה: כיוון הטיסה ב-5 הדקות הבאות, לא היעד", s_all: "כל הסוגים", s_over: "מעליי", s_sos: "מצוקה", s_special: "מיוחדים", s_rare: "נדירים", s_low: "נמוכים", s_land: "נוחתים", s_up: "ממריאים", open: "לבחור מה בתוך {x}", types: "סוגי מטוסים", adv: "מתקדם", advH: "רדיוס, תנאים נוספים ובדיקת התראות", filter: "סינון", only: "רק הסוגים שלי", up: "עולה", down: "יורד", more: "עוד כאן" },
+      part: "רק: {x}", s_only: "רק", line: "הקו המנוקד במפה: כיוון הטיסה ב-5 הדקות הבאות, לא היעד", s_all: "כל הסוגים", s_over: "מעליי", s_sos: "חירום", s_special: "מיוחדים", s_rare: "נדירים", s_low: "נמוכים", s_land: "נוחתים", s_up: "ממריאים", open: "לבחור מה בתוך {x}", types: "סוגי מטוסים", adv: "מתקדם", advH: "רדיוס, תנאים נוספים ובדיקת התראות", filter: "סינון", only: "רק הסוגים שלי", up: "עולה", down: "יורד", more: "עוד כאן" },
     en: { g_mil: "Military", g_heli: "Helicopters", g_big: "Large and giant", g_pax: "Airliners", g_small: "Small and business", d_mil: "Fighter jets and military aircraft", d_big: "Wide-body, jumbo, 4 engines and cargo", d_pax: "Including Israeli airlines and propeller planes", d_small: "Small planes and business jets",
       part: "Only: {x}", s_only: "only", line: "Dotted line on the map: where it is heading in the next 5 minutes, not its destination", s_all: "All types", s_over: "Overhead", s_sos: "Emergency", s_special: "Special", s_rare: "Rare", s_low: "Low", s_land: "Landing", s_up: "Taking off", open: "Choose what is in {x}", types: "Plane types", adv: "Advanced", advH: "Distance, more conditions and alert checks", filter: "Filter", only: "Only my types", up: "climbing", down: "descending", more: "Also here" }
   };
@@ -38,7 +38,12 @@
 html.sky3 .less3,html.sky3 #sheet :is(.follow,.u8-solo-b,.ics,.trailkey,.sdet .tags,.stats>div[title]),html.sky3 #layers [data-lx=legend],html.sky3 #gb-kid-btn,html.sky3 #gb-class-btn,html.sky3 #gb-voice-now{display:none!important}
 html.sky3 .sheet-btns{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 html.sky3 .sheet-btns button.watch:not([hidden]){order:-1;grid-column:1/-1;background:var(--sky);color:var(--on-sky)}
-html.sky3:not(.less-ct) .ac:not(.sel){--c:var(--yellow)!important}
+html.sky3:not(.less-ct) .ac:not(.sel,.sos){--c:var(--yellow)!important}
+/* חירום: סימן קבוע שלא תלוי בצבע או בהבהוב (SCAN-73) */
+.ac.sos::after,.sos-mk{content:"!";content:"!" / "";display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--sos);color:var(--on-strong);border:2px solid var(--on-strong);font:800 var(--fs-1)/1 var(--f-head);box-sizing:content-box}
+.ac.sos::after{position:absolute;left:-26px;top:-26px;z-index:1;pointer-events:none}
+.sos-mk{display:inline-grid;margin-inline-end:6px;vertical-align:middle}
+.near-row .sos-w{font-size:inherit;color:var(--sos-tx)}
 html.sky3 .u8-chips:not(.open){display:none}
 html.sky3 button.less-f.less-f{grid-column:1/-1;justify-self:start;min-height:48px;padding:0 16px;border-radius:var(--rad-full);background:var(--paper);border:0;box-shadow:var(--shadow);font:600 var(--fs-3)/1 var(--f-head);color:var(--text)}
 html.sky3 .less-f[aria-expanded=true]{background:var(--sky);color:var(--on-sky)}
