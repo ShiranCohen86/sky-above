@@ -63,7 +63,7 @@ function app(answer, { demo = false, layer = "terrain", src = "carto" } = {}) {
 }
 const T = { "{s}.basemaps.cartocdn.com": 1, "static-map-tiles-api.arcgis.com": 1, "ibasemaps-api.arcgis.com": 1, "tile.openstreetmap.org": 1, "example.com": 7 };
 test("app: every Leaflet tile layer is counted by its server from the first tile, small maps too", () => {
-  const i = appJs.indexOf("const TILES = {};"), hook = appJs.slice(i, appJs.indexOf("\nlet base = null", i)); assert.ok(i > 0 && i < appJs.indexOf("\nsetLayer(S.layer);"));
+  const i = appJs.indexOf("const TILES = {};"), hook = appJs.slice(i, appJs.indexOf("\nlet base = null", i)); assert.ok(i > 0 && i < appJs.indexOf("\nconst map0 ="));
   let init; const TILES = new Function("L", hook + "return TILES;")({ TileLayer: { addInitHook: f => { init = f; } } });
   const layer = url => { const l = { _url: url, on: (e, f) => { l[e] = f; } }; init.call(l); return l; }, a = layer("https://{s}.basemaps.cartocdn.com/x/{z}/{x}/{y}.png?key=fake"), b = layer("https://tile.openstreetmap.org/{z}/{x}/{y}.png");
   a.tileloadstart(); a.tileloadstart(); b.tileloadstart(); assert.deepEqual(TILES, { [a._url]: 2, [b._url]: 1 });

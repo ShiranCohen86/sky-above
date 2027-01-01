@@ -174,6 +174,7 @@
   // ---------- מסך "גלו" (שיפור 1, תיקון 1, מעבדה 18, הקשר 8) ----------
   // כל פריט מפעיל ישירות כלי מ-window.skyTools (כל קובץ ideas רושם את שלו), או אחד משני הכלים של app.js
   const kidMode = () => U().kid === true;
+  const issOff = () => window.srcOff?.("CelesTrak") === true; // מקור כבוי: אין כרטיס ואין פנייה, גם אם נשמר מעבר מיום קודם
   const issSoon = () => { const n = U().issNext; return Number.isFinite(n) && n > Date.now() - 3600e3 && n - Date.now() < 48 * 3600e3; };
   const flySeason = () => { const f = window.skyIdeas7?.FLYOVER; if (Array.isArray(f?.route) && f.route.length) return true; const d = new Date(), m = d.getMonth(); return m === 3 || (m === 4 && d.getDate() <= 10); };
   const rescueUp = () => { const rk = window.skyIdeas6?.resKind; if (typeof rk !== "function") return true; for (const p of planes.values()) { try { if (!p.stale && p.km <= 90 && rk(p)) return true; } catch {} } return false; };
@@ -280,7 +281,7 @@
     let ctxHidden = 0;
     for (const it of ITEMS) {
       const b = disc.querySelector(`[data-u8="${it[0]}"]`), lab = labelOf(it);
-      const have = it[0] === "noise" ? !!(tool("i7:noise") || tool("i2:noise")) : it[0] === "kids" ? !!window.skyIdeas?.openKids : !!tool(it[2]);
+      const have = it[0] === "iss" && issOff() ? false : it[0] === "noise" ? !!(tool("i7:noise") || tool("i2:noise")) : it[0] === "kids" ? !!window.skyIdeas?.openKids : !!tool(it[2]);
       let rel = true; if (it[4]) { try { rel = !!it[4](); } catch { rel = true; } }
       if (have && !rel) ctxHidden++;
       b.hidden = !have || !lab || (!rel && !showAllCtx);
@@ -359,6 +360,7 @@
   let issChecked = false;
   async function issCheck() {
     issChecked = true;
+    if (issOff()) { issChecked = false; return; }
     if (U().issDay === day() || !S.me) return;
     try {
       await loadJs("sat.js");

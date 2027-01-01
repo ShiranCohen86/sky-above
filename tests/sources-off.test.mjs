@@ -84,3 +84,9 @@ test("a plane source that comes back gets its credit at once", async () => {
   try { const f = new Function("API_URL", "PUSH_URL", "fetch", "drawInfo", "cleanRecord", "let srcList = [];" + cut(app, "const SOURCES=", "\n") + "\nconst srcOk = {};" + cut(app, "const anySignal", "async function fetchLive(") + "return async () => { const r = await fetchServer(32, 34.8); return [r.partial, srcList.map(x => x.name).join()]; };")("/api", null, async () => new Response(JSON.stringify({ ac: [], sources: drawn.length ? ["adsb.fi", "FlyItalyADSB"] : ["FlyItalyADSB"], failed: [], now: Date.now() })), () => drawn.push(1), x => x);
     assert.deepEqual(await f(), [false, "FlyItalyADSB"]); globalThis.SRC_OFF = []; assert.deepEqual(await f(), [false, "adsb.fi,FlyItalyADSB"]); } finally { globalThis.SRC_OFF = []; }
 });
+
+test("space station off: no card in Discover and no request, also with a pass saved from yesterday", () => {
+  assert.match(ui8, /const have = it\[0\] === "iss" && issOff\(\) \? false :/);
+  const urls = [], run = off => new Function("window", "U", "S", "day", "loadJs", "fetch", "setU", "drawDisc", "let issChecked = false;" + cut(ui8, "  const issOff = ", "  const issSoon") + cut(ui8, "  async function issCheck()", "\n  }\n") + "\n  }\nreturn issCheck();")({ srcOff: n => off && n === "CelesTrak" }, () => ({}), { me: [32, 34] }, () => 1, async () => {}, async u => { urls.push(u); return { ok: false }; }, () => {}, () => {});
+  return run(true).then(() => { assert.equal(urls.length, 0); return run(false); }).then(() => assert.equal(urls.length, 1));
+});
