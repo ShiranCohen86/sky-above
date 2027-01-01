@@ -43,7 +43,7 @@ test("server: the trail address of old versions answers empty and calls nobody, 
 const layerRun = id => { const made = [], els = {}; // מפעיל את setLayer האמיתי
   const L = { tileLayer: (u, o) => { made.push([u, o]); return { options: o, addTo() { return this; }, on() {} }; }, layerGroup: () => ({ addTo() { return this; }, on() {} }) };
   const el = i => els[i] ||= { children: [], innerHTML: "" };
-  new Function("L", "map", "$", "S", "save", "esc", "t", "let base = null, over = null, srcList = [], curLayer = null; const mapOk = () => {};" + cut("const HERE =", "let booted;") + cut("const SOURCES=", "\n") + "\n" + cut("function setLayer(", "const PANELS") + `setLayer("${id}");`)(L, { removeLayer() {} }, el, {}, () => {}, x => x, k => k);
+  new Function("L", "map", "$", "S", "save", "esc", "t", "let base = null, over = null, srcList = [], curLayer = null; const mapOk = () => {};" + cut("const HERE =", "let booted;") + cut("const SOURCES=", "\n") + "\n" + cut("const satNames =", "\n") + "\n" + cut("function setLayer(", "const PANELS") + `setLayer("${id}");`)(L, { removeLayer() {} }, el, {}, () => {}, x => x, k => k);
   return { made, els }; };
 test("map: without a key every layer is the OSM fallback, never Esri without a token; with a key, Esri token tiles", async () => {
   for (const id of ["terrain", "street", "sat", "dark"]) { const { made } = layerRun(id); assert.equal(made.length, 1); assert.match(made[0][0], /^https:\/\/tile\.openstreetmap\.org\//); }

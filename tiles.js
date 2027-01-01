@@ -10,7 +10,7 @@
   // low: מ-85% מהמכסה כל אריח של CARTO מכסה שטח פי ארבעה. off: מ-95% עוזבים את הספק, גם בלי לטעון מחדש
   function apply(v) {
     const off = Array.isArray(v?.off) ? v.off : []; let change = false;
-    if (v?.low && !tilesLow) { tilesLow = true; change = mapSrc(LAYERS[curLayer || S.layer]?.k) === "carto"; }
+    if (v?.low && !tilesLow) { tilesLow = true; change = mapSrc(LAYERS[curLayer || S.layer]?.k) === "carto" || typeof over === "object" && /cartocdn/.test(over?._url); } // גם שמות היישובים על הלוויין
     for (const [k, g] of [["carto", "CARTO_KEY"], ["esri", "ESRI_KEY"]]) if (off.includes(k) && globalThis[g]) { globalThis[g] = ""; change = true; }
     if (change) { if (!anyKey()) osmMode = true; setLayer(S.layer, false); }
     if (off.includes("esri") && S.layer === "sat" && !told) { told = true; note(t("satStop"), false, "explain"); }

@@ -26,7 +26,7 @@ test("CSP allows OSM fallback and Esri token hosts; SW never caches token tiles"
 });
 test("labels overlay failure keeps working imagery base (no OSM fallback)", async () => {
   const app = await read("app.js");
-  const line = app.split("\n").find(x => x.includes('over.on("tileerror"'));
-  assert.ok(line.includes("map.removeLayer(over)"));
+  const line = app.split("\n").find(x => x.includes('o.on("tileerror"'));
+  assert.ok(line.includes("map.removeLayer(o)"));
   assert.ok(!line.includes("osmFb"));
 });

@@ -84,3 +84,24 @@ test("a plane source that comes back gets its credit at once", async () => {
   try { const f = new Function("API_URL", "PUSH_URL", "fetch", "drawInfo", "cleanRecord", "let srcList = [];" + cut(app, "const SOURCES=", "\n") + "\nconst srcOk = {};" + cut(app, "const anySignal", "async function fetchLive(") + "return async () => { const r = await fetchServer(32, 34.8); return [r.partial, srcList.map(x => x.name).join()]; };")("/api", null, async () => new Response(JSON.stringify({ ac: [], sources: drawn.length ? ["adsb.fi", "FlyItalyADSB"] : ["FlyItalyADSB"], failed: [], now: Date.now() })), () => drawn.push(1), x => x);
     assert.deepEqual(await f(), [false, "FlyItalyADSB"]); globalThis.SRC_OFF = []; assert.deepEqual(await f(), [false, "adsb.fi,FlyItalyADSB"]); } finally { globalThis.SRC_OFF = []; }
 });
+
+test("space station off: no card in Discover and no request, also with a pass saved from yesterday", () => {
+  assert.match(ui8, /const have = it\[0\] === "iss" && issOff\(\) \? false :/);
+  const urls = [], run = off => new Function("window", "U", "S", "day", "loadJs", "fetch", "setU", "drawDisc", "let issChecked = false;" + cut(ui8, "  const issOff = ", "  const issSoon") + cut(ui8, "  async function issCheck()", "\n  }\n") + "\n  }\nreturn issCheck();")({ srcOff: n => off && n === "CelesTrak" }, () => ({}), { me: [32, 34] }, () => 1, async () => {}, async u => { urls.push(u); return { ok: false }; }, () => {}, () => {});
+  return run(true).then(() => { assert.equal(urls.length, 0); return run(false); }).then(() => assert.equal(urls.length, 1));
+});
+test("space station link while it is off: says so, without a request", () => {
+  const i7 = read("ideas7.js"), body = cut(i7, "  async function iss()", "\n  }\n"); assert.ok(body.indexOf('srcOff?.("CelesTrak")') > 0 && body.indexOf('srcOff?.("CelesTrak")') < body.indexOf("fetch(")); assert.equal(i7.match(/issOff: "/g).length, 2);
+});
+test("place names lost in a short fault come back with the network, and nothing is redrawn while they are there", () => {
+  const ev = {}, drawn = [], code = cut(ui8, "  let nameTry = 3;", "  const heldOld = "); let tick, st;
+  const go = (over, key, layer = "sat") => { drawn.length = 0; st = { over, hidden: false }; new Function("window", "safe", "document", "curLayer", "st", "mapSrc", "satNames", "drawInfo", "addEventListener", "setTimeout", "setInterval", "with (st) {" + code + "}")({ CARTO_KEY: key }, f => f, st, layer, st, () => "esri", k => drawn.push(k), () => {}, (e, f) => { ev[e] = f; }, f => f(), f => { tick = f; }); };
+  const ticks = n => { for (let i = 0; i < n; i++) tick(); };
+  go(null, "k"); ev.online(); assert.deepEqual(drawn, ["carto"]); ticks(9); assert.equal(drawn.length, 4, "three more tries, not forever");
+  st.over = {}; tick(); st.over = null; ticks(9); assert.equal(drawn.length, 7, "the names came back once, so a later fault gets its own tries");
+  go(null, "k"); st.hidden = true; ticks(9); assert.equal(drawn.length, 0); st.hidden = false; tick(); assert.equal(drawn.length, 1, "time in the background uses up no try");
+  for (const a of [[{}, "k"], [null, ""], [null, "k", "terrain"]]) { go(...a); ev.online(); tick(); assert.equal(drawn.length, 0); }
+});
+test("opening from an alert before the distances are known: the plane is measured first, so its sheet does not fail", () => {
+  const line = app.split("\n").find(l => l.includes("if (planes.has(hex)) { pendingFocus = null;") && l.includes("c || undefined")); assert.ok(line.indexOf("enrich(planes.get(hex))") > 0 && line.indexOf("enrich(") < line.indexOf("pick("));
+});

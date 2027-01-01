@@ -29,12 +29,27 @@ test("Esri static refused: each of the three maps moves to its own CARTO map, wi
     const n = x.made.length; x.show("street"); assert.ok(!x.made.slice(n).some(m => STATIC.test(m.url)), "the refused address is not asked again");
   }
 });
-test("satellite stays with Esri, also after the other maps moved to CARTO", () => {
+const LABELS = /rastertiles\/voyager_only_labels/;
+test("satellite stays with Esri, with CARTO's place names over it, and both are credited", () => {
   const x = boot({ carto: "fake-carto", layer: "terrain", bad: [STATIC] }).show(); x.show("sat");
-  assert.ok(x.shown().some(u => SAT.test(u))); assert.ok(!x.shown().some(u => CARTO.test(u))); assert.match(x.credit(), /^Powered by Esri \| Maxar/);
+  assert.deepEqual(x.shown().map(u => SAT.test(u) ? "photo" : LABELS.test(u) ? "names" : u), ["photo", "names"]);
+  assert.equal(x.credit(), "Powered by Esri | Maxar, Earthstar Geographics | © OpenStreetMap contributors, © CARTO"); assert.match(x.html(), /href="https:\/\/carto\.com\/attributions"/);
+  x.show("terrain"); assert.equal(x.shown().length, 1); assert.doesNotMatch(x.credit(), /Esri/);
+});
+test("place names refused: Esri's names, then a clean photo; the credit follows, and a street map is never put over the photo", () => {
+  const x = boot({ carto: "fake-carto", layer: "sat", bad: [LABELS] }).show(); assert.equal(x.shown().length, 2); assert.match(x.shown()[1], /imagery\/labels\/static/); assert.equal(x.credit(), "Powered by Esri | Maxar, Earthstar Geographics");
+  for (const o of [{ carto: "fake-carto", bad: [LABELS, STATIC] }, { bad: [STATIC] }]) { const y = boot({ layer: "sat", ...o }).show(); assert.equal(y.shown().length, 1); assert.match(y.shown()[0], SAT); assert.equal(y.credit(), "Powered by Esri | Maxar, Earthstar Geographics"); assert.ok(!y.made.some(m => OSM.test(m.url))); }
+});
+test("opening: no OpenStreetMap tile before the map keys arrive; without an answer it still comes up by itself", async () => {
+  const start = cut(app, "const map0 =", "\nmoveMe(me);"), go = async wait => { const log = [], t = []; let base = null; const set = () => { base = 1; log.push("map"); };
+    new Function("S", "setLayer", "loadEsriKey", "setTimeout", "get", start.replace("base ||", "get() ||"))({ layer: "terrain" }, set, () => wait(set), (f, ms) => t.push([f, ms]), () => base);
+    return { log, t }; };
+  let done; const slow = await go(() => new Promise(r => { done = r; })); assert.deepEqual(slow.log, [], "waits for the answer"); assert.equal(slow.t[0][1], 2500); slow.t[0][0](); assert.deepEqual(slow.log, ["map"], "a slow server"); done(); await new Promise(r => setTimeout(r)); assert.deepEqual(slow.log, ["map"], "not drawn twice");
+  const ok = await go(async set => set()); await new Promise(r => setTimeout(r)); ok.t[0][0](); assert.deepEqual(ok.log, ["map"]);
+  const fail = await go(async () => {}); await new Promise(r => setTimeout(r)); assert.deepEqual(fail.log, ["map"], "no keys at all");
 });
 test("while Esri static works CARTO is never contacted", () => {
-  for (const id of ["terrain", "street", "dark", "sat"]) { const x = boot({ carto: "fake-carto", layer: id }).show(); assert.ok(!x.made.some(m => CARTO.test(m.url)), id); assert.match(x.credit(), /^Powered by Esri/); }
+  for (const id of ["terrain", "street", "dark"]) { const x = boot({ carto: "fake-carto", layer: id }).show(); assert.ok(!x.made.some(m => CARTO.test(m.url)), id); assert.match(x.credit(), /^Powered by Esri/); }
 });
 test("no CARTO key, or CARTO stopped by the quota: nothing contacts CARTO, and a street map becomes OpenStreetMap, not satellite", () => {
   const x = boot({ bad: [STATIC] }).show(); assert.ok(!x.made.some(m => CARTO.test(m.url))); assert.match(x.shown()[0], OSM); assert.equal(x.S.layer, "terrain");

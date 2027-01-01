@@ -6,6 +6,7 @@ import { vapid, upsert, remove, run, tidy, dropQueued, HELD, busyOf, queueTest, 
 import { handleApi, limitOf } from "../../lib/api.mjs";
 import { spendGlobal } from "../../lib/budget.mjs";
 import { planesCached } from "../../lib/flights.mjs";
+import { onePull, oneCopy, covers, near, outGate } from "../../lib/onepull.mjs";
 import { begin, store, report, tick, FI } from "../../lib/srccompare.mjs";
 import { fieldTally, withFields } from "../../lib/fieldcount.mjs";
 import { route } from "../../lib/route.mjs";
@@ -27,7 +28,7 @@ import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
 import { captureSentry, captureBrowser, workerCapOk, sentryOn, sentryDiag } from "../../lib/sentry.mjs";
 import { clarityConfig } from "../../lib/clarity.mjs";
-import { offList, srcOff, useOff } from "../../lib/licensed.mjs";
+import { offList, oneOn, srcOff, useOff } from "../../lib/licensed.mjs";
 import { mapConfig } from "../../lib/mapconfig.mjs";
 import { addTiles, tileState, tileLimits, tileMode, tileNotice, tileFix, readReport, MAX_IP_DAY } from "../../lib/tilequota.mjs";
 import { logoIcon } from "../../lib/logo-icons.mjs";
@@ -222,6 +223,7 @@ export class Hub extends DurableObject {
     // המנהל עצר את ההתראות: לא סורקים ולא שולחים. שאר עבודת הדקה (דוחות, סיכום ערב) ממשיכה
     const res = (await opsSettings(this.ctx.storage)).pushOn ? await this.scan().catch(async e => { await incident(this.ctx.storage, "scan_failed", e?.name || "Error").catch(() => {}); throw e; }) : { paused: true };
     if (res.paused) { await dropQueued(this.ctx.storage); await tidy(this.ctx.storage).catch(() => null); } // הניקוי שהבטחנו בדף הפרטיות ממשיך גם בזמן עצירה
+    if (oneOn(this.env)) console.log(JSON.stringify({ event: "one-pull", ...this.onePull().stats() }));
     if (res.authFault) await incident(this.ctx.storage, "push_auth");
     if (res.pushErr?.bad) await incident(this.ctx.storage, "push_rejected");
     if (res.failStreak >= 3) await incident(this.ctx.storage, "source_down");
@@ -266,6 +268,9 @@ export class Hub extends DurableObject {
     if (n != null && (cur == null || cur > n)) await this.ctx.storage.setAlarm(n);
     return res;
   }
+  // משיכה אחת לכל הארץ (MKT-11). נקרא רק כש-PLANES_ONE דלוק
+  onePull() { return this.pull1 ||= onePull({ key: this.env.FLYITALYADSB_API_KEY, spend: e => this.spend(e), day: limitOf(this.env, "FLYITALY_DAY", 8000) }); }
+  async planesAll() { return this.onePull().get(); }
   async scan(opts = {}) {
     if (this.scanning) return { skipped: true }; // ריצה ארוכה מהדקה לא חופפת את הבאה
     this.scanning = true;
@@ -280,10 +285,11 @@ export class Hub extends DurableObject {
       // (העשרה/חילוץ). fi ישיר מה-Worker נכשל ברוב הדגימות, אז fi שנכשל
       // נמשך דרך ה-fallback (src=fi) בלי לגעת במכסת lol; מטמון תא של 25
       // שניות משותף ל-API של הלקוח, ופגיעת מטמון לא נספרת שוב.
-      const data = await planesCached(la, lo, { sources: want.sources || ["adsb.fi"], fiGapMs: 1100,
+      const one = oneOn(env);
+      const data = one && covers(la, lo) ? near(await this.onePull().get(), la, lo) : await planesCached(la, lo, { sources: want.sources || ["adsb.fi"], fiGapMs: 1100,
         key: env.ADSB_LOL_API_KEY || "", flyKey: env.FLYITALYADSB_API_KEY || "",
-        flyGate: () => this.spend([["fly-min", 1, 20, 60000], ["fly-day", 1, 8000, 86400000]]),
-        fallback: env.PLANES_API || "", fallbackKey: env.PLANES_API_KEY || "" });
+        flyGate: one ? outGate(e => this.spend(e), limitOf(env, "FLYITALY_DAY", 8000)) : () => this.spend([["fly-min", 1, 20, 60000], ["fly-day", 1, 8000, 86400000]]),
+        fallback: one ? "" : env.PLANES_API || "", fallbackKey: env.PLANES_API_KEY || "" });
       if (!data.sources.length || data.stale) { // התראות לעולם לא מנתון stale
         const err = new Error("no source: " + data.failed.join(","));
         err.calls = data.calls || 0; err.fiCalls = data.fiCalls || 0; err.lolCalls = data.lolCalls || 0; err.flyCalls = data.flyCalls || 0;
@@ -313,6 +319,7 @@ async function tilesNow(env) {
   return tileMem.v;
 }
 const tleStore = env => ({ get: () => hub(env).tleGet(), put: v => hub(env).tlePut(v), turn: () => hub(env).tleTurn(), done: (code, stop) => hub(env).tleDone(code, stop) });
+const planesCopy = oneCopy();
 const edge = edgeMeter(), rawHub = env => env.HUB.get(env.HUB.idFromName("hub"));
 const hub = env => edge.stub(rawHub(env));
 const sendUse = async env => { if (env.HUB && env.CF_PLAN !== "paid") await edge.send(rawHub(env)); };
@@ -516,7 +523,7 @@ export default {
       if (!r.sent && !quiet) console.log(JSON.stringify({ event: "sentry-send-failed", code: r.code }));
       return json(req, { ok: r.sent || !!quiet, sent: r.sent, code: r.code, eventId: r.eventId || null, project: r.project || null }, r.sent || quiet ? 202 : 502);
     }
-    if (u.pathname.startsWith("/api/")) return handleApi(req, env, { spend: entries => hub(env).spend(entries), tle: tleStore(env) });
+    if (u.pathname.startsWith("/api/")) return handleApi(req, env, { spend: entries => hub(env).spend(entries), tle: tleStore(env), one: oneOn(env) ? () => planesCopy(() => hub(env).planesAll()) : null });
     if (u.pathname === "/health") {
       // SA-SEC-04: ציבורי = ok בלבד. מנויים/מכסות/זמנים לא נחשפים לתזמון שריפת מכסה;
       // הפירוט המלא ב-/admin/health מאחורי סיסמת המנהל.
