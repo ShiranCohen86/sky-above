@@ -15,7 +15,7 @@ test("kids button sits under the speaker in the map button column, toggle closes
   assert.match(ideas2, /loc\.insertAdjacentHTML\("afterend", `<button class="fab i2-noise" id="noise-btn"/);
   assert.match(ideas, /\$\("kids-btn"\)\.addEventListener\("click", \(\) => kidsBox \? closeKids\(\) : openKids\(\)\)/, "second tap closes");
   assert.match(ideas, /kidsBtn: "מרכז הילדים"/); assert.match(ideas, /kidsBtn: "Kids center"/);
-  assert.match(ideas, /<circle cx="12" cy="5\.9" r="4\.1" fill="currentColor"/, "child icon: big filled head");
+  assert.match(ideas, /<circle cx="12" cy="6" r="4" fill="currentColor"/, "child icon: big filled head");
   assert.match(ideas, /setAttribute\("aria-expanded", "true"\)/);
   assert.match(ideas, /setAttribute\("aria-expanded", "false"\)/);
 });

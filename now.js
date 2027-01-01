@@ -141,7 +141,7 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
   const stars = Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 61.8) % 100}" cy="${(i * i * 7.3) % 96}" r="${i % 4 ? .25 : .45}"/>`).join("");
   box.innerHTML = `<p class="now-n"></p><button class="now-src" data-a="src" aria-controls="infobox"><span></span></button><div class="now-sky" role="group"><svg class="now-star" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" fill="#fff" aria-hidden="true">${stars}</svg>
 <svg class="now-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d=""/></svg><div class="now-ps"></div>
-<svg class="now-land" viewBox="0 0 360 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60V24h18V8h26v24h14V4h40v18h22V0h16v40h24V26h30v20h16V6h22v30h18V24h28v26h20V10h18v24h24V20h24v30h20v10Z" fill="#1b4f86"/><path d="M0 60V44q90-16 180-6t180-4v26z" fill="#143c68"/></svg>
+<svg class="now-land" viewBox="0 0 360 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60v-30h22v-16h16v12h30v-20h12v28h26v-16h20v22h34v-30h14v14h28v-22h18v30h32v-16h24v12h16v-20h30v28h38V60z" fill="#1b4f86"/><path d="M0 60V46Q90 34 180 42T360 38V60z" fill="#143c68"/></svg>
 <div class="now-dir" aria-hidden="true"></div></div><div class="now-card card3"></div><p class="sr-only" aria-live="polite"></p>`;
   $("main").insertBefore(box, $("sheet"));
   // מסך הפתיחה כבר פתוח: גם המסך הזה לא מגיב מאחוריו, וכשהוא נסגר הפוקוס לא הולך לאיבוד
@@ -300,7 +300,7 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
     const u = globalThis.skyUi8, d = $("nav-disc"), set = $("nav-settings"); if (arranged || !u?.SECS || !d || !set) return;
     if (!window.skyLess && Date.now() - born < 8000) return; // מחכים לרשימה המצומצמת; בלי הקובץ נשארים כל הכלים
     arranged = true; collection(u); window.skyLess?.items(u.ITEMS, !!store.get("sky-ideas", null)?.group?.id); u.drawDisc();
-    d.querySelector("span").textContent = tx("coll"); d.querySelector("svg").innerHTML = '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>';
+    d.querySelector("span").textContent = tx("coll"); d.querySelector("svg").innerHTML = '<path d="M12 6.5v13M12 6.5 3.5 4.5v13l8.5 2 8.5-2v-13z"/>';
     set.classList.add("now-set"); document.body.insertBefore(set, $("main"));
     // יוצאים מההגדרות: הפוקוס חוזר לכפתור שפתח אותן, אחרי שהמסך חזר
     document.querySelector(".back")?.addEventListener("click", () => setTimeout(() => set.focus(), 60));
@@ -309,7 +309,7 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
     arrange();
     const s = nav.querySelector("span") || nav.lastChild; if (s?.dataset) delete s.dataset.i18n; if (s && s.textContent !== tx("now")) s.textContent = tx("now");
     if (nav.dataset.now) return; nav.dataset.now = "1"; nav.setAttribute("aria-controls", "now");
-    const i = nav.querySelector("svg"); if (i) i.innerHTML = '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>';
+    const i = nav.querySelector("svg"); if (i) i.innerHTML = '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.8 2.2"/>';
     nav.parentNode.insertBefore(nav, $("nav-map").nextSibling);
   }
   addEventListener("skylang", () => { try { names(); draw(); } catch {} });
