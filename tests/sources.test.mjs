@@ -36,7 +36,7 @@ test("every outside server in the code is on the sources page and in the privacy
       if (k[1]) assert.ok(src.includes(k[1]), `${lang}: ${k[1]} is missing from the sources page`);
       assert.ok(priv.includes(k[2]), `${lang}: ${k[2]} is missing from the privacy page`);
     }
-    for (const v of ["Cloudflare", "Anthropic", "Vercel"]) assert.ok(priv.includes(v), v);
+    for (const v of ["Cloudflare", "Anthropic"]) assert.ok(priv.includes(v), v); assert.ok(!priv.includes("Vercel"), "the backup exit is gone (SCAN-B)");
   }
 });
 test("the map keeps a short credit for the layer and the live sources, with the full wording and the sources page one tap away", async () => {

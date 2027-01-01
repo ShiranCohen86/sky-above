@@ -1,6 +1,7 @@
 // תיקוני הביקורת המלאה (2026-12-22): ניטור חי, מגבלות מ-env, שער סקירה ב-CI, כותרות מטמון,
 // דיווח שגיאת ingest, הסתרת מטוסים מחוץ לתצוגה, כלל הסרה אחד, אפליקציה במנוחה, Escape בהגדרות,
 // תרגום ההגדרות של ideas.js, והקשה במסך הפתיחה שלא נבלעת.
+import "./open-sources.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -330,9 +331,9 @@ test("review 4: five runs with no adsb.fi (direct or Vercel) turn health red eve
   const f = body => async url => { const p = new URL(url).pathname, b = p === "/health" ? body : p === "/" ? '<script src="app.js"></script>' : { ac: [], sources: ["adsb.fi"] };
     return { status: 200, text: async () => typeof b === "string" ? b : JSON.stringify(b), json: async () => b }; };
   const down = await runChecks("https://x.test", { fetcher: f({ ok: false, degraded: true, lastRunAgeSec: 30, scanState: "ok", via: { fiPath: "down" } }), retry: false });
-  assert.match(down.health, /Vercel fallback/);
+  assert.match(down.health, /main plane source did not answer/);
   const only = await runChecks("https://x.test", { fetcher: f({ ok: true, lastRunAgeSec: 30, scanState: "ok", via: { fiPath: "fallback-only" } }), retry: false });
-  assert.deepEqual(only.health, { warn: "all data today came through the Vercel fallback" });
+  assert.deepEqual(only.health, { warn: "all data today came through a backup path" });
 });
 
 test("review 5: a full daily group limit frees the slots of groups nobody joined within an hour", async () => {

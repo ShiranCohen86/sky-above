@@ -1,5 +1,6 @@
 // קבוצה A (סריקה 2026-12-20 ערב): ממצאים 1,5,6,7,8,9,10,11,13,17 + רעיונות 2,3,6.
 // טסטים התנהגותיים, לא רק regex.
+import "./open-sources.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -7,7 +8,6 @@ import vm from "node:vm";
 import { pick } from "../lib/alerts.mjs";
 import { spendGlobal } from "../lib/budget.mjs";
 import { handleApi } from "../lib/api.mjs";
-import { GET as fallbackGET } from "../api/planes.mjs";
 import { clearPlanesCache } from "../lib/flights.mjs";
 import { cleanPlaces, locsOf, placeActive, remove, flushTests, run, healthOf, PRE_RESTORE_TTL } from "../lib/pushhub.mjs";
 import { b64u } from "../lib/webpush.mjs";
@@ -71,27 +71,10 @@ test("7/13/17: spendGlobal caps across callers, atomically, per window", async (
   assert.equal(rs.filter(Boolean).length, 3);
 });
 
-test("7: public API fallback is gated globally; closed gate never calls Vercel", async () => {
-  clearPlanesCache();
-  const calls = [];
-  const fetcher = async url => {
-    calls.push(String(url));
-    if (String(url).includes("adsb.fi")) return { ok: false, status: 503, headers: { get: () => null }, json: async () => ({}), text: async () => "" };
-    return { ok: true, status: 200, headers: { get: () => null },
-      json: async () => ({ sources: ["adsb.fi"], ac: [{ hex: "abc123", lat: 32, lon: 34.8, alt_baro: 1000, gs: 100, track: 0, seen_pos: 1 }], now: Date.now(), calls: 1, fiCalls: 1, lolCalls: 0 }),
-      text: async () => "" };
-  };
-  const req = ip => new Request("https://sky-above.shiranc86.workers.dev/api/planes?lat=32.05&lon=34.80",
-    { headers: { "cf-connecting-ip": ip, origin: "https://sky-above.shiranc86.workers.dev" } });
-  const env = { PLANES_API: "https://fallback.example/api/planes" };
-  const closed = await handleApi(req("10.9.0.1"), env, { cache: null, fetcher, spend: async () => false });
-  assert.equal(closed.status, 502);
-  assert.ok(!calls.some(u => u.includes("fallback.example")), "fallback not burned when gate closed");
-  clearPlanesCache(); calls.length = 0;
-  const open = await handleApi(req("10.9.0.2"), env, { cache: null, fetcher, spend: async () => true });
-  assert.equal(open.status, 200);
-  assert.ok(calls.some(u => u.includes("fallback.example")), "fallback used when gate open");
-  clearPlanesCache();
+test("7: a leftover PLANES_API setting is never called (SCAN-B)", async () => {
+  clearPlanesCache(); const calls = [], fetcher = async url => { calls.push(String(url)); return { ok: false, status: 503, headers: { get: () => null }, json: async () => ({}), text: async () => "" }; };
+  const r = await handleApi(new Request("https://x.example/api/planes?lat=32.05&lon=34.80", { headers: { "cf-connecting-ip": "10.9.0.1" } }), { PLANES_API: "https://fallback.example/api/planes" }, { cache: null, fetcher, spend: async () => true });
+  assert.equal(r.status, 502); assert.ok(calls.length); assert.ok(!calls.some(u => u.includes("fallback.example"))); clearPlanesCache();
 });
 
 test("7: fallback gate is not burned when direct source is healthy or no fallback set", async () => {
@@ -127,9 +110,6 @@ test("api/planes: invalid lat/lon rejected before IP/global buckets are burned",
     const a = await handleApi(new Request(`https://sky-above.shiranc86.workers.dev/api/planes?${q}`,
       { headers: { "cf-connecting-ip": ip } }), {}, { cache: null, fetcher: async () => { throw new Error("must not fetch"); } });
     assert.equal(a.status, 400);
-    const b = await fallbackGET(new Request(`https://fallback.example/api/planes?${q}`,
-      { headers: { "x-real-ip": ip } }));
-    assert.equal(b.status, 400);
   }
   // בקשה תקינה מאותה כתובת עדיין עוברת: הדליים לא נשרפו על זבל
   clearPlanesCache();
@@ -139,13 +119,6 @@ test("api/planes: invalid lat/lon rejected before IP/global buckets are burned",
     { headers: { "cf-connecting-ip": ip } }), {}, { cache: null, fetcher });
   assert.equal(ok.status, 200, "valid request not rate-limited by earlier invalid ones");
   clearPlanesCache();
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = fetcher;
-  try {
-    const fb = await fallbackGET(new Request("https://fallback.example/api/planes?lat=28.55&lon=34.80",
-      { headers: { "x-real-ip": ip } }));
-    assert.equal(fb.status, 200, "fallback endpoint bucket intact after invalid flood");
-  } finally { globalThis.fetch = realFetch; clearPlanesCache(); }
 });
 
 // --- ממצא 10: שלב מתוזמן של טיסה במעקב לא נמחק בשעות שקט ---

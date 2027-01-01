@@ -46,9 +46,7 @@ test("7: the 8-minute lead becomes 5 on server and app", async () => {
   assert.match(app, /\[1, 2, 3, 5\]\.map\(/);
 });
 
-test("17/18: backup egress checks a shared key and limits IPv6 by /64", async () => {
-  const v = await read("api/planes.mjs");
-  assert.match(v, /PLANES_API_KEY/);
+test("18: limits IPv6 by /64", async () => {
   assert.equal(ipKey("2001:db8:1:2:aaaa::1"), ipKey("2001:db8:1:2:bbbb::9"));
   assert.equal(ipKey("1.2.3.4"), "1.2.3.4");
 });

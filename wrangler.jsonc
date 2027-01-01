@@ -11,9 +11,6 @@
   // (מגבלת העלאת PNG בינארי דרך מחבר GitHub), וה-Worker חייב לגבור על קבצי
   // icons/ הישנים/הפגום שעל הענף. כל שאר הקבצים נשארים asset-first בלי Worker.
   "assets": { "directory": "./", "binding": "ASSETS", "run_worker_first": ["/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-512.png", "/icons/apple-touch-icon.png", "/icons/og.png", "/icons/n-jet.png", "/icons/n-wide.png", "/icons/n-fighter.png", "/icons/n-prop.png", "/icons/n-heli.png"] },
-  // גיבוי יציאה בלבד: המקורות חוסמים את יציאת Cloudflare ברוב הבקשות, אז כששני המקורות
-  // נכשלים ה-Worker מושך דרך הכתובת הישנה. הלקוח לא פונה לשם. למחיקה כשהמקורות יאפשרו.
-  "vars": { "PLANES_API": "https://sky-above-phi.vercel.app/api/planes" },
   // משתנים שהבעלים הוסיף בלוח הבקרה (PLANES_MISS_PER_IP, MAX_SUBS וכו', ראו OPS.md) לא נמחקים בפריסה הבאה
   "keep_vars": true,
   "triggers": { "crons": ["* * * * *"] },

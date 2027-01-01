@@ -2,12 +2,12 @@
 // adsb.fi (קצב בלבד, בלי מכסה יומית) סורק כל קבוצה כל דקה, ישירות או דרך
 // ה-fallback (src=fi); adsb.lol הוא העשרה/חילוץ בסלוט מתוקצב (~3.2 דקות
 // בלי מפתח, ~1.6 עם), וכל קריאת lol נספרת, גם כשל. API ציבורי = fi-בלבד.
+import "./open-sources.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { groupCap, groupOf, healthOf, run, pacingFor, SOURCE_DAILY, sourceDailyFor } from "../lib/pushhub.mjs";
 import { planes, planesCached, clearPlanesCache } from "../lib/flights.mjs";
 import { handleApi } from "../lib/api.mjs";
-import { GET as fallbackGET, sourcesForSrc } from "../api/planes.mjs";
 
 const mem = seed => { const m = new Map(Object.entries(seed || {})); return { _m: m,
   get: async k => m.get(k), put: async (k, v) => m.set(k, v), delete: async k => m.delete(k),
@@ -159,27 +159,6 @@ test("cache is keyed by source selection and shared fetches count once", async (
   assert.equal(dead, 1);
   assert.equal(f2.calls, 0);
   clearPlanesCache();
-});
-
-test("fallback endpoint honors src: default fi-only, lol only when asked", async () => {
-  assert.deepEqual(sourcesForSrc(null), ["adsb.fi"]);
-  assert.deepEqual(sourcesForSrc("fi"), ["adsb.fi"]);
-  assert.deepEqual(sourcesForSrc("lol"), ["adsb.lol"]);
-  assert.deepEqual(sourcesForSrc("both"), ["adsb.fi", "adsb.lol"]);
-  const realFetch = globalThis.fetch, urls = [];
-  globalThis.fetch = async url => { urls.push(String(url)); return okRes({ ac: [] }); };
-  try {
-    const get = (q, ip) => fallbackGET(new Request(`https://fallback.example/api/planes?${q}`,
-      { headers: { "cf-connecting-ip": ip } }));
-    let r = await get("lat=32&lon=34.8", "198.51.100.1");
-    assert.equal(r.status, 200);
-    assert.equal((await r.json()).lolCalls, 0);
-    assert.ok(urls.every(u => u.includes("adsb.fi")), "no src = fi only, lol untouched");
-    urls.length = 0;
-    r = await get("lat=32&lon=34.8&src=lol", "198.51.100.2");
-    assert.equal((await r.json()).lolCalls, 1);
-    assert.ok(urls.every(u => u.includes("adsb.lol")));
-  } finally { globalThis.fetch = realFetch; }
 });
 
 test("public /api/planes is fi-only by default and rate-limited against cell rotation", async () => {

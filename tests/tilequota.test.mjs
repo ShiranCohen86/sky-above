@@ -1,4 +1,5 @@
 // OPS-tile-quota: אומדן האריחים, ההודעות והעצירה לפני חיוב
+import "./open-sources.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -28,7 +29,7 @@ test("only sums are stored: no location, address or identifier", async () => {
 });
 test("a stopped provider gets no key, and the admin sees it", async () => {
   const env = { ESRI_API_KEY: "e", CARTO_API_KEY: "c" };
-  assert.deepEqual(mapConfig(env), { off: [], esriKey: "e", cartoKey: "c" }); assert.deepEqual(mapConfig(env, ["carto"]), { off: [], esriKey: "e", cartoKey: "" }); assert.deepEqual(mapConfig(env, ["carto", "esri"]), { off: [], esriKey: "", cartoKey: "" });
+  assert.deepEqual(mapConfig(env), { off: ["Planespotters"], esriKey: "e", cartoKey: "c" }); assert.deepEqual(mapConfig(env, ["carto"]), { off: ["Planespotters"], esriKey: "e", cartoKey: "" }); assert.deepEqual(mapConfig(env, ["carto", "esri"]), { off: ["Planespotters"], esriKey: "", cartoKey: "" });
   const s = db(), { state, crossed } = await addTiles(s, [960, 0, 0], LIM, day(3)); assert.deepEqual(tileMode(state), { off: ["carto"], low: true });
   assert.deepEqual(tileMode(await tileState(s, LIM, day(4))), { off: ["carto"], low: true }); assert.deepEqual(tileMode(null), { off: [], low: false });
   assert.match(tileNotice(crossed[0]).title, /CARTO נעצרו/);

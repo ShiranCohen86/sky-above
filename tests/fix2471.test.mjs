@@ -1,4 +1,5 @@
 // 2.47.1: נתוני ה-fallback נספרו פעמיים (צילום מהטלפון 22.12: "הנתונים מלפני 71 שניות", 0 מטוסים ליד מטוסים דהויים), ומסך צפוף
+import "./open-sources.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -24,8 +25,7 @@ test("fallback data age is counted once: in age, not also in seen_pos", async ()
   clearPlanesCache();
 });
 
-test("old data is kept for less time: Vercel CDN and the worker cache count the age", () => {
-  assert.match(read("api/planes.mjs"), /"CDN-Cache-Control": `max-age=\$\{Math\.max\(1, 30 - \(Number\(data\.age\) \|\| 0\)\)\}`/);
+test("old data is kept for less time: the worker cache counts the age", () => {
   assert.match(read("lib/api.mjs"), /ttl: data\.stale \? 0 : Math\.max\(5, Math\.min\(25, 30 - \(data\.age \|\| 0\)\)\)/);
 });
 

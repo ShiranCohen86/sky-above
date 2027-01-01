@@ -1,5 +1,6 @@
 // ה-API ב-Cloudflare Worker (lib/api.mjs): אותם endpoints וצורת תשובה כמו קודם,
 // עם מטמון תא, rate-limit, sources/failed ו-track_rate שעובר מהמקור ללקוח.
+import "./open-sources.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -121,32 +122,9 @@ test("client and worker point at the same-origin API, no Vercel dependency", asy
   const read = p => readFile(new URL("../" + p, import.meta.url), "utf8");
   assert.match(await read("config.js"), /var API_URL = "\/api";/);
   assert.doesNotMatch(await read("_headers"), /vercel/);
-  assert.match(await read("wrangler.jsonc"), /PLANES_API/, "fallback egress stays until sources allow Cloudflare");
   const worker = await read("worker/src/index.js");
   assert.match(worker, /handleApi\(req, env, \{ spend:/);
   assert.match(worker, /planesCached\(la, lo, \{ sources: want\.sources/);
-  assert.match(worker, /fallback: env\.PLANES_API/, "cron falls back when sources block Cloudflare egress");
+  for (const f of ["worker/src/index.js", "lib/api.mjs", "wrangler.jsonc"]) assert.doesNotMatch(await read(f), /PLANES_API|vercel\.app/, "SCAN-B: no backup exit in " + f);
 });
 
-test("api/planes falls back to the old egress with src=fi when direct fi fails", async () => {
-  clearPlanesCache(); clearApiMemCache();
-  const calls = [];
-  const fetcher = async (url, opt) => {
-    calls.push(String(url));
-    if (String(url).includes("fallback.example"))
-      return jsonRes({ ac: [{ ...planeLol }], sources: ["adsb.fi", "adsb.lol"], failed: [], now: Date.now() });
-    return jsonRes({}, 403); // המקורות חוסמים את יציאת Cloudflare
-  };
-  const r = await handleApi(req("/api/planes?lat=28.05&lon=34.80", "10.0.0.9"),
-    { PLANES_API: "https://fallback.example/api/planes" }, { cache: null, fetcher });
-  assert.equal(r.status, 200);
-  const j = await r.json();
-  assert.equal(j.via, "fallback");
-  assert.deepEqual(j.sources, ["adsb.fi"], "fallback was asked for fi only");
-  assert.equal(j.lolCalls, 0);
-  assert.equal(j.ac[0].track_rate, 0.5, "track_rate survives the fallback too");
-  const fb = calls.filter(u => u.includes("fallback.example"));
-  assert.equal(fb.length, 1);
-  assert.ok(fb[0].includes("src=fi"), fb[0]);
-  assert.ok(!calls.some(u => u.includes("adsb.lol")), "lol untouched direct and fallback");
-});

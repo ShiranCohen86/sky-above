@@ -47,3 +47,6 @@ html.sky3 .btn3.pri{background:var(--sky);color:var(--on-sky)}
 html.sky3 .btn3[disabled]{opacity:.55;cursor:default}
 html.sky3 .card3{background:var(--paper);color:var(--text);border-radius:var(--rad-l);padding:var(--s4);box-shadow:var(--shadow-lg)}
 html.sky3 #srch-in{font:400 var(--fs-4)/1.4 var(--f-body)}
+
+/* כפתור שמחכה לתשובה (SCAN-1) */
+html.sky3 .wide[aria-disabled=true]{opacity:.6;cursor:default}

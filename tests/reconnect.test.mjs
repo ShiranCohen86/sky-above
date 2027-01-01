@@ -1,6 +1,7 @@
 // תיקון "אין חיבור" (19.12.2026): כשל רגעי לא מציג באנר כשיש נתון תקין,
 // retry מהיר מתוזמן, אין fallback ישיר מהטלפון למקורות (CORS + מכסה),
 // והשרת מגיש נתון אחרון עד 120 שניות במקום 502.
+import "./open-sources.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";

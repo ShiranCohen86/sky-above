@@ -32,7 +32,7 @@
   const V = [
     ["Cloudflare", "מארחת את האפליקציה והשרת. רואה כתובת IP ביומני הבקשות הרגילים.", "Hosts the app and the server. Sees your IP address in standard request logs."],
     ["Google, Apple, Mozilla, Microsoft", "שירות ההתראות של הדפדפן שלך מעביר את ההתראות, מוצפנות.", "Your browser's push service delivers the alerts, encrypted."],
-    ["adsb.fi, adsb.lol, FlyItalyADSB, Vercel", "נתוני טיסות. מקבלים מהשרת אזור מעוגל, לא את המיקום המדויק ולא את ה-IP שלך.", "Flight data. They get a rounded area from our server, not your exact location or your IP."],
+    ["adsb.fi, adsb.lol, FlyItalyADSB", "נתוני טיסות. מקבלים מהשרת אזור מעוגל, לא את המיקום המדויק ולא את ה-IP שלך.", "Flight data. They get a rounded area from our server, not your exact location or your IP."],
     ["adsbdb", "מקבל מהשרת מספר טיסה בלבד.", "Gets only a flight number from our server."],
     ["Esri, CARTO, OpenStreetMap", "המפות. נטענות ישירות משם, אז הם רואים את ה-IP שלך ואת האזור שעל המסך. צילום הלוויין מגיע מ-Esri, ושמות היישובים שעליו מ-CARTO או מ-Esri. השטח, הרחובות והלילה מגיעים מ-Esri או מ-CARTO, ואם שניהם לא זמינים, מ-OpenStreetMap.", "Maps. Loaded directly from them, so they see your IP and the area on screen. Satellite photos come from Esri, and the place names on them from CARTO or Esri. Terrain, Streets and Night come from Esri or CARTO, and from OpenStreetMap when neither is available."],
     ["Open-Meteo", "מזג אוויר ואיכות אוויר. מהשרת: מיקום מעוגל לכ-1 ק\"מ, בלי IP. בחלק מהכלים ישירות מהמכשיר: מעוגל לכ-10 ק\"מ, עם ה-IP.", "Weather and air quality. From our server: location rounded to about 1 km, no IP. Some tools ask directly from your device: rounded to about 10 km, with your IP."],

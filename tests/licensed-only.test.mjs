@@ -1,4 +1,5 @@
 // MKT-15: מתג אחד (config.js) מכבה כל מקור שאין לנו אישור אליו, בשרת ובאפליקציה, והאפליקציה נשארת שלמה
+import "./open-sources.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
@@ -15,7 +16,7 @@ const get = (p, f) => handleApi(new Request("https://x.example" + p, { headers: 
 
 test("the switch is off in the shipped config, and an approved source comes back by deleting its name", async () => {
   const g = {}; new Function("globalThis", "with (globalThis) {" + await read("config.js") + "}")(g);
-  assert.equal(g.LICENSED_ONLY, false); assert.equal(g.srcOff("adsb.fi"), false);
+  assert.equal(g.LICENSED_ONLY, false); assert.equal(g.srcOff("adsb.fi"), true); g.SRC_OFF = []; assert.equal(g.srcOff("adsb.fi"), false);
   g.LICENSED_ONLY = true; for (const n of ["adsb.fi", "adsbdb", "Open-Meteo", "Esri"]) assert.equal(g.srcOff(n), true, n);
   for (const n of ["adsb.lol", "FlyItalyADSB", "CelesTrak", "data.gov.il"]) assert.equal(g.srcOff(n), false, n);
   g.NEEDS_OK = g.NEEDS_OK.filter(n => n !== "adsbdb"); assert.equal(g.srcOff("adsbdb"), false);

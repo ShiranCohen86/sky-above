@@ -59,7 +59,7 @@ async function open(S0, ok = 0, full) {
     document: { createElement: () => ({ addEventListener() {} }), addEventListener() {} }, tx: (k, v) => k + ":" + (v?.p ?? ""), L8: () => ({ gpsAt: ["Beirut", "Cairo", "Amman"] }), PushManager: 1, pushApi: () => "https://api", canNotify: () => true, movedKm: () => 9, keyBytes: () => [], dropPushSync: async () => {}, APP_VERSION: "2.58.0", caches: { open: async () => ({ put: async (k, r) => { cached = JSON.parse(await r.text()); } }) }, Response,
     navigator: { serviceWorker: { ready: Promise.resolve({ pushManager: { getSubscription: async () => sub, subscribe: async () => sub } }) } }, pushStatus() {}, save() {}, pushLive: false, pushFull: false, pushSrv: null,
     fetch: async (u, o) => { calls.push(u); if (o?.body) posted = JSON.parse(o.body); return u.endsWith("/key") ? { json: async () => ({ key: "k" }) } : { status: 200, ok: true, json: async () => ({}) }; } };
-  sb.window = sb; vm.createContext(sb);
+  sb.swR = async () => sb.navigator.serviceWorker.ready; sb.window = sb; vm.createContext(sb);
   vm.runInContext(seg(app, "const gpsFake", "function locate(").replaceAll("const ", "var ") + seg(app, "const syncPlaces", "const pushApi") + seg(app, "async function pushSend(", '$("push-btn").addEventListener') + "\nvar go = pushSend;" + seg(ui8, "  let gpsTold = false;", "  // ---------- הפעלה"), sb);
   await Promise.resolve(sb.go(true)).catch(() => {}); return { sent: calls.some(u => /\/push\/sub/.test(u)), notes, ...(full ? { posted, cached, S } : {}) };
 }

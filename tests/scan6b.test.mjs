@@ -1,4 +1,5 @@
 // 2.44.0: בדיקות התנהגות לתיקוני הסריקה, ממצאים 38-97.
+import "./open-sources.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";

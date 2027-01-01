@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-globalThis.SRC_OFF = [].concat(store.get("sky-off", []));
+globalThis.SRC_OFF = [].concat(store.get("sky-off", SRC_OFF));
 var voiceQ = [], voicePend = new Set();
 let swReg = null;
 const swReady = "serviceWorker" in navigator
@@ -1336,7 +1336,7 @@ $("ios-tip").hidden = !isIOS || standalone;
 btn.hidden = !(p === "default" || (p === "granted" && S.pushOff));
 $("test-btn").hidden = p !== "granted" || S.pushOff || !pushApi() || !("PushManager" in window);
 $("push-off").hidden = !pushLive;
- if (!pushLive && "PushManager" in window) navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription())
+ if (!pushLive && "PushManager" in window) swR().then(r => r.pushManager.getSubscription())
 .then(sub => { if (sub) $("push-off").hidden = false; }).catch(() => {});
  el.textContent = pushSrv?.quietNow && pushLive ? t("pushQuietNow") : pushFull ? t("pushFull") : pushErr && p === "granted" && !S.pushOff ? t("pushRetry") : p === "granted" && S.pushOff ? t("pushAsk") : p === "granted" ? (pushLive ? t("pushClosed") : S.me ? t("pushOn") : t("pushNeedLoc")) : p === "denied" ? t("pushDenied") : t("pushAsk");
 window.__syncLine?.(el,p);
@@ -1370,7 +1370,7 @@ pushForce = pushForce || !!force;
  if (pushBusy && !now) { pushTimer=setTimeout(run,300); return; } pushBusy++;
  const f = pushForce; pushForce = false;
 try { await pushSend(f); pushRetryMs = 60000; if (pushErr) { pushErr = false; pushStatus(); } }
- catch { if (!pushErr && canNotify()) { pushErr = true; pushStatus(); } pushTimer = setTimeout(() => pushSync(), pushRetryMs); pushRetryMs = Math.min(pushRetryMs * 2, 900000); }
+ catch { if (canNotify()) { pushErr = true; pushStatus(2); } pushTimer = setTimeout(() => pushSync(), pushRetryMs); pushRetryMs = Math.min(pushRetryMs * 2, 900000); }
 finally { pushBusy--; }
  if (pushForce) pushSync();
  };
@@ -1378,12 +1378,13 @@ finally { pushBusy--; }
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) pushSync(false, true); });
 addEventListener("pagehide", () => pushSync(false, true));
+const swR = async () => Promise.race([navigator.serviceWorker.ready, new Promise((_, n) => setTimeout(n, 8e3))]);
 async function pushSend(force) {
  if (DEMO || S.pushOff || !pushApi() || !S.me || !("PushManager" in window) || !canNotify()) return;
  const sent = S.pushSent || {}, held = savedFake(), moved = !sent.at || !held && movedKm(S.me, [sent.lat, sent.lon]) > .5;
  if (held && !sent.at) return;
  if (!force && !moved && Date.now() - sent.at < 6 * 3600000 && pushLive) return;
- const reg = await navigator.serviceWorker.ready;
+ const reg = await swR();
  let sub = await reg.pushManager.getSubscription();
  const r0 = await fetch(pushApi() + "/push/key", { cache: "no-store", keepalive: true, signal: globalThis.AbortSignal?.timeout?.(1e4) });
  const { key } = await r0.json();
@@ -1409,7 +1410,7 @@ pushFull = false;
 S.pushSent = { at: Date.now(), lat: sentBody.lat ?? sent.lat, lon: sentBody.lon ?? sent.lon }; save();
 pushLive = true; pushStatus();
 }
-$("push-btn").addEventListener("click", async () => { if (S.pushOff) { S.pushOff = false; save(); } try { await Notification.requestPermission(); } catch {} pushStatus(); restartWatch(); if (!S.me) locate(false); pushSync(true); });
+$("push-btn").addEventListener("click", async () => { if (S.pushOff) { S.pushOff = false; save(); } try { await Notification.requestPermission(); } catch {} pushStatus(1); restartWatch(); if (!S.me) locate(false); pushSync(true); });
 $("test-btn").addEventListener("click", async () => {
 const b = $("test-btn"), el = $("push-status");
 if (DEMO) return;
@@ -1417,14 +1418,14 @@ if (!S.me) { el.textContent = t("pushNeedLoc"); locate(false); return; }
 b.disabled = true;
 try {
 await pushSend(true);
-const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+const sub = await (await swR()).pushManager.getSubscription();
 const r = await fetch(pushApi() + "/push/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub && (sub.endpoint || sub.toJSON().endpoint), token: pushToken() }) });
 el.textContent = r.ok ? t("testSent") : t("testFail");
 } catch { el.textContent = t("testFail"); }
 setTimeout(() => { b.disabled = false; }, 20000);
 });
 async function unsub() {
-const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+const sub = await swR().then(r => r.pushManager.getSubscription()).catch(() => null);
 if (!sub && !store.get("sky-push-token", "")) return;
 const r = await fetch(pushApi() + "/push/unsub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub?.endpoint, token: pushToken(), at: Date.now() }) });
 if (!r.ok) throw new Error(r.status);

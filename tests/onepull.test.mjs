@@ -1,4 +1,5 @@
 // MKT-11: משיכה משותפת של FlyItalyADSB. כבויה עד PLANES_ONE=on. אותו מספר משיכות למשתמש אחד ול-500
+import "./open-sources.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -23,8 +24,8 @@ const ask = (la, lo, one, env = ON, fetcher = async () => { throw new Error("no 
   handleApi(new Request(`https://x.example/api/planes?lat=${la}&lon=${lo}`, { headers: { "CF-Connecting-IP": ip } }), env, { cache: null, fetcher, spend, one });
 
 test("off by default: without the switch, or without a key, nothing changes", () => {
-  for (const e of [{}, null, { PLANES_ONE: "on" }, { PLANES_ONE: "true", FLYITALYADSB_API_KEY: "k" }, { FLYITALYADSB_API_KEY: "k" }]) { assert.equal(oneOn(e), false); assert.deepEqual(offList(e).off, []); }
-  assert.equal(oneOn(ON), true); assert.deepEqual(offList({ ...ON, SOURCES_OFF: "adsb.fi, CelesTrak" }).off, ["adsb.fi", "CelesTrak", "adsb.lol", "Vercel"]);
+  for (const e of [{}, null, { PLANES_ONE: "on" }, { PLANES_ONE: "true", FLYITALYADSB_API_KEY: "k" }, { FLYITALYADSB_API_KEY: "k" }]) { assert.equal(oneOn(e), false); assert.deepEqual(offList(e).off, ["Planespotters"]); }
+  assert.equal(oneOn(ON), true); assert.deepEqual(offList({ ...ON, SOURCES_OFF: "adsb.fi, CelesTrak" }).off, ["adsb.fi", "CelesTrak", "Planespotters", "adsb.lol"]);
   assert.doesNotMatch(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"), /PLANES_ONE/, "the switch is the owner's, in Cloudflare");
 });
 test("1, 50 and 500 users in different cities for two minutes: the same number of pulls, and a few requests to the hub", async () => {
@@ -93,6 +94,6 @@ test("outside the country: FlyItalyADSB only, with a small ceiling of its own, n
 });
 test("alerts read the same pull", () => {
   const w = readFileSync(new URL("../worker/src/index.js", import.meta.url), "utf8");
-  assert.match(w, /one && covers\(la, lo\) \? near\(await this\.onePull\(\)\.get\(\), la, lo\) : await planesCached/); assert.match(w, /one: oneOn\(env\) \? \(\) => planesCopy\(\(\) => hub\(env\)\.planesAll\(\)\) : null/); assert.equal(w.match(/fallback: one \? "" :/g).length, 1);
+  assert.match(w, /one && covers\(la, lo\) \? near\(await this\.onePull\(\)\.get\(\), la, lo\) : await planesCached/); assert.match(w, /one: oneOn\(env\) \? \(\) => planesCopy\(\(\) => hub\(env\)\.planesAll\(\)\) : null/); assert.doesNotMatch(w, /fallback: /);
   assert.deepEqual(near({ ac: SKY, sources: ["FlyItalyADSB"] }, 31.25, 34.79).ac.map(a => a.flight), ["ELY1", "ELY4"]);
 });

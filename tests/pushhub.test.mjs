@@ -1,5 +1,6 @@
 // טסטים למגבלת ההרשמה, למניעת התראות כפולות ול-retry של התראות מתוזמנות.
 // הרצה: node --test "tests/*.test.mjs"
+import "./open-sources.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { upsert, run, flushTests } from "../lib/pushhub.mjs";

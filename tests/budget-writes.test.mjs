@@ -1,4 +1,5 @@
 // OPS-do-writes: כמה כתיבות ל-Durable Object עולה משיכת מטוסים, בלי להחליש את התקרות
+import "./open-sources.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handleApi, clearApiMemCache } from "../lib/api.mjs";
@@ -13,14 +14,13 @@ for (const [pace, max, start] of [[15, 240, NOW], [5, 288, NOW + DAY]]) test(`OP
   t.mock.timers.enable({ apis: ["Date"], now: start });
   clearApiMemCache(); clearPlanesCache();
   const s = store(); let up = 0, fly = 0;
-  // המצב בייצור: fi ישיר נחסם והמשיכה עוברת דרך יציאת הגיבוי, ו-FlyItaly פעיל
+  // שני מקורות פעילים, שניהם ישירות
   const fetcher = async u => {
     const h = new URL(u).hostname;
-    if (h === "opendata.adsb.fi") return new Response("", { status: 403 });
-    if (h === "fallback.example") { up++; return Response.json({ ac: [], sources: ["adsb.fi"], failed: [], now: Date.now(), calls: 1, fiCalls: 1 }); }
+    if (h === "opendata.adsb.fi") { up++; return Response.json({ ac: [] }); }
     fly++; return Response.json({ ac: [] });
   };
-  const env = { PLANES_API: "https://fallback.example/api/planes", FLYITALYADSB_API_KEY: "k" };
+  const env = { FLYITALYADSB_API_KEY: "k" };
   for (let sec = 0; sec < 3600; sec += pace) {
     t.mock.timers.tick(pace * 1000);
     const r = await handleApi(new Request("https://x.dev/api/planes?lat=32.08&lon=34.78", { headers: { "cf-connecting-ip": "1.1.1.1" } }), env, { cache: null, fetcher, spend: e => spendGlobal(s, e) });

@@ -1,4 +1,5 @@
 // 2.49: מסך הניהול החדש. מתגים, יומן תקלות, סיכום ערב, כניסה בטביעת אצבע, כרטיסי שימוש, הצעות שטופלו וקיבוץ תגובות.
+import "./open-sources.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, writeFile, mkdtemp } from "node:fs/promises";
