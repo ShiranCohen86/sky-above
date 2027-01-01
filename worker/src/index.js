@@ -21,7 +21,7 @@ import { challenge, addPasskey, dropPasskeys, loginPasskey, isSession, sessionOk
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
 import { allow, clientIp, ipKey } from "../../lib/ratelimit.mjs";
 import { addUsage, flushUsage, dailyUsageReport, usageView, hideHint } from "../../lib/usage.mjs";
-import { meterCtx, edgeMeter, addLimits, limitNotice } from "../../lib/cflimits.mjs";
+import { meterCtx, edgeMeter, addLimits, limitNotice, unsent } from "../../lib/cflimits.mjs";
 import { enqueue, worthTriage, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
 import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
@@ -207,7 +207,11 @@ export class Hub extends DurableObject {
     for (const x of await addLimits(this.ctx.storage, this.meter, c || {})) {
       console.log(JSON.stringify({ event: "cf-limit", ...x }));
       if (!x.err) await this.tell("quota", limitNotice(x)).catch(() => 0);
-      else if ((await opsSettings(this.ctx.storage).catch(() => null))?.notify.quota !== "off") await notifyAdmins(this.ctx.storage, limitNotice(x), sendPush, () => vapid(this.ctx.storage)).catch(() => 0);
+      else try {
+        if ((await opsSettings(this.ctx.storage)).notify.quota === "off") continue;
+        const sent = await notifyAdmins(this.ctx.storage, limitNotice(x), sendPush, await vapid(this.ctx.storage));
+        if (!sent && (await this.ctx.storage.list({ prefix: "adminsub:" })).size) unsent(this.meter, x.err); // יש מכשיר אבל השליחה נכשלה: מנסים שוב בדיווח הבא
+      } catch { unsent(this.meter, x.err); }
     }
   }
   async tleOn(who) { return this.actions(await tleResume(this.ctx.storage), who, "tle-on"); }
@@ -310,7 +314,7 @@ async function tilesNow(env) {
 const tleStore = env => ({ get: () => hub(env).tleGet(), put: v => hub(env).tlePut(v), turn: () => hub(env).tleTurn(), done: (code, stop) => hub(env).tleDone(code, stop) });
 const edge = edgeMeter(), rawHub = env => env.HUB.get(env.HUB.idFromName("hub"));
 const hub = env => edge.stub(rawHub(env));
-const sendUse = async env => { if (env.HUB) await edge.send(rawHub(env)); };
+const sendUse = async env => { if (env.HUB && env.CF_PLAN !== "paid") await edge.send(rawHub(env)); };
 
 async function readJson(req, max = 4000) {
   // תקרת גודל לפני/תוך כדי קריאה, לא אחרי שהגוף כולו בזיכרון (ממצא 38):

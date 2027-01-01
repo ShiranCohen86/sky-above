@@ -46,10 +46,10 @@ test("a server that was silent until the daily reset reports it when it is back,
   assert.deepEqual(await addLimits(rec(at), fresh(), {}, back), [{ err: "stop" }]);
   assert.deepEqual(await addLimits(rec(back - 2 * MIN), fresh(), {}, back), []); assert.deepEqual(await addLimits(rec(at), fresh(), {}, at + 3 * 36e5), []);
 });
-test("the worker sends its count every 50 requests or once a minute, and keeps it when the hub is down", async () => {
+test("the worker sends its count every 50 requests or once a minute, at least 5 seconds apart, and keeps it when the hub is down", async () => {
   const e = edgeMeter(), got = []; let down = true; const hub = { ping: async x => x + 1, limitsAdd: async v => { if (down) throw new Error("x"); got.push(v); } };
   assert.equal(await e.stub(hub).ping(1), 2); e.hit(); await e.send(hub, T); assert.equal(e.due(T + 1000), false); assert.equal(e.due(T + MIN), true);
-  for (let i = 0; i < 49; i++) e.hit(); assert.equal(e.due(T + 1000), true); down = false; await e.send(hub, T + 1000); assert.deepEqual(got, [{ req: 50, hub: 1, err: null }]);
+  for (let i = 0; i < 49; i++) e.hit(); assert.equal(e.due(T + 5000), true); down = false; await e.send(hub, T + 1000); assert.deepEqual(got, [{ req: 50, hub: 1, err: null }]);
 });
 test("the admin screen and the message use plain words, and a paid plan turns it all off", async () => {
   const h = { lastRunAgeSec: 5, pushState: "ok", scanState: "ok", via: {}, failStreak: 0, sourceToday: {} }, set = { pushOn: true, newSubs: true, feedbackOpen: true, aiCheck: true }, p = cf => assess({ health: h, settings: set, subs: 0, max: 10, cf }).problems;
@@ -58,4 +58,22 @@ test("the admin screen and the message use plain words, and a paid plan turns it
   registerHooks({ resolve: (sp, c, next) => sp === "cloudflare:workers" ? { url: "data:text/javascript,export class DurableObject{constructor(c,e){this.ctx=c;this.env=e}}", shortCircuit: true } : sp === "@anthropic-ai/sdk" ? { url: "data:text/javascript,export default class{}", shortCircuit: true } : next(sp, c) });
   const W = await import("../worker/src/index.js"), s = db(), env = {}, hub = new W.Hub({ storage: s, blockConcurrencyWhile: f => f() }, env);
   await hub.limitsAdd({ req: 3, hub: 2 }); assert.equal((await hub.overview()).cf.today.req.used, 3); env.CF_PLAN = "paid"; await hub.limitsAdd({ req: 3 }); assert.equal((await hub.overview()).cf, null);
+});
+test("a limit error really reaches the admin's phone once: a healthy store, a blocked store, and after a failed delivery", async t => {
+  const W = await import("../worker/src/index.js"), kp = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]), b64 = b => Buffer.from(b).toString("base64url");
+  const keys = { p256dh: b64(await crypto.subtle.exportKey("raw", kp.publicKey)), auth: b64(crypto.getRandomValues(new Uint8Array(16))) };
+  const real = globalThis.fetch; let pushes = 0, status = 201; globalThis.fetch = async u => String(u).startsWith("https://fcm.googleapis.com/") ? (pushes++, new Response(null, { status })) : new Response("{}", { status: 503 }); t.after(() => { globalThis.fetch = real; });
+  const make = async (map = new Map()) => { const s = db(map), h = new W.Hub({ storage: s, blockConcurrencyWhile: f => f() }, {}); await h.key(); map.set("adminsub:a", { endpoint: "https://fcm.googleapis.com/fcm/send/a", keys, at: 1 }); return { s, h }; };
+  const a = await make(); await a.h.limitsAdd({ err: "cpu" }); await a.h.limitsAdd({ err: "cpu" }); assert.equal(pushes, 1);
+  pushes = 0; status = 503; const r = await make(); await r.h.limitsAdd({ err: "cpu" }); const tried = pushes; assert.ok(tried >= 1); status = 201; pushes = 0; await r.h.limitsAdd({}); assert.equal(pushes, 1, "sent again when the push service is back"); await r.h.limitsAdd({}); assert.equal(pushes, 1);
+  t.mock.timers.enable({ apis: ["Date"], now: T });
+  for (const forget of [true, false]) {
+    const b = await make(); await b.h.limitsAdd({}); pushes = 0; let h = b.h; b.s.put = async () => { throw new Error(WRITES); };
+    for (let i = 0; i < 90; i++) { t.mock.timers.tick(MIN); if (forget) h = new W.Hub({ storage: b.s, blockConcurrencyWhile: f => f() }, {}); await h.check().catch(() => {}); await h.limitsAdd({ err: "write" }).catch(() => {}); }
+    assert.equal(pushes, 1, "memory lost: " + forget);
+  }
+});
+test("when everything fails, an instance reports at most every 5 seconds", async () => {
+  const e = edgeMeter(); let n = 0; const hub = { limitsAdd: async () => { n++; throw new Error("x"); } };
+  for (let i = 0; i < 1000; i++) { e.hit(); e.fail(new Error(WRITES)); if (e.due(T + i * 10)) await e.send(hub, T + i * 10); } assert.ok(n <= 3, String(n));
 });
