@@ -1370,7 +1370,7 @@ pushForce = pushForce || !!force;
  if (pushBusy && !now) { pushTimer=setTimeout(run,300); return; } pushBusy++;
  const f = pushForce; pushForce = false;
 try { await pushSend(f); pushRetryMs = 60000; if (pushErr) { pushErr = false; pushStatus(); } }
- catch { if (!pushErr && canNotify()) { pushErr = true; pushStatus(); } pushTimer = setTimeout(() => pushSync(), pushRetryMs); pushRetryMs = Math.min(pushRetryMs * 2, 900000); }
+ catch { if (canNotify()) { pushErr = true; pushStatus(2); } pushTimer = setTimeout(() => pushSync(), pushRetryMs); pushRetryMs = Math.min(pushRetryMs * 2, 900000); }
 finally { pushBusy--; }
  if (pushForce) pushSync();
  };
@@ -1410,7 +1410,7 @@ pushFull = false;
 S.pushSent = { at: Date.now(), lat: sentBody.lat ?? sent.lat, lon: sentBody.lon ?? sent.lon }; save();
 pushLive = true; pushStatus();
 }
-$("push-btn").addEventListener("click", async () => { if (S.pushOff) { S.pushOff = false; save(); } try { await Notification.requestPermission(); } catch {} pushStatus(); restartWatch(); if (!S.me) locate(false); pushSync(true); });
+$("push-btn").addEventListener("click", async () => { if (S.pushOff) { S.pushOff = false; save(); } try { await Notification.requestPermission(); } catch {} pushStatus(1); restartWatch(); if (!S.me) locate(false); pushSync(true); });
 $("test-btn").addEventListener("click", async () => {
 const b = $("test-btn"), el = $("push-status");
 if (DEMO) return;

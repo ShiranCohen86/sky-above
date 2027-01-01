@@ -544,8 +544,7 @@ export default {
     const jobs = [], job = p => { jobs.push(p); ctx.waitUntil(p); };
     if (tleDue(event?.scheduledTime ?? Date.now())) job(refreshTle(tleStore(env)).catch(e => console.log(JSON.stringify({ event: "tle-failed", error: String(e?.name || "Error") }))));
     // רץ כאן ולא ב-Hub, כדי לא לקחת קריאות מהתקציב של סריקת ההתראות. גיבוי רק למקור שאין לו מכסה
-    const pull = (la, lo, name) => planesCached(la, lo, { sources: [name], flyKey: env.FLYITALYADSB_API_KEY,
- });
+    const pull = (la, lo, name) => planesCached(la, lo, { sources: [name], flyKey: env.FLYITALYADSB_API_KEY, });
     if (env.FLYITALYADSB_API_KEY) job(withFields(p => tick(hub(env), p, event?.scheduledTime ?? Date.now()), pull, hub(env))
       .catch(e => console.log(JSON.stringify({ event: "source-compare-failed", error: String(e?.name || "Error") }))));
     job(hub(env).check().then(r => console.log(JSON.stringify({ event: "check", ...r })), e => { edge.fail(e); console.log(JSON.stringify({ event: "check-failed", error: String(e?.name || "Error") })); return sentryOn(env) && workerCapOk("sched:" + (e?.name || "Error")) ? captureSentry(env, e, { path: "/scheduled" }) : null; }));

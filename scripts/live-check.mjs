@@ -53,14 +53,14 @@ export const checks = {
     if ("lastRunAgeSec" in body && (body.lastRunAgeSec == null || body.lastRunAgeSec > 300)) return `health: cron not running (last run ${body.lastRunAgeSec ?? "never"} s ago)`;
     if (body.scanState === "stopped") return "health: scan stopped (sources failing and budget spent)";
     if (body.pushState === "auth-fault") return "health: our push key is rejected (auth-fault)";
-    if (body.via?.fiPath === "down") return "health: adsb.fi unreachable directly and through the Vercel fallback (only the small adsb.lol rescue works)";
-    // הציבורי מסמן fault לתקלה אמיתית (cron, סריקה עצורה, מפתח פוש, adsb.fi למטה): אדום. ok:false+degraded בלי fault = מושהה/מואט: אזהרה.
+    if (body.via?.fiPath === "down") return "health: the main plane source did not answer in 5 runs in a row";
+    // הציבורי מסמן fault לתקלה אמיתית (cron, סריקה עצורה, מפתח פוש, מקור המטוסים הראשי למטה): אדום. ok:false+degraded בלי fault = מושהה/מואט: אזהרה.
     // שרת ישן בלי השדה fault: ok:false נשאר אדום, כדי שתקלה לא תוסתר (סקירה 23.12, ממצא 1)
-    if (body.fault) return "health: real fault: cron, stopped scan, push key or adsb.fi down (details in /admin/health)";
+    if (body.fault) return "health: real fault: cron, stopped scan, push key or the main plane source down (details in /admin/health)";
     if (!body.ok && body.degraded && "fault" in body) return { warn: "degraded (details in /admin/health)" };
     if (!body.ok) return "health: service not ok (details in /admin/health)";
     if (body.degraded) return { warn: `${body.pushState || "degraded"} / scan ${body.scanState || "?"}` };
-    if (body.via?.fiPath === "fallback-only") return { warn: "all data today came through the Vercel fallback" };
+    if (body.via?.fiPath === "fallback-only") return { warn: "all data today came through a backup path" };
     return null;
   }
 };
