@@ -64,8 +64,23 @@ test("quota used up: no call at all, and an honest answer", async () => {
   const x = rig({ spend: async () => false }), v = await x.one(); assert.deepEqual([x.urls.length, v.sources, v.failed], [0, [], ["FlyItalyADSB"]]); assert.deepEqual(x.hub.stats(), { pulls: 0, fails: 0, gated: 1, planes: 0, ageS: null });
 });
 test("the hub does not answer: the copy already here is used for a while, marked old", async () => {
-  const x = rig(); await x.one(); x.t += 13000; const v = await x.copy(async () => { throw new Error("x"); }); assert.deepEqual([v.ac.length, v.stale], [4, true]);
+  const x = rig(); await x.one(); x.t += 13000; const v = await x.copy(async () => { throw new Error("x"); }); assert.deepEqual([v.ac.length, v.age, v.stale], [4, 13, undefined]);
+  assert.deepEqual(v.failed, ["FlyItalyADSB"]);
+  let asks = 0; const down = async () => { asks++; throw new Error("x"); }; for (let i = 0; i < 20; i++) { x.t += 100; await x.copy(down); } assert.equal(asks, 0, "waits before asking again");
+  x.t += 120000; assert.deepEqual((await x.copy(down)).sources, []); await x.copy(down); assert.equal(asks, 1);
   const y = oneCopy(x.now), z = await y(async () => { throw new Error("x"); }); assert.deepEqual(z.sources, []);
+});
+test("the hub restarts and forgets while the source is down: the map keeps the last planes for two minutes, then says so", async () => {
+  const x = rig(), fresh = (ac, status) => onePull({ key: "fake", spend: yes, now: x.now, fetcher: async () => new Response(JSON.stringify({ ac }), { status }) }); await x.one();
+  x.t += 13000; let v = await x.copy(() => fresh([], 503).get()); assert.deepEqual([v.ac.length, v.age, v.stale, v.failed], [4, 13, undefined, ["FlyItalyADSB"]]);
+  x.t += 12000; v = await x.copy(() => fresh([], 200).get()); assert.deepEqual([v.ac.length, v.age, v.stale], [4, 25, true], "an empty answer from a hub that does not remember the planes");
+  x.t += 100000; v = await x.copy(() => fresh([], 503).get()); assert.deepEqual([v.ac.length, v.sources], [0, []]);
+  x.t += 5000; v = await x.copy(() => fresh(SKY, 200).get()); assert.deepEqual([v.ac.length, v.stale, v.failed, v.age], [4, undefined, [], 0]);
+});
+test("places outside the country never use up the room of the shared pull", async () => {
+  const m = new Map(), st = { get: async k => m.get(k), put: async (k, v) => { m.set(k, v); } }, T = 1e12, at = t => e => spendGlobal(st, e, t); let out = 0;
+  while (await outGate(at(T), 8000)()) out++; assert.equal(out, 12);
+  for (let i = 0; i < 5; i++) assert.equal(await at(T + i * GAP_MS)([["fly-min", 1, 20, 60000], ["fly-day", 1, 8000, 86400000]]), true);
 });
 test("outside the country: FlyItalyADSB only, with a small ceiling of its own, never the backup exit", async () => {
   useOff(ON); clearPlanesCache(); clearApiMemCache();
