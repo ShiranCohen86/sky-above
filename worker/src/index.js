@@ -2,7 +2,7 @@
 // הרשמה להתראות פוש, ובדיקה של השמיים כל דקה. הכול באותו Worker ובאותו origin.
 
 import { DurableObject } from "cloudflare:workers";
-import { vapid, upsert, remove, run, tidy, dropQueued, HELD, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, restorePre, RESTORE_MAX, stats, welcome, muteHex, noteShown, adminTest, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor, sourceDownNotice } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, tidy, dropQueued, HELD, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, restorePre, RESTORE_MAX, stats, welcome, muteHex, noteShown, adminTest, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor, sourceDownNotice, CONT_MAX } from "../../lib/pushhub.mjs";
 import { handleApi, limitOf } from "../../lib/api.mjs";
 import { spendGlobal, budgetNotice } from "../../lib/budget.mjs";
 import { planesCached } from "../../lib/flights.mjs";
@@ -169,7 +169,7 @@ export class Hub extends DurableObject {
       await this.ctx.storage.delete("scanMore");
       if (Date.now() - (more.at || 0) < 50000) {
         const r = await this.scan({ cont: true }).catch(() => null);
-        if (r && r.more && (more.n || 0) < 3) await this.ctx.storage.put("scanMore", { at: more.at, n: (more.n || 0) + 1, due: Date.now() + 1000 });
+        if (r && r.more && (more.n || 0) < (r.unsent ? CONT_MAX : 3)) await this.ctx.storage.put("scanMore", { at: more.at, n: (more.n || 0) + 1, due: Date.now() + 1000 });
       }
       await this.ctx.storage.setAlarm(Date.now() + 1000);
       return;
