@@ -34,7 +34,7 @@ test("our own guard is not a refusal of the source", async () => {
   const x = rig(() => ok(SKY)); x.shut = true; await x.hub.get(); assert.deepEqual(x.out, []); assert.equal(x.hub.stats().gated, 1);
 });
 test("the wait the source asked for: seconds, a date, or nothing. Never free text", () => {
-  const now = Date.parse("2027-01-01T12:00:00Z"); for (const [v, want] of [["7", 7], ["0", 0], ["3600", 3600], ["Fri, 01 Jan 2027 12:01:30 GMT", 90], ["Fri, 01 Jan 2027 11:00:00 GMT", 0], [null, null], [undefined, null], ["", null], ["soon", null], ["retry in 60", null], ["Wait 5", null], ["2027-01-01", null], ["-5", null], ["9e99", null], ["99999999999", 31 * 86400]]) assert.equal(askedWait(v, now), want, String(v));
+  const now = Date.parse("2027-01-01T12:00:00Z"); for (const [v, want] of [["7", 7], ["2.4", 3], ["0", 0], ["3600", 3600], ["Fri, 01 Jan 2027 12:01:30 GMT", 90], ["Fri, 01 Jan 2027 11:00:00 GMT", 0], [null, null], [undefined, null], ["", null], ["soon", null], ["retry in 60", null], ["Wait 5", null], ["2027-01-01", null], ["-5", null], ["9e99", null], ["99999999999", 31 * 86400]]) assert.equal(askedWait(v, now), want, String(v));
 });
 test("the wrapper changes nothing for the caller, also when the log itself fails", async () => {
   const r = new Response("x", { status: 500 }), e = new Error("x"), bad = () => { throw new Error("log"); };

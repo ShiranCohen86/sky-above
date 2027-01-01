@@ -61,7 +61,7 @@ test("an empty answer right after many planes is a fault, and really empty skies
   const x = rig(); await x.one(); x.sky = []; x.t += 13000; assert.equal((await x.one()).ac.length, 4); x.t += 121000; const v = await x.one(); assert.deepEqual([v.ac.length, v.sources], [0, ["FlyItalyADSB"]]);
 });
 test("quota used up: no call at all, and an honest answer", async () => {
-  const x = rig({ spend: async () => false }), v = await x.one(); assert.deepEqual([x.urls.length, v.sources, v.failed], [0, [], ["FlyItalyADSB"]]); assert.deepEqual(x.hub.stats(), { pulls: 0, fails: 0, gated: 1, planes: 0, ageS: null });
+  const x = rig({ spend: async () => false }), v = await x.one(); assert.deepEqual([x.urls.length, v.sources, v.failed], [0, [], ["FlyItalyADSB"]]); assert.deepEqual(x.hub.stats(), { pulls: 0, fails: 0, gated: 1, retries: 0, planes: 0, ageS: null });
 });
 test("the hub does not answer: the copy already here is used for a while, marked old", async () => {
   const x = rig(); await x.one(); x.t += 13000; const v = await x.copy(async () => { throw new Error("x"); }); assert.deepEqual([v.ac.length, v.age, v.stale], [4, 13, undefined]);
