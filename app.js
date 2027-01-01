@@ -348,7 +348,7 @@ navigator.geolocation.getCurrentPosition(pos => {
 if (gpsFake(pos.coords)) { done?.(false); return; }
 if (pos.coords.accuracy > 1000 && S.me) { note(t("gpsCoarse"),0,"explain"); done?.(true); return; }
 const prev=S.me;
-S.me = [pos.coords.latitude, pos.coords.longitude]; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; S.meManual = false; save(); recordPerm("loc", "granted"); moveMe(S.me, fly); load(true); startWatch(); drawInactive();
+S.me = [pos.coords.latitude, pos.coords.longitude]; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; S.meManual = false; geoHold = 0; save(); recordPerm("loc", "granted"); moveMe(S.me, fly); load(true); startWatch(); drawInactive();
 const mv=!prev||movedKm(prev,S.me)>.5||(S.pushSent&&movedKm([S.pushSent.lat,S.pushSent.lon],S.me)>.5);pushSync(mv,mv);
 done?.(true);
 }, err => { if (fly && !done) note(t("gpsFail"), false, "explain"); done?.(false, err?.code); }, { timeout: 10000, maximumAge: 60000 });
@@ -360,9 +360,10 @@ function movedKm(a, b) { return Math.hypot((a[0] - b[0]) * kyAt(a[0]), dlon(a[1]
 function watchDecision(syncedMe, loadMe, ll, now, lastSyncAt) {
  return { sync: movedKm(syncedMe, ll) > .5 && now - lastSyncAt > 60000, reload: movedKm(loadMe, ll) > 5 };
 }
+var geoHold = 0;
 let watchId = null, watchSyncedMe = null, watchLoadMe = null, watchSyncAt = 0, watchRetry = 0, watchAt = 0;
 function startWatch() {
- if (watchId != null || !navigator.geolocation || !S.me || S.meManual) return;
+ if (geoHold || watchId != null || !navigator.geolocation || !S.me || S.meManual) return;
  watchSyncedMe = watchLoadMe = S.me;
  watchId = navigator.geolocation.watchPosition(pos => {
  if (S.meManual || gpsFake(pos.coords)) return;
@@ -382,7 +383,8 @@ function startWatch() {
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) { if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } } else startWatch(); });
 function restartWatch() { if (watchId != null && navigator.geolocation) { navigator.geolocation.clearWatch(watchId); watchId = null; } startWatch(); }
-if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => { p.onchange = restartWatch; }).catch(() => {});
+// "רק הפעם": לא שואלים שוב בלי הקשה
+const geoQ = f => { try { navigator.permissions.query({ name: "geolocation" }).then(p => { p.onchange = () => { geoHold = 0; restartWatch(); }; f(p.state); }, () => f()); } catch { f(); } };
 function showLocExplain() {
  if (DEMO) return;
  noteKind = "explain"; clearTimeout(noteTimer); $("note").dataset.kind = "explain";
@@ -1469,7 +1471,7 @@ $("use-center").addEventListener("click", () => { const c = map.getCenter(); set
 $("layers-btn").addEventListener("click", togglePanel("layers"));
 $("layers").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (b) { setLayer(b.dataset.id); shutPanels(); $("layers-btn").focus(); } });
 $("inactive").addEventListener("click", () => { location.hash = "#settings"; });
-$("locate").addEventListener("click", () => S.me && !S.meManual ? map.setView(me, Math.max(map.getZoom(), 9)) : locate(true));
+$("locate").addEventListener("click", () => S.me && !S.meManual && !geoHold ? map.setView(me, Math.max(map.getZoom(), 9)) : locate(true));
 function setNav(id) {
  for (const n of ["nav-map", "nav-closest", "nav-alerts", "nav-settings"]) {
  if (n === id) $(n).setAttribute("aria-current", "page"); else $(n).removeAttribute("aria-current");
@@ -1703,12 +1705,8 @@ if (DEMO) { $("demo-bar").hidden = false; $("demo-exit").addEventListener("click
 const welcomeShown = showWelcome();
 if (welcomeShown) store.set("sky-seen-version", APP_VERSION);
 if (!welcomeShown && !DEMO && typeof APP_VERSION !== "undefined" && whatsNewEntries(store.get("sky-seen-version", null)).length) more().then(() => showWhatsNew()).catch(() => {});
-if (welcomeShown) { if (S.me && !S.meManual) locate(false); }
-else if (S.me && !S.meManual) locate(false);
-else if (S.me) { /* ידני */ }
-else if (permAnswers().loc) { }
-else if (navigator.permissions?.query) navigator.permissions.query({ name: "geolocation" }).then(p => p.state === "granted" ? locate(true) : showLocExplain()).catch(showLocExplain);
-else showLocExplain();
+if (S.me && !S.meManual) geoQ(s => s === "prompt" ? geoHold = 1 : locate(false));
+else if (!welcomeShown && !S.me && !permAnswers().loc) geoQ(s => s === "granted" ? locate(true) : showLocExplain());
 pushSync();loadJs("back.js").catch(()=>{});
 const focus = new URLSearchParams(location.search).get("focus");
 if (focus) enterFromAlert(focus);

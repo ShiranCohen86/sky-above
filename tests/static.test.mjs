@@ -450,7 +450,7 @@ test("urgent fixes 2.10.3: alerts outside main, manual location kept, push-off r
   // באנר ההתראה חייב להיות מחוץ ל-main, שמוסתר כשמסך ההגדרות פתוח
   assert.ok(html.indexOf('id="alerts"') > html.indexOf("</main>"), "#alerts must sit outside <main>");
   // מיקום שנבחר ידנית לא נדרס ב-GPS בכל פתיחה
-  assert.match(app, /if \(S\.me && !S\.meManual\) locate\(false\)/);
+  assert.match(app, /if \(S\.me && !S\.meManual\) geoQ\(s => s === "prompt" \? geoHold = 1 : locate\(false\)\)/);
   // כיבוי פוש נשמר, ושליחה לשרת לא מחדשת אותו בשקט
   assert.match(app, /"meManual", "pushOff"\]/);
   assert.match(app, /if \(DEMO \|\| S\.pushOff \|\|/);
