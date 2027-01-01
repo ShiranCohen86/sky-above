@@ -23,7 +23,7 @@ directly. Demo mode works fully offline except map tiles.
 
 ## Where the drawings come from
 
-"Drawn from numbers" = calculated in `scripts/shapes.mjs` from proportions we chose (length, span, sweep), written in Claude Code on 1 Jan 2027. `scripts/icons.mjs` renders the files from them. This is a statement by the author and not proof of who drew something. A bell, a map or a magnifying glass looks alike in many icon sets; the numbers here are our own. The project has no license file, so its own drawings are not offered for reuse.
+"Drawn from numbers" = calculated from proportions we chose (length, span, sweep), or written as coordinates, in `scripts/shapes.mjs`, in Claude Code on 1 Jan 2027. `scripts/icons.mjs` renders the files from them. This is a statement by the author and not proof of who drew something. A bell, a map or a magnifying glass looks alike in many icon sets; the numbers here are our own. The project has no license file, so its own drawings are not offered for reuse.
 
 | Drawing | Made | By | Status |
 |---|---|---|---|
@@ -31,8 +31,10 @@ directly. Demo mode works fully offline except map tiles.
 | `plane`, `chat`, `mute`, `eye` in `ui8.js` | 1 Jan 2027 | Claude Code, for the owner | Drawn from numbers. They replace drawings whose source was not documented |
 | App icons, share picture and notification icons in `lib/logo-icons.mjs`; status bar icons `icons/b-*.png` | 1 Jan 2027 | `scripts/icons.mjs` | Rendered from the silhouettes. Text in Rubik (OFL) |
 | `icons/n-*.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `og.png` in `icons/` | 17-19 Dec 2026 | Scripts by Claude | Old, not served: the Worker answers these addresses from `lib/logo-icons.mjs` |
-| All other icons in `ui8.js`, `index.html`, `ideas.js`, `ideas2.js`, `ideas3.js`, the arrow in `pointer.js`, and the houses and hills in `now.js` | 1 Jan 2027 | Claude Code, for the owner | Drawn from numbers. They replace drawings from 18-31 Dec 2026 whose source was not documented |
+| All other icons in `ui8.js`, `index.html`, `ideas.js`, `ideas2.js`, `ideas3.js`, the arrow and north mark in `pointer.js`, and the houses and hills in `now.js` | 1 Jan 2027 | Claude Code, for the owner | Drawn from numbers. They replace drawings from 18-31 Dec 2026 whose source was not documented |
 | Charts, compass letters, moment pictures (`ideas3.js`, `ideas6.js`, `pointer.js`) and stars (`now.js`) | 19-31 Dec 2026 | Code in this repo | Circles, bars and text placed by a formula, not a drawing |
+| Text signs and emoji (✕ ✓ › 🔔 ✈ and others) | | The fonts of the device | Characters, not drawings |
+| The picture made for sharing (`more.js`) | | Code in this repo | Drawn on a canvas from the silhouettes and text |
 | Map zoom and attribution in `vendor/leaflet.js` | | Leaflet | BSD-2-Clause, see `vendor/leaflet-LICENSE.txt` |
 
 ## Test and check

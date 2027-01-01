@@ -59,7 +59,7 @@ export const UI = {
   down: path("M3 21h18" + close(turn(side, 24, 12, 10))),
   chart: path("M3.5 20.5h17" + [[7, 6], [12, 15], [17, 10]].map(([x, h]) => `M${n(x)} 20.5v${n(-h)}`).join("")),
   pin: path(drop(6.5, 9.5, 21.5)) + ring(2.2, 12, 9.5),
-  bag: '<rect x="3.5" y="8" width="17" height="12" rx="2"/>' + path("M9 8V4.5h6V8M3.5 13.5h17"),
+  bag: '<rect x="3.5" y="8" width="17" height="12" rx="2"/>' + path("M9 8V4h6v4M8 8v12M16 8v12"), // מזוודה: ידית ושתי רצועות
   book: path("M12 6.5v13M12 6.5 3.5 4.5v13l8.5 2 8.5-2v-13z"), // ספר פתוח: שתי מקביליות סביב השדרה
   trophy: path("M7.5 3.5h9v5a4.5 4.5 0 0 1-9 0zM7.5 5H4a3.6 3.6 0 0 0 3.6 4.5M16.5 5H20a3.6 3.6 0 0 1-3.6 4.5M12 13v7.5M8.5 20.5h7"),
   cal: '<rect x="4" y="5.5" width="16" height="15" rx="1.5"/>' + path("M4 10.5h16M8.5 3v4.5M15.5 3v4.5M13.5 14H16v2.5h-2.5z"),
