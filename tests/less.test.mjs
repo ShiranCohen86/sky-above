@@ -42,3 +42,17 @@ test("הקובץ נטען רק עם העיצוב החדש, לא מוחק נתו�
   const i = src.indexOf("const TX = ") + 11, TX = vm.runInNewContext("(" + src.slice(i, src.indexOf("\n  };", i) + 4) + ")");
   assert.deepEqual(Object.keys(TX.he).sort(), Object.keys(TX.en).sort());
 });
+test("SCAN-F: הסיכום אומר בדיוק מה שהמתגים מראים, וקבוצה חלקית כתובה כחלקית", () => {
+  const name = id => "<" + id + ">", grp = k => k === "only" || k === "all" ? k : "[" + k + "]", sum = on => L.summaryOf(on, name, grp);
+  assert.equal(sum([]), ""); assert.equal(sum(["sos", "over", "fighter", "heli"]), "<over>, <sos>, [mil] (only <fighter>), [heli]");
+  assert.equal(sum(cats), "all"); assert.notEqual(sum(cats.slice(1)), "all");
+  // כל צירוף: כל מה שדלוק מופיע, וכל מה שכבוי לא
+  for (let seed = 1; seed < 400; seed++) {
+    const on = cats.filter((_, i) => seed * 2654435761 >>> (i + 3) & 1), s = sum(on);
+    for (const [k, ids] of L.GROUPS) { const st = L.groupState(on, ids); assert.equal(s.includes(`[${k}]`), st !== "off"); assert.equal(s.includes(`[${k}] (only`), st === "part"); if (st === "part") for (const i of ids) assert.equal(s.includes(name(i)), on.includes(i)); }
+    for (const i of [...L.TOP, ...L.MORE]) assert.equal(s.includes(name(i)), on.includes(i));
+  }
+});
+test("SCAN-G: למתג של קבוצה יש שטח מגע של 48 פיקסלים, לא רק למתג עצמו", () => {
+  assert.match(read("less.js"), /\.less-g label\{[^}]*min-height:48px/); assert.match(read("less.js"), /\.less-o\{[^}]*min-height:48px/);
+});

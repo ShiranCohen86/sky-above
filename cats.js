@@ -83,10 +83,11 @@ if (along > 1.5 && side < 2.5 && h < glide * 1.5 + 150 && h > glide * .5 - 100 &
 }
 return v == null || h <= 0 && far > 25 ? Infinity : Math.max(0, h) / -v;
 };
+window.elevOf = (altM, km) => altM > 0 && km >= 0 ? Math.atan2(altM, km * 1000) * 180 / Math.PI : null;
+window.eyeOk = (altM, km) => km <= 60 && elevOf(altM, km) >= 10;
 window.lookUpOf = (altM, km) => {
-if (!(altM > 0) || !(km > 0)) return "";
-const deg = Math.atan2(altM, km * 1000) * 180 / Math.PI;
-return deg < 15 ? "low" : deg < 50 ? "mid" : "high";
+const deg = km > 0 && elevOf(altM, km);
+return !deg ? "" : deg < 15 ? "low" : deg < 50 ? "mid" : "high";
 };
 window.SOS_KM = 30;
 window.phaseOf = p => p && p.altM > 0 && p.altM < 3000 && p.vs != null ? p.vs < -2.5 ? "land" : p.vs > 2.5 ? "up" : "" : "";

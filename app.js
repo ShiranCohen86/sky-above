@@ -723,7 +723,7 @@ p.shape = sh;
 n ||= Date.now() - lastDataAt > 3e4 ? m : 0;
  const state = dataState();
  if (state !== tick._ds) { if (state === "error" && tick._ds) $("data-live").textContent = t("statusError"); tick._ds = state; }
- const noteOn=noteKind==="data"&&!$("note").hidden, countText = state === "loading" ? t("loading") : state==="error"&&!lastDataAt ? t("statusError") : t(S.me || DEMO ? "count" : "countArea", { n }).replace(/^1 planes/, "1 plane").replace(/^1 מטוסים/, "מטוס אחד") + (n && Date.now() - lastDataAt > 3e4 ? " · " + t("staleTag") : "");
+ const noteOn=noteKind==="data"&&!$("note").hidden, countText = state === "loading" ? t("loading") : state==="error"&&!lastDataAt ? t("statusError") : t(S.me || DEMO ? "count" : "countArea", { n: globalThis.cntOf?.(n) ?? n }).replace(/^1 planes/, "1 plane").replace(/^1 מטוסים/, "מטוס אחד") + (n && Date.now() - lastDataAt > 3e4 ? " · " + t("staleTag") : "");
  drawInactive();
  if ($("count").textContent !== countText) $("count").textContent = countText;
  const st = $("status"), age = lastDataAt ? Math.round((Date.now() - lastDataAt) / 1000) : null, old = age > (self.staleS || 30);

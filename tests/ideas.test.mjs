@@ -91,7 +91,7 @@ test("route keeps the country code for the passport", async () => {
 async function loadIdeas(planes, extra = {}) {
   const store = { m: new Map(), get(k, d) { return this.m.has(k) ? this.m.get(k) : d; }, set(k, v) { this.m.set(k, v); } };
   const sb = { ...GEO, S: { lang: "he", me: [32.08, 34.78] }, me: [32.08, 34.78], store, planes, ACINFO: globalThis.ACINFO, AIRLINES_EN: globalThis.AIRLINES_EN,
-    phaseOf: globalThis.phaseOf, OVER_KM: 3, DEMO: false, EXTRA: new Map(), picked: null, esc: s => String(s), note() {},
+    phaseOf: globalThis.phaseOf, eyeOk: globalThis.eyeOk, OVER_KM: 3, DEMO: false, EXTRA: new Map(), picked: null, esc: s => String(s), note() {},
     $: () => null, document: { hidden: false, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {} },
     location: { hash: "" }, setInterval() {}, MutationObserver: class { observe() {} }, Intl, ...extra };
   sb.window = sb; sb.globalThis = sb;
@@ -126,6 +126,7 @@ test("will I see it: angle, night and clouds", async () => {
   assert.ok(w.sunAlt(32.08, 34.78, Date.UTC(2026, 5, 21, 21, 40)) < -20);
   assert.equal(w.seeKind({ altM: 3000, km: 3 }, 40, 10), "easy");
   assert.equal(w.seeKind({ altM: 1000, km: 30 }, 40, 10), "low");
+  assert.equal(w.seeKind({ altM: 3000, km: 20 }, 40, 10), "low", "8.5 degrees"); assert.equal(w.seeKind({ altM: 3000, km: 16 }, 40, 10), "easy", "10.6 degrees");
   assert.equal(w.seeKind({ altM: 3000, km: 3 }, -20, 10), "night");
   assert.equal(w.seeKind({ altM: 3000, km: 3 }, 40, 95), "cloud");
   assert.equal(w.seeKind({ altM: 10000, km: 80 }, 40, 0), "far");

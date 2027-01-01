@@ -13,7 +13,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       places: "📍 מקומות שמורים", placeName: "שם המקום, למשל בית", placeSave: "לשמור את המיקום הנוכחי", placePick: "🗺️ לבחור מיקום על המפה",
       placeUse: "להשתמש ב{n}", placeDel: "למחוק את {n}", placeNone: "עוד אין מקומות שמורים.", placeFull: "אפשר לשמור עד 6 מקומות.", placeNeed: "קודם צריך מיקום, מה-GPS או מהמפה.",
       placeSet: "המיקום החי עכשיו {n}. מקומות מופעלים ממשיכים במקביל.", placeOn: "התראות על {n}", placeHint: "מקום מופעל מקבל התראות במקביל למיקום החי, גם כשהאפליקציה סגורה. שם, מיקום ושעות פעילות של מקום מופעל נשלחים לשרת ההתראות ונמחקים בכיבוי או במחיקה. עד 3 מקומות מופעלים.", placeMaxOn: "אפשר להפעיל עד 3 מקומות. כבו אחד כדי להפעיל אחר.", placeSavedOn: "{n} נשמר וההתראות עליו פועלות במקביל למיקום החי.", placeSavedOff: "{n} נשמר. אפשר להפעיל עליו התראות במתג.", pickNote: "הקש על המפה במקום שבו תרצה לקבל התראות.", picked: "המיקום נבחר. ההתראות עכשיו לפי הנקודה הזו.",
-      kidTitle: "✈️ מטוסים מעליי", kidTitleTlv: "✈️ מטוסים באזור תל אביב", kidOverTlv: "ממש מעל תל אביב!", kidLookTlv: "מתל אביב: {d}", kidBack: "חזרה למפה", kidAlbum: "📒 האלבום שלי", kidQuiz: "🎯 חידון", kidNone: "כרגע אין מטוסים קרובים. נחכה יחד!",
+      kidNoSee: "עכשיו אין מטוס שאפשר לראות מכאן.", kidNext: "עכשיו אי אפשר לראות מטוס מכאן. הבא, {x}, בעוד {t}.", kidTitle: "✈️ מטוסים מעליי", kidTitleTlv: "✈️ מטוסים באזור תל אביב", kidOverTlv: "ממש מעל תל אביב!", kidLookTlv: "מתל אביב: {d}", kidBack: "חזרה למפה", kidAlbum: "📒 האלבום שלי", kidQuiz: "🎯 חידון", kidNone: "כרגע אין מטוסים קרובים. נחכה יחד!",
       kidLook: "הסתכלו ל{d}", kidSayLbl: "להקריא על {t}", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. הוא טס מ-{a} ל-{b}. {w}", kidOver: "ממש מעליך!", kidFar: "במרחק {d} ק\"מ", kidHigh: "גבוה מאוד בשמיים", kidMid: "באמצע השמיים", kidLow: "נמוך, קרוב לאופק",
       quiz: "🎯 נחש את המטוס", quizQ_model: "איזה דגם מטוס זה?", quizQ_airline: "איזו חברת תעופה זו?",
       quizQ_country: "לאיזו מדינה הוא טס?", quizQ_dest: "לאיזו עיר הוא טס?", quizQ_alt: "באיזה גובה הוא טס עכשיו?", quizQ_speed: "באיזו מהירות הוא טס עכשיו?",
@@ -48,7 +48,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       places: "📍 Saved places", placeName: "Place name, e.g. Home", placeSave: "Save the current location", placePick: "🗺️ Pick a location on the map",
       placeUse: "Use {n}", placeDel: "Delete {n}", placeNone: "No saved places yet.", placeFull: "You can save up to 6 places.", placeNeed: "First set a location, from GPS or the map.",
       placeSet: "Your live location is now {n}. Enabled places keep alerting in parallel.", placeOn: "Alerts for {n}", placeHint: "An enabled place gets alerts in parallel with your live location, even when the app is closed. An enabled place's name, location and active hours are sent to the alert server and deleted when you turn it off or delete it. Up to 3 enabled places.", placeMaxOn: "Up to 3 places can be on. Turn one off to enable another.", placeSavedOn: "{n} saved — alerts for it are on, in parallel with your live location.", placeSavedOff: "{n} saved. Turn on its switch for alerts.", pickNote: "Tap the map where you want to get alerts.", picked: "Location picked. Alerts are now for this spot.",
-      kidTitle: "✈️ Planes above me", kidTitleTlv: "✈️ Planes near Tel Aviv", kidOverTlv: "Right above Tel Aviv!", kidLookTlv: "From Tel Aviv: {d}", kidBack: "Back to the map", kidAlbum: "📒 My album", kidQuiz: "🎯 Quiz", kidNone: "No planes nearby right now. Let's wait together!",
+      kidNoSee: "No plane you can see from here right now.", kidNext: "You can't see a plane from here right now. Next one, {x}, in {t}.", kidTitle: "✈️ Planes above me", kidTitleTlv: "✈️ Planes near Tel Aviv", kidOverTlv: "Right above Tel Aviv!", kidLookTlv: "From Tel Aviv: {d}", kidBack: "Back to the map", kidAlbum: "📒 My album", kidQuiz: "🎯 Quiz", kidNone: "No planes nearby right now. Let's wait together!",
       kidLook: "Look {d}", kidSayLbl: "Read about {t} aloud", kidSayTxt: "{t}. {w}", kidSayRoute: "{t}. It flies from {a} to {b}. {w}", kidOver: "Right above you!", kidFar: "{d} km away", kidHigh: "Very high in the sky", kidMid: "Halfway up the sky", kidLow: "Low, near the horizon",
       quiz: "🎯 Guess the plane", quizQ_model: "Which aircraft model is this?", quizQ_airline: "Which airline is this?",
       quizQ_country: "Which country is it flying to?", quizQ_dest: "Which city is it flying to?", quizQ_alt: "How high is it flying right now?", quizQ_speed: "How fast is it flying right now?",
@@ -142,8 +142,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
   }
   window.seeKind = (p, sun, cl) => {
     if (!(p.altM > 0) || !(p.km > 0)) return "";
-    const el = Math.atan2(p.altM, p.km * 1000) / R;
-    return p.km > 60 ? "far" : el < 8 ? "low" : sun < -6 ? "night" : cl != null && cl >= 80 && p.altM > 1200 ? "cloud" : "easy";
+    return p.km > 60 ? "far" : !eyeOk(p.altM, p.km) ? "low" : sun < -6 ? "night" : cl != null && cl >= 80 && p.altM > 1200 ? "cloud" : "easy";
   };
   // כלל הראות של הכרטיס; גם מצב ילדים קורא אותו (MKT-07), כדי ששניהם יגידו אותו דבר
   const seeNote = p => {
@@ -332,11 +331,15 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
   // "ממש מעליך" לא נאמר על מטוס שנמוך באופק, אחרת השורה סותרת את עצמה
   const kidKey = k => S.me || DEMO ? k : k + "Tlv"; // בלי מיקום הכול נמדד מתל אביב
   const kidWhere = p => p.km <= OVER_KM && lookUpOf(p.altM, p.km) !== "low" ? tx(kidKey("kidOver")) : tx("kidFar", { d: Math.max(1, Math.round(p.km)) });
+  const nextSeen = l => window.skyNow?.nextSeen?.(l) || null;
   function kidCards() {
-    const list = nearestPlanes().filter(p => !p.stale).slice(0, 3);
+    const all = nearestPlanes().filter(p => !p.stale), sees = window.skyNow?.seen || (p => eyeOk(p.altM, p.km));
+    const p0 = all.find(p => p.altM == null ? p.km <= 10 : sees(p)); // רק למטוס שאפשר לראות, גם אם יש נמוכים קרובים ממנו (SCAN-75). אין כזה: בלי חץ, ומי הבא.
+    const list = all.slice(0, 3); if (p0 && !list.includes(p0)) list.splice(0, 3, p0, ...list.slice(0, 2));
     if (!list.length) return `<p class="kid-none">${esc(tx("kidNone"))}</p>`;
-    const p0 = list[0]; // חץ ענק למטוס הקרוב: אזימוט עולמי לפי צפון (N), בלי חיישן — כיול מצפן (camOff) לא חל כאן, הוא מתקן קריאת כיוון של הטלפון בלבד; הזזת החץ בו הייתה מצביעה למקום הלא נכון
-    const arrow = `<div class="kid-arrow" role="img" aria-label="${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(${Math.round(p0.bearing)})"><path d="M0-42 16-12H6V38H-6V-12H-16z"/></g><text x="38" y="-38" text-anchor="middle">${S.lang === "en" ? "N" : "צ"}</text></svg><b>${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}</b><small>${esc(kidWhere(p0))}</small></div>`;
+    const nx = !p0 && nextSeen([...planes.values()]), none = nx ? tx("kidNext", { x: typeName(nx), t: mins(nx.cpaT) }) : tx("kidNoSee");
+    // חץ ענק למטוס הקרוב: אזימוט עולמי לפי צפון (N), בלי חיישן — כיול מצפן (camOff) לא חל כאן, הוא מתקן קריאת כיוון של הטלפון בלבד; הזזת החץ בו הייתה מצביעה למקום הלא נכון
+    const arrow = !p0 ? `<p class="kid-none">${esc(none)}</p>` : `<div class="kid-arrow" role="img" aria-label="${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(${Math.round(p0.bearing)})"><path d="M0-42 16-12H6V38H-6V-12H-16z"/></g><text x="38" y="-38" text-anchor="middle">${S.lang === "en" ? "N" : "צ"}</text></svg><b>${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}</b><small>${esc(kidWhere(p0))}</small></div>`;
     // משפט הלילה זהה לכל המטוסים: פעם אחת מעל הרשימה
     const night = tx("see_night"), dark = list.length > 1 && list.every(p => seeNote(p) === night) && night;
     return arrow + (dark ? `<p class="kid-night">${esc(dark)}</p>` : "") + list.map(p => {

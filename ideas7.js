@@ -283,13 +283,13 @@
       if (clr) parts.push(tx("goClear", { t: o2t(clr) }));
     } else {
       // המטוס הבא שיעבור קרוב מספיק לראות בעין, ברבע השעה הקרובה
-      const c = live().filter(p => p.motionKnown && p.cpaT > 0 && p.cpaT <= 900 && p.cpaKm <= Math.max(S.near || 3, 3) && Math.hypot(p.cpaKm, (p.altM || 0) / 1000) <= (sun < -6 ? 30 : 15))
+      const c = live().filter(p => p.motionKnown && p.cpaT > 0 && p.cpaT <= 900 && p.cpaKm <= Math.max(S.near || 3, 3) && eyeOk(p.altM, p.cpaKm) && Math.hypot(p.cpaKm, (p.altM || 0) / 1000) <= (sun < -6 ? 30 : 15))
         .sort((a, b) => a.cpaT - b.cpaT)[0];
       if (c && c.cpaT <= 150) parts.push(tx("goNow", { n: nameOf(c), d: Math.max(1, Math.round(c.cpaKm)), w: mins(c.cpaT) }));
       else if (c) parts.push(tx("goSoon", { n: nameOf(c), d: Math.max(1, Math.round(c.cpaKm)), m: Math.max(1, Math.round(c.cpaT / 60) - 1) }));
       else { parts.push(tx("goWait")); const b = bestHour(h); if (b && b.h != null) parts.push(tx("goBest", { t: String(b.h).padStart(2, "0") + ":00" })); }
     }
-    const vis = live().filter(p => visible(p, sun)).sort((a, b) => a.km - b.km).slice(0, 5);
+    const vis = live().filter(p => eyeOk(p.altM, p.km) && visible(p, sun)).sort((a, b) => a.km - b.km).slice(0, 5);
     el.innerHTML = parts.map(x => `<p>${esc(x)}</p>`).join("") + `<h3 class="cat-h">${lab(tx("goVis"))}</h3>`
       + (vis.length ? `<ul class="i7-ul">${vis.map(p => `<li><button class="link" data-i7hex="${esc(p.hex)}"><bdi>${esc(nameOf(p))}</bdi></button> · ${esc(typeName(p))} · ${Math.round(p.km * 10) / 10} ${esc(t("km"))} ${esc(dir8(p.bearing || 0))}</li>`).join("")}</ul>` : `<p class="hint">${esc(tx("goVisNone"))}</p>`);
   }
