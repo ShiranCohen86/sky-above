@@ -5,7 +5,7 @@
   const TX = {
     he: {
       now: "עכשיו", coll: "האוסף שלי", n0: "אין מטוסים בשמיים שלך", n1: "מטוס אחד בשמיים שלך", nN: "{n} מטוסים בשמיים שלך",
-      inT: "מעליך בעוד {t}", over: "עובר מעליך עכשיו", near: "הכי קרוב עכשיו, לא עובר מעליך",
+      inT: "מעליך בעוד {t}", over: "עובר מעליך עכשיו", near: "הכי קרוב עכשיו, לא עובר מעליך", lowNote: "מטוסים נמוכים ומסוקים לא תמיד מופיעים כאן.",
       fromTo: "{a} אל {b}", up: "להסתכל ישר למעלה", look: "להסתכל ל{d}", low: "נמוך בשמיים", mid: "באמצע השמיים", high: "גבוה בשמיים", away: "{k} ק\"מ ממך",
       remind: "להזכיר לי", reminded: "התזכורת פעילה", fixed: "יש לך מעקב קבוע אחרי המטוס הזה.", remSwap: "התזכורת הקודמת בוטלה.", remOn: "נתריע לך כשהמטוס יתקרב.", remOnApp: "נתריע לך כשהמטוס יתקרב, אם האפליקציה פתוחה. כדי לקבל התראה גם כשהיא סגורה, אפשר להפעיל התראות לטלפון בהגדרות.", more: "לראות במפה",
       loadT: "מחפשים מטוסים מעליך", loadS: "זה לוקח כמה שניות.",
@@ -16,7 +16,7 @@
     },
     en: {
       now: "Now", coll: "Collection", n0: "No planes in your sky", n1: "1 plane in your sky", nN: "{n} planes in your sky",
-      inT: "Above you in {t}", over: "Passing above you now", near: "Closest now, not passing above you",
+      inT: "Above you in {t}", over: "Passing above you now", near: "Closest now, not passing above you", lowNote: "Low-flying planes and helicopters do not always appear here.",
       fromTo: "{a} to {b}", up: "Look straight up", look: "Look {d}", low: "low in the sky", mid: "halfway up the sky", high: "high in the sky", away: "{k} km from you",
       remind: "Remind me", reminded: "Reminder is on", fixed: "You already follow this plane.", remSwap: "The previous reminder was cancelled.", remOn: "We'll alert you when the plane gets close.", remOnApp: "We'll alert you when the plane gets close, while the app is open. To get it when the app is closed too, turn on phone notifications in settings.", more: "Show on the map",
       loadT: "Looking for planes above you", loadS: "This takes a few seconds.",
@@ -109,6 +109,7 @@ html.sky3 .now-p.main{z-index:1;width:88px;height:88px;margin:-44px 0 0 -44px}
 .now-dir{position:absolute;left:0;right:0;bottom:calc(var(--s3) + var(--s2));height:28px;direction:ltr}
 .now-dir i{position:absolute;transform:translateX(-50%);padding:2px 12px;border-radius:var(--rad-full);background:#fff;color:#12304f;font:600 var(--fs-2)/1.6 var(--f-head);white-space:nowrap}
 .now-dir i.on{background:#12304f;color:#fff}
+.now-card .now-low{margin:var(--s2) 0 0;color:var(--muted);font-size:var(--fs-2);line-height:1.4}
 .now-card{position:relative;z-index:2;margin:calc(-1*var(--s3)) var(--s3) var(--s3);padding:var(--s4)!important;flex:none;max-height:62%;overflow-y:auto}
 .now-card p,.now-card h2{margin:0;overflow-wrap:anywhere}
 .now-card .k{color:var(--pick-tx);font:600 var(--fs-4)/1.4 var(--f-head);font-variant-numeric:tabular-nums}
@@ -228,13 +229,13 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
     drawSky(list);
     if (main) loadRoute(main.p);
     const html = st === "loc" ? cityOn ? plain("locT", "locS", btn("gps", "gps", 1) + btn("nocity", "cancel")).replace('<div class="now-b">', `<div class="welcome-city"><label><span>${esc(tx("cityL"))}</span><select id="now-city" hidden></select><small class="now-wait">${esc(t("loading"))}</small></label></div>$&`) : plain("locT", "locS", btn("gps", "gps", 1) + btn("city", "city")) : st === "load" ? plain("loadT", "loadS") : st === "off" ? plain("offT", "offS", btn("retry", "retry", 1))
-      : main ? planeCard(main) : plain("emptyT", "emptyS", btn("map", "toMap", 1));
+      : (main ? planeCard(main) : plain("emptyT", "emptyS", btn("map", "toMap", 1))) + (globalThis.oneSrc?.() ? `<p class="now-low">${esc(tx("lowNote"))}</p>` : ""); // מקור אחד בלבד: רואה פחות מטוסים נמוכים
     if (st !== "loc") cityOn = false;
     const f = document.activeElement?.closest?.("#now [data-a]")?.dataset.a;
     if (put(card, html) && f) (card.querySelector(`[data-a="${f}"]`) || card.querySelector("[data-a]"))?.focus({ preventScroll: true });
     if (cityOn) towns();
     // קורא מסך שומע רק כשמתחלף המטוס או המצב, ולא כל שנייה
-    const key = st + (main ? main.p.hex + main.kind : ""); if (key !== said) { said = key; live.textContent = card.querySelector(main ? ".look" : "h2") ? [...card.querySelectorAll("p,h2")].map(x => x.textContent).join(", ") : ""; }
+    const key = st + (main ? main.p.hex + main.kind : ""); if (key !== said) { said = key; live.textContent = card.querySelector(main ? ".look" : "h2") ? [...card.querySelectorAll("p:not(.now-low),h2")].map(x => x.textContent).join(", ") : ""; }
   }
   // בחירת יישוב בתוך המסך: אותו חיפוש של ההגדרות. בחירה מציגה מיד את המטוסים של אותו מקום. בלי הקובץ עוברים להגדרות
   let cityOn = false;

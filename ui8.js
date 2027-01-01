@@ -19,7 +19,7 @@
       disc: "גלו", discH: "גלו", close: "סגירה",
       sNow: "עכשיו", sTlv: "נתב\"ג", sMine: "השמיים שלי", sPlay: "משחק", sSpecial: "מיוחד", sLabs: "מעבדה",
       labsHint: "כלים חדשים שעוד לומדים איך הם עובדים. אפשר לנסות, ואם משהו מוזר, לספר לנו.",
-      showAll: "להציג גם כלים שלא רלוונטיים עכשיו", hideCtx: "להסתיר כלים שלא רלוונטיים עכשיו", ctxOff: "לא רלוונטי עכשיו",
+      showAll: "להציג גם כלים שלא רלוונטיים עכשיו", hideCtx: "להסתיר כלים שלא רלוונטיים עכשיו", ctxOff: "לא רלוונטי עכשיו", lowNote: "מטוסים נמוכים, מסוקים ומטוסים על הקרקע לא תמיד מופיעים. כשמטוס לא מופיע, גם לא תגיע עליו התראה.",
       noiseHub: "רעש מטוסים", noiseNow: "מה רועש עכשיו?", noisePred: "רעש צפוי במעברים הקרובים", noiseMonth: "דוח רעש חודשי",
       noiseHint: "שלוש דרכים לראות רעש מטוסים: מה שעובר עכשיו, מה צפוי בחצי השעה הקרובה, וסיכום של החודש.",
       kids: "מרכז הילדים", fb: "לשלוח לנו משוב",
@@ -64,7 +64,7 @@
       disc: "Discover", discH: "Discover", close: "Close",
       sNow: "Now", sTlv: "Ben Gurion airport", sMine: "My sky", sPlay: "Play", sSpecial: "Special", sLabs: "Labs",
       labsHint: "New tools we're still learning about. Try them, and tell us if something looks odd.",
-      showAll: "Also show tools that don't apply right now", hideCtx: "Hide tools that don't apply right now", ctxOff: "Not relevant right now",
+      showAll: "Also show tools that don't apply right now", hideCtx: "Hide tools that don't apply right now", ctxOff: "Not relevant right now", lowNote: "Low-flying planes, helicopters and planes on the ground do not always appear. When a plane does not appear, no alert comes for it either.",
       noiseHub: "Plane noise", noiseNow: "What's that noise?", noisePred: "Expected noise at upcoming passes", noiseMonth: "Monthly noise report",
       noiseHint: "Three ways to look at plane noise: what's passing now, what's expected in the next half hour, and a monthly summary.",
       kids: "Kids center", fb: "Send us feedback",
@@ -859,12 +859,12 @@
   // הסבר ארוך מקופל לשתי שורות עם "עוד" (מהפך צפיפות 28.12): סטטוס ואזהרה נשארים גלויים
   function foldHints() {
     // רצף הסברים: הראשון מקופל, ההמשך מוסתר עד "עוד" (QA 28.12)
-    for (const el of document.querySelectorAll("#settings .hint")) {
+    for (const el of document.querySelectorAll("#settings .hint:not(#u8-low-set)")) {
       const prev = el.previousElementSibling;
       if (prev?.classList.contains("hint") && !el.classList.contains("warn") && !prev.classList.contains("warn")) el.classList.add("hint-cont");
     }
     for (const el of document.querySelectorAll("#settings .hint")) {
-      if (el.classList.contains("warn") || el.id === "push-status" || el.id === "where" || el.id === "version" || el.querySelector("button,select,input,a")) continue;
+      if (el.classList.contains("warn") || el.id === "push-status" || el.id === "u8-low-set" || el.id === "where" || el.id === "version" || el.querySelector("button,select,input,a")) continue;
       const long = el.textContent.trim().length > (el.closest("#cats") ? 40 : 90);
       if (long && !el.dataset.fold) {
         el.dataset.fold = "1"; el.classList.add("hint-fold");
@@ -1271,18 +1271,29 @@
   addEventListener("online", () => setTimeout(() => { if (lostNames()) putNames(); }, 3000));
   setInterval(() => { if (over) nameTry = 3; else if (nameTry > 0 && lostNames()) { nameTry--; putNames(); } }, 180000);
   const heldOld = () => setTimeout(() => { if (window.geoHold) locOld(); }, 2500); heldOld(); document.addEventListener("visibilitychange", () => { if (!document.hidden) heldOld(); }); setTimeout(locOld, 12000); setTimeout(locOld, 30000);
+  // מקור מטוסים אחד בלבד (PLANES_ONE): אומרים מה הוא פחות רואה, ליד ההתראות, ברשימת הקרובים ובהגדרות
+  window.oneSrc = () => !DEMO && srcOff("adsb.fi") && srcOff("adsb.lol");
+  const lowNote = safe(() => {
+    const on = window.oneSrc(), say = tx("lowNote");
+    for (const [id, at] of [["u8-low-set", "push-status"], ["u8-low-near", "nearlist-title"], ["u8-low-al", "alerts-sheet-title"]]) {
+      let n = $(id); if (!on) { n?.remove(); continue; }
+      if (!n && $(at)) { n = document.createElement("p"); n.id = id; n.className = "hint"; $(at).insertAdjacentElement("afterend", n); }
+      if (n && n.textContent !== say) n.textContent = say;
+    }
+  });
   const boot = safe(() => {
+    lowNote();
     applyModes(); navBtn(); navLabel(); chipsBox(); drawChips(); skipLink(); grab(); touchSheets(); alertSwipe(); airportPin(); layersExtra(); stateClasses(); topOffset();
     $("u8-skip") && ($("u8-skip").textContent = tx("skipList"));
     if (!$("settings").hidden) regroup();
   });
   boot();
-  addEventListener("skylang", safe(() => { document.querySelectorAll(".u8-grab2").forEach(b => b._sync?.()); navLabel(); drawDisc(); drawChips(); regroupSoon(); layersExtra(); $("u8-skip") && ($("u8-skip").textContent = tx("skipList")); }));
+  addEventListener("skylang", safe(() => { lowNote(); document.querySelectorAll(".u8-grab2").forEach(b => b._sync?.()); navLabel(); drawDisc(); drawChips(); regroupSoon(); layersExtra(); $("u8-skip") && ($("u8-skip").textContent = tx("skipList")); }));
   addEventListener("hashchange", () => { if (location.hash === "#settings") { closeDisc(false); try { setNav("nav-settings"); } catch {} regroupSoon(); } else if (location.hash === "#closest") { history.replaceState(null, "", "#home"); try { openList("nearlist"); } catch {} } });
   const setBody = document.querySelector("#settings .setbody");
   if (setBody) new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && !n.closest?.("[data-u8g]") && !(n.id || "").startsWith("u8-")))) regroupSoon(); }).observe(setBody, { childList: true, subtree: true });
   regroupSoon();
-  setInterval(safe(() => { if (document.hidden) return; drawChips(); stateClasses(); if (disc && !disc.hidden) drawDisc(); if (!$("settings").hidden) groupSubs(); airportPin(); }), 2000);
+  setInterval(safe(() => { if (document.hidden) return; lowNote(); drawChips(); stateClasses(); if (disc && !disc.hidden) drawDisc(); if (!$("settings").hidden) groupSubs(); airportPin(); }), 2000);
   setTimeout(safe(dailyHint), 45000);
   // הקבצים הבאים (ideas2-7) עוד נטענים: מחכים לכפתורים שלהם ומעדכנים את "גלו"
   setTimeout(boot, 4000); setTimeout(boot, 12000);

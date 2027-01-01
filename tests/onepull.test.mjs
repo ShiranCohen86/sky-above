@@ -24,7 +24,7 @@ const ask = (la, lo, one, env = ON, fetcher = async () => { throw new Error("no 
 
 test("off by default: without the switch, or without a key, nothing changes", () => {
   for (const e of [{}, null, { PLANES_ONE: "on" }, { PLANES_ONE: "true", FLYITALYADSB_API_KEY: "k" }, { FLYITALYADSB_API_KEY: "k" }]) { assert.equal(oneOn(e), false); assert.deepEqual(offList(e).off, []); }
-  assert.equal(oneOn(ON), true); assert.deepEqual(offList({ ...ON, SOURCES_OFF: "adsb.fi, CelesTrak" }).off, ["adsb.fi", "CelesTrak", "adsb.lol"]);
+  assert.equal(oneOn(ON), true); assert.deepEqual(offList({ ...ON, SOURCES_OFF: "adsb.fi, CelesTrak" }).off, ["adsb.fi", "CelesTrak", "adsb.lol", "Vercel"]);
   assert.doesNotMatch(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"), /PLANES_ONE/, "the switch is the owner's, in Cloudflare");
 });
 test("1, 50 and 500 users in different cities for two minutes: the same number of pulls, and a few requests to the hub", async () => {

@@ -123,6 +123,9 @@ Daily counts (`ug:` keys, 14 days) become a numbered report for the admin page a
   per-minute cron that reads the flight sources directly, `/admin/*` behind
   the `ADMIN_KEY` secret, `/health`.
 - `api/*.mjs` + `vercel.json` + `legacy/sw-cleanup.js` — fallback egress only.
+  **Not called while `PLANES_ONE` is `on` (since 2027-01-01): all planes come from
+  FlyItalyADSB, in one shared pull, and push alerts do not depend on Vercel.
+  The rest of this item describes the state with the switch off.**
   Measured live on 2026-12-19 (2.17.1): adsb.fi/adsb.lol block or rate-limit
   Cloudflare egress on most requests, so when both sources fail from the
   Worker it fetches planes through the old Vercel address (`PLANES_API` var).
@@ -184,8 +187,8 @@ paid features or large scale requires re-checking each source's terms first.
 
 | Source | Used for | Notes |
 |---|---|---|
-| [adsb.fi](https://adsb.fi), [adsb.lol](https://adsb.lol) | live ADS-B positions | free community feeds; credited in-app; ~1 req/s per source, cached per location cell |
-| [FlyItalyADSB](https://flyitalyadsb.com) | live ADS-B positions (third source, keyed) | free 30/min, 300K/month; Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0; off without `FLYITALYADSB_API_KEY` |
+| [adsb.fi](https://adsb.fi), [adsb.lol](https://adsb.lol) | live ADS-B positions, **off since 2027-01-01** (`PLANES_ONE`) | free community feeds; credited in-app; ~1 req/s per source, cached per location cell |
+| [FlyItalyADSB](https://flyitalyadsb.com) | live ADS-B positions, the only source since 2027-01-01 (keyed) | free 30/min, 300K/month; Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0; off without `FLYITALYADSB_API_KEY` |
 | [adsbdb](https://www.adsbdb.com) | flight route (from/to) | free API |
 | [Planespotters](https://www.planespotters.net) | plane photos | hotlinked in the plane card and the quiz only, photographer credit + link to the photo page, never re-hosted, saved to a file or put in a notification |
 | [Open-Meteo](https://open-meteo.com) | current clouds/visibility/rain via `/api/weather` (location rounded to ~1 km, cached 15 min, silent `{ok:false}` on failure); hourly wind, 250 hPa temperature/humidity direct from device (contrails, quiet night, best hour) | CC BY 4.0, free non-commercial, no key |

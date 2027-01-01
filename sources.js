@@ -7,7 +7,7 @@
     [["מיקומי מטוסים", "Aircraft positions"], [
       ["adsb.fi", "https://adsb.fi", "https://github.com/adsbfi/opendata", ["מיקומי מטוסים בזמן אמת", "Live aircraft positions"], ["לשימוש אישי ולא מסחרי, לפי תנאי adsb.fi", "Personal, non-commercial use, under adsb.fi's terms"]],
       ["adsb.lol", "https://adsb.lol", "https://opendatacommons.org/licenses/odbl/1-0/", ["מיקומי מטוסים בזמן אמת", "Live aircraft positions"], ["ODbL 1.0", "ODbL 1.0"]],
-      ["Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0", "https://flyitalyadsb.com", "https://creativecommons.org/licenses/by-sa/4.0/", ["מיקומי מטוסים בזמן אמת", "Live aircraft positions"], ["CC BY-SA 4.0. הנתונים מאוחדים עם מקורות אחרים", "CC BY-SA 4.0. Merged with other sources"]]]],
+      ["Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0", "https://flyitalyadsb.com", "https://creativecommons.org/licenses/by-sa/4.0/", ["מיקומי מטוסים בזמן אמת", "Live aircraft positions"], ["CC BY-SA 4.0. הנתונים מעובדים", "CC BY-SA 4.0. Data is processed"]]]],
     [["פרטי טיסות", "Flight details"], [
       ["adsbdb", "https://www.adsbdb.com", "https://github.com/mrjackwills/adsbdb", ["מאיפה ולאן. נתוני המסלולים הם עבודה של David Taylor, Edinburgh ו-Jim Mason, Glasgow", "Where from and where to. The flight route data is the work of David Taylor, Edinburgh and Jim Mason, Glasgow"], SITE],
       ["data.gov.il", "https://data.gov.il", "https://data.gov.il/he/terms-of-use", ["לוח הטיסות של נתב\"ג, מרשות שדות התעופה", "The Ben Gurion flight board, from the Israel Airports Authority"], ["מסומן במאגר כפתוח (Other Open), לפי תנאי האתר", "Marked as open in the dataset (Other Open), under the site's terms"]],
