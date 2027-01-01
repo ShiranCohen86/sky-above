@@ -8,7 +8,7 @@ test("SCAN-73: the one-yellow rule skips an emergency, and a mark stays without 
 test("SCAN-73: emergencies come first in the list and in search, the rest keeps its order, old data does not count", () => {
   const first = new Function(ui8.match(/const sosFirst1 = [^\n]+?\};/)[0] + "return sosFirst1;")(), P = (hex, sos = "", stale = false) => ({ hex, sos, stale });
   assert.deepEqual(first([P("a"), P("b", "general"), P("c", "radio", true), P("d")]).map(p => p.hex), ["b", "a", "c", "d"]); assert.match(ui8, /function renderRows\(body, list\) \{\n\s+list = sosFirst1\(list\);/);
-  const res = new Function("searchPlanes", "q", "live", ideas3.match(/const all = searchPlanes\(q, live\)[^\n]+?\];/)[0] + "return res;")(() => [{ p: P("a") }, { p: P("b", "general") }], "", []); assert.deepEqual(res.map(r => r.p.hex), ["b", "a"]);
+  const res = new Function("searchPlanes", "q", "live", ideas3.match(/const all = searchPlanes\(q, live\)[^\n]+?\];/)[0] + "return res;")(() => [{ p: P("a") }, { p: P("old", "radio", true) }, { p: P("b", "general") }], "", []); assert.deepEqual(res.map(r => r.p.hex), ["b", "a", "old"]);
 });
 test("SCAN-73: a regular alert never lands above an emergency one; a new emergency goes on top", () => {
   const line = app.match(/const sl = !p\.sos[^\n]+/)[0], kids = [], el = (id, sos) => ({ id, className: "alert" + (sos ? " sos" : ""), after(b) { kids.splice(kids.indexOf(this) + 1, 0, b); } });

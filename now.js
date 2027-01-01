@@ -7,7 +7,7 @@
       now: "עכשיו", coll: "האוסף שלי", n0: "אין עכשיו מטוס שאפשר לראות מכאן", n1: "מטוס אחד שאפשר לראות מכאן", nN: "{n} מטוסים שאפשר לראות מכאן",
       inT: "מעליך בעוד {t}", over: "עובר מעליך עכשיו", near: "הכי קרוב עכשיו, לא עובר מעליך", lowNote: "מטוסים נמוכים ומסוקים לא תמיד מופיעים כאן.",
       fromTo: "{a} אל {b}", up: "להסתכל ישר למעלה", look: "להסתכל ל{d}", low: "נמוך בשמיים", mid: "באמצע השמיים", high: "גבוה בשמיים", away: "{k} ק\"מ ממך",
-      remind: "להזכיר לי", reminded: "התזכורת פעילה", fixed: "יש לך מעקב קבוע אחרי המטוס הזה.", remL: "תזכורת: {x}", remT: "בעוד {t}", remNow: "עכשיו", remNo: "לבטל", remOff: "התזכורת בוטלה", remBack: "להחזיר", remSwap: "התזכורת הקודמת בוטלה.", remOn: "נתריע לך כשהמטוס יתקרב.", remOnApp: "נתריע לך כשהמטוס יתקרב, אם האפליקציה פתוחה. כדי לקבל התראה גם כשהיא סגורה, אפשר להפעיל התראות לטלפון בהגדרות.", more: "לראות במפה",
+      remind: "להזכיר לי", reminded: "התזכורת פעילה", fixed: "יש לך מעקב קבוע אחרי המטוס הזה.", remL: "תזכורת: {x}", remT: "בעוד {t}", remNow: "עכשיו", remNo: "לבטל", remNoL: "לבטל את התזכורת", remOff: "התזכורת בוטלה", remBack: "להחזיר", remSwap: "התזכורת הקודמת בוטלה.", remOn: "נתריע לך כשהמטוס יתקרב.", remOnApp: "נתריע לך כשהמטוס יתקרב, אם האפליקציה פתוחה. כדי לקבל התראה גם כשהיא סגורה, אפשר להפעיל התראות לטלפון בהגדרות.", more: "לראות במפה",
       loadT: "מחפשים מטוסים מעליך", loadS: "זה לוקח כמה שניות.",
       offT: "אין חיבור לנתוני הטיסות", offS: "ננסה שוב לבד. המטוסים יחזרו לשמיים כשיהיה חיבור.", retry: "לנסות שוב",
       tooLow: "עוד לא רואים אותו: נמוך מדי באופק", hard: "בכיוון {d}, נמוך וקשה לראות", lowAll: "טס נמוך, ואולי לא יראו אותו מכאן", emptyT: "לא קיבלנו כרגע נתונים על מטוס קרוב", emptyS: "ייתכן שיש מטוס שהמקור שלנו לא רואה. ברגע שנקבל נתונים הוא יופיע כאן.", farT: "{n} מטוסים במפה", farT1: "מטוס אחד במפה", farS: "לא בטוח שרואים אותם מכאן: הם רחוקים, נמוכים, או שחסר לנו נתון.", farS1: "לא בטוח שרואים אותו מכאן: הוא רחוק, נמוך, או שחסר לנו נתון.", nextS: "הבא שאולי אפשר יהיה לראות: {x}, בעוד {t}.", toMap: "לפתוח את המפה",
@@ -18,7 +18,7 @@
       now: "Now", coll: "Collection", n0: "No plane you can see from here now", n1: "1 plane you can see from here", nN: "{n} planes you can see from here",
       inT: "Above you in {t}", over: "Passing above you now", near: "Closest now, not passing above you", lowNote: "Low-flying planes and helicopters do not always appear here.",
       fromTo: "{a} to {b}", up: "Look straight up", look: "Look {d}", low: "low in the sky", mid: "halfway up the sky", high: "high in the sky", away: "{k} km from you",
-      remind: "Remind me", reminded: "Reminder is on", fixed: "You already follow this plane.", remL: "Reminder: {x}", remT: "in {t}", remNow: "now", remNo: "Cancel", remOff: "The reminder was cancelled", remBack: "Bring it back", remSwap: "The previous reminder was cancelled.", remOn: "We'll alert you when the plane gets close.", remOnApp: "We'll alert you when the plane gets close, while the app is open. To get it when the app is closed too, turn on phone notifications in settings.", more: "Show on the map",
+      remind: "Remind me", reminded: "Reminder is on", fixed: "You already follow this plane.", remL: "Reminder: {x}", remT: "in {t}", remNow: "now", remNo: "Cancel", remNoL: "Cancel the reminder", remOff: "The reminder was cancelled", remBack: "Bring it back", remSwap: "The previous reminder was cancelled.", remOn: "We'll alert you when the plane gets close.", remOnApp: "We'll alert you when the plane gets close, while the app is open. To get it when the app is closed too, turn on phone notifications in settings.", more: "Show on the map",
       loadT: "Looking for planes above you", loadS: "This takes a few seconds.",
       offT: "No connection to flight data", offS: "We'll keep trying. The planes come back to the sky when there is a connection.", retry: "Try again",
       tooLow: "You can't see it yet: too low on the horizon", hard: "To the {d}, low and hard to see", lowAll: "Flying low, you may not see it from here", emptyT: "We have no data on a nearby plane right now", emptyS: "There may be a plane our source does not see. It will show up here as soon as we get data.", farT: "{n} planes on the map", farT1: "1 plane on the map", farS: "You may not see them from here: they are far, low, or we are missing data.", farS1: "You may not see it from here: it is far, low, or we are missing data.", nextS: "Next one you may be able to see: {x}, in {t}.", toMap: "Open the map",
@@ -185,13 +185,13 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
     }
     keep(S.watchHex.filter(x => x !== w)); tick(); draw(); rems();
   }
-  function reremind() { if (!undone) return; const w = undone.w; undone = null; if (w.till > Date.now() && S.watchHex.length < HEX_MAX) keep([...S.watchHex.filter(x => !x.till), w]); tick(); draw(); rems(); }
+  function reremind() { if (!undone) return; const w = undone.w; undone = null; const l = S.watchHex.filter(x => !x.till); if (l.length >= HEX_MAX) note(t("flightsFull", { n: HEX_MAX }), false, "explain"); else if (w.till > Date.now()) keep([...l, w]); tick(); draw(); rems(); }
   function remHtml() {
     if (undone && Date.now() - undone.at > 3e4) undone = null;
     const w = DEMO ? null : reminder(); if (!w) return undone ? `<span role="status">${esc(tx("remOff"))}</span><button class="btn3" data-r="on">${esc(tx("remBack"))}</button>` : "";
     const p = planes.get(w.h), m = p ? typeName(p) : store.get("sky-rem", null)?.h === w.h ? store.get("sky-rem", null).m : "", s = remLeft(w, p, Date.now());
     const x = [p ? label(p) : w.n || w.h.toUpperCase(), m].filter(Boolean).map(v => "\u2068" + v + "\u2069").join(" · ");
-    return `<span>${esc(tx("remL", { x }))} · ${esc(s > 0 ? tx("remT", { t: mins(s) }) : tx("remNow"))}</span><button class="btn3" data-r="off">${esc(tx("remNo"))}</button>`;
+    return `<span>${esc(tx("remL", { x }))} · ${esc(s > 0 ? tx("remT", { t: mins(s) }) : tx("remNow"))}</span><button class="btn3" data-r="off" aria-label="${esc(tx("remNoL"))}">${esc(tx("remNo"))}</button>`;
   }
   const remEls = []; // אותה שורה ב"עכשיו" ובלשונית "התראות"
   function rems() {
@@ -199,7 +199,7 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
       const el = document.createElement("div"); el.className = "now-rem"; at === card ? card.before(el) : at.after(el); remEls.push(el);
       el.addEventListener("click", e => { const b = e.target.closest("[data-r]"); if (!b) return; b.dataset.r === "off" ? unremind() : reremind(); (el.querySelector("button") || card.querySelector("[data-a]"))?.focus({ preventScroll: true }); });
     }
-    const h = remHtml(); for (const el of remEls) { el.hidden = !h; if (el.__h !== h) { const f = el.contains(document.activeElement); el.__h = h; el.innerHTML = h; if (f) el.querySelector("button")?.focus({ preventScroll: true }); } }
+    const h = remHtml(); for (const el of remEls) { el.hidden = !h; if (el.__h !== h) { const f = el.contains(document.activeElement); el.__h = h; el.innerHTML = h; if (f) (el.querySelector("button") || (el === remEls[0] ? card.querySelector("[data-a]") : $("alerts-x")))?.focus({ preventScroll: true }); } }
   }
   // המסלול בלבד. loadExtra מביא גם תמונה, ואין סיבה לבקש אותה לפני שפתחו את הכרטיס
   function loadRoute(p) {

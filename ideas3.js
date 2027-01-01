@@ -408,7 +408,7 @@
     const cb = searchBox.querySelector(".srch-c"); if (cb) cb.hidden = !q;
     if (q.trim().length < 2) { status = tx("srchLive", { n: live.filter(p => p.km <= 90 && (!S.only || p.hot)).length }); /* אותו מספר כמו במונה של המפה */ html = `<p class="srch-hint">${esc(tx("srchHint"))}</p>`; }
     else {
-      const all = searchPlanes(q, live), sos1 = r => !!r.p.sos, res = [...all.filter(sos1), ...all.filter(r => !sos1(r))]; // חירום ראשון
+      const all = searchPlanes(q, live), sos1 = r => !!r.p.sos && !r.p.stale, res = [...all.filter(sos1), ...all.filter(r => !sos1(r))]; // חירום ראשון
       if (!res.length) {
         const loading = typeof dataState === "function" && dataState() === "loading";
         status = loading ? tx("srchWait") : tx("srchNone");

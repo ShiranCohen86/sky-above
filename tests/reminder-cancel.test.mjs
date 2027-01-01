@@ -11,9 +11,9 @@ const run = ({ p, alerts = [], flights = null, noteText = "REM on" }) => {
   const log = [], w = { h: "abc", n: "Delta", till: Date.now() + 1e6 }, S = { watchHex: [{ h: "fix" }, w], alerts }, note = { textContent: noteText }, open = [{ dataset: { hex: "abc" } }, { dataset: { hex: "zzz" } }];
   const notes = [{ tag: "abc" }, { tag: "abc|home" }, { tag: "zzz" }].map(n => ({ ...n, close: () => log.push("close " + n.tag) }));
   const body = src.slice(src.indexOf("  let undone = null;"), src.indexOf("  function remHtml()"));
-  const api = new Function("S", "planes", "$", "tx", "hideNote", "onlyRem", "matchFlight", "EXTRA", "stopAlertSound", "dismissAlert", "swReg", "keep", "tick", "draw", "rems", "HEX_MAX", body + "return { unremind, reremind, reminder };")(
+  const api = new Function("S", "planes", "$", "tx", "hideNote", "onlyRem", "matchFlight", "EXTRA", "stopAlertSound", "dismissAlert", "swReg", "keep", "tick", "draw", "rems", "HEX_MAX", "note", "t", body + "return { unremind, reremind, reminder };")(
     S, new Map(p ? [["abc", p]] : []), id => id === "note" ? note : { children: open }, k => k === "remOn" ? "REM on" : "REM app", () => log.push("note off"), N.onlyRem, () => flights, new Map(), () => {}, a => log.push("alert off " + a.dataset.hex),
-    { getNotifications: async () => notes }, l => { S.watchHex = l; }, () => {}, () => {}, () => {}, 10);
+    { getNotifications: async () => notes }, l => { S.watchHex = l; }, () => {}, () => {}, () => {}, 10, () => log.push("full"), k => k);
   return { api, S, log };
 };
 test("SCAN-D: cancel removes only the reminder, its message and its alert; bring back restores it", async () => {
@@ -22,6 +22,7 @@ test("SCAN-D: cancel removes only the reminder, its message and its alert; bring
 });
 test("SCAN-D: an emergency, a chosen type and a followed flight keep their alert; another message stays", async () => {
   for (const o of [{ p: { sos: "general", cats: ["sos"] } }, { p: { cats: ["wide"] }, alerts: ["wide"] }, { p: { cats: [] }, flights: "DL1" }]) { const r = run({ ...o, noteText: "other" }); r.api.unremind(); await 0; await 0; assert.deepEqual(r.log, [], JSON.stringify(o)); assert.equal(r.S.watchHex.length, 1); }
+  const full = run({ p: null }); full.api.unremind(); full.S.watchHex = Array.from({ length: 10 }, (_, i) => ({ h: "f" + i })); full.api.reremind(); assert.equal(full.S.watchHex.length, 10); assert.ok(full.log.includes("full"), "says why it was not brought back");
   const gone = run({ p: null }); gone.api.unremind(); assert.equal(gone.S.watchHex.length, 1, "the plane is no longer seen");
 });
 test("SCAN-D: the same row is in Now and in the alerts tab, with a cancel button", () => {

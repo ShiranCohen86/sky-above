@@ -1026,7 +1026,18 @@
     return L8().locAge[h < 3 ? h - 1 : h < 48 ? 2 : 3].replace("{n}", h).replace("{d}", new Date(S.meAt).toLocaleDateString(S.lang === "he" ? "he-IL" : "en-GB", { day: "numeric", month: "long" }));
   }
   globalThis.skyPlace = s => { const a = placeAge(); return a && s ? " · " + a : a; };
+  // meAt הוא הזמן של התזוזה האחרונה. מי שיושב בבית עם GPS פעיל לא "מיקום ישן": שואלים בשקט לפני שעוברת שעה, לכל היותר פעם ב-10 דקות, ורק כשהמעקב כבר פועל
+  let asked = 0;
+  function confirmPlace(now = Date.now()) {
+    if (DEMO || !S.me || S.meManual || watchId == null || document.hidden || !(now - S.meAt > 3e6) || now - asked < 6e5) return;
+    asked = now;
+    navigator.geolocation.getCurrentPosition(pos => {
+      const c = pos.coords; if (S.meManual || !S.me || gpsFake(c) || c.accuracy > 1000) return;
+      if (movedKm(S.me, [c.latitude, c.longitude]) < .05) { S.meAt = Date.now(); save(); drawPlace(); } else locate(false);
+    }, () => {}, { timeout: 10000, maximumAge: 60000 });
+  }
   function drawPlace() {
+    confirmPlace();
     const st = $("status"); if (!st) return; let e = $("u8-loc");
     if (!e) { e = document.createElement("p"); e.id = "u8-loc"; e.className = "status"; st.after(e); drawWhere(); }
     const a = placeAge(); e.hidden = !a; if (e.textContent !== a) { e.textContent = a; drawWhere(); }

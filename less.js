@@ -41,7 +41,8 @@ html.sky3 .sheet-btns button.watch:not([hidden]){order:-1;grid-column:1/-1;backg
 html.sky3:not(.less-ct) .ac:not(.sel,.sos){--c:var(--yellow)!important}
 /* חירום: סימן קבוע שלא תלוי בצבע או בהבהוב (SCAN-73) */
 .ac.sos::after,.sos-mk{content:"!";content:"!" / "";display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--sos);color:var(--on-strong);border:2px solid var(--on-strong);font:800 var(--fs-1)/1 var(--f-head);box-sizing:content-box}
-.ac.sos::after{position:absolute;left:-26px;top:-26px;z-index:1;pointer-events:none}
+.ac.sos::after{position:absolute;left:-26px;top:-26px;z-index:1;pointer-events:none}.ac.sos.lab-left::after{left:auto;right:-26px}
+.ac.sos:not(.sel) .cs{border-inline-start-color:var(--sos)!important}.ac.sos.lab-left:not(.sel) .cs{border-inline-start-color:var(--line)!important;border-inline-end-color:var(--sos)!important}html.dark .ac.sos:not(.sel) svg :is(path,.eng){stroke:var(--on-strong)}
 .sos-mk{display:inline-grid;margin-inline-end:6px;vertical-align:middle}
 .near-row .sos-w{font-size:inherit;color:var(--sos-tx)}
 html.sky3 .u8-chips:not(.open){display:none}

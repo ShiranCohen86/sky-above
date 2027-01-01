@@ -1482,7 +1482,7 @@ $("use-center").addEventListener("click", () => { const c = map.getCenter(); set
 $("layers-btn").addEventListener("click", togglePanel("layers"));
 $("layers").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (b) { setLayer(b.dataset.id); shutPanels(); $("layers-btn").focus(); } });
 $("inactive").addEventListener("click", () => { location.hash = "#settings"; });
-$("locate").addEventListener("click", () => (S.me || DEMO) && (!S.meManual && !geoHold && !DEMO || map.getZoom() < 9 || map.distance(map.getCenter(), me) > 300) ? map.setView(me, Math.max(map.getZoom(), 9)) : locate(true));
+$("locate").addEventListener("click", () => (S.me || DEMO) && (!S.meManual && !geoHold && !DEMO || map.getZoom() < 9 || !map.getBounds().pad(-.3).contains(me)) ? map.setView(me, Math.max(map.getZoom(), 9)) : locate(true));
 function setNav(id) {
  for (const n of ["nav-map", "nav-closest", "nav-alerts", "nav-settings"]) {
  if (n === id) $(n).setAttribute("aria-current", "page"); else $(n).removeAttribute("aria-current");
