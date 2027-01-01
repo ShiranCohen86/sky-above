@@ -124,8 +124,8 @@
     }).join("");
     el.innerHTML = '<div class="sp-name" dir="ltr" style="font-weight:700;font-size:var(--fs-5)"></div>'
       + `<svg viewBox="-60 -60 120 120" width="208" height="208" role="img" aria-label="${tx.title}"><g class="sp-rose">${rose}</g>`
-      + '<path d="M0-58 5-48H-5z" style="fill:var(--on-strong)"/>'
-      + '<g class="sp-arrow"><path d="M0-38 11-14H4V30H-4V-14H-11z" style="fill:var(--plane)"/></g></svg>'
+      + '<path d="M0-57 6-47H-6z" style="fill:var(--on-strong)"/>'
+      + '<g class="sp-arrow"><path d="M0-40 12-15H4.5V32H-4.5V-15H-12z" style="fill:var(--plane)"/></g></svg>'
       + '<div class="sp-turn" style="font-size:var(--fs-6);font-weight:800"></div><div class="sp-live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>'
       + '<div class="sp-sub" style="opacity:.85;font-size:var(--fs-4)"></div><div class="sp-up" style="font-size:var(--fs-4);white-space:pre-line"></div>'
       + '<div class="sp-note" style="opacity:.8;font-size:var(--fs-4);max-width:340px"></div>'

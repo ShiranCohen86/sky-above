@@ -347,7 +347,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     const list = nearestPlanes().filter(p => !p.stale).slice(0, 3);
     if (!list.length) return `<p class="kid-none">${esc(tx("kidNone"))}</p>`;
     const p0 = list[0]; // חץ ענק למטוס הקרוב: אזימוט עולמי לפי צפון (N), בלי חיישן — כיול מצפן (camOff) לא חל כאן, הוא מתקן קריאת כיוון של הטלפון בלבד; הזזת החץ בו הייתה מצביעה למקום הלא נכון
-    const arrow = `<div class="kid-arrow" role="img" aria-label="${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(${Math.round(p0.bearing)})"><path d="M0-44 14-14H5V40H-5V-14H-14Z"/></g><text x="38" y="-38" text-anchor="middle">${S.lang === "en" ? "N" : "צ"}</text></svg><b>${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}</b><small>${esc(kidWhere(p0))}</small></div>`;
+    const arrow = `<div class="kid-arrow" role="img" aria-label="${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(${Math.round(p0.bearing)})"><path d="M0-42 16-12H6V38H-6V-12H-16z"/></g><text x="38" y="-38" text-anchor="middle">${S.lang === "en" ? "N" : "צ"}</text></svg><b>${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}</b><small>${esc(kidWhere(p0))}</small></div>`;
     // משפט הלילה זהה לכל המטוסים: פעם אחת מעל הרשימה
     const night = tx("see_night"), dark = list.length > 1 && list.every(p => seeNote(p) === night) && night;
     return arrow + (dark ? `<p class="kid-night">${esc(dark)}</p>` : "") + list.map(p => {
@@ -394,7 +394,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     if ($("kids-btn")) return;
     const anchor = $("noise-btn") || $("locate"); // ideas נטען לפני ideas2: הרמקול ייכנס אחרי locate, מעל כפתור הילד
     if (!anchor) return;
-    anchor.insertAdjacentHTML("afterend", `<button class="fab kids-fab" id="kids-btn" aria-expanded="false" aria-controls="kids-panel" aria-label="${esc(tx("kidsBtn"))}" title="${esc(tx("kidsBtn"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.9" r="4.1" fill="currentColor" stroke="none"/><path d="M12 10.7v4.5M12 12.1 7.3 9.6M12 12.1l4.7-2.5M12 15.2 8.5 20.5M12 15.2l3.5 5.3"/></svg></button>`);
+    anchor.insertAdjacentHTML("afterend", `<button class="fab kids-fab" id="kids-btn" aria-expanded="false" aria-controls="kids-panel" aria-label="${esc(tx("kidsBtn"))}" title="${esc(tx("kidsBtn"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="4" fill="currentColor" stroke="none"/><path d="M12 10.5v5M6.5 10l5.5 2.5 5.5-2.5M8 21l4-5.5 4 5.5"/></svg></button>`);
     $("kids-btn").addEventListener("click", () => kidsBox ? closeKids() : openKids()); // לחיצה שנייה סוגרת
   }
   function closeKids(focus = true) {

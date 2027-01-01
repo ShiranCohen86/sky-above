@@ -471,7 +471,7 @@
   function buildSearchBtn() {
     const anchor = $("count");
     if (!anchor || $("search-btn")) return;
-    anchor.insertAdjacentHTML("afterend", `<button class="pill srch-btn" id="search-btn" aria-expanded="false" aria-controls="search-panel" aria-label="${esc(tx("srchBtn"))}" title="${esc(tx("srchBtn"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span>${esc(tx("srchBtn"))}</span></button>`);
+    anchor.insertAdjacentHTML("afterend", `<button class="pill srch-btn" id="search-btn" aria-expanded="false" aria-controls="search-panel" aria-label="${esc(tx("srchBtn"))}" title="${esc(tx("srchBtn"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.1 15.1 20.5 20.5"/></svg><span>${esc(tx("srchBtn"))}</span></button>`);
     $("search-btn").addEventListener("click", () => searchBox ? closeSearch() : openSearch()); // לחיצה שנייה סוגרת
   }
   const searchBtnLabel = () => {

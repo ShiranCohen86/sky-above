@@ -421,7 +421,7 @@
   function buildButtons() {
     const loc = $("locate");
     if (loc && !$("noise-btn")) {
-      loc.insertAdjacentHTML("afterend", `<button class="fab i2-noise" id="noise-btn" aria-label="${esc(tx("noise"))}" title="${esc(tx("noise"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>`);
+      loc.insertAdjacentHTML("afterend", `<button class="fab i2-noise" id="noise-btn" aria-label="${esc(tx("noise"))}" title="${esc(tx("noise"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5H7l5-4v13l-5-4H3.5zM15.4 9.1a4.5 4.5 0 0 1 0 5.8M18.1 6.9a8 8 0 0 1 0 10.3"/></svg></button>`);
       $("noise-btn").addEventListener("click", noise);
     }
     // לשתף את האפליקציה: בהגדרות, ליד הקישור לפרטיות
