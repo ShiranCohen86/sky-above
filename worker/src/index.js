@@ -4,7 +4,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { vapid, upsert, remove, run, tidy, dropQueued, HELD, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, restorePre, RESTORE_MAX, stats, welcome, muteHex, noteShown, adminTest, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor } from "../../lib/pushhub.mjs";
 import { handleApi, limitOf } from "../../lib/api.mjs";
-import { spendGlobal } from "../../lib/budget.mjs";
+import { spendGlobal, budgetNotice } from "../../lib/budget.mjs";
 import { planesCached } from "../../lib/flights.mjs";
 import { onePull, oneCopy, covers, near, outGate } from "../../lib/onepull.mjs";
 import { begin, store, report, tick, FI } from "../../lib/srccompare.mjs";
@@ -108,7 +108,7 @@ export class Hub extends DurableObject {
   async overview(who) {
     await this.auditRead(who, "overview");
     const env = this.env || {};
-    return overview(this.ctx.storage, { daily: sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY), ai: !!env.ANTHROPIC_API_KEY, paid: env.CF_PLAN === "paid", limits: tileLimits(env) }).then(v => ({ ...v, sources: offList(env) }));
+    return overview(this.ctx.storage, { daily: sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY), ai: !!env.ANTHROPIC_API_KEY, paid: env.CF_PLAN === "paid", limits: tileLimits(env), weatherDay: limitOf(env, "WEATHER_DAY", 8000) }).then(v => ({ ...v, sources: offList(env) }));
   }
   async actions(ok, who, action) { if (ok) await auditUsersLog(this.ctx.storage, who, Date.now(), action); return ok; }
   async saveOps(patch, who) { const r = await saveOps(this.ctx.storage, patch); if (r.changed?.includes("switch:pushOn:off")) await dropQueued(this.ctx.storage); for (const c of r.changed || []) await auditUsersLog(this.ctx.storage, who, Date.now(), c); return r; }
@@ -182,7 +182,7 @@ export class Hub extends DurableObject {
   }
   async health() { const m = await liveMetrics(this.ctx.storage); return (await opsSettings(this.ctx.storage)).pushOn ? m : { ...m, paused: true }; }
   // תקציב גלובלי לקריאות upstream יקרות (ממצאים 7/13/17)
-  async spend(entries) { return spendGlobal(this.ctx.storage, entries); }
+  async spend(entries) { return spendGlobal(this.ctx.storage, entries, Date.now(), x => { this.ctx.waitUntil(this.tell("quota", budgetNotice(x)).catch(() => 0)); }); } // ההודעה לא מעכבת את התשובה
   // השוואת מקורות (MKT-10): סכומים בלבד, שבוע אחד
   async cmpBegin(id) { return begin(this.ctx.storage, id, e => this.spend(e), Date.now(), limitOf(this.env, "FLYITALY_DAY", 8000)); }
   async cmpStore(id, s) { return store(this.ctx.storage, id, s); }
