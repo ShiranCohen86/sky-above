@@ -49,4 +49,4 @@ html.sky3 .card3{background:var(--paper);color:var(--text);border-radius:var(--r
 html.sky3 #srch-in{font:400 var(--fs-4)/1.4 var(--f-body)}
 
 /* כפתור שמחכה לתשובה (SCAN-1) */
-.wide[aria-disabled=true]{opacity:.6;cursor:default}
+html.sky3 .wide[aria-disabled=true]{opacity:.6;cursor:default}
