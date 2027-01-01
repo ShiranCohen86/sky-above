@@ -11,7 +11,7 @@ test("SCAN-1: deleting still reaches the server when the background file is miss
   const fn = app.slice(app.indexOf("async function unsub()"), app.indexOf('$("push-off").addEventListener(')), sent = [];
   await new Function("swR", "store", "fetch", "pushApi", "pushToken", fn + "return unsub();")(async () => { throw 0; }, { get: () => "tok" }, async (u, o) => { sent.push([u, JSON.parse(o.body).token]); return { ok: true }; }, () => "", () => "tok"); assert.deepEqual(sent, [["/push/unsub", "tok"]]);
 });
-const el = (x = {}) => ({ textContent: "", hidden: false, on: {}, children: [], addEventListener(k, f) { this.on[k] = f; }, click() { this.on.click?.(); }, ...x });
+const el = (x = {}) => ({ attr: {}, textContent: "", hidden: false, on: {}, children: [], addEventListener(k, f) { this.on[k] = f; }, click() { const e = { stopImmediatePropagation() { this.stopped = true; } }; this.on.click?.(e); return !e.stopped; }, getAttribute(k) { return this.attr[k] ?? null; }, setAttribute(k, v) { this.attr[k] = String(v); }, ...x });
 const load = (perm = "default", S = {}, app = false) => {
   const head = el({ children: [el(), el(), el()] }); head.querySelector = () => head.children[1]; let made = null, answer; const src = el(), nodes = { "alerts-sheet-title": el({ after: e => { made = e; } }), "push-status": el({ textContent: "ASK" }), "push-btn": src, "alerts-sheet": el() };
   const N = { permission: perm, requestPermission: () => assert.fail("only app.js asks, once") }; let status; // app.js מבקש, ואז קורא ל-pushStatus(1)
@@ -29,7 +29,7 @@ test("SCAN-49: waiting is said at once, in settings and in the alerts tab, also 
 test("SCAN-50: the tab shows what I follow, without reminders; a failed sign-up offers to try again", () => {
   const r = load("granted", { flights: ["LY315"], watchHex: [{ h: "abc", n: "El Al" }, { h: "def", n: "Rem", till: 9e15 }] }); assert.match(r.head.children[2].textContent, /alFol:.*LY315.*El Al/); assert.doesNotMatch(r.head.children[2].textContent, /Rem/); assert.equal(load().head.children[2].textContent, "alNone");
   r.src.hidden = true; r.api.pushStatus(); assert.equal(r.head.children[1].hidden, true); r.box.pushErr = true; r.api.pushStatus(); assert.equal(r.src.textContent, "retry"); assert.deepEqual([r.head.children[1].hidden, r.head.children[1].textContent], [false, "retry"]);
-  r.src.click(); r.api.pushStatus(1); assert.equal(r.head.children[0].textContent, "pushTry", "the tap gets an answer at once"); assert.equal(r.head.children[1].disabled, true);
-  r.api.pushStatus(2); assert.equal(r.head.children[0].textContent, "ASK", "failed again: the message and the button are back"); assert.equal(r.head.children[1].disabled, false); r.src.click(); r.box.pushErr = false; r.api.pushStatus(); assert.equal(r.src.disabled, false);
+  r.src.click(); r.api.pushStatus(1); assert.equal(r.head.children[0].textContent, "pushTry", "the tap gets an answer at once"); assert.equal(r.head.children[1].attr["aria-disabled"], "true"); assert.equal(r.src.disabled, undefined, "keeps the focus and the tap"); assert.equal(r.src.click(), false, "a second tap sends nothing");
+  r.api.pushStatus(2); assert.equal(r.head.children[0].textContent, "ASK", "failed again: the message and the button are back"); assert.equal(r.head.children[1].attr["aria-disabled"], "false"); assert.equal(r.src.click(), true); r.box.pushErr = false; r.api.pushStatus(); assert.equal(r.src.attr["aria-disabled"], "false");
   const a = load("default", {}, true); a.src.click(); assert.equal(a.nodes["push-status"].textContent, "pushWaitA", "installed app: no address bar");
 });

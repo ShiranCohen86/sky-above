@@ -1255,14 +1255,17 @@
     if (pushAskAt && askedPush()) st.textContent = tx((pushAskAt > 1 ? "pushWait" : "pushNo") + (standalone ? "A" : "")); else pushAskAt = 0;
     if (retryAt) st.textContent = tx("pushTry");
     const [s, b, f] = e.children, put = (n, v) => { if (n.textContent !== v) n.textContent = v; }, fol = [...S.flights, ...S.watchHex.filter(w => !w.till).map(w => w.n || w.h.toUpperCase())];
-    put(s, DEMO ? "" : st.textContent); s.hidden = DEMO; b.hidden = DEMO || src.hidden; b.disabled = src.disabled; put(b, src.textContent === t("retry") ? t("retry") : tx("alOn"));
+    put(s, DEMO ? "" : st.textContent); s.hidden = DEMO; b.hidden = DEMO || src.hidden; dim(b, !!retryAt); put(b, src.textContent === t("retry") ? t("retry") : tx("alOn"));
     put(f, fol.length ? tx("alFol", { x: fol.map(x => "\u2068" + x + "\u2069").join(", ") }) : tx("alNone")); f.hidden = DEMO;
   }
-  $("push-btn").addEventListener("click", () => {
+  const dim = (b, on) => { if ((b.getAttribute("aria-disabled") === "true") !== on) b.setAttribute("aria-disabled", on); }; // לא disabled: כפתור כבוי מאבד את הפוקוס, ואולי גם את הלחיצה שבאמצע
+  let retryT = 0;
+  $("push-btn").addEventListener("click", e => {
+    if (retryAt) { e.stopImmediatePropagation(); return; }
     if (askedPush()) { pushAskAt = Date.now(); alertsHead(); return; } // את הבקשה עצמה שולח app.js, פעם אחת
-    if (pushErr && canNotify()) { retryAt = Date.now(); setTimeout(() => { retryAt = 0; pushStatus(); }, 30000); pushStatus(); }
+    if (pushErr && canNotify()) { retryAt = Date.now(); clearTimeout(retryT); retryT = setTimeout(() => { retryAt = 0; pushStatus(); }, 30000); pushStatus(); }
   }, true);
-  const basePushS = pushStatus; pushStatus = function () { const r = basePushS.apply(this, arguments), b = $("push-btn"), bad = pushErr && !S.pushOff && canNotify(), why = arguments[0]; if (why === 1 && pushAskAt) pushAskAt = 1; if (why === 2 || !bad) retryAt = 0; b.disabled = !!retryAt; if (bad) b.hidden = false; b.textContent = t(bad ? "retry" : "pushBtn"); /* SCAN-1: הרישום נכשל, אפשר לנסות שוב עכשיו */ safe(alertsHead)(); return r; }; safe(alertsHead)(); setInterval(safe(() => { if (!$("alerts-sheet").hidden) alertsHead(); }), 1000);
+  const basePushS = pushStatus; pushStatus = function () { const r = basePushS.apply(this, arguments), b = $("push-btn"), bad = pushErr && !S.pushOff && canNotify(), why = arguments[0]; if (why === 1 && pushAskAt) pushAskAt = 1; if (why === 2 || !bad) retryAt = 0; dim(b, !!retryAt); if (bad) b.hidden = false; b.textContent = t(bad ? "retry" : "pushBtn"); /* SCAN-1: הרישום נכשל, אפשר לנסות שוב עכשיו */ safe(alertsHead)(); return r; }; safe(alertsHead)(); setInterval(safe(() => { if (!$("alerts-sheet").hidden) alertsHead(); }), 1000);
   // השעון של הטלפון הוזז אחורה: זמנים שנשמרו הם פתאום בעתיד, ובלי איפוס הנתונים וההתראות היו מחכים עד שהשעון ישיג אותם
   let clockWas = Date.now();
   const clockBack = safe(() => {
