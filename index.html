@@ -9,7 +9,7 @@
 <meta property="og:description" content="התראה לפני שמטוס עובר מעליך · An alert before a plane passes over you">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sky-above.shiranc86.workers.dev/">
-<meta property="og:image" content="https://sky-above.shiranc86.workers.dev/icons/og.png?v=2.56.0">
+<meta property="og:image" content="https://sky-above.shiranc86.workers.dev/icons/og.png?v=2.63.15">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:description" content="התראה לפני שמטוס עובר מעליך">
 <meta name="theme-color" content="#f2f7fb">
@@ -19,8 +19,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script src="lang.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png?v=2.56.0">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2.56.0">
+<link rel="icon" href="icons/icon-192.png?v=2.63.15">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2.63.15">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="fonts/rubik.css">
 <link rel="stylesheet" href="style.css">
@@ -33,7 +33,7 @@
 <div class="hud top-start"><button class="pill" id="count" aria-expanded="false" aria-controls="nearlist">Loading…</button><p class="status" id="status">Waiting for flight data…</p><p class="sr-only" id="data-live" aria-live="polite" aria-atomic="true"></p><button class="status inactive" id="inactive" hidden></button></div>
 <div class="hud top-end">
 <button class="fab" id="layers-btn" data-i18n-aria="mapType" aria-expanded="false" aria-controls="layers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 13l9 5 9-5"/></svg></button>
-<button class="fab legend-fab" id="legend-btn" data-i18n-aria="legend" aria-expanded="false" aria-controls="legend"><svg class="lg-ico" viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-9.8c.55.9.8 2.1.8 3.6v4l7.1 4.6v1.6L.8 2.7v3.4l2.3 2.1v1.1L.7 8.5 0 9.6-.7 8.5l-2.4.8V8.2L-.8 6.1V2.7L-7.9 5V3.4L-.8-1.2v-4c0-1.5.25-2.7.8-3.6z"/></svg><span data-i18n="legend">Legend</span></button>
+<button class="fab legend-fab" id="legend-btn" data-i18n-aria="legend" aria-expanded="false" aria-controls="legend"><svg class="lg-ico" viewBox="-10 -10 20 20" aria-hidden="true"><path class="eng" d="M2.4-3.1h1.5v3.4h-1.5zM-3.9-3.1h1.5v3.4h-1.5z"/><path d="M0-9.6.6-9 .9-7.9 1-6.6 1-2.4 8.4 2.6 8.4 3.8 3.1 1.9 1 2.2.7 6 3.3 7.6 3.3 8.7.4 8.2 0 9.2-.4 8.2-3.3 8.7-3.3 7.6-.7 6-1 2.2-3.1 1.9-8.4 3.8-8.4 2.6-1-2.4-1-6.6-.9-7.9-.6-9z"/></svg><span data-i18n="legend">Legend</span></button>
 <button class="fab" id="locate" data-i18n-aria="myLocation"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></svg></button>
 </div>
 <div class="menu" id="layers" hidden role="menu" tabindex="-1"></div>
@@ -64,7 +64,7 @@
 </section>
 <section class="sheet welcome" id="welcome" hidden role="dialog" aria-modal="false" aria-labelledby="welcome-title">
 <p class="welcome-step"><span id="welcome-step"></span><span class="welcome-dots" id="welcome-dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
-<img class="welcome-logo" src="icons/icon-192.png?v=2.56.0" alt="" width="72" height="72">
+<img class="welcome-logo" src="icons/icon-192.png?v=2.63.15" alt="" width="72" height="72">
 <h2 id="welcome-title" tabindex="-1"></h2>
 <button class="welcome-lang" id="welcome-lang"></button>
 <p class="welcome-sub" id="welcome-sub"></p>
@@ -91,8 +91,8 @@
 <nav class="bottomnav" data-i18n-aria="navLabel">
 <a href="#home" id="nav-map" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg><span data-i18n="map"></span></a>
 <button id="nav-closest" aria-expanded="false" aria-controls="nearlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i18n="closest"></span></button>
-<button id="nav-alerts" aria-expanded="false" aria-controls="alerts-sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span data-i18n="alerts"></span></button>
-<a href="#settings" id="nav-settings" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-2.6-1.5L14 2.5h-4L9.6 5a7.7 7.7 0 0 0-2.6 1.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.7 7.7 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"/></svg><span data-i18n="settings"></span></a>
+<button id="nav-alerts" aria-expanded="false" aria-controls="alerts-sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 17h15M7 17v-6a5 5 0 0 1 10 0v6M12 6V3.5"/><path d="M10 20.5h4"/></svg><span data-i18n="alerts"></span></button>
+<a href="#settings" id="nav-settings" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M10.3 5 10.6 2.3 13.4 2.3 13.7 5 15.8 5.9 17.8 4.1 19.9 6.2 18.1 8.2 19 10.3 21.7 10.6 21.7 13.4 19 13.7 18.1 15.8 19.9 17.8 17.8 19.9 15.8 18.1 13.7 19 13.4 21.7 10.6 21.7 10.3 19 8.2 18.1 6.2 19.9 4.1 17.8 5.9 15.8 5 13.7 2.3 13.4 2.3 10.6 5 10.3 5.9 8.2 4.1 6.2 6.2 4.1 8.2 5.9zM12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z"/></svg><span data-i18n="settings"></span></a>
 </nav>
 <section id="settings" hidden>
 <header class="sethead">

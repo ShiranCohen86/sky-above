@@ -635,11 +635,11 @@ function planeGroup(p) {
  return "unknown";
 }
 const SHAPES = {
- jet: '<path d="M0-9.8c.55.9.8 2.1.8 3.6v4l7.1 4.6v1.6L.8 2.7v3.4l2.3 2.1v1.1L.7 8.5 0 9.6-.7 8.5l-2.4.8V8.2L-.8 6.1V2.7L-7.9 5V3.4L-.8-1.2v-4c0-1.5.25-2.7.8-3.6z"/><ellipse class="eng" cx="-3.3" cy="2.1" rx=".65" ry="1.25" transform="rotate(38 -3.3 2.1)"/><ellipse class="eng" cx="3.3" cy="2.1" rx=".65" ry="1.25" transform="rotate(-38 3.3 2.1)"/>',
-wide: '<path d="M0-9.9c.75.9 1.1 2.2 1.1 3.9v3.7l7.6 5v1.7L1.1 2.5v3.5l2.7 2.4v1.2L.8 8.7 0 9.8-.8 8.7l-3 .9V8.4L-1.1 6V2.5L-8.7 4.4V2.7l7.6-5V-6c0-1.7.35-3 1.1-3.9z"/><ellipse class="eng" cx="-3.4" cy="1.9" rx=".7" ry="1.35" transform="rotate(38 -3.4 1.9)"/><ellipse class="eng" cx="3.4" cy="1.9" rx=".7" ry="1.35" transform="rotate(-38 3.4 1.9)"/><ellipse class="eng" cx="-6.1" cy="3.3" rx=".6" ry="1.15" transform="rotate(38 -6.1 3.3)"/><ellipse class="eng" cx="6.1" cy="3.3" rx=".6" ry="1.15" transform="rotate(-38 6.1 3.3)"/>',
-fighter: '<path d="M0-9.8c.5 1.5.8 3.2.8 5l6.1 6.5v1.4L2.2 2.6l.7 5L0 6.4l-2.9 1.2.7-5-4.7.5V1.7l6.1-6.5c0-1.8.3-3.5.8-5z"/>',
-prop: '<path d="M0-8.4c.55.7.85 1.8.85 3.1v2.4l7 1.7v1.4L.85.4v4.7l2.6 1.7v1.1L.65 7.2 0 7.9-.65 7.2l-2.85.7V6.8L-.85 5.1V.4L-7.85.2V-1.2l7-1.7v-2.4c0-1.3.3-2.4.85-3.1z"/>',
-heli: '<path class="rotor" d="M-7.8-7 7.8.6M7.8-7-7.8.6"/><path d="M0-6.4c1.35 0 2.2 1.5 2.2 3.2 0 1.5-.8 2.6-1.75 3.2l.35 6.2 1.5 1.9v.9L.35 9.1 0 9.6-.35 9.1l-1.95.9v-.9l1.5-1.9.35-6.2c-.95-.6-1.75-1.7-1.75-3.2 0-1.7.85-3.2 2.2-3.2z"/>'
+jet: '<path class="eng" d="M2.4-3.1h1.5v3.4h-1.5zM-3.9-3.1h1.5v3.4h-1.5z"/><path d="M0-9.6.6-9 .9-7.9 1-6.6 1-2.4 8.4 2.6 8.4 3.8 3.1 1.9 1 2.2.7 6 3.3 7.6 3.3 8.7.4 8.2 0 9.2-.4 8.2-3.3 8.7-3.3 7.6-.7 6-1 2.2-3.1 1.9-8.4 3.8-8.4 2.6-1-2.4-1-6.6-.9-7.9-.6-9z"/>',
+wide: '<path class="eng" d="M2.7-4h1.6v3.6h-1.6zM-4.3-4h1.6v3.6h-1.6zM5.7-1.7h1.4v3.2h-1.4zM-7.1-1.7h1.4v3.2h-1.4z"/><path d="M0-9.8.8-9.2 1.3-8.1 1.4-6.8 1.4-3.4 9.4 2.6 9.4 4 3.8 2 1.4 2.6 1 5.8 4 7.7 4 8.8.6 8.3 0 9.3-.6 8.3-4 8.8-4 7.7-1 5.8-1.4 2.6-3.8 2-9.4 4-9.4 2.6-1.4-3.4-1.4-6.8-1.3-8.1-.8-9.2z"/>',
+fighter: '<path d="M0-9.8.8-6.6 1.2-3.4 1.9-2.4 6.6 3 6.6 4.4 2.2 4.8 2.2 5.4 4.2 7.4 4.2 8.6 1.4 8.2.9 7.4 0 7.4-.9 7.4-1.4 8.2-4.2 8.6-4.2 7.4-2.2 5.4-2.2 4.8-6.6 4.4-6.6 3-1.9-2.4-1.2-3.4-.8-6.6z"/>',
+prop: '<path class="rotor" d="M-2.8-7.4H2.8"/><path d="M0-8.6.7-7.4 1.1-5 1.1-3.4 8.2-2.9 8.2-1 1.1-.4.6 5.2 3.2 5.7 3.2 7.1.5 7.4 0 8.2-.5 7.4-3.2 7.1-3.2 5.7-.6 5.2-1.1-.4-8.2-1-8.2-2.9-1.1-3.4-1.1-5-.7-7.4z"/>',
+heli: '<path class="rotor" d="M-6.9-8.9 6.9 4.9M6.9-8.9-6.9 4.9"/><path d="M-.9-6.6.9-6.6 2.1-4.9 2.3-2 1.5.6.6 1.8.5 7.2 2 7.5 2 8.5.5 8.7.3 9.6-.5 9.6-.5 1.8-1.5.6-2.3-2-2.1-4.9z"/>'
 };
 const shapeFor = g => g === "heli" ? SHAPES.heli : g === "mil" ? SHAPES.fighter : g === "wide" || g === "cargo" ? SHAPES.wide : g === "small" ? SHAPES.prop : SHAPES.jet;
 const planeShape = p => SHAPES[alertShape(p)];
@@ -1236,7 +1236,7 @@ r && pl(r.from) && pl(r.to) ? t("pnRoute", { a: pl(r.from), b: pl(r.to) }) : "",
 ...reasonLine(p, cat).split("\n")
  ].filter(Boolean).map(dirLine).join("\n");
  const k = alertShape(p);
- return [dirLine(head), { body, tag: p.hex + (loc && loc.id !== "me" ? "|" + loc.id : ""), renotify: true, vibrate: globalThis.skyVib?.[p.sos ? "sos" : cat.id] || [300, 150, 300], dir: S.lang === "en" ? "ltr" : "rtl", lang: S.lang === "en" ? "en" : "he", icon: `icons/n-${k}.png?v=2.56.0`, badge: `icons/b-${k}.png?v=2.56.0`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
+ return [dirLine(head), { body, tag: p.hex + (loc && loc.id !== "me" ? "|" + loc.id : ""), renotify: true, vibrate: globalThis.skyVib?.[p.sos ? "sos" : cat.id] || [300, 150, 300], dir: S.lang === "en" ? "ltr" : "rtl", lang: S.lang === "en" ? "en" : "he", icon: `icons/n-${k}.png?v=2.63.15`, badge: `icons/b-${k}.png?v=2.63.15`, data: { hex: p.hex, ctx: alertCtxByHex.get(p.hex) } }];
 }
 function armTop(el,ms,cap,close){
  const st=el.__top={born:Date.now(),last:Date.now(),remain:ms,cap:Date.now()+cap,held:0,was:1},on=(ev,fn)=>el.addEventListener(ev,fn);
