@@ -1,0 +1,61 @@
+// OPS-cf-limits: הערכת השימוש מול המגבלות היומיות של Cloudflare, והודעה אחת למנהל
+import test from "node:test";
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import { CAPS, addLimits, edgeMeter, limitKind, limitNotice, limitState, meterCtx, meterStorage } from "../lib/cflimits.mjs";
+import { assess } from "../lib/adminops.mjs";
+
+const MIN = 60000, DAY = 864e5, T = Date.parse("2027-01-04T12:00:00Z");
+const db = (map = new Map()) => ({ map, get: async k => structuredClone(map.get(k)), put: async (k, v) => { for (const [a, b] of typeof k === "string" ? [[k, v]] : Object.entries(k)) map.set(a, structuredClone(b)); }, delete: async k => map.delete(k), getAlarm: async () => null, setAlarm: async () => {}, list: async ({ prefix = "" } = {}) => new Map([...map].filter(([k]) => k.startsWith(prefix))) });
+const fresh = () => ({ write: 0, read: 0, hub: 0, err: null, rec: null });
+const full = msg => Object.assign(db(), { put: async () => { throw new Error(msg); } });
+const WRITES = "Exceeded allowed rows written in Durable Objects free tier.";
+
+test("the meter counts rows the way they are billed, and changes nothing in the answers", async () => {
+  const raw = db(), { storage: s, meter: m } = meterStorage(raw);
+  await s.put("a", 1); await s.put({ b: 2, c: 3 }); await s.delete("c"); await s.setAlarm(5);
+  assert.equal(m.write, 5);
+  assert.equal(await s.get("a"), 1); await s.get(["a", "b"]); await s.getAlarm(); await s.put("d", 3); assert.equal((await s.list()).size, 3);
+  assert.equal(m.read, 1 + 2 + 1 + 3); assert.equal(s.get, s.get);
+  const ctx = { storage: raw, n: 7, blockConcurrencyWhile(f) { return this.n && f(); } }, v = meterCtx(ctx);
+  assert.equal(await v.ctx.blockConcurrencyWhile(async () => 3), 3); await v.ctx.storage.put("z", 1); assert.equal(v.meter.write, 1);
+});
+test("three days over 70 percent in a week give one message, two days do not", async () => {
+  const s = db(), m = fresh(), out = [], go = async (d, req) => out.push(...await addLimits(s, m, { req }, T + d * DAY));
+  await go(0, 71000); await go(2, 75000); assert.deepEqual(out, []); assert.equal((await limitState(s, T + 2 * DAY)).over, 2);
+  await go(3, 69000); assert.deepEqual(out, []); await go(4, 90000); assert.deepEqual(out, [{ days: 3, k: "req", pct: 90 }]);
+  await go(4, 10); await go(5, 80000); await go(6, 80000); assert.equal(out.length, 1, "once a week");
+  const two = db(), m2 = fresh(); let n = 0; for (const d of [0, 8, 16, 17]) n += (await addLimits(two, m2, { req: 80000 }, T + d * DAY)).length; assert.equal(n, 0, "days from different weeks do not add up");
+  assert.ok(Object.keys(s.map.get("cf").d).length <= 7);
+});
+test("the sums survive the server falling asleep, with one write for each report", async () => {
+  const s = db(); let puts = 0; const put = s.put; s.put = (...a) => { puts++; return put(...a); };
+  for (let i = 0; i < 5; i++) await addLimits(s, { ...fresh(), write: 3, read: 4, hub: 1 }, { req: 2, hub: 6 }, T + i * MIN);
+  const t = (await limitState(s, T)).today; assert.deepEqual([t.req.used, t.hub.used, t.write.used, t.read.used], [10, 40, 20, 20]); assert.equal(puts, 5);
+  assert.equal(t.write.cap, 100000); assert.equal(CAPS.read, 5e6);
+});
+test("one limit error gives one message, also when nothing can be saved and the memory is lost every minute", async () => {
+  assert.deepEqual([WRITES, "Exceeded allowed rows read in Durable Objects free tier.", "Exceeded allowed duration in Durable Objects free tier.", "Durable Object exceeded its CPU time limit and was reset.", "Too many subrequests by single Worker invocation.", "Network connection lost."].map(x => limitKind(new Error(x))), ["write", "read", "time", "cpu", "sub", null]);
+  const ok = db(), m = fresh(); let n = 0; for (let i = 0; i < 60; i++) n += (await addLimits(ok, m, { err: "cpu" }, T + i * MIN)).length; assert.equal(n, 1);
+  const s = full(WRITES); s.map.set("cf", { at: T, d: {}, told: "", err: {} }); const sent = [];
+  for (let i = 1; i <= 300; i++) sent.push(...await addLimits(s, fresh(), {}, T + i * MIN)); assert.deepEqual(sent, [{ err: "write" }], "a new memory every minute");
+  await assert.rejects(addLimits(full("Network connection lost."), fresh(), {}, T), /connection lost/);
+});
+test("a server that was silent until the daily reset reports it when it is back, an ordinary pause does not", async () => {
+  const at = Date.parse("2027-01-04T18:00:00Z"), back = Date.parse("2027-01-05T00:01:00Z"), rec = a => db(new Map([["cf", { at: a, d: {}, told: "", err: {} }]]));
+  assert.deepEqual(await addLimits(rec(at), fresh(), {}, back), [{ err: "stop" }]);
+  assert.deepEqual(await addLimits(rec(back - 2 * MIN), fresh(), {}, back), []); assert.deepEqual(await addLimits(rec(at), fresh(), {}, at + 3 * 36e5), []);
+});
+test("the worker sends its count every 50 requests or once a minute, and keeps it when the hub is down", async () => {
+  const e = edgeMeter(), got = []; let down = true; const hub = { ping: async x => x + 1, limitsAdd: async v => { if (down) throw new Error("x"); got.push(v); } };
+  assert.equal(await e.stub(hub).ping(1), 2); e.hit(); await e.send(hub, T); assert.equal(e.due(T + 1000), false); assert.equal(e.due(T + MIN), true);
+  for (let i = 0; i < 49; i++) e.hit(); assert.equal(e.due(T + 1000), true); down = false; await e.send(hub, T + 1000); assert.deepEqual(got, [{ req: 50, hub: 1, err: null }]);
+});
+test("the admin screen and the message use plain words, and a paid plan turns it all off", async () => {
+  const h = { lastRunAgeSec: 5, pushState: "ok", scanState: "ok", via: {}, failStreak: 0, sourceToday: {} }, set = { pushOn: true, newSubs: true, feedbackOpen: true, aiCheck: true }, p = cf => assess({ health: h, settings: set, subs: 0, max: 10, cf }).problems;
+  assert.deepEqual(p({ hit: "write", over: 3, top: { pct: 99 } }), [{ code: "cf_hit", level: "red" }]); assert.deepEqual(p({ hit: null, over: 3, top: { pct: 9 } }), [{ code: "cf_often", level: "yellow", n: 3 }]); assert.deepEqual(p({ hit: null, over: 1, top: { pct: 72 } }), [{ code: "cf_near", level: "yellow", n: 72 }]); assert.deepEqual(p(null), []);
+  for (const k of ["write", "read", "time", "cpu", "sub", "req", "stop"]) assert.doesNotMatch(limitNotice({ err: k }).body, /undefined/); assert.match(limitNotice({ days: 3, k: "write", pct: 82 }).body, /כתיבות לאחסון, 82%/);
+  registerHooks({ resolve: (sp, c, next) => sp === "cloudflare:workers" ? { url: "data:text/javascript,export class DurableObject{constructor(c,e){this.ctx=c;this.env=e}}", shortCircuit: true } : sp === "@anthropic-ai/sdk" ? { url: "data:text/javascript,export default class{}", shortCircuit: true } : next(sp, c) });
+  const W = await import("../worker/src/index.js"), s = db(), env = {}, hub = new W.Hub({ storage: s, blockConcurrencyWhile: f => f() }, env);
+  await hub.limitsAdd({ req: 3, hub: 2 }); assert.equal((await hub.overview()).cf.today.req.used, 3); env.CF_PLAN = "paid"; await hub.limitsAdd({ req: 3 }); assert.equal((await hub.overview()).cf, null);
+});

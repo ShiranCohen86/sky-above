@@ -21,6 +21,7 @@ import { challenge, addPasskey, dropPasskeys, loginPasskey, isSession, sessionOk
 import { corsHeaders, writeAllowed } from "../../lib/cors.mjs";
 import { allow, clientIp, ipKey } from "../../lib/ratelimit.mjs";
 import { addUsage, flushUsage, dailyUsageReport, usageView, hideHint } from "../../lib/usage.mjs";
+import { meterCtx, edgeMeter, addLimits, limitNotice } from "../../lib/cflimits.mjs";
 import { enqueue, worthTriage, processQueue, addAdminSub, removeAdminSub, hasAdminSub, notifyAdmins } from "../../lib/triage.mjs";
 import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
@@ -35,7 +36,7 @@ const json = (req, body, status = 200, extra = {}) =>
 
 // מקום אחד ששומר את כל המנויים ואת מפתחות ה-VAPID
 export class Hub extends DurableObject {
-  constructor(ctx, env) { super(ctx, env); setMaxSubs(env?.MAX_SUBS); }
+  constructor(ctx, env) { super(ctx, env); setMaxSubs(env?.MAX_SUBS); const m = meterCtx(ctx); this.ctx = m.ctx; this.meter = m.meter; }
   async key() { return (await vapid(this.ctx.storage)).publicKey; }
   // מכשיר חדש מקבל מיד התראת "ההתראות פעילות". מינוי מזויף נדחה כבר בשליחה הזו
   async subscribe(body, who, meta) { return upsert(this.ctx.storage, body, Date.now(), who, welcome(this.ctx.storage, sendPush), meta, !(await opsSettings(this.ctx.storage)).newSubs); }
@@ -105,7 +106,7 @@ export class Hub extends DurableObject {
   async overview(who) {
     await this.auditRead(who, "overview");
     const env = this.env || {};
-    return overview(this.ctx.storage, { daily: sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY), ai: !!env.ANTHROPIC_API_KEY, limits: tileLimits(env) });
+    return overview(this.ctx.storage, { daily: sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY), ai: !!env.ANTHROPIC_API_KEY, paid: env.CF_PLAN === "paid", limits: tileLimits(env) });
   }
   async actions(ok, who, action) { if (ok) await auditUsersLog(this.ctx.storage, who, Date.now(), action); return ok; }
   async saveOps(patch, who) { const r = await saveOps(this.ctx.storage, patch); if (r.changed?.includes("switch:pushOn:off")) await dropQueued(this.ctx.storage); for (const c of r.changed || []) await auditUsersLog(this.ctx.storage, who, Date.now(), c); return r; }
@@ -155,6 +156,7 @@ export class Hub extends DurableObject {
       adminAttempt(this.ctx.storage, who, await sameKey(key, expected)));
   }
   async alarm() {
+    this.meter.hub++;
     // המנהל עצר את ההתראות: סריקת המשך והתראות שבתור נמחקות ולא נשלחות
     if (!(await opsSettings(this.ctx.storage)).pushOn) await dropQueued(this.ctx.storage);
     // המשך של סריקה שנעצרה בתקציב הקריאות: קריאה חדשה מקבלת תקציב חדש. עד 4 המשכים באותה דקה
@@ -199,6 +201,15 @@ export class Hub extends DurableObject {
   }
   async tilesFix(b, who) { const ok = await tileFix(this.ctx.storage, b?.k, b?.n, tileLimits(this.env)); return ok ? this.actions({ ok }, who, "tiles-fix") : { error: "bad request" }; }
   async tilesMode() { return tileMode(await tileState(this.ctx.storage, tileLimits(this.env))); }
+  // שימוש מול המגבלות של Cloudflare. שגיאת מגבלה נשלחת ישירות, כי ייתכן שאי אפשר לשמור כלום לסיכום הערב
+  async limitsAdd(c) {
+    if (this.env?.CF_PLAN === "paid") return;
+    for (const x of await addLimits(this.ctx.storage, this.meter, c || {})) {
+      console.log(JSON.stringify({ event: "cf-limit", ...x }));
+      if (!x.err) await this.tell("quota", limitNotice(x)).catch(() => 0);
+      else if ((await opsSettings(this.ctx.storage).catch(() => null))?.notify.quota !== "off") await notifyAdmins(this.ctx.storage, limitNotice(x), sendPush, () => vapid(this.ctx.storage)).catch(() => 0);
+    }
+  }
   async tleOn(who) { return this.actions(await tleResume(this.ctx.storage), who, "tle-on"); }
   async check() {
     if ((await opsSettings(this.ctx.storage)).pushOn) await flushTests(this.ctx.storage).catch(() => {}); // שלבים שהגיע זמנם, בלי לעקוף מתג כיבוי
@@ -297,7 +308,9 @@ async function tilesNow(env) {
   return tileMem.v;
 }
 const tleStore = env => ({ get: () => hub(env).tleGet(), put: v => hub(env).tlePut(v), turn: () => hub(env).tleTurn(), done: (code, stop) => hub(env).tleDone(code, stop) });
-const hub = env => env.HUB.get(env.HUB.idFromName("hub"));
+const edge = edgeMeter(), rawHub = env => env.HUB.get(env.HUB.idFromName("hub"));
+const hub = env => edge.stub(rawHub(env));
+const sendUse = async env => { if (env.HUB) await edge.send(rawHub(env)); };
 
 async function readJson(req, max = 4000) {
   // תקרת גודל לפני/תוך כדי קריאה, לא אחרי שהגוף כולו בזיכרון (ממצא 38):
@@ -316,8 +329,11 @@ async function readJson(req, max = 4000) {
 export default {
   // ערך מוזר בבקשה (סוג לא צפוי) מחזיר "בקשה שגויה" ולא שגיאת שרת כללית
   async fetch(req, env, ctx) {
+    edge.hit();
+    if (edge.due(Date.now())) try { ctx?.waitUntil?.(sendUse(env).catch(() => {})); } catch {}
     try { return await this.route(req, env, ctx); }
     catch (e) {
+      edge.fail(e);
       console.log(JSON.stringify({ event: "fetch-error", error: String(e?.name || "Error") }));
       try { if (sentryOn(env) && workerCapOk("w:" + (e?.name || "Error"))) ctx?.waitUntil?.(captureSentry(env, e, { path: new URL(req.url).pathname })); } catch {}
       if (!(e instanceof TypeError)) try { reportError(e?.name, batch => hub(env).incidents("server_error", batch), p => ctx?.waitUntil?.(p)); } catch {} // יומן התקלות במסך הניהול
@@ -513,12 +529,16 @@ export default {
     return json(req, { error: "not found" }, 404);
   },
   async scheduled(event, env, ctx) {
-    if (tleDue(event?.scheduledTime ?? Date.now())) ctx.waitUntil(refreshTle(tleStore(env)).catch(e => console.log(JSON.stringify({ event: "tle-failed", error: String(e?.name || "Error") }))));
+    edge.hit();
+    const jobs = [], job = p => { jobs.push(p); ctx.waitUntil(p); };
+    if (tleDue(event?.scheduledTime ?? Date.now())) job(refreshTle(tleStore(env)).catch(e => console.log(JSON.stringify({ event: "tle-failed", error: String(e?.name || "Error") }))));
     // רץ כאן ולא ב-Hub, כדי לא לקחת קריאות מהתקציב של סריקת ההתראות. גיבוי רק למקור שאין לו מכסה
     const pull = (la, lo, name) => planesCached(la, lo, { sources: [name], flyKey: env.FLYITALYADSB_API_KEY,
       ...(name === FI ? { fallback: env.PLANES_API || "", fallbackKey: env.PLANES_API_KEY || "" } : {}) });
-    if (env.FLYITALYADSB_API_KEY) ctx.waitUntil(withFields(p => tick(hub(env), p, event?.scheduledTime ?? Date.now()), pull, hub(env))
+    if (env.FLYITALYADSB_API_KEY) job(withFields(p => tick(hub(env), p, event?.scheduledTime ?? Date.now()), pull, hub(env))
       .catch(e => console.log(JSON.stringify({ event: "source-compare-failed", error: String(e?.name || "Error") }))));
-    ctx.waitUntil(hub(env).check().then(r => console.log(JSON.stringify({ event: "check", ...r })), e => { console.log(JSON.stringify({ event: "check-failed", error: String(e?.name || "Error") })); return sentryOn(env) && workerCapOk("sched:" + (e?.name || "Error")) ? captureSentry(env, e, { path: "/scheduled" }) : null; }));
+    job(hub(env).check().then(r => console.log(JSON.stringify({ event: "check", ...r })), e => { edge.fail(e); console.log(JSON.stringify({ event: "check-failed", error: String(e?.name || "Error") })); return sentryOn(env) && workerCapOk("sched:" + (e?.name || "Error")) ? captureSentry(env, e, { path: "/scheduled" }) : null; }));
+    // אחרי כל העבודה של הדקה, כדי שגם מה שהיא קראה וכתבה ייספר
+    ctx.waitUntil(Promise.allSettled(jobs).then(() => sendUse(env)).catch(() => {}));
   }
 };
