@@ -90,6 +90,15 @@ test("an expired device, a server that forgot, and two kinds together do not los
   const at = Date.parse("2027-01-04T18:00:00Z"), back = Date.parse("2027-01-05T00:01:00Z"), rec = e => db(new Map([["cf", { at, d: {}, told: "", err: { [e]: "2027-01-04" } }]]));
   assert.deepEqual([await addLimits(rec("cpu"), fresh(), {}, back), await addLimits(rec("write"), fresh(), {}, back)], [[{ err: "stop" }], []]);
 });
+test("a saved retry does not repeat every minute when writes are blocked and the memory is lost", async () => {
+  const s = full(WRITES); s.map.set("cf", { at: T, d: {}, told: "", err: {}, due: ["write"], tries: { day: "2027-01-04", write: 1 } }); let n = 0;
+  for (let i = 1; i <= 300; i++) n += (await addLimits(s, fresh(), { err: "write" }, T + i * MIN)).length; assert.equal(n, 1);
+});
+test("a passing storage failure keeps the message and does not count the same requests twice", async () => {
+  const s = db(), m = fresh(), put = s.put; s.put = async () => { throw new Error("Network connection lost."); }; m.write = 3;
+  await assert.rejects(addLimits(s, m, { req: 50, hub: 5, err: "cpu" }, T)); s.put = put;
+  assert.deepEqual(await addLimits(s, m, { req: 50, hub: 5, err: "cpu" }, T), [{ err: "cpu" }]); const t = (await limitState(s, T)).today; assert.deepEqual([t.req.used, t.hub.used, t.write.used], [50, 6, 4], "3 writes and the report itself");
+});
 test("when everything fails, an instance reports at most every 5 seconds", async () => {
   const e = edgeMeter(); let n = 0; const hub = { limitsAdd: async () => { n++; throw new Error("x"); } };
   for (let i = 0; i < 1000; i++) { e.hit(); e.fail(new Error(WRITES)); if (e.due(T + i * 10)) await e.send(hub, T + i * 10); } assert.ok(n <= 3, String(n));
