@@ -19,7 +19,7 @@ test("the note appears in settings, alerts and the list, follows the language, a
   c.on = false; c.run(); assert.deepEqual(ids.filter(i => els[i]), []); c.on = true; c.run(); assert.equal(ids.filter(i => els[i]).length, 3);
 });
 test("Hebrew and English say it everywhere: no alert comes for a plane that is not seen", () => {
-  assert.match(ui8, /lowNote: "מטוסים נמוכים, מסוקים ומטוסים על הקרקע[^"]*לא תגיע עליו התראה/); assert.match(ui8, /lowNote: "Low-flying planes, helicopters and planes on the ground[^"]*no alert/);
+  assert.match(ui8, /lowNote: "מטוסים נמוכים, מסוקים ומטוסים על הקרקע[^"]*לא תגיע עליו התראה\. גם מצב חירום לא תמיד מדווח\./); assert.match(ui8, /lowNote: "Low-flying planes, helicopters and planes on the ground[^"]*no alert comes for it either\. Emergencies are not always reported\./);
   assert.equal(now.match(/lowNote: "/g).length, 2); assert.match(now, /oneSrc\?\.\(\) \? `<p class="now-low">/);
   assert.match(read("terms.js"), /מטוסים נמוכים לא תמיד מופיעים/); assert.match(read("terms.js"), /low ones may be missing/); assert.doesNotMatch(read("sources.js"), /Merged with other/);
 });
