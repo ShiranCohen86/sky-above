@@ -2,7 +2,7 @@
 // הרשמה להתראות פוש, ובדיקה של השמיים כל דקה. הכול באותו Worker ובאותו origin.
 
 import { DurableObject } from "cloudflare:workers";
-import { vapid, upsert, remove, run, tidy, dropQueued, HELD, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, restorePre, RESTORE_MAX, stats, welcome, muteHex, noteShown, adminTest, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor } from "../../lib/pushhub.mjs";
+import { vapid, upsert, remove, run, tidy, dropQueued, HELD, busyOf, queueTest, flushTests, nextDue, metrics, healthOf, FAIL_ALERT_RUNS, backup, restore, restorePre, RESTORE_MAX, stats, welcome, muteHex, noteShown, adminTest, setMaxSubs, maxSubsNow, callBudgetFor, sourceDailyFor, sourceDownNotice } from "../../lib/pushhub.mjs";
 import { handleApi, limitOf } from "../../lib/api.mjs";
 import { spendGlobal, budgetNotice } from "../../lib/budget.mjs";
 import { planesCached } from "../../lib/flights.mjs";
@@ -236,6 +236,9 @@ export class Hub extends DurableObject {
     if (res && res.failStreak === FAIL_ALERT_RUNS) {
       await this.tell("fault", { hex: "", url: "admin.html", tag: "src-down", title: "⚠️ השרת לא מצליח להביא מטוסים", body: `כבר 10 דקות כל המשיכות ממקורות הטיסות נכשלות, ולכן לא נשלחות התראות. כדאי לבדוק את מקורות הטיסות${oneOn(this.env) ? "" : " (המקור הראשי ו-adsb.lol)"}.` }).catch(() => 0);
     }
+    // SCAN-39: אחרי אותן 10 דקות גם המנויים שומעים. עד 20 שליחות בדקה: בתקלה כמעט אין קריאות אחרות
+    let told = 0;
+    if (res && res.failStreak >= FAIL_ALERT_RUNS) await sourceDownNotice(this.ctx.storage, sendPush, await vapid(this.ctx.storage), Date.now(), () => told++ < 20).catch(e => console.log(JSON.stringify({ event: "src-down-notice-failed", error: String(e?.name || "Error") })));
     // סריקה מואטת/עצרה בגלל מכסת המקורות: הודעה כנה אחת ביום לכל מצב למנהל,
     // כדי שזה לא יקרה בשקט וכדי שעצירה לא תוסתר מאחורי "הואטה"
     const day = new Date().toISOString().slice(0, 10);

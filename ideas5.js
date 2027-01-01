@@ -284,8 +284,9 @@
     load = async function (force) {
       const r = await ld(force), idle = !fails && !picked && Date.now() - lastAct > IDLE_MS;
       // במנוחה הנתון מגיע כל ~24 שניות ויכול להיות בן 25 שניות מהשרת: הסטטוס לא נצבע "ישן" לפני 60 שניות
-      self.staleS = idle ? 60 : undefined;
+      self.staleS = idle ? 60 : typeof planes !== "undefined" && !planes.size ? 45 : undefined; // SCAN-38: שמיים ריקים נשאלים כל 30 שניות
       if (idle) nextLoadAt = Math.max(nextLoadAt, Date.now() + IDLE_GAP);
+      if (!fails && typeof planes !== "undefined" && !planes.size) nextLoadAt = Math.max(nextLoadAt, Date.now() + 3e4);
       return r;
     };
     load.__i5 = true;
