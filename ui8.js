@@ -1264,6 +1264,10 @@
   });
   document.addEventListener("visibilitychange", askOff); setInterval(askOff, 1800000);
   const moveOld = moveMe; window.moveMe = (...a) => { moveOld(...a); oldTold = false; if ($("loc-new")) hideNote(); };
+  // תקלה קצרה הורידה את שמות היישובים מהלוויין: מחזירים אותם כשהרשת חוזרת, ועד שלוש פעמים גם בלי אירוע כזה
+  let nameTry = 3;
+  const names = safe(() => { if (!document.hidden && curLayer === "sat" && !over && window.CARTO_KEY && mapSrc() === "esri") setLayer(S.layer, false); });
+  addEventListener("online", () => setTimeout(names, 3000)); setInterval(() => { if (nameTry > 0 && curLayer === "sat" && !over) { nameTry--; names(); } }, 180000);
   const heldOld = () => setTimeout(() => { if (window.geoHold) locOld(); }, 2500); heldOld(); document.addEventListener("visibilitychange", () => { if (!document.hidden) heldOld(); }); setTimeout(locOld, 12000); setTimeout(locOld, 30000);
   const boot = safe(() => {
     applyModes(); navBtn(); navLabel(); chipsBox(); drawChips(); skipLink(); grab(); touchSheets(); alertSwipe(); airportPin(); layersExtra(); stateClasses(); topOffset();

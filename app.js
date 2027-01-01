@@ -959,19 +959,19 @@ function drawExtra() {
 }
 function unpick() { picked = null; alertCtx = null; pendingFocus = null; following = false; $("sheet").hidden = true; document.body.classList.remove("sheet-open"); trailDirty = true; tick(); checkArea(); }
 $("sheet").addEventListener("click", e => {
- if (e.target.closest(".x")) { unpick(); focusBack(); return; }
- if (e.target.closest(".smore")) { smOpen = !smOpen; drawSheet(); return; }
- if (e.target.closest(".follow")) { following = !following; const p = planes.get(picked); if (following && p) centerAbove([p.lat, p.lon]); else if (!following) centerAbove(me); drawSheet(); checkArea(); }
- if (e.target.closest(".share") && picked) { const h = picked; more().then(() => sharePlane(h)).catch(lazyFail); }
- if (e.target.closest(".watch") && picked) { const p = planes.get(picked); if (p) toggleWatch(p); }
- if (e.target.closest(".skyptr-btn") && picked) openPointer(picked);
- if (e.target.closest(".pwatch") && picked) { const p = planes.get(picked); if (p) togglePlaneWatch(p); }
- if (e.target.closest(".ics")&&picked) loadJs("ideas4.js").then(()=>skyIdeas4.icsPicked()).catch(lazyFail);
+if (e.target.closest(".x")) { unpick(); focusBack(); return; }
+if (e.target.closest(".smore")) { smOpen = !smOpen; drawSheet(); return; }
+if (e.target.closest(".follow")) { following = !following; const p = planes.get(picked); if (following && p) centerAbove([p.lat, p.lon]); else if (!following) centerAbove(me); drawSheet(); checkArea(); }
+if (e.target.closest(".share") && picked) { const h = picked; more().then(() => sharePlane(h)).catch(lazyFail); }
+if (e.target.closest(".watch") && picked) { const p = planes.get(picked); if (p) toggleWatch(p); }
+if (e.target.closest(".skyptr-btn") && picked) openPointer(picked);
+if (e.target.closest(".pwatch") && picked) { const p = planes.get(picked); if (p) togglePlaneWatch(p); }
+if (e.target.closest(".ics")&&picked) loadJs("ideas4.js").then(()=>skyIdeas4.icsPicked()).catch(lazyFail);
 });
 function toggleWatch(p) {
  stopAlertSound();
- const f = flightNorm(p.call); if (DEMO || f.length < 3) return;
- if (isWatched(p)) S.flights = S.flights.filter(x => x !== f && x !== p.followed);
+const f = flightNorm(p.call); if (DEMO || f.length < 3) return;
+if (isWatched(p)) S.flights = S.flights.filter(x => x !== f && x !== p.followed);
 else if (S.flights.length >= FLIGHTS_MAX) { note(t("flightsFull", { n: FLIGHTS_MAX }), false, "explain"); return; }
 else { S.flights = [...S.flights, f]; note(t("watchAdded", { f }), false, "win"); }
 save(); pushSync(true); tick(); drawFlights();
@@ -980,27 +980,27 @@ const lazyJs = {};
 const more = () => loadJs("more.js"), extra = () => loadJs("extra.js");
 const lazyFail = () => { ptrOpen = false; drawSheet(); note(t("lazyFail"), false, "explain"); };
 function loadJs(f) {
- if (!lazyJs[f]) lazyJs[f] = new Promise((ok, bad) => {
- const sc = document.createElement("script"); sc.src = f; lazyJs[f + "#el"] = sc;
+if (!lazyJs[f]) lazyJs[f] = new Promise((ok, bad) => {
+const sc = document.createElement("script"); sc.src = f; lazyJs[f + "#el"] = sc;
 sc.onload = () => { const w = { more: "__skyMore", extra: "wipeData", ideas: "skyIdeas", ideas2: "skyIdeas2", ideas3: "skyIdeas3", ideas4: "skyIdeas4", ideas5: "skyIdeas5", ideas6: "skyIdeas6", pointer: "openSkyPointer", board: "openTlvBoard", voice: "__skyTowerSay" }[f.slice(0, -3)];
- if (w && !window[w]) { delete lazyJs[f]; sc.remove(); bad(new Error(f)); return; }
+if (w && !window[w]) { delete lazyJs[f]; sc.remove(); bad(new Error(f)); return; }
 sc.dataset.loaded = "1"; ok(); };
 sc.onerror = () => { delete lazyJs[f]; bad(new Error(f)); };
  document.head.appendChild(sc);
  });
  return Promise.race([lazyJs[f], new Promise((_, bad) => setTimeout(() => {
- const sc = lazyJs[f + "#el"];
- if (sc && !sc.dataset.loaded) { sc.remove(); delete lazyJs[f]; delete lazyJs[f + "#el"]; }
+const sc = lazyJs[f + "#el"];
+if (sc && !sc.dataset.loaded) { sc.remove(); delete lazyJs[f]; delete lazyJs[f + "#el"]; }
  bad(new Error(f + " timeout"));
  }, 10000))]);
 }
 let ideasQ=null;function loadIdeas(){return ideasQ??=["ideas.js","ideas2.js","ideas3.js","ideas4.js","usage.js","ideas6.js","ideas5.js"].reduce((q,f)=>q.then(()=>loadJs(f).catch(()=>{})),Promise.resolve())}
 globalThis.loadIdeas=loadIdeas;
 function openPointer(hex) {
- if (ptrOpen) { ptrOpen = false; window.closeSkyPointer?.(true); drawSheet(); return; }
+if (ptrOpen) { ptrOpen = false; window.closeSkyPointer?.(true); drawSheet(); return; }
 ptrOpen = true; drawSheet();
- const lastFocusPtr = document.activeElement;
- const doe = window.DeviceOrientationEvent, permission = doe?.requestPermission?.().catch(() => "denied");
+const lastFocusPtr = document.activeElement;
+const doe = window.DeviceOrientationEvent, permission = doe?.requestPermission?.().catch(() => "denied");
 loadJs("pointer.js").then(() => ptrOpen && window.openSkyPointer({
  target: () => { const p = planes.get(hex); return p && Number.isFinite(p.bearing + p.km) ? { bearing: p.bearing, elev: p.altM != null && p.km > 0 ? Math.atan2(p.altM, p.km * 1000) * 180 / Math.PI : null, km: p.km, name: [AIRLINES_EN[p.pre], code(p), typeName(p)].filter(Boolean).join(" · "),calBlock:DEMO?"demo":S.meManual?"manual":!S.me||Date.now()-(S.meAt||0)>9e5?"loc":Date.now()-p.t0>3e4?"plane":null } : null; },
 lang: S.lang, close: t("close"), noSensor: t("ptrNoSensor"), permission,
@@ -1009,8 +1009,8 @@ lang: S.lang, close: t("close"), noSensor: t("ptrNoSensor"), permission,
 }
 function togglePlaneWatch(p) {
  stopAlertSound();
- if (DEMO) return;
- if (hexWatched(p.hex)) S.watchHex = S.watchHex.filter(w => w.h !== p.hex);
+if (DEMO) return;
+if (hexWatched(p.hex)) S.watchHex = S.watchHex.filter(w => w.h !== p.hex);
 else if (S.watchHex.length >= HEX_MAX) { note(t("flightsFull", { n: HEX_MAX }), false, "explain"); return; }
 else { const n = String(p.reg || label(p) || p.hex.toUpperCase()).slice(0, 24); S.watchHex = [...S.watchHex, { h: p.hex, n }]; note(t("pwatchAdded", { f: n }), false, "win"); }
 save(); pushSync(true); tick(); drawSheet(); drawFlights();
@@ -1033,19 +1033,19 @@ function killVoice(sent) {
 try { if (sent || speechSynthesis.speaking || speechSynthesis.pending || speechSynthesis.paused) { voiceCancelledAt = Date.now(); speechSynthesis.cancel(); } } catch {}
 }
 function dropVoice(j) {
- if (!j || j.done) return; j.done = true;
+if (!j || j.done) return; j.done = true;
  for (const tm of j.tm) { clearTimeout(tm); voiceTimers.delete(tm); } j.tm.clear(); j.hiss();
 try { j.ctl?.abort(); } catch {} try { j.src?.stop(); } catch {} j.wake?.();
- if (voiceCur === j) { voiceCur = null; voiceActive = false; voiceU = null; }
+if (voiceCur === j) { voiceCur = null; voiceActive = false; voiceU = null; }
 }
 function endVoice(j, click) { const was = voiceCur === j; dropVoice(j); if (was && click && j.tower) radioClick(j.pv); pumpVoice(); }
 function preemptVoice() { const j = voiceCur; if (j) { dropVoice(j); killVoice(j.sent); } }
 function stopAlertSound(keep, hex) {
 try { const t = actx.currentTime; for (const n of beepNodes) { n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(0, t + .01); n.o.stop(t + .02); } beepNodes.clear(); } catch {}
- if (!keep) voiceQ = [], voicePend.clear();
+if (!keep) voiceQ = [], voicePend.clear();
 else if (hex) { voiceQ = voiceQ.filter(q => q.hex !== hex);
  for (const p of voicePend) if (p.hex === hex) voicePend.delete(p);
- if (voiceCur?.hex !== hex) return pumpVoice(); }
+if (voiceCur?.hex !== hex) return pumpVoice(); }
 preemptVoice(); if (keep) pumpVoice();
 }
 addEventListener("visibilitychange", () => { if (document.hidden) { stopAlertSound(); try { speechSynthesis.cancel(); } catch {} } });
@@ -1059,32 +1059,32 @@ const pickVoice=(vs,l,s,x)=>window.__skyVoiceLib?.pickVoice(vs,l,s,x)||(()=>{con
 voiceMissing=l=>{try{const vs=speechSynthesis.getVoices()||[];return vs.length>0&&!pickVoice(vs,l,"normal")}catch{return false}},
 radioNoise=h=>window.__skyVoiceLib?.radioNoise(h)||(()=>{}),radioClick=()=>radioNoise(false);
 function launchVoice(j, retry) {
- if (j.done || voiceCur !== j) return;
+if (j.done || voiceCur !== j) return;
  if (document.hidden) return endVoice(j, false);
- if (!retry && !j.voiceWait && j.lang!=="en" && !(speechSynthesis.getVoices()||[]).length) {
+if (!retry && !j.voiceWait && j.lang!=="en" && !(speechSynthesis.getVoices()||[]).length) {
 j.voiceWait=true; let d=false; const go=()=>{if(!d&&!j.done&&voiceCur===j){d=true;launchVoice(j,false)}};
 try{speechSynthesis.addEventListener("voiceschanged",go,{once:true})}catch{} j.tm.add(later(go,1200)); return; }
- const lang = j.lang, tower = j.tower, mine = ++j.n;
+const lang = j.lang, tower = j.tower, mine = ++j.n;
 j.sent = true; j.began = false; j.at = Date.now();
  const u = new SpeechSynthesisUtterance(j.parts[j.i]);
 u.lang = VOICE_LOCALE[lang] || "en-US"; u.volume = 1;
 u.pitch = tower ? .85 : 1; u.rate = tower ? 1.02 : j.sos ? .98 : 1;
- const v = pickVoice(speechSynthesis.getVoices(), lang, tower ? "tower" : "normal", retry ? j.badVoice : null);
- if (v) { u.voice = v; j.badVoice = v.name; }
+const v = pickVoice(speechSynthesis.getVoices(), lang, tower ? "tower" : "normal", retry ? j.badVoice : null);
+if (v) { u.voice = v; j.badVoice = v.name; }
 u.onstart = () => { j.began = true; };
 u.onend = () => { if (mine === j.n) nextPart(j); };
 u.onerror = e => { if (j.done || mine !== j.n) return; const err = e && e.error;
- if (err === "interrupted" || err === "canceled") return endVoice(j, false);
- if (!j.began && !j.retried && u.voice) { j.retried = true; j.tm.add(later(() => launchVoice(j, true), 250)); return; }
+if (err === "interrupted" || err === "canceled") return endVoice(j, false);
+if (!j.began && !j.retried && u.voice) { j.retried = true; j.tm.add(later(() => launchVoice(j, true), 250)); return; }
 endVoice(j, false); voiceFail(j); };
 voiceU = u; voiceActive = true;
- if (tower) { j.hiss(); j.hiss = radioNoise(true); }
+if (tower) { j.hiss(); j.hiss = radioNoise(true); }
 try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch {}
- const arm = ms => { const tm = later(() => { j.tm.delete(tm);
- if (j.done || voiceCur !== j || mine !== j.n) return;
- if (!j.began && !speechSynthesis.speaking && !speechSynthesis.pending) {
- if (!j.retried && u.voice) { j.retried = true; launchVoice(j, true); } else { endVoice(j, false); voiceFail(j); } return; }
- if (Date.now() - j.at > 8000 + j.parts[j.i].length * 120) { killVoice(true); endVoice(j, false); if (!j.began) voiceFail(j); return; }
+const arm = ms => { const tm = later(() => { j.tm.delete(tm);
+if (j.done || voiceCur !== j || mine !== j.n) return;
+if (!j.began && !speechSynthesis.speaking && !speechSynthesis.pending) {
+if (!j.retried && u.voice) { j.retried = true; launchVoice(j, true); } else { endVoice(j, false); voiceFail(j); } return; }
+if (Date.now() - j.at > 8000 + j.parts[j.i].length * 120) { killVoice(true); endVoice(j, false); if (!j.began) voiceFail(j); return; }
 arm(3000); }, ms); j.tm.add(tm); };
 arm(1800);
 try { speechSynthesis.speak(u); if(speechSynthesis.paused)speechSynthesis.resume(); } catch { endVoice(j, false); voiceFail(j); }
@@ -1099,8 +1099,8 @@ j.retried=false; j.voiceWait=false; radioClick(j.pv); j.tm.add(later(()=>launchV
 }
 function pumpVoice() {
  if (document.hidden) { voiceQ = []; return; }
- if (voiceCur || !voiceQ.length) return;
- const j = voiceQ.shift(); voiceCur = j; voiceActive = true;
+if (voiceCur || !voiceQ.length) return;
+const j = voiceQ.shift(); voiceCur = j; voiceActive = true;
  if (j.tower) radioClick(j.pv);
  const wait = Math.max(j.tower ? 140 : 0, 350 - (Date.now() - voiceCancelledAt));
  const go = () => { if (document.hidden) return endVoice(j, false); if (j.tower && window.__skyTowerSay) return window.__skyTowerSay(j);
@@ -1634,7 +1634,7 @@ hex = hex.toLowerCase();
  if (location.hash === "#settings") location.hash = "#home";
  const c = ctx || alertCtxByHex.get(hex) || await recentCtx(hex);
  if (c) alertCtxByHex.set(hex, c);
- if (planes.has(hex)) { pendingFocus = null; pick(hex, c || undefined); return; }
+if (planes.has(hex)) { pendingFocus = null; enrich(planes.get(hex)); pick(hex, c || undefined); return; }
  pendingFocus = { hex, ctx: c, until: Date.now() + 30000 };
 load(true).then(retryFocus);
 }

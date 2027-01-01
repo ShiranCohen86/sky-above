@@ -90,3 +90,15 @@ test("space station off: no card in Discover and no request, also with a pass sa
   const urls = [], run = off => new Function("window", "U", "S", "day", "loadJs", "fetch", "setU", "drawDisc", "let issChecked = false;" + cut(ui8, "  const issOff = ", "  const issSoon") + cut(ui8, "  async function issCheck()", "\n  }\n") + "\n  }\nreturn issCheck();")({ srcOff: n => off && n === "CelesTrak" }, () => ({}), { me: [32, 34] }, () => 1, async () => {}, async u => { urls.push(u); return { ok: false }; }, () => {}, () => {});
   return run(true).then(() => { assert.equal(urls.length, 0); return run(false); }).then(() => assert.equal(urls.length, 1));
 });
+test("space station link while it is off: says so, without a request", () => {
+  const i7 = read("ideas7.js"), body = cut(i7, "  async function iss()", "\n  }\n"); assert.ok(body.indexOf('srcOff?.("CelesTrak")') > 0 && body.indexOf('srcOff?.("CelesTrak")') < body.indexOf("fetch(")); assert.equal(i7.match(/issOff: "/g).length, 2);
+});
+test("place names lost in a short fault come back with the network, and nothing is redrawn while they are there", () => {
+  const ev = {}, drawn = [], code = cut(ui8, "  let nameTry = 3;", "  const heldOld = "); let tick;
+  const go = (over, key, layer = "sat") => { drawn.length = 0; new Function("window", "safe", "document", "curLayer", "over", "mapSrc", "setLayer", "S", "addEventListener", "setTimeout", "setInterval", code)({ CARTO_KEY: key }, f => f, { hidden: false }, layer, over, () => "esri", (...a) => drawn.push(a), { layer }, (e, f) => { ev[e] = f; }, f => f(), f => { tick = f; }); };
+  go(null, "k"); ev.online(); assert.deepEqual(drawn, [["sat", false]]); for (let i = 0; i < 9; i++) tick(); assert.equal(drawn.length, 4, "three more tries, not forever");
+  for (const a of [[{}, "k"], [null, ""], [null, "k", "terrain"]]) { go(...a); ev.online(); tick(); assert.equal(drawn.length, 0); }
+});
+test("opening from an alert before the distances are known: the plane is measured first, so its sheet does not fail", () => {
+  const line = app.split("\n").find(l => l.includes("if (planes.has(hex)) { pendingFocus = null;") && l.includes("c || undefined")); assert.ok(line.indexOf("enrich(planes.get(hex))") > 0 && line.indexOf("enrich(") < line.indexOf("pick("));
+});
