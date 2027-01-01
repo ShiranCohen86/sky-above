@@ -345,10 +345,11 @@ const savedFake = () => !S.meManual && gpsFake({ latitude: S.me[0], longitude: S
 function locate(fly, done) {
 if (!navigator.geolocation) { done?.(false); return; }
 navigator.geolocation.getCurrentPosition(pos => {
+geoHold = 0;
 if (gpsFake(pos.coords)) { done?.(false); return; }
 if (pos.coords.accuracy > 1000 && S.me) { note(t("gpsCoarse"),0,"explain"); done?.(true); return; }
 const prev=S.me;
-S.me = [pos.coords.latitude, pos.coords.longitude]; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; S.meManual = false; geoHold = 0; save(); recordPerm("loc", "granted"); moveMe(S.me, fly); load(true); startWatch(); drawInactive();
+S.me = [pos.coords.latitude, pos.coords.longitude]; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; S.meManual = false; save(); recordPerm("loc", "granted"); moveMe(S.me, fly); load(true); startWatch(); drawInactive();
 const mv=!prev||movedKm(prev,S.me)>.5||(S.pushSent&&movedKm([S.pushSent.lat,S.pushSent.lon],S.me)>.5);pushSync(mv,mv);
 done?.(true);
 }, err => { if (fly && !done) note(t("gpsFail"), false, "explain"); done?.(false, err?.code); }, { timeout: 10000, maximumAge: 60000 });
@@ -363,7 +364,7 @@ function watchDecision(syncedMe, loadMe, ll, now, lastSyncAt) {
 var geoHold = 0;
 let watchId = null, watchSyncedMe = null, watchLoadMe = null, watchSyncAt = 0, watchRetry = 0, watchAt = 0;
 function startWatch() {
- if (geoHold || watchId != null || !navigator.geolocation || !S.me || S.meManual) return;
+ if (geoHold || document.hidden || watchId != null || !navigator.geolocation || !S.me || S.meManual) return;
  watchSyncedMe = watchLoadMe = S.me;
  watchId = navigator.geolocation.watchPosition(pos => {
  if (S.meManual || gpsFake(pos.coords)) return;
@@ -381,10 +382,10 @@ function startWatch() {
  }, err => { if (err.code === 1) { navigator.geolocation.clearWatch(watchId); watchId = null; } },
  { enableHighAccuracy: false, maximumAge: 30000, timeout: 20000 });
 }
-document.addEventListener("visibilitychange", () => { if (document.hidden) { if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } } else startWatch(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } } else geoSync(); });
 function restartWatch() { if (watchId != null && navigator.geolocation) { navigator.geolocation.clearWatch(watchId); watchId = null; } startWatch(); }
-// "רק הפעם": לא שואלים שוב בלי הקשה
-const geoQ = f => { try { navigator.permissions.query({ name: "geolocation" }).then(p => { p.onchange = () => { geoHold = 0; restartWatch(); }; f(p.state); }, () => f()); } catch { f(); } };
+const geoQ = f => { try { navigator.permissions.query({ name: "geolocation" }).then(p => { p.onchange = geoSync; f(p.state); }, () => f()); } catch { f(); } };
+function geoSync() { geoQ(s => { geoHold = s === "prompt"; restartWatch(); }); }
 function showLocExplain() {
  if (DEMO) return;
  noteKind = "explain"; clearTimeout(noteTimer); $("note").dataset.kind = "explain";
@@ -1246,7 +1247,7 @@ function armTop(el,ms,cap,close){
  on("focusin",()=>el.__top&&(el.__top.held|=4));
  on("focusout",e=>{if(!el.contains(e.relatedTarget))el.__top&&(el.__top.held&=~4);});}
  const tick=()=>{if(el.__top!==st||el.hidden||el.isConnected===false)return;const now=Date.now();
- if(!st.act&&el.querySelector?.("#loc-btn,#retry-btn")){st.act=1;st.remain=Math.max(st.remain,10000);}
+ if(!st.act&&el.querySelector?.("#loc-btn,#loc-new,#retry-btn")){st.act=1;st.remain=Math.max(st.remain,10000);}
  const off=getComputedStyle(el).display==="none"||document.querySelector(".modal-backdrop:not([hidden])");
  if(st.held||document.hidden||off){st.was=1;if(off)st.cap=Math.min(st.cap+now-st.last,st.born+6e5)}
  else{if(st.was){st.was=0;st.remain=Math.max(st.remain,Math.min(3000,ms));}st.remain-=now-st.last;}

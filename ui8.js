@@ -1247,7 +1247,8 @@
   document.addEventListener("visibilitychange", renew); setInterval(renew, 3600000);
 
   // ---------- הפעלה ----------
-  setTimeout(() => { if (geoHold) locOld(); }, 2500); setTimeout(locOld, 12000); setTimeout(locOld, 30000);
+  const moveOld = moveMe; window.moveMe = (...a) => { moveOld(...a); oldTold = false; if ($("loc-new")) hideNote(); };
+  const heldOld = () => setTimeout(() => { if (window.geoHold) locOld(); }, 2500); heldOld(); document.addEventListener("visibilitychange", () => { if (!document.hidden) heldOld(); }); setTimeout(locOld, 12000); setTimeout(locOld, 30000);
   const boot = safe(() => {
     applyModes(); navBtn(); navLabel(); chipsBox(); drawChips(); skipLink(); grab(); touchSheets(); alertSwipe(); airportPin(); layersExtra(); stateClasses(); topOffset();
     $("u8-skip") && ($("u8-skip").textContent = tx("skipList"));

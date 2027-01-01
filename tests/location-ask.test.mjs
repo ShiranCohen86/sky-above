@@ -5,13 +5,33 @@ import { readFileSync } from "node:fs";
 const read = f => readFileSync(new URL("../" + f, import.meta.url), "utf8"), app = read("app.js"), ui8 = read("ui8.js"), cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return s.slice(i, j); };
 const settle = () => new Promise(r => setImmediate(r));
 async function boot({ state, S = { me: [32, 34], meManual: false }, loc = "granted", welcome = false }) {
-  const log = [], perm = { state }, nav = { geolocation: { watchPosition: () => (log.push("watch"), 7), clearWatch() {} }, permissions: state ? { query: async () => perm } : undefined };
-  const code = cut(app, "let watchId = null", " watchId = navigator.geolocation.watchPosition") + " watchId = navigator.geolocation.watchPosition(); }\n" + cut(app, "function restartWatch()", "function showLocExplain") + cut(app, "if (S.me && !S.meManual) geoQ", "pushSync();loadJs") + "\nreturn { startWatch, hold: () => geoHold };";
-  const r = new Function("S", "navigator", "locate", "showLocExplain", "permAnswers", "welcomeShown", code)(S, nav, () => log.push("ask"), () => log.push("explain"), () => ({ loc }), welcome); await settle(); return { ...r, log, perm };
+  const log = [], perm = { state }, doc = { hidden: false, addEventListener: (_, f) => { doc.fire = f; } }, nav = { geolocation: { watchPosition: () => (log.push("watch"), 7), clearWatch() {} }, permissions: state ? { query: async () => perm } : undefined };
+  const code = cut(app, "var geoHold = 0", " watchId = navigator.geolocation.watchPosition") + " watchId = navigator.geolocation.watchPosition(); }\n" + cut(app, 'document.addEventListener("visibilitychange", () => { if (document.hidden) { if (watchId', "function showLocExplain") + cut(app, "if (S.me && !S.meManual) geoQ", "pushSync();loadJs") + "\nreturn { startWatch, hold: () => geoHold };";
+  const r = new Function("S", "navigator", "locate", "showLocExplain", "permAnswers", "welcomeShown", "document", code)(S, nav, () => log.push("ask"), () => log.push("explain"), () => ({ loc }), welcome, doc); await settle(); return { ...r, log, perm, show: async h => { doc.hidden = h; doc.fire(); await settle(); }, change: async s => { perm.state = s; perm.onchange(); await settle(); } };
 }
 test("a saved location whose permission was for one time is not asked for again without a tap", async () => {
   const r = await boot({ state: "prompt" }); r.startWatch(); assert.deepEqual(r.log, [], "no dialog at opening, and none on return to the app"); assert.equal(r.hold(), 1);
-  r.perm.onchange(); assert.deepEqual(r.log, ["watch"], "allowed in the browser settings: following starts");
+  await r.change("granted"); assert.deepEqual(r.log, ["watch"], "allowed in the browser settings: following starts");
+});
+test("a one-time permission that ends in the background, or is reset: no dialog on return, and a valid one goes on", async () => {
+  for (const told of [true, false]) {
+    const r = await boot({ state: "granted" }); r.startWatch(); assert.deepEqual(r.log, ["ask", "watch"]);
+    await r.show(true); if (told) await r.change("prompt"); else r.perm.state = "prompt"; await r.show(false);
+    assert.deepEqual(r.log, ["ask", "watch"], told ? "the browser said it ended" : "the browser did not say"); assert.ok(r.hold());
+  }
+  const d = await boot({ state: "denied" }); await d.change("prompt"); assert.deepEqual(d.log, ["ask"]);
+  const g = await boot({ state: "granted" }); g.startWatch(); await g.show(true); await g.show(false); assert.deepEqual(g.log, ["ask", "watch", "watch"]);
+  const n = await boot({ state: undefined }); n.startWatch(); await n.show(true); await n.show(false); assert.deepEqual(n.log, ["ask", "watch", "watch"], "a browser that cannot be asked: as before");
+});
+test("a GPS answer ends the hold even when it is too rough, and the message with the button stays 10 seconds", () => {
+  const S = { me: [1, 2] }, r = new Function("S", "navigator", "gpsFake", "note", "t", "let geoHold = 1;" + cut(app, "function locate(fly, done)", "const kyAt") + "return { locate, hold: () => geoHold };")(S, { geolocation: { getCurrentPosition: f => f({ coords: { accuracy: 5000 } }) } }, () => false, () => {}, k => k);
+  r.locate(true); assert.equal(r.hold(), 0); assert.deepEqual(S.me, [1, 2]);
+  assert.match(app, /querySelector\?\.\("#loc-btn,#loc-new,#retry-btn"\)/);
+});
+test("the message about an old location goes away when the place changes", () => {
+  let hidden = 0, moved = 0, open = true; const w = { moveMe: () => moved++ };
+  new Function("window", "moveMe", "$", "hideNote", "let oldTold = true;" + cut(ui8, "  const moveOld = ", "\n"))(w, w.moveMe, () => open, () => hidden++);
+  w.moveMe([1, 2]); assert.deepEqual([moved, hidden], [1, 1]); open = false; w.moveMe([1, 2]); assert.deepEqual([moved, hidden], [2, 1]);
 });
 test("a permission that is still valid refreshes the place at opening, also in a browser that cannot be asked about it", async () => {
   assert.deepEqual((await boot({ state: "granted" })).log, ["ask"]); assert.deepEqual((await boot({ state: undefined })).log, ["ask"]); assert.deepEqual((await boot({ state: "denied" })).log, ["ask"], "no dialog when refused; the answer is a refusal");
