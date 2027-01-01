@@ -34,6 +34,13 @@ test("SCAN-2: the same plane coming back later alerts again in every stage, when
     assert.equal(pass(seen).length, seen.length); clock.t += gap * 6e4 + (seen.length < 2 ? 6e5 : 0); const got = pass([26, 4, 1]); assert.equal(got.length, 3, `${gap} min after ${seen}: ${got}`);
   }
 });
+test("SCAN-2: a hovering, slow or unknown-motion aircraft that stays overhead alerts once, however often the app is reopened", () => {
+  for (const more of [{ gs: 10 }, { gs: 60 }, { gs: undefined, track: undefined }]) {
+    const ls = new Map(), clock = { t: Date.UTC(2027, 0, 1, 12) }; let n = 0;
+    for (let i = 0; i < 20; i++) { n += phone(ls, clock).see(inbound(1.5, { ...more, flight: "N1", track: more.gs ? 90 : undefined })).length; clock.t += 3e5; }
+    assert.equal(n, 1, JSON.stringify(more));
+  }
+});
 test("SCAN-2: a broken saved value does not stop the app, and nothing is saved after the data was deleted", () => {
   for (const bad of ['"x"', "[1,2]", '{"abc123":null}', '{"abc123":[1]}', '{"abc123":[1799000000000000,1,["t180"],{"me":{"alerted":1,"stages":null}}]}', '{"abc123":[1799000000000000,1,["t180"],{"me":{"alerted":1,"stages":5}}]}']) assert.equal(phone(new Map([["sky-alerted", bad]]), { t: Date.UTC(2027, 0, 1) }).see(inbound(26)).length, 1, bad);
   const ls = new Map(), a = phone(ls, { t: Date.UTC(2027, 0, 1) }); a.sb.skyGone = true; a.see(inbound(26)); assert.ok(!ls.has("sky-alerted"));

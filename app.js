@@ -1197,7 +1197,7 @@ p.ls = p.ls || {};
  const stage = alertStageDue({ ...p, ...g }, lead, nk, st.stages) || (sosDue ? "sos" : null);
  if (!stage) continue;
  if (!sosDue && !st.stages.length && now - st.alerted < alertCooldown(p.kmh, p.motionKnown)) continue;
-st.end = Math.ceil(now / 6e4 + Math.max(0, g.cpaT || 0) / 60 + 4) * 6e4 - 72e5;
+st.end = Math.ceil(now / 6e4 + (p.motionKnown && p.kmh >= 200 ? Math.max(0, g.cpaT || 0) / 60 + 4 : 120)) * 6e4 - 72e5;
 due.push({ loc, g, st, stage, sosDue });
  }
  if (!due.length) continue;
