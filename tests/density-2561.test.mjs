@@ -31,3 +31,10 @@ test("density: waiting-alerts badge says what the number means", async () => {
   assert.match(js, /waitingShort: "מחכות"/);
   assert.match(js, /waitingShort: "waiting"/);
 });
+
+test("waiting-alerts badge ends above the bell, in every later rule too", async () => {
+  const css = await read("ui8.css"), rules = [...css.matchAll(/\.nav-alert-badge\{([^}]*)\}/g)].map(m => m[1]).join(";");
+  const px = k => Number([...rules.matchAll(new RegExp(`(?:^|;)${k}:(-?[\\d.]+)px`, "g"))].at(-1)?.[1]), room = Number((await read("style.css")).match(/\.bottomnav button\{[^}]*padding:(\d+)px/)[1]);
+  assert.ok(px("top") + px("height") <= room + 1, "the badge must not reach the icon"); assert.ok(px("top") >= -14, "and it stays on the bar");
+  assert.match(rules, /left:50%;transform:translateX\(-50%\)/, "centred in Hebrew and in English");
+});
