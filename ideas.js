@@ -333,9 +333,10 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
   const kidWhere = p => p.km <= OVER_KM && lookUpOf(p.altM, p.km) !== "low" ? tx(kidKey("kidOver")) : tx("kidFar", { d: Math.max(1, Math.round(p.km)) });
   const nextSeen = l => window.skyNow?.nextSeen?.(l) || null;
   function kidCards() {
-    const list = nearestPlanes().filter(p => !p.stale).slice(0, 3);
+    const all = nearestPlanes().filter(p => !p.stale), sees = window.skyNow?.seen || (p => eyeOk(p.altM, p.km));
+    const p0 = all.find(p => p.altM == null ? p.km <= 10 : sees(p)); // רק למטוס שאפשר לראות, גם אם יש נמוכים קרובים ממנו (SCAN-75). אין כזה: בלי חץ, ומי הבא.
+    const list = all.slice(0, 3); if (p0 && !list.includes(p0)) list.splice(0, 3, p0, ...list.slice(0, 2));
     if (!list.length) return `<p class="kid-none">${esc(tx("kidNone"))}</p>`;
-    const p0 = list.find(p => p.altM == null ? p.km <= 10 : eyeOk(p.altM, p.km)); // רק למטוס שאפשר לראות (SCAN-75). אין כזה: בלי חץ, ומי הבא.
     const nx = !p0 && nextSeen([...planes.values()]), none = nx ? tx("kidNext", { x: typeName(nx), t: mins(nx.cpaT) }) : tx("kidNoSee");
     // חץ ענק למטוס הקרוב: אזימוט עולמי לפי צפון (N), בלי חיישן — כיול מצפן (camOff) לא חל כאן, הוא מתקן קריאת כיוון של הטלפון בלבד; הזזת החץ בו הייתה מצביעה למקום הלא נכון
     const arrow = !p0 ? `<p class="kid-none">${esc(none)}</p>` : `<div class="kid-arrow" role="img" aria-label="${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(${Math.round(p0.bearing)})"><path d="M0-42 16-12H6V38H-6V-12H-16z"/></g><text x="38" y="-38" text-anchor="middle">${S.lang === "en" ? "N" : "צ"}</text></svg><b>${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}</b><small>${esc(kidWhere(p0))}</small></div>`;

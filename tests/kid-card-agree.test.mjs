@@ -73,3 +73,8 @@ test("album stickers name the model in English in Hebrew too", () => {
   vm.runInContext(cut(read("more.js"), "function drawAlbum", "// ---------- עקבות") + "\ndrawAlbum();", sb);
   assert.match(box.innerHTML, /<bdi>Boeing 737-800<\/bdi>/);
 });
+test("SCAN-75: three low planes closer by do not hide the one that can be seen, and no arrow when none can", () => {
+  const lows = [8, 10, 11].map(k => plane("C172", k, 300)), high = { ...plane("B738", 14, 6000), bearing: 180 };
+  const h = load([...lows, high]).skyIdeas.kidCards(); assert.match(h, /kid-arrow/); assert.match(h, /rotate\(180\)/); assert.match(h.slice(h.indexOf("kid-row")), /^kid-row[\s\S]*?737/, "its card comes first"); assert.equal(h.match(/class="kid-row"/g).length, 3);
+  const none = load(lows).skyIdeas.kidCards(); assert.doesNotMatch(none, /kid-arrow/); assert.match(none, /אין מטוס שאפשר לראות/);
+});

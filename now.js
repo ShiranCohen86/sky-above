@@ -10,7 +10,7 @@
       remind: "להזכיר לי", reminded: "התזכורת פעילה", fixed: "יש לך מעקב קבוע אחרי המטוס הזה.", remSwap: "התזכורת הקודמת בוטלה.", remOn: "נתריע לך כשהמטוס יתקרב.", remOnApp: "נתריע לך כשהמטוס יתקרב, אם האפליקציה פתוחה. כדי לקבל התראה גם כשהיא סגורה, אפשר להפעיל התראות לטלפון בהגדרות.", more: "לראות במפה",
       loadT: "מחפשים מטוסים מעליך", loadS: "זה לוקח כמה שניות.",
       offT: "אין חיבור לנתוני הטיסות", offS: "ננסה שוב לבד. המטוסים יחזרו לשמיים כשיהיה חיבור.", retry: "לנסות שוב",
-      tooLow: "עוד לא רואים אותו: נמוך מדי באופק", emptyT: "לא קיבלנו כרגע נתונים על מטוס קרוב", emptyS: "ייתכן שיש מטוס שהמקור שלנו לא רואה. ברגע שנקבל נתונים הוא יופיע כאן.", farT: "עכשיו אין מטוס שאפשר לראות מכאן", farS: "יש {n} במפה, רחוקים או נמוכים מדי באופק.", farS1: "יש מטוס אחד במפה, רחוק או נמוך מדי באופק.", nextS: "הבא שאולי אפשר יהיה לראות: {x}, בעוד {t}.", toMap: "לפתוח את המפה",
+      tooLow: "עוד לא רואים אותו: נמוך מדי באופק", hard: "נמוך וקשה לראות", lowAll: "טס נמוך, ואולי לא יראו אותו מכאן", emptyT: "לא קיבלנו כרגע נתונים על מטוס קרוב", emptyS: "ייתכן שיש מטוס שהמקור שלנו לא רואה. ברגע שנקבל נתונים הוא יופיע כאן.", farT: "{n} מטוסים במפה", farT1: "מטוס אחד במפה", farS: "לא בטוח שרואים אותם מכאן: הם רחוקים, נמוכים, או שחסר לנו נתון.", farS1: "לא בטוח שרואים אותו מכאן: הוא רחוק, נמוך, או שחסר לנו נתון.", nextS: "הבא שאולי אפשר יהיה לראות: {x}, בעוד {t}.", toMap: "לפתוח את המפה",
       locT: "איפה להסתכל?", locS: "עם המיקום שלך נראה איזה מטוס עובר מעליך ולאן להסתכל.", gps: "להשתמש במיקום שלי", cancel: "ביטול", city: "לבחור יישוב", cityL: "שם היישוב",
       deg: "{d} מעלות מעל האופק", sky: "השמיים עכשיו"
     },
@@ -21,11 +21,13 @@
       remind: "Remind me", reminded: "Reminder is on", fixed: "You already follow this plane.", remSwap: "The previous reminder was cancelled.", remOn: "We'll alert you when the plane gets close.", remOnApp: "We'll alert you when the plane gets close, while the app is open. To get it when the app is closed too, turn on phone notifications in settings.", more: "Show on the map",
       loadT: "Looking for planes above you", loadS: "This takes a few seconds.",
       offT: "No connection to flight data", offS: "We'll keep trying. The planes come back to the sky when there is a connection.", retry: "Try again",
-      tooLow: "You can't see it yet: too low on the horizon", emptyT: "We have no data on a nearby plane right now", emptyS: "There may be a plane our source does not see. It will show up here as soon as we get data.", farT: "No plane you can see from here right now", farS: "There are {n} on the map, too far or too low on the horizon.", farS1: "There is 1 plane on the map, too far or too low on the horizon.", nextS: "Next one you may be able to see: {x}, in {t}.", toMap: "Open the map",
+      tooLow: "You can't see it yet: too low on the horizon", hard: "low and hard to see", lowAll: "Flying low, you may not see it from here", emptyT: "We have no data on a nearby plane right now", emptyS: "There may be a plane our source does not see. It will show up here as soon as we get data.", farT: "{n} planes on the map", farT1: "1 plane on the map", farS: "You may not see them from here: they are far, low, or we are missing data.", farS1: "You may not see it from here: it is far, low, or we are missing data.", nextS: "Next one you may be able to see: {x}, in {t}.", toMap: "Open the map",
       locT: "Where should you look?", locS: "With your location we can show which plane passes above you and where to look.", gps: "Use my location", cancel: "Cancel", city: "Choose a town", cityL: "Town name",
       deg: "{d} degrees above the horizon", sky: "The sky now"
     }
   };
+  // אותו כלל של cats.js. העותק כאן רק למקרה של cats.js ישן במטמון
+  const elevOf = window.elevOf || ((altM, km) => altM > 0 && km >= 0 ? Math.atan2(altM, km * 1000) * 180 / Math.PI : null), eyeOk = window.eyeOk || ((altM, km) => km <= 60 && elevOf(altM, km) >= 10);
   const HALF = 75, OLD_S = 60, SHOW_MAX = 7, SIDE = 40;
 
   // ---------- חישוב בלבד, בלי דף ----------
@@ -176,12 +178,12 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
       .then(j => { if (!j || x.routeCall !== call) return; x.noRoute = !(j.route?.from && j.route.to); if (!x.noRoute) { x.route = j.route; draw(); } }).catch(() => {});
   }
   const city = a => a?.city || a?.name || a?.iata || "";
-  const lookTxt = p => { const e = elevOf(p.altM, p.km); if (e != null && !eyeOk(p.altM, p.km)) return tx("tooLow"); if (e == null) return tx("look", { d: dir(p.bearing) }); if (p.km < 1 || e > 75) return tx("up"); const u = lookUpOf(p.altM, p.km); return tx("look", { d: dir(p.bearing) }) + (u ? ", " + tx(u) : ""); };
+  const lookTxt = p => { const e = elevOf(p.altM, p.km); if (e != null && !eyeOk(p.altM, p.km)) return p.motionKnown && p.cpaT > 0 && eyeOk(p.altM, p.cpaKm) ? tx("tooLow") : p.km <= OVER_KM ? tx("look", { d: dir(p.bearing) }) + ", " + tx("hard") : tx("lowAll"); if (e == null) return tx("look", { d: dir(p.bearing) }); if (p.km < 1 || e > 75) return tx("up"); const u = lookUpOf(p.altM, p.km); return tx("look", { d: dir(p.bearing) }) + (u ? ", " + tx(u) : ""); };
   const btn = (a, k, pri, pressed) => `<button class="btn3${pri ? " pri" : ""}" data-a="${a}"${pressed == null ? "" : ` aria-pressed="${pressed}"`}>${esc(tx(k))}</button>`;
   // SCAN-74: אין נתונים על מטוס קרוב, או שיש מטוסים במפה ולא רואים אותם מכאן. אלה שני דברים שונים
   function emptyCard(list) {
     const n = list.filter(p => !p.stale && p.km <= 90).length, nx = nextSeen(list), b = btn("map", "toMap", 1); if (!n) return plain("emptyT", "emptyS", b);
-    return `<h2>${esc(tx("farT"))}</h2><p class="s">${esc(tx(n > 1 ? "farS" : "farS1", { n }))}</p>${nx ? `<p class="look">${esc(tx("nextS", { x: "\u2068" + label(nx) + "\u2069", t: mins(nx.cpaT) }))}</p>` : ""}<div class="now-b">${b}</div>`;
+    return `<h2>${esc(tx(n > 1 ? "farT" : "farT1", { n }))}</h2><p class="s">${esc(tx(n > 1 ? "farS" : "farS1"))}</p>${nx ? `<p class="look">${esc(tx("nextS", { x: "\u2068" + label(nx) + "\u2069", t: mins(nx.cpaT) }))}</p>` : ""}<div class="now-b">${b}</div>`;
   }
   const plain = (t, s, b) => `<h2>${esc(tx(t))}</h2><p class="s">${esc(tx(s))}</p>${b ? `<div class="now-b">${b}</div>` : ""}`;
 

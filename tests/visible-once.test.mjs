@@ -40,13 +40,20 @@ const empty = (lang, list) => new Function("tx", "esc", "label", "mins", "btn", 
 test("SCAN-74: no data is not the same as an empty sky, and planes on the map are mentioned", () => {
   assert.match(empty("he", []), /^לא קיבלנו כרגע נתונים על מטוס קרוב\|/); assert.match(empty("en", []), /^We have no data on a nearby plane/);
   const far = [plane({ hex: "x", altM: 3000, km: 44 }), plane({ hex: "NEXT", altM: 3000, km: 40, cpaKm: 4, cpaT: 420 })];
-  assert.match(empty("he", far), /יש 2 במפה.*NEXT.*7m/); assert.match(empty("en", far.slice(0, 1)), /There is 1 plane on the map/); assert.doesNotMatch(empty("he", far), /לא קיבלנו|ריקים/);
-  const look = new Function("elevOf", "eyeOk", "tx", "dir", "lookUpOf", cut(now, "  const lookTxt =", "\n") + "return lookTxt;")(elevOf, eyeOk, k => k, () => "", lookUpOf);
-  assert.equal(look(plane({ altM: 3000, km: 44 })), "tooLow"); assert.match(look(plane()), /^look/); assert.equal(look(plane({ altM: null })), "look");
+  assert.match(empty("he", far), /2 מטוסים במפה.*NEXT.*7m/); assert.match(empty("en", far.slice(0, 1)), /1 plane on the map/);
+  for (const p of [plane({ altM: null, km: 12 }), plane({ weak: true, km: 10 })]) for (const [l, w] of [["he", /חסר לנו נתון/], ["en", /missing data/]]) assert.match(empty(l, [p]), w, "close, and we do not know enough to say it is far or low"); assert.doesNotMatch(empty("he", far), /לא קיבלנו|ריקים/);
+  const look = new Function("elevOf", "eyeOk", "tx", "dir", "lookUpOf", "OVER_KM", cut(now, "  const lookTxt =", "\n") + "return lookTxt;")(elevOf, eyeOk, k => k, () => "", lookUpOf, 3);
+  assert.equal(look(plane({ altM: 3000, km: 30, cpaKm: 1 })), "tooLow");
+  assert.equal(look(plane({ altM: 366, km: 2.9, cpaT: -20, cpaKm: 1 })), "look, hard", "overhead and leaving: never 'not yet'"); assert.equal(look(plane({ altM: 300, km: 20, cpaKm: 2.9 })), "lowAll", "it will pass, and stay too low"); assert.match(look(plane()), /^look/); assert.equal(look(plane({ altM: null })), "look");
 });
 test("SCAN-H: with a filter on, the map counter says how many of how many, like the list", () => {
   const ps = new Map([["a", plane({ heli: 1 })], ["b", plane({ hot: 1 })], ["c", plane()], ["d", plane({ stale: true })], ["e", plane({ km: 95 })]].map(x => x));
   const run = (on, only) => { const g = {}; new Function("globalThis", "fltOn", "S", "planes", "passes", "tx", cut(ui8, "  globalThis.cntOf =", "\n"))(g, () => on, { only }, ps, p => !on || p.heli, (k, o) => fill("{n}/{m}", o)); return g.cntOf(3); };
   assert.equal(run(false, false), 3); assert.equal(run(true, false), "1/3"); assert.equal(run(false, true), "1/3"); assert.equal(run(true, true), "0/3");
   assert.match(app, /"countArea", \{ n: globalThis\.cntOf\?\.\(n\) \?\? n \}/);
+});
+test("MUSE-33: the legend says the dotted line is the flight direction, not the destination", () => {
+  const m = read("more.js"), leg = m.slice(m.indexOf("window.__legend = function"), m.indexOf("window.__legend();"));
+  assert.match(leg, /lgLine/); assert.match(m, /lgLine: "[^"]*לא היעד"/); assert.match(m, /lgLine: "[^"]*not its destination"/);
+  const line = m.match(/predLine = L\.polyline\(pp, \{ color: "(#\w+)"/)[1]; assert.ok(leg.includes(`stroke="${line}"`), "same colour as on the map");
 });
