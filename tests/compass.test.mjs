@@ -474,4 +474,15 @@ test("a permission answer that never comes does not leave the compass waiting, a
   assert.match(q(".sp-turn").textContent, /דרום-מזרח/); assert.equal(q(".sp-sub").textContent, "", "not repeated under the headline");
   assert.equal(q(".sp-retry").hidden, true); h.flushTimeouts();
   assert.equal(q(".sp-retry").hidden, false, "can ask again");
+  assert.match(q(".sp-note").textContent, /עדיין אין אישור/, "does not claim the phone has no compass");
+  for (const w of ["צפון", "מזרח", "דרום", "מערב"]) assert.ok(el.innerHTML.includes(`>${w}</text>`), w); assert.ok(!el.innerHTML.includes(">NE</text>"));
+});
+
+test("an old refusal does not override a newer try, and its timer does not cut the new wait short", async () => {
+  const doe = function () {}; const asks = []; doe.requestPermission = () => new Promise(r => asks.push(r));
+  const h = harness({ doe }); vm.runInContext(await read("pointer.js"), h.ctx); let first; const wait = () => new Promise(r => setImmediate(r));
+  h.win.openSkyPointer({ target: target(), lang: "en", close: "Close", permission: new Promise(r => { first = r; }), onClose() {} });
+  const q = s => h.doc.body.el.querySelector(s); await wait(); h.flushTimeouts(); q(".sp-retry").click(); await wait();
+  const before = q(".sp-note").textContent; first("denied"); await wait(); assert.equal(q(".sp-note").textContent, before); assert.match(before, /Waiting/);
+  asks[0]("denied"); await wait(); assert.match(q(".sp-note").textContent, /access|denied|allowed|permission/i); assert.equal(q(".sp-retry").hidden, false);
 });

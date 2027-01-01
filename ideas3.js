@@ -686,7 +686,7 @@ body:has(.kid) .alerts{display:none}
 .srch-row svg{width:27px;height:27px;flex:none;overflow:visible}
 .srch-row svg path,.srch-row svg .eng{fill:var(--c);stroke:var(--outline);stroke-width:1;stroke-linejoin:round;paint-order:stroke}
 .srch-row svg .rotor{fill:none;stroke:var(--outline);stroke-width:1.3;stroke-linecap:round}
-.srch-f{display:flex;gap:8px;align-items:center}.srch-f input{flex:1;min-width:0;margin:0}.srch-c{flex:none;min-height:48px;min-width:48px;padding:0 14px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--acc-soft);color:var(--acc-text,var(--ink));font:inherit;font-weight:600}.srch-c[hidden]{display:none}
+.srch-main small bdi{display:inline-block}.srch-f{display:flex;gap:8px;align-items:center}.srch-f input{flex:1;min-width:0;margin:0}.srch-c{flex:none;min-height:48px;min-width:48px;padding:0 14px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--acc-soft);color:var(--acc-text,var(--ink));font:inherit;font-weight:600}.srch-c[hidden]{display:none}
 .srch-main{flex:1;display:flex;flex-direction:column;line-height:1.25;min-width:0}
 .srch-main b{font-size:var(--fs-4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .srch-main small{color:var(--muted);font-size:var(--fs-2);line-height:1.35}`;

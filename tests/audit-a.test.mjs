@@ -97,7 +97,7 @@ test("finding 15: lazy load times out, stuck script is removed so a retry can re
 test("finding 15: every user-facing lazy call has a catch, feedback submit times out", () => {
   assert.ok((app.match(/\.catch\(lazyFail\)/g) || []).length >= 6, "share/feedback/album/recent/pointer/board");
   assert.match(more, /signal: AbortSignal\.timeout \? AbortSignal\.timeout\(10000\)/);
-  assert.match(more, /finally \{ b\.disabled = false; fbReady\(\); \}/);
+  assert.match(more, /finally \{ fbSending = false; b\.disabled = false; fbReady\(\); \}/);
   assert.doesNotMatch(more, /\$\("feedback-fab"\)\.addEventListener/, "no double-open listener in more.js");
   assert.doesNotMatch(more, /\$\("fb-open-settings"\)\.addEventListener/);
 });

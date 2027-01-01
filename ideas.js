@@ -248,13 +248,13 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     quizBusy = true;
     const btn = trigger?.closest?.("button") || (trigger?.tagName === "BUTTON" ? trigger : null);
     const next = quizBox?.querySelector(".quiz-next");
-    const waitBtn = next || btn, oldText = waitBtn?.innerHTML; // לכרטיס יש כותרת והסבר, לא רק טקסט
+    const waitBtn = next || btn, oldText = waitBtn?.innerHTML, oldOff = !!waitBtn?.disabled; // לכרטיס יש כותרת והסבר, לא רק טקסט
     if (waitBtn) { waitBtn.disabled = true; waitBtn.textContent = tx("quizWait"); waitBtn.setAttribute("aria-busy", "true"); }
     try { await quizInner(trigger); }
     finally {
       quizBusy = false;
-      if (waitBtn?.isConnected && waitBtn !== quizBox?.querySelector(".quiz-next")) {
-        waitBtn.disabled = false; waitBtn.innerHTML = oldText; waitBtn.removeAttribute("aria-busy");
+      if (waitBtn?.isConnected) { // גם "שאלה הבאה" חוזר לקדמותו כשלא נמצאה שאלה, ולא נתקע על "רגע"
+        waitBtn.disabled = oldOff; waitBtn.innerHTML = oldText; waitBtn.removeAttribute("aria-busy");
         if (!quizBox && document.activeElement === document.body) waitBtn.focus(); // אין שאלה (quizNone): פוקוס חוזר לכפתור, לא ל-body
       }
     }

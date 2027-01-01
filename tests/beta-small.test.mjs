@@ -30,7 +30,7 @@ test("Hebrew map labels use metres and Hebrew units, English ones do not change"
   assert.equal(mk("he")({ altM: null, gsKnown: false }), "");
 });
 test("feedback can be sent only when there is text", () => {
-  const el = { "fb-btn": {}, "fb-text": { value: "" } }, f = new Function("$", cut(read("more.js"), "function fbReady() {", "\nfunction openFeedback") + "\nreturn fbReady;")(id => el[id]);
+  const el = { "fb-btn": {}, "fb-text": { value: "" } }, f = new Function("$", cut(read("more.js"), "var fbSending = false;", "\nfunction openFeedback") + "\nreturn fbReady;")(id => el[id]);
   for (const [v, off] of [["", true], ["  a ", true], ["abc", false]]) { el["fb-text"].value = v; f(); assert.equal(el["fb-btn"].disabled, off, v); }
 });
 test("saving a place is off without a location and says why; a real status is not erased", () => {
@@ -61,5 +61,35 @@ test("moving to another screen closes the filter row, unless a filter is on", ()
   for (const on of [false, true]) {
     const cls = new Set(["open"]), attr = {}, f = new Function("chips", "b", "filter", "return " + line)({ querySelector: () => on ? {} : null, classList: { remove: c => cls.delete(c) } }, { setAttribute: (k, v) => { attr[k] = v; } }, () => {});
     f(); assert.equal(cls.has("open"), on); assert.equal(attr["aria-expanded"], on ? undefined : "false");
+  }
+});
+test("typing or reopening while feedback is being sent does not allow a second send", async () => {
+  const src = read("more.js"), on = {}; let release, calls = 0;
+  const el = { "fb-btn": { addEventListener: (t, f) => { on.click = f; } }, "fb-text": { value: "abcd", focus() {} }, "fb-status": {} };
+  const env = { $: id => el[id], t: k => k, S: { lang: "he" }, moreOnce: true, document: { querySelector: () => null }, navigator: { userAgent: "x" }, matchMedia: () => ({ matches: false }), pushApi: () => "", closeFeedback() {}, store: { get: (k, d) => d, set() {} }, setTimeout() {}, AbortSignal: {}, fetch: () => { calls++; return new Promise(r => { release = () => r({ ok: false, status: 500 }); }); } };
+  const ready = new Function(...Object.keys(env), "let fbCloseTimer;" + cut(src, "var fbSending = false;", "\nfunction openFeedback") + "\n" + cut(src, 'if (moreOnce) $("fb-btn").addEventListener("click"', "\n});") + "\n});\nreturn fbReady;")(...Object.values(env));
+  const first = on.click(); el["fb-text"].value = "abcde"; ready(); assert.equal(el["fb-btn"].disabled, true, "still off while sending");
+  await on.click(); assert.equal(calls, 1); release(); await first; assert.equal(el["fb-btn"].disabled, false, "a failed send can be tried again");
+});
+test("All clears the chips and my-types-only together, and Clear empties the search", () => {
+  const src = read("ui8.js"), body = cut(src, "      const b = e.target.closest(\"button\"); if (!b) return;\n      if (b.dataset.all)", "\n    }));");
+  const S = { only: true }, flt = new Set(["heli"]), box = { checked: true };
+  new Function("e", "S", "flt", "save", "$", "saveFlt", "drawChips", "tick", "drawNearList", body)({ target: { closest: () => ({ dataset: { all: "1" } }) } }, S, flt, () => {}, id => id === "only" ? box : { hidden: true }, () => {}, () => {}, () => {}, () => {});
+  assert.equal(S.only, false); assert.equal(flt.size, 0); assert.equal(box.checked, false);
+  const line = read("ideas3.js").match(/if \(e\.target\.closest\("\.srch-c"\)\) (\{.+?return; \})/)[1], i = { value: "abc", focus() { i.focused = true; } }; let drawn = 0;
+  new Function("searchBox", "drawSearch", line)({ querySelector: () => i }, () => drawn++); assert.equal(i.value, ""); assert.equal(drawn, 1); assert.ok(i.focused);
+});
+test("the place button follows the location, and empty kid cards explain themselves", () => {
+  const src = read("ideas.js"), log = [], wrap = src.match(/const baseWhere = drawWhere; (drawWhere = function .+?\};)/)[1];
+  const f = new Function("baseWhere", "placeLock", "let drawWhere;" + wrap + "return drawWhere;")(x => { log.push("where " + x); return 5; }, () => log.push("lock")); assert.equal(f(1), 5); assert.deepEqual(log, ["where 1", "lock"]);
+  for (const k of ["kAlbum0", "kPass0", "placeNoMe"]) assert.equal(src.match(new RegExp(`${k}: "[^"]+"`, "g")).length, 2, k);
+  assert.match(src, /tx\(albN \? "kAlbumD" : "kAlbum0"/); assert.match(src, /tx\(ppN \? "kPassD" : "kPass0"/);
+});
+test("the quiz button gets its own markup and state back, also when no question was found", async () => {
+  const src = read("ideas.js"), q = cut(src, "  async function quiz(trigger) {", "\n  function closeQuiz");
+  for (const disabled of [false, true]) {
+    const b = { isConnected: true, tagName: "BUTTON", innerHTML: "<b>A</b><small>B</small>", disabled, setAttribute() {}, removeAttribute() {}, focus() {}, set textContent(v) { this.innerHTML = v; } }; b.closest = () => b;
+    const during = []; await new Function("quizInner", "tx", "document", "let quizBusy = false, quizBox = { querySelector: () => " + (disabled ? "null" : "B") + " };const B = arguments[3];" + q + "return quiz;")(async () => during.push(b.innerHTML, b.disabled), k => k, { activeElement: null, body: {} }, b)(b);
+    assert.deepEqual(during, ["quizWait", true]); assert.equal(b.innerHTML, "<b>A</b><small>B</small>"); assert.equal(b.disabled, disabled);
   }
 });

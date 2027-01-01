@@ -21,6 +21,7 @@
       noElev: "גובה המטוס לא ידוע, אז אי אפשר לומר כמה להרים את המבט", dist: "מרחק {d} ק\"מ",
       waiting: "מחכה למצפן של הטלפון…", overhead: "הסתכל למעלה", gone: "המטוס כבר לא באזור",
       denied: "לא אושרה גישה למצפן, אז החץ לא עוקב אחרי הטלפון. הכיוון למעלה נכון לפי צפון.",
+      noAns: "עדיין אין אישור למצפן, אז החץ לא עוקב אחרי הטלפון. הכיוון למעלה נכון לפי צפון, ואפשר לנסות שוב.",
       statik: "אין במכשיר או בדפדפן הזה מצפן זמין, אז החץ לא עוקב אחרי הטלפון. הכיוון למעלה נכון לפי צפון.",
       calib: "המצפן לא מדויק כרגע — נסה להזיז את הטלפון בצורת 8", retry: "לאפשר מצפן",
       calBtn: "🧭 כיול מצפן", calReset: "איפוס כיול", calStart: "התחל", calCancel: "ביטול",
@@ -49,6 +50,7 @@
       noElev: "The plane's altitude is unknown, so we can't say how high to look", dist: "{d} km away",
       waiting: "Waiting for the phone compass…", overhead: "Look up", gone: "This plane already left the area",
       denied: "Compass access wasn't allowed, so the arrow can't follow your phone. The direction above is true by north.",
+      noAns: "The compass has not been allowed yet, so the arrow can't follow your phone. The direction above is true by north, and you can try again.",
       statik: "No compass is available on this device or browser, so the arrow can't follow your phone. The direction above is true by north.",
       calib: "Compass looks inaccurate right now — try waving the phone in a figure-8", retry: "Enable compass",
       calBtn: "🧭 Calibrate compass", calReset: "Reset calibration", calStart: "Start", calCancel: "Cancel",
@@ -112,7 +114,7 @@
     el.setAttribute("aria-modal", "true");
     el.setAttribute("aria-label", tx.title);
     el.dir = opts.lang === "he" ? "rtl" : "ltr";
-    el.style.cssText = "position:fixed;inset:0;z-index:1006;background:var(--ov-96);color:var(--on-strong);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px 24px;text-align:center;font-size:var(--fs-5);overflow:auto";
+    el.style.cssText = "position:fixed;inset:0;z-index:1006;background:var(--ov-96);color:var(--on-strong);display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:18px 24px calc(80px + var(--sb));text-align:center;font-size:var(--fs-5);overflow:auto";
     // Compass rose (cardinals) rotates against the phone heading; the yellow
     // arrow points at the plane relative to where the phone faces. No ring
     // is drawn around any plane — this is a dial, the arrow is the target.
@@ -173,8 +175,9 @@
       calBox = q(".sp-cal"), calBar = q(".sp-calbar"), calFill = q(".sp-calfill"),
       calBtn = q(".sp-cal-btn"), calStart = q(".sp-cal-start"), calCancel = q(".sp-cal-cancel"), calReset = q(".sp-cal-reset");
     const canAsk = typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"; // רק היכן שיש באמת מה לאשר
+    let pending = false, askN = 0, late = 0; // בקשת האישור האחרונה בלבד קובעת: תשובה ישנה לא דורסת ניסיון חדש
     let heading = null, tilt = null, mode = "wait", inacc = false, lastSay = "", listening = false, onIt = false, buzzAt = 0;
-    stop = () => document.removeEventListener("keydown", onTab, true);
+    stop = () => { document.removeEventListener("keydown", onTab, true); clearTimeout(late); askN++; };
     const put = (n, v) => { if (n.textContent !== v) n.textContent = v; }; // רק כשהטקסט השתנה (ממצא 118)
     const focusCal = () => (calBtn.hidden ? q(".sp-x") : calBtn).focus();
     // ביטול/כשל לעולם לא דורסים כיול שמור קודם
@@ -275,7 +278,7 @@
         arrow.firstChild.style.fill = "var(--plane)";
         say = fill(tx.lookTo, { dir: dirName(b), d: b });
         put(sub, ""); // השורה הגדולה כבר אומרת את זה
-        put(note, mode === "wait" ? tx.waiting : mode === "denied" ? tx.denied : tx.statik);
+        put(note, mode === "wait" ? tx.waiting : mode === "denied" ? tx.denied : pending ? tx.noAns : tx.statik);
       }
       if (tg.elev != null && Number.isFinite(tg.elev) && tg.elev >= 65) say = tx.overhead;
       put(turn, say);
@@ -325,15 +328,18 @@
       stop = () => { prev(); window.removeEventListener("deviceorientationabsolute", onOri); window.removeEventListener("deviceorientation", onOri); };
     };
     const ask = async first => {
+      const n = ++askN; pending = true; clearTimeout(late);
       // Permission only from a tap: the caller's tap (opts.permission) or the retry tap.
       try {
         // תשובה שלא מגיעה לא משאירה את המסך מחכה: אחרי 8 שניות הכיוון מוצג בלי מצפן, ואפשר לבקש שוב
-        const late = setTimeout(() => { if (el && mode === "wait") { mode = "static"; render(); } }, 8000), prev = stop; stop = () => { prev?.(); clearTimeout(late); };
+        late = setTimeout(() => { if (el && n === askN && mode === "wait") { mode = "static"; render(); } }, 8000);
         let r = first && opts.permission ? await opts.permission : null;
         if (r == null && typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function")
           r = await DeviceOrientationEvent.requestPermission();
+        if (n !== askN && r !== "granted") return;
+        pending = false; clearTimeout(late);
         if (r != null && r !== "granted") { mode = "denied"; retry.hidden = false; render(); return; }
-      } catch { mode = "denied"; retry.hidden = false; render(); return; }
+      } catch { if (n !== askN) return; pending = false; clearTimeout(late); mode = "denied"; retry.hidden = false; render(); return; }
       if (!el) return; // closed while permission was pending
       listen();
       setTimeout(() => { if (el && mode === "wait") { mode = "static"; render(); } }, 2500);

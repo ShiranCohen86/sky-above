@@ -75,8 +75,9 @@ async function dropCard() {
     if (!r.ok) throw new Error(r.status);
   }
 }
-// בלי טקסט אין מה לשלוח
-function fbReady() { $("fb-btn").disabled = $("fb-text").value.trim().length < 3; }
+// בלי טקסט אין מה לשלוח, ובזמן שליחה לא שולחים שוב גם אם ממשיכים להקליד
+var fbSending = false;
+function fbReady() { $("fb-btn").disabled = fbSending || $("fb-text").value.trim().length < 3; }
 function openFeedback(trigger) {
   clearTimeout(fbCloseTimer);
   fbReturnFocus = trigger || document.activeElement;
@@ -111,14 +112,15 @@ if (moreOnce) $("fb-btn").addEventListener("click", async () => {
   const kind = document.querySelector('input[name="fb-kind"]:checked')?.value || "idea";
   const dev = (navigator.userAgentData?.platform || (/Android|iPhone|iPad|Windows|Mac|Linux/.exec(navigator.userAgent) || ["?"])[0]) + (matchMedia("(display-mode: standalone)").matches ? " app" : "");
   const text = `[${kind}] ${raw.slice(0, 900)}\n(${typeof APP_VERSION === "string" ? APP_VERSION : "?"} · ${dev})`; // גרסה ומכשיר, כדי שאפשר יהיה לשחזר
-  b.disabled = true; el.textContent = "";
+  if (fbSending) return;
+  fbSending = true; b.disabled = true; el.textContent = "";
   try {
     // timeout: שליחה תקועה לא משאירה כפתור disabled לנצח (ממצא 15)
     const r = await fetch(pushApi() + "/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, lang: S.lang }), signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined });
     el.textContent = r.ok ? t("fbSent") : t(r.status === 429 ? "fbMany" : "fbFail");
     if (r.ok) { box.value = ""; fbCloseTimer = setTimeout(closeFeedback, 1600); const j = await r.json().catch(() => null); if (j?.id) store.set("sky-myfb", [...store.get("sky-myfb", []).filter(x => x && x.id !== j.id), { id: j.id, at: Date.now() }].slice(-20)); } // לבדוק אחר כך אם תוקן (175)
   } catch { el.textContent = t("fbFail"); }
-  finally { b.disabled = false; fbReady(); }
+  finally { fbSending = false; b.disabled = false; fbReady(); }
 });
 
 var TEMPL = [["ELY", "B789"], ["ISR", "A320"], ["WZZ", "A21N"], ["UAE", "A388"], ["IAF", "F16"], ["IAF", "F35"], ["ICL", "B744"], ["DLH", "A346"], ["", "C172"], ["", "EC35"], ["RYR", "B738"], ["RCH", "C17"]];
