@@ -7,6 +7,7 @@ import { handleApi, limitOf } from "../../lib/api.mjs";
 import { spendGlobal, budgetNotice } from "../../lib/budget.mjs";
 import { planesCached } from "../../lib/flights.mjs";
 import { onePull, oneCopy, covers, near, outGate } from "../../lib/onepull.mjs";
+import { watchFly } from "../../lib/flyfail.mjs";
 import { begin, store, report, tick, FI } from "../../lib/srccompare.mjs";
 import { fieldTally, withFields } from "../../lib/fieldcount.mjs";
 import { route } from "../../lib/route.mjs";
@@ -286,7 +287,7 @@ export class Hub extends DurableObject {
       // נמשך דרך ה-fallback (src=fi) בלי לגעת במכסת lol; מטמון תא של 25
       // שניות משותף ל-API של הלקוח, ופגיעת מטמון לא נספרת שוב.
       const one = oneOn(env);
-      const data = one && covers(la, lo) ? near(await this.onePull().get(), la, lo) : await planesCached(la, lo, { sources: want.sources || ["adsb.fi"], fiGapMs: 1100,
+      const data = one && covers(la, lo) ? near(await this.onePull().get(), la, lo) : await planesCached(la, lo, { sources: want.sources || ["adsb.fi"], fiGapMs: 1100, ...(one ? { fetcher: watchFly(fetch, "other") } : {}),
         key: env.ADSB_LOL_API_KEY || "", flyKey: env.FLYITALYADSB_API_KEY || "",
         flyGate: one ? outGate(e => this.spend(e), limitOf(env, "FLYITALY_DAY", 8000)) : () => this.spend([["fly-min", 1, 20, 60000], ["fly-day", 1, 8000, 86400000]]),
         fallback: one ? "" : env.PLANES_API || "", fallbackKey: env.PLANES_API_KEY || "" });
