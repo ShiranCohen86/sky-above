@@ -44,7 +44,7 @@ test("SCAN-74: no data is not the same as an empty sky, and planes on the map ar
   for (const p of [plane({ altM: null, km: 12 }), plane({ weak: true, km: 10 })]) for (const [l, w] of [["he", /חסר לנו נתון/], ["en", /missing data/]]) assert.match(empty(l, [p]), w, "close, and we do not know enough to say it is far or low"); assert.doesNotMatch(empty("he", far), /לא קיבלנו|ריקים/);
   const look = new Function("elevOf", "eyeOk", "tx", "dir", "lookUpOf", "OVER_KM", cut(now, "  const lookTxt =", "\n") + "return lookTxt;")(elevOf, eyeOk, k => k, () => "", lookUpOf, 3);
   assert.equal(look(plane({ altM: 3000, km: 30, cpaKm: 1 })), "tooLow");
-  assert.equal(look(plane({ altM: 366, km: 2.9, cpaT: -20, cpaKm: 1 })), "look, hard", "overhead and leaving: never 'not yet'"); assert.equal(look(plane({ altM: 300, km: 20, cpaKm: 2.9 })), "lowAll", "it will pass, and stay too low"); assert.match(look(plane()), /^look/); assert.equal(look(plane({ altM: null })), "look");
+  assert.equal(look(plane({ altM: 366, km: 2.9, cpaT: -20, cpaKm: 1 })), "hard", "overhead and leaving: never 'not yet'"); assert.equal(look(plane({ altM: 366, km: 2.4, cpaKm: .5 })), "hard", "overhead and still closing in"); assert.equal(look(plane({ altM: 300, km: 20, cpaKm: 2.9 })), "lowAll", "it will pass, and stay too low"); assert.match(look(plane()), /^look/); assert.equal(look(plane({ altM: null })), "look");
 });
 test("SCAN-H: with a filter on, the map counter says how many of how many, like the list", () => {
   const ps = new Map([["a", plane({ heli: 1 })], ["b", plane({ hot: 1 })], ["c", plane()], ["d", plane({ stale: true })], ["e", plane({ km: 95 })]].map(x => x));
@@ -52,8 +52,10 @@ test("SCAN-H: with a filter on, the map counter says how many of how many, like 
   assert.equal(run(false, false), 3); assert.equal(run(true, false), "1/3"); assert.equal(run(false, true), "1/3"); assert.equal(run(true, true), "0/3");
   assert.match(app, /"countArea", \{ n: globalThis\.cntOf\?\.\(n\) \?\? n \}/);
 });
-test("MUSE-33: the legend says the dotted line is the flight direction, not the destination", () => {
-  const m = read("more.js"), leg = m.slice(m.indexOf("window.__legend = function"), m.indexOf("window.__legend();"));
-  assert.match(leg, /lgLine/); assert.match(m, /lgLine: "[^"]*לא היעד"/); assert.match(m, /lgLine: "[^"]*not its destination"/);
-  const line = m.match(/predLine = L\.polyline\(pp, \{ color: "(#\w+)"/)[1]; assert.ok(leg.includes(`stroke="${line}"`), "same colour as on the map");
+test("MUSE-33: the plane's details say the dotted line is a direction, not a destination; altitude may wrap only before the trend", () => {
+  const less = read("less.js"), sheet = less.slice(less.indexOf("  drawSheet = function"), less.indexOf("  drawSheet = function") + 2200);
+  assert.match(less, /line: "[^"]*לא היעד"/); assert.match(less, /line: "[^"]*not its destination"/); assert.match(sheet, /querySelector\("\.sdet \.ssec"\)[\s\S]*less-ln/); assert.doesNotMatch(less, /\.less-ln[^}]*display:none/);
+  const fix = new Function("n", "tx", sheet.match(/n\.nodeValue = n\.nodeValue[^;]+;/)[0] + "return n.nodeValue;");
+  assert.equal(fix({ nodeValue: "3,086 m ▼" }, k => k), "3,086\u00a0m · down"); assert.equal(fix({ nodeValue: "583 m" }, k => k).replace(/\u00a0/, " "), "583 m");
+  const stats = read("style.css").match(/^\.stats[^{\n]*\{[^}]*\}/gm); assert.ok(stats.length >= 3); assert.doesNotMatch(stats.filter(r => !r.includes(" span")).join(""), /nowrap/); assert.match(less, /html\.dark\.sky3 input\.sw:indeterminate::after\{background:var\(--bg\)\}/);
 });

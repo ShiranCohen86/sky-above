@@ -27,9 +27,9 @@
 
   const TX = {
     he: { g_mil: "צבאיים", g_heli: "מסוקים", g_big: "גדולים וענקים", g_pax: "מטוסי נוסעים", g_small: "קטנים ומנהלים", d_mil: "מטוסי קרב ומטוסים צבאיים", d_big: "רחבי גוף, ג'מבו, 4 מנועים ומטען", d_pax: "כולל חברות ישראליות ומטוסי מדחף", d_small: "מטוסים קטנים ומטוסי מנהלים",
-      part: "רק: {x}", s_only: "רק", s_all: "כל הסוגים", s_over: "מעליי", s_sos: "מצוקה", s_special: "מיוחדים", s_rare: "נדירים", s_low: "נמוכים", s_land: "נוחתים", s_up: "ממריאים", open: "לבחור מה בתוך {x}", types: "סוגי מטוסים", adv: "מתקדם", advH: "רדיוס, תנאים נוספים ובדיקת התראות", filter: "סינון", only: "רק הסוגים שלי", up: "עולה", down: "יורד", more: "עוד כאן" },
+      part: "רק: {x}", s_only: "רק", line: "הקו המנוקד במפה: כיוון הטיסה ב-5 הדקות הבאות, לא היעד", s_all: "כל הסוגים", s_over: "מעליי", s_sos: "מצוקה", s_special: "מיוחדים", s_rare: "נדירים", s_low: "נמוכים", s_land: "נוחתים", s_up: "ממריאים", open: "לבחור מה בתוך {x}", types: "סוגי מטוסים", adv: "מתקדם", advH: "רדיוס, תנאים נוספים ובדיקת התראות", filter: "סינון", only: "רק הסוגים שלי", up: "עולה", down: "יורד", more: "עוד כאן" },
     en: { g_mil: "Military", g_heli: "Helicopters", g_big: "Large and giant", g_pax: "Airliners", g_small: "Small and business", d_mil: "Fighter jets and military aircraft", d_big: "Wide-body, jumbo, 4 engines and cargo", d_pax: "Including Israeli airlines and propeller planes", d_small: "Small planes and business jets",
-      part: "Only: {x}", s_only: "only", s_all: "All types", s_over: "Overhead", s_sos: "Emergency", s_special: "Special", s_rare: "Rare", s_low: "Low", s_land: "Landing", s_up: "Taking off", open: "Choose what is in {x}", types: "Plane types", adv: "Advanced", advH: "Distance, more conditions and alert checks", filter: "Filter", only: "Only my types", up: "climbing", down: "descending", more: "Also here" }
+      part: "Only: {x}", s_only: "only", line: "Dotted line on the map: where it is heading in the next 5 minutes, not its destination", s_all: "All types", s_over: "Overhead", s_sos: "Emergency", s_special: "Special", s_rare: "Rare", s_low: "Low", s_land: "Landing", s_up: "Taking off", open: "Choose what is in {x}", types: "Plane types", adv: "Advanced", advH: "Distance, more conditions and alert checks", filter: "Filter", only: "Only my types", up: "climbing", down: "descending", more: "Also here" }
   };
   window.skyLess.TX = TX;
   const tx = k => TX[S.lang][k] ?? k, safe = f => function () { try { return f.apply(this, arguments); } catch (e) { if (window.skyUi8Debug) console.error(e); } };
@@ -140,6 +140,9 @@ html[dir=rtl] .ac .cs i{direction:rtl}.less-d{display:block;color:var(--muted);f
       for (const d of sh.querySelectorAll(".stats>div")) for (const n of d.childNodes) if (n.nodeType === 3 && /[▲▼]/.test(n.nodeValue)) n.nodeValue = n.nodeValue.trim().replace(/ /g, "\u00a0").replace(/\u00a0?([▲▼])/, " $1").replace("▲", "· " + tx("up")).replace("▼", "· " + tx("down"));
       const v = sh.querySelector(".sdet .ssec"), txt = [p.altM != null ? fmt(p.altM / .3048) + " " + t("ft") : "", p.trackKnown ? dir(p.track) : ""].filter(Boolean).join(" · ");
       if (v && v.textContent !== txt) v.textContent = txt;
+      // MUSE-33: הקו הכתום הוא כיוון ולא יעד. המקרא מוסתר בעיצוב הזה, לכן זה כתוב בפרטים של המטוס
+      const ln = p.motionKnown && p.kmh > 0 ? tx("line") : "", had = sh.querySelector(".less-ln");
+      if (v && ln && !had) v.insertAdjacentHTML("afterend", `<p class="ssec less-ln">${esc(ln)}</p>`); else if (had && !ln) had.remove();
     } catch (e) { if (window.skyUi8Debug) console.error(e); }
     return r;
   };
