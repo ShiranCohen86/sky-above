@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import { CAPS, addLimits, edgeMeter, limitKind, limitNotice, limitState, meterCtx, meterStorage } from "../lib/cflimits.mjs";
+import { CAPS, addLimits, edgeMeter, limitKind, limitNotice, limitState, meterCtx, meterStorage, unsent } from "../lib/cflimits.mjs";
 import { assess } from "../lib/adminops.mjs";
 
 const MIN = 60000, DAY = 864e5, T = Date.parse("2027-01-04T12:00:00Z");
@@ -72,6 +72,23 @@ test("a limit error really reaches the admin's phone once: a healthy store, a bl
     for (let i = 0; i < 90; i++) { t.mock.timers.tick(MIN); if (forget) h = new W.Hub({ storage: b.s, blockConcurrencyWhile: f => f() }, {}); await h.check().catch(() => {}); await h.limitsAdd({ err: "write" }).catch(() => {}); }
     assert.equal(pushes, 1, "memory lost: " + forget);
   }
+});
+test("an expired device, a server that forgot, and two kinds together do not lose the message or repeat it", async t => {
+  const W = await import("../worker/src/index.js"), kp = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]), b64 = b => Buffer.from(b).toString("base64url");
+  const keys = { p256dh: b64(await crypto.subtle.exportKey("raw", kp.publicKey)), auth: b64(crypto.getRandomValues(new Uint8Array(16))) };
+  const real = globalThis.fetch, got = { good: 0, old: 0 }; let down = false; globalThis.fetch = async u => { const k = String(u).endsWith("old") ? "old" : "good"; got[k]++; return new Response(null, { status: k === "old" ? 410 : down ? 503 : 201 }); }; t.after(() => { globalThis.fetch = real; });
+  const hubOn = s => new W.Hub({ storage: s, blockConcurrencyWhile: f => f() }, {}), sub = k => ({ endpoint: "https://fcm.googleapis.com/fcm/send/" + k, keys, at: 1 });
+  t.mock.timers.enable({ apis: ["Date"], now: T });
+  for (const order of [["old", "good"], ["good", "old"]]) {
+    const s = db(), h = hubOn(s); await h.key(); order.forEach((k, i) => s.map.set("adminsub:" + i, sub(k))); await h.limitsAdd({}); got.good = 0;
+    s.put = s.delete = async () => { throw new Error(WRITES); }; for (let i = 0; i < 20; i++) { t.mock.timers.tick(5000); await h.limitsAdd({ err: "write" }); } assert.equal(got.good, 1, order.join());
+  }
+  const s = db(), h = hubOn(s); await h.key(); s.map.set("adminsub:a", sub("good")); down = true; await h.limitsAdd({ err: "cpu" }); down = false; got.good = 0;
+  for (let i = 0; i < 4; i++) await hubOn(s).limitsAdd({}); assert.equal(got.good, 1, "the server forgot, the store did not");
+  down = true; await h.limitsAdd({ err: "sub" }); got.good = 0; for (let i = 0; i < 40; i++) await hubOn(s).limitsAdd({ err: "sub" }); assert.equal(got.good, 5, "five retries, then it stops");
+  const two = db(), m = fresh(); await addLimits(two, m, {}, T); await unsent(two, m, "cpu", T); await unsent(two, m, "sub", T); assert.deepEqual((await addLimits(two, m, {}, T)).map(x => x.err), ["cpu", "sub"]); assert.deepEqual(await addLimits(two, m, {}, T), []);
+  const at = Date.parse("2027-01-04T18:00:00Z"), back = Date.parse("2027-01-05T00:01:00Z"), rec = e => db(new Map([["cf", { at, d: {}, told: "", err: { [e]: "2027-01-04" } }]]));
+  assert.deepEqual([await addLimits(rec("cpu"), fresh(), {}, back), await addLimits(rec("write"), fresh(), {}, back)], [[{ err: "stop" }], []]);
 });
 test("when everything fails, an instance reports at most every 5 seconds", async () => {
   const e = edgeMeter(); let n = 0; const hub = { limitsAdd: async () => { n++; throw new Error("x"); } };

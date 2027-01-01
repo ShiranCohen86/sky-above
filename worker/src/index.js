@@ -210,8 +210,8 @@ export class Hub extends DurableObject {
       else try {
         if ((await opsSettings(this.ctx.storage)).notify.quota === "off") continue;
         const sent = await notifyAdmins(this.ctx.storage, limitNotice(x), sendPush, await vapid(this.ctx.storage));
-        if (!sent && (await this.ctx.storage.list({ prefix: "adminsub:" })).size) unsent(this.meter, x.err); // יש מכשיר אבל השליחה נכשלה: מנסים שוב בדיווח הבא
-      } catch { unsent(this.meter, x.err); }
+        if (!sent && (await this.ctx.storage.list({ prefix: "adminsub:" })).size) await unsent(this.ctx.storage, this.meter, x.err); // יש מכשיר אבל השליחה נכשלה: מנסים שוב בדיווח הבא
+      } catch { await unsent(this.ctx.storage, this.meter, x.err); }
     }
   }
   async tleOn(who) { return this.actions(await tleResume(this.ctx.storage), who, "tle-on"); }
