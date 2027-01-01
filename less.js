@@ -48,7 +48,7 @@ html.sky3[lang=en] #settings label:has(>input.sw)::after{content:"Off";content:"
 html.sky3[lang=en] #settings label:has(>input.sw:checked)::after{content:"On";content:"On" / ""}
 html.sky3[lang=en] #settings label:has(>input.sw:indeterminate)::after{content:"Partly on";content:"Partly on" / ""}
 html.sky3 input.sw:indeterminate::after{content:"–";inset-inline-start:17px;color:var(--acc)}
-.less-d{display:block;color:var(--muted);font-size:var(--fs-2);font-weight:400}`;
+html[dir=rtl] .ac .cs i{direction:rtl}.less-d{display:block;color:var(--muted);font-size:var(--fs-2);font-weight:400}`;
   document.head.appendChild(css);
 
   // ---------- סוגי ההתראות ----------
@@ -100,13 +100,19 @@ html.sky3 input.sw:indeterminate::after{content:"–";inset-inline-start:17px;co
       chips.insertAdjacentHTML("beforebegin", `<button class="less-f" id="less-f" aria-expanded="false" aria-controls="u8-chips"></button>`); b = $("less-f");
       chips.insertAdjacentHTML("afterend", `<button class="less-f" id="less-only" aria-pressed="false" hidden></button>`);
       b.addEventListener("click", () => { const o = chips.classList.toggle("open"); b.setAttribute("aria-expanded", o); filter(); });
+      // מעבר למסך אחר סוגר את השורה, אלא אם יש סינון פעיל שחייב להישאר גלוי
+      document.querySelector(".bottomnav").addEventListener("click", () => { if (!chips.querySelector("[data-f][aria-pressed=true],.u8-clr")) { chips.classList.remove("open"); b.setAttribute("aria-expanded", "false"); filter(); } }, true); // בשלב הלכידה: חלק ממסכי הניווט עוצרים את ההקשה
       $("less-only").addEventListener("click", () => { $("only").click(); filter(); });
     }
     if (b.textContent !== tx("filter")) b.textContent = tx("filter");
     // סינון פעיל תמיד נראה, כדי שלא ייראה כאילו נעלמו מטוסים
-    if (chips.querySelector("[aria-pressed=true],.u8-clr") && !chips.classList.contains("open")) { chips.classList.add("open"); b.setAttribute("aria-expanded", "true"); }
+    if (chips.querySelector("[data-f][aria-pressed=true],.u8-clr") && !chips.classList.contains("open")) { chips.classList.add("open"); b.setAttribute("aria-expanded", "true"); }
     const o = $("less-only"); o.hidden = S.only || !chips.classList.contains("open"); if (o.textContent !== tx("only")) o.textContent = tx("only");
   }
+
+  // התווית במפה בעברית: מטרים וקמ"ש, במקום FL ו-km/h
+  const baseLabel = labelDetail;
+  labelDetail = p => S.lang !== "he" ? baseLabel(p) : [p.sos ? "🆘" : "", p.altM == null ? "" : fmt(p.altM) + " מ'" + (!p.vsKnown ? "" : p.vs > 2 ? "▲" : p.vs < -2 ? "▼" : ""), p.gsKnown ? Math.round(p.kmh) + " קמ\"ש" : ""].filter(Boolean).join(" · ");
 
   // ---------- כרטיס המטוס ----------
   const baseSheet = drawSheet;
@@ -134,7 +140,7 @@ html.sky3 input.sw:indeterminate::after{content:"–";inset-inline-start:17px;co
   function news() {
     const v = $("version"); if (!v || typeof CHANGELOG === "undefined") return;
     let d = $("less-news"); if (!d) { v.insertAdjacentHTML("beforebegin", `<details class="sub" id="less-news"><summary></summary><ul></ul></details>`); d = $("less-news"); }
-    const h = CHANGELOG.slice(0, 3).flatMap(e => e[S.lang] || e.he).map(x => `<li>${esc(x)}</li>`).join("");
+    const h = CHANGELOG.slice(0, 3).map(e => `<li>${(e[S.lang] || e.he).map(esc).join(", ")}<small class="less-d"><bdi>${esc(e.version)}</bdi> · <bdi>${esc(e.date.split("-").reverse().map(Number).join("."))}</bdi></small></li>`).join("");
     d.firstChild.textContent = t("whatsNew"); if (d.lastChild.__h !== h) { d.lastChild.__h = h; d.lastChild.innerHTML = h; }
   }
 

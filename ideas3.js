@@ -16,8 +16,8 @@
       myFound: "{f}: {r}, {km} ק\"מ", myEmpty: "עוד אין טיסות ביומן. הוסיפו את הטיסה הראשונה למעלה.",
       myStats: "{n} טיסות · {km} ק\"מ · {c} מדינות", myCountries: "מדינות: {c}", myDel: "למחוק את {f}", myDup: "הטיסה הזו כבר ביומן בתאריך הזה.",
       myDate: "תאריך", myShare: "📤 שיתוף כתמונה", myCsv: "⬇️ שמירה כקובץ", myShareTitle: "הטיסות שלי", myShareMore: "ועוד {n} טיסות", myShareFail: "לא הצלחתי ליצור תמונה. אפשר לשמור כקובץ.", myGone: "{f} נמחקה מהיומן.", myUndo: "לבטל", busyNowLbl: "עכשיו", busySum: "הכי עמוס ב-{h}, בערך {n} מטוסים",
-      srchBtn: "חיפוש טיסה", srchTitle: "חיפוש במטוסים החיים", srchPh: "טיסה, חברה, רישום או דגם — למשל ELY001",
-      srchHint: "כתבו מספר טיסה, חברת תעופה, רישום או דגם. שמות ומושגים באנגלית: ELY001, El Al, 4X-xxx, Boeing 787.",
+      srchBtn: "חיפוש טיסה", srchClear: "לנקות", srchTitle: "חיפוש במטוסים החיים", srchPh: "טיסה, חברה, רישום או דגם — למשל ELY001",
+      srchHint: "אפשר לכתוב מספר טיסה, חברה, רישום או דגם. עברית מוצאת חברות ודגמים מוכרים, למשל אל על. לשאר עדיף אנגלית: ELY001, 4X-xxx, Boeing 787.",
       srchLive: "{n} מטוסים חיים באזור", srchFound: "{n} תוצאות · מתעדכן חי", srchFound1: "תוצאה אחת · מתעדכן חי", srchNone: "לא נמצא במטוסים החיים כרגע",
       srchNoneHint: "אולי הוא עוד לא באזור, כבר יצא ממנו, או שהשם שונה. התוצאות מתעדכנות לבד — אפשר להשאיר פתוח.",
       srchMore: "ועוד {n} — צמצמו את החיפוש", srchWait: "עוד טוען מטוסים חיים…", gbGroup: "חלון, כיתה ונגישות", win: "חלון צפייה בבית", winOff: "כבוי — כל הכיוונים",
@@ -42,7 +42,7 @@
       myFound: "{f}: {r}, {km} km", myEmpty: "No flights in your log yet. Add your first one above.",
       myStats: "{n} flights · {km} km · {c} countries", myCountries: "Countries: {c}", myDel: "Delete {f}", myDup: "This flight is already in your log for that date.",
       myDate: "Date", myShare: "📤 Share as image", myCsv: "⬇️ Save as file", myShareTitle: "My flights", myShareMore: "and {n} more flights", myShareFail: "Couldn't make an image. You can save it as a file.", myGone: "{f} was removed from your log.", myUndo: "Undo", busyNowLbl: "now", busySum: "Busiest at {h}, about {n} planes",
-      srchBtn: "Search flights", srchTitle: "Search live planes", srchPh: "Flight, airline, registration or model — e.g. ELY001",
+      srchBtn: "Search flights", srchClear: "Clear", srchTitle: "Search live planes", srchPh: "Flight, airline, registration or model — e.g. ELY001",
       srchHint: "Type a flight number, airline, registration or model: ELY001, El Al, 4X-xxx, Boeing 787.",
       srchLive: "{n} live planes in the area", srchFound: "{n} results · updating live", srchFound1: "1 result · updating live", srchNone: "Not among the live planes right now",
       srchNoneHint: "It may not be in the area yet, may have left, or the name may differ. Results update on their own — you can leave this open.",
@@ -398,20 +398,21 @@
     const type = p.info && typeof typeName === "function" ? typeName(p) : (globalThis.ACINFO || {})[p.t]?.en || p.t || "";
     const km = Number.isFinite(p.km) ? p.km.toFixed(1) + " " + (S.lang === "he" ? "ק\"מ" : "km") : "";
     const sub = [type, p.call && p.call !== name ? p.call : "", p.reg && p.reg !== name && p.reg !== p.call ? p.reg : "", km,
-      typeof dir === "function" && Number.isFinite(p.bearing) ? dir(p.bearing) : ""].filter(Boolean).join(" · ");
-    return `<li><button class="srch-row" data-hex="${esc(p.hex)}"><svg viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${color}"><g transform="rotate(${Math.round(p.hdg ?? p.track ?? 0)})">${shape}</g></svg><span class="srch-main"><b><bdi>${esc(name)}</bdi></b><small><bdi>${esc(sub)}</bdi></small></span></button></li>`;
+      typeof dir === "function" && Number.isFinite(p.bearing) ? dir(p.bearing) : ""].filter(Boolean).map(x => `<bdi>${esc(x)}</bdi>`).join(" · ");
+    return `<li><button class="srch-row" data-hex="${esc(p.hex)}"><svg viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${color}"><g transform="rotate(${Math.round(p.hdg ?? p.track ?? 0)})">${shape}</g></svg><span class="srch-main"><b><bdi>${esc(name)}</bdi></b><small>${sub}</small></span></button></li>`;
   }
   function drawSearch() {
     if (!searchBox) return;
     const q = searchBox.querySelector("#srch-in").value, live = [...planes.values()].filter(p => !p.stale);
     let status, html;
-    if (q.trim().length < 2) { status = tx("srchLive", { n: live.length }); html = `<p class="srch-hint">${esc(tx("srchHint"))}</p>`; }
+    const cb = searchBox.querySelector(".srch-c"); if (cb) cb.hidden = !q;
+    if (q.trim().length < 2) { status = tx("srchLive", { n: live.filter(p => p.km <= 90 && (!S.only || p.hot)).length }); /* אותו מספר כמו במונה של המפה */ html = `<p class="srch-hint">${esc(tx("srchHint"))}</p>`; }
     else {
       const res = searchPlanes(q, live);
       if (!res.length) {
         const loading = typeof dataState === "function" && dataState() === "loading";
         status = loading ? tx("srchWait") : tx("srchNone");
-        html = loading ? "" : `<p class="srch-hint">${esc(tx("srchNoneHint"))}</p>`;
+        html = loading ? "" : `<p class="srch-hint">${esc(tx("srchNoneHint"))}</p><p class="srch-hint">${esc(tx("srchHint"))}</p>`;
       } else {
         status = res.length === 1 ? tx("srchFound1") : tx("srchFound", { n: res.length });
         html = `<ul class="srch-ul">${res.slice(0, SRCH_MAX).map(r => searchRow(r.p)).join("")}</ul>`
@@ -439,7 +440,7 @@
     searchBox.id = "search-panel"; searchBox.className = "srch";
     searchBox.setAttribute("role", "dialog"); searchBox.setAttribute("aria-modal", "false"); searchBox.setAttribute("aria-labelledby", "srch-h");
     searchBox.innerHTML = `<div class="srch-head"><h2 id="srch-h">${esc(tx("srchTitle"))}</h2><button class="srch-x" aria-label="${esc(tx("srchClose"))}">✕</button></div>`
-      + `<input id="srch-in" type="text" inputmode="search" enterkeyhint="search" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="${esc(tx("srchPh"))}" aria-label="${esc(tx("srchTitle"))}" aria-describedby="srch-status">`
+      + `<div class="srch-f"><input id="srch-in" type="text" inputmode="search" enterkeyhint="search" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="${esc(tx("srchPh"))}" aria-label="${esc(tx("srchTitle"))}" aria-describedby="srch-status"><button class="srch-c" type="button" hidden>${esc(tx("srchClear"))}</button></div>`
       + `<p id="srch-status" class="srch-status" aria-live="polite"></p><div id="srch-results" role="group" aria-label="${esc(tx("srchTitle"))}"></div>`;
     document.body.appendChild(searchBox);
     const btn = $("search-btn"), top = btn ? Math.round(btn.getBoundingClientRect().bottom + 8) : 120;
@@ -449,6 +450,7 @@
     searchBox.querySelector("#srch-in").addEventListener("input", drawSearch);
     searchBox.addEventListener("click", e => {
       if (e.target.closest(".srch-x")) return closeSearch();
+      if (e.target.closest(".srch-c")) { const i = searchBox.querySelector("#srch-in"); i.value = ""; drawSearch(); i.focus(); return; }
       const b = e.target.closest("[data-hex]"); if (!b) return;
       const p = planes.get(b.dataset.hex);
       if (!p) return drawSearch(); // יצא מהאזור בין הציור ללחיצה: מתעדכן, לא נפתח ריק
@@ -684,6 +686,7 @@ body:has(.kid) .alerts{display:none}
 .srch-row svg{width:27px;height:27px;flex:none;overflow:visible}
 .srch-row svg path,.srch-row svg .eng{fill:var(--c);stroke:var(--outline);stroke-width:1;stroke-linejoin:round;paint-order:stroke}
 .srch-row svg .rotor{fill:none;stroke:var(--outline);stroke-width:1.3;stroke-linecap:round}
+.srch-main small bdi{display:inline-block}.srch-f{display:flex;gap:8px;align-items:center}.srch-f input{flex:1;min-width:0;margin:0}.srch-c{flex:none;min-height:48px;min-width:48px;padding:0 14px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--acc-soft);color:var(--acc-text,var(--ink));font:inherit;font-weight:600}.srch-c[hidden]{display:none}
 .srch-main{flex:1;display:flex;flex-direction:column;line-height:1.25;min-width:0}
 .srch-main b{font-size:var(--fs-4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .srch-main small{color:var(--muted);font-size:var(--fs-2);line-height:1.35}`;

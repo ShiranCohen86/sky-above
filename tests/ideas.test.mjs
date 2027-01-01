@@ -230,7 +230,7 @@ test("quiz: deck cycles every kind once, never the same kind twice in a row", as
 
 test("PHOTO-credit-link: the quiz photo itself links to its page, unchanged, and the photographer stays beside it", async () => {
   const link = "https://www.planespotters.net/photo/1234567/4x-eda-el-al?utm_source=api&x=1", made = [];
-  const el = () => ({ setAttribute() {}, addEventListener() {}, classList: { contains: () => false }, querySelector: () => ({ focus() {} }), querySelectorAll: () => [], focus() {}, remove() {} });
+  const el = () => ({ setAttribute() {}, addEventListener() {}, classList: { contains: () => false }, querySelector: () => ({ focus() {}, addEventListener() {} }), querySelectorAll: () => [], focus() {}, remove() {} });
   const p = { hex: "abc123", t: "B738", pre: "ELY", altM: 10668, kmh: 850, gsKnown: true };
   const w = await loadIdeas(new Map([["abc123", p]]), {
     EXTRA: new Map([["abc123", { photo: { src: "https://t.plnspttrs.net/2.jpg", link, by: "Jane Doe" }, route: null }]]),

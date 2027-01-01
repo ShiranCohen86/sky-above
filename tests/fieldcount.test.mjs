@@ -11,12 +11,12 @@ const ac = (hex, o = {}) => ({ hex, lat: 32, lon: 34.8, alt_baro: 8000, flight: 
 const ok = b => new Response(JSON.stringify(b), { status: 200 });
 // ריצה אמיתית של המדידה: tick של MKT-10, משיכות אמיתיות דרך planesCached, אחסון של ה-DO
 function rig(answer) {
-  const s = mem(), urls = [], logs = [], tally = F.fieldTally(s), log = l => logs.push(JSON.parse(l));
-  const hub = { cmpBegin: id => C.begin(s, id, async () => true, T0), cmpStore: (id, d) => C.store(s, id, d, T0), cmpReport: () => C.report(s, T0), fieldsAdd: v => tally.add(v, T0), fieldsReport: () => tally.report(T0) };
+  const s = mem(), urls = [], logs = [], fresh = () => F.fieldTally(s), log = l => logs.push(JSON.parse(l));
+  const hub = { cmpBegin: id => C.begin(s, id, async () => true, T0), cmpStore: (id, d) => C.store(s, id, d, T0), cmpReport: () => C.report(s, T0), fieldsAdd: v => fresh().add(v, T0), fieldsReport: () => fresh().report(T0) /* מופע חדש בכל קריאה: ה-DO נרדם בין דקה לדקה */ };
   const fetcher = async u => { urls.push(String(u)); return answer(String(u)); };
   const pull = (la, lo, n) => planesCached(la, lo, { sources: [n], flyKey: "k", fetcher, ...(n === C.FI ? { fallback: "https://backup.example/api/planes" } : {}) });
   const run = (min, fields = true) => { clearPlanesCache(); const go = p => C.tick(hub, p, T0 + min * MIN, { log, wait: async () => {} }); return fields ? F.withFields(go, pull, hub, log) : go(pull); };
-  return { s, urls, logs, hub, tally, run };
+  return { s, urls, logs, hub, tally: fresh(), run };
 }
 const fi = [ac("aaaaa1", { squawk: "1234", emergency: "none" }), ac("aaaaa2", { squawk: "7700", emergency: "general" }), ac("aaaaa3")];
 const both = fly => u => ok({ ac: /flyitaly/.test(u) ? fly : fi });
@@ -38,15 +38,14 @@ test("adsb.fi through the backup exit was already cleaned: only squawk is counte
 test("the count makes no request of its own and leaves the running comparison exactly as it was", async () => {
   const a = rig(both(fi)), b = rig(both(fi)); await a.run(2, true); await b.run(2, false);
   assert.deepEqual(a.urls, b.urls); assert.equal(a.urls.length, 2); assert.deepEqual(a.s.m.get("cmp:center"), b.s.m.get("cmp:center"));
-  assert.equal(a.s.puts, b.s.puts, "no storage write per fetch");
+  assert.equal(a.s.puts, b.s.puts + 1, "one small write per sample");
   a.hub.fieldsAdd = () => { throw new Error("x"); }; assert.equal(await a.run(2), "ok"); assert.ok(a.logs.some(l => l.event === "source-fields-failed"));
 });
 test("a failed or empty-handed source is not counted as missing fields", async () => {
   const x = rig(u => /flyitaly/.test(u) ? new Response("no", { status: 500 }) : ok({ ac: fi })); await x.run(2); await x.run(REPORT); assert.equal(lineOf(x), undefined);
 });
-test("sums only: saved every 12 samples and before a report, no address and no position, gone with the comparison", async () => {
-  const x = rig(both(fi)); for (let i = 0; i < 11; i++) await x.run(2); assert.equal(x.s.m.has("srcfields"), false);
-  await x.run(2); const d = x.s.m.get("srcfields"); assert.deepEqual(d.n, [12]); assert.deepEqual(d.fi, [36, 24, 24, 36]);
+test("sums only: kept on every sample, also when the object slept in between, no address and no position, gone with the comparison", async () => {
+  const x = rig(both(fi)); for (let i = 0; i < 12; i++) await x.run(2); const d = x.s.m.get("srcfields"); assert.deepEqual(d.n, [12]); assert.deepEqual(d.fi, [36, 24, 24, 36]);
   assert.deepEqual(Object.keys(d).sort(), ["alarm", "both", "fi", "fly", "n", "start"]); assert.doesNotMatch(JSON.stringify(d), /aaaaa|34\.8/);
   await x.run(2); assert.deepEqual((await x.tally.report(T0)).n, [13]);
   assert.equal(await x.tally.report(T0 + C.RUN_MS + C.KEEP_MS), null); assert.equal(x.s.m.has("srcfields"), false);

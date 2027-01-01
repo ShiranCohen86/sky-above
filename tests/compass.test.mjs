@@ -49,7 +49,7 @@ function harness({ doe, storeData = {} } = {}) {
     window: win, document: doc, screen: { orientation: { angle: 0 } },
     DeviceOrientationEvent: doe, console, localStorage, Date: { now: () => now },
     setInterval: (fn, ms) => { timers.push({ fn, ms, interval: true }); return timers.length; },
-    clearInterval: () => {}, setTimeout: fn => { timers.push({ fn }); return timers.length; },
+    clearInterval: () => {}, clearTimeout: id => { if (timers[id - 1]) timers[id - 1].fn = () => {}; }, setTimeout: fn => { timers.push({ fn }); return timers.length; },
   });
   return { ctx, win, doc, listeners, timers, storage, advance: ms => { now += ms; },
     fire: (t, e) => (listeners.window[t] || []).slice().forEach(f => f(e)),
@@ -464,4 +464,32 @@ test("app wiring: calBlock thresholds and camera cap", async () => {
   assert.match(ideas2, /Math\.abs\(nh\) > 60 \|\| Math\.abs\(np\) > 60/, "camera calibration rejects oversized deviation");
   assert.match(ideas2, /camCalBad/, "camera rejection explains itself he/en");
   assert.match(open, /Number\.isFinite\(p\.bearing \+ p\.km\)/, "plane back from feed before enrich: no NaN direction");
+});
+
+test("a permission answer that never comes does not leave the compass waiting, and the direction is said once", async () => {
+  const doe = function () {}; doe.requestPermission = () => new Promise(() => {});
+  const h = harness({ doe }); vm.runInContext(await read("pointer.js"), h.ctx);
+  h.win.openSkyPointer({ target: target(), lang: "he", close: "סגירה", permission: new Promise(() => {}), onClose() {} });
+  const el = h.doc.body.el, q = s => el.querySelector(s); await new Promise(r => setImmediate(r));
+  assert.match(q(".sp-turn").textContent, /דרום-מזרח/); assert.equal(q(".sp-sub").textContent, "", "not repeated under the headline");
+  assert.equal(q(".sp-retry").hidden, true); h.flushTimeouts();
+  assert.equal(q(".sp-retry").hidden, false, "can ask again");
+  assert.match(q(".sp-note").textContent, /עדיין אין אישור/, "does not claim the phone has no compass");
+  for (const w of ["צפון", "מזרח", "דרום", "מערב"]) assert.ok(el.innerHTML.includes(`>${w}</text>`), w); assert.ok(!el.innerHTML.includes(">NE</text>"));
+});
+
+test("an old refusal does not override a newer try, and its timer does not cut the new wait short", async () => {
+  const doe = function () {}; const asks = []; doe.requestPermission = () => new Promise(r => asks.push(r));
+  const h = harness({ doe }); vm.runInContext(await read("pointer.js"), h.ctx); let first; const wait = () => new Promise(r => setImmediate(r));
+  h.win.openSkyPointer({ target: target(), lang: "en", close: "Close", permission: new Promise(r => { first = r; }), onClose() {} });
+  const q = s => h.doc.body.el.querySelector(s); await wait(); h.flushTimeouts(); q(".sp-retry").click(); await wait();
+  const before = q(".sp-note").textContent; first("denied"); await wait(); assert.equal(q(".sp-note").textContent, before); assert.match(before, /Waiting/);
+  asks[0]("denied"); await wait(); assert.match(q(".sp-note").textContent, /access|denied|allowed|permission/i); assert.equal(q(".sp-retry").hidden, false);
+});
+
+test("permission that arrives after closing does not touch the window of another plane", async () => {
+  const doe = function () {}; doe.requestPermission = () => new Promise(() => {}); const h = harness({ doe }); vm.runInContext(await read("pointer.js"), h.ctx); const wait = () => new Promise(r => setImmediate(r)); let first;
+  h.win.openSkyPointer({ target: target(), lang: "en", close: "Close", permission: new Promise(r => { first = r; }), onClose() {} });
+  h.win.closeSkyPointer(); h.win.openSkyPointer({ target: target({ name: "OTHER" }), lang: "en", close: "Close", permission: new Promise(() => {}), onClose() {} });
+  first("granted"); await wait(); assert.equal((h.listeners.window.deviceorientation || []).length, 0);
 });

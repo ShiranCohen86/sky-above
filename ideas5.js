@@ -184,6 +184,7 @@
     ".near-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.near-chips .chip{min-height:48px}" +
     ".chip{display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--solid);color:var(--ink);font:inherit;font-size:var(--fs-3)}" +
     ".chip .gdot{width:12px;height:12px}.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}" +
+    "#settings :is(.group,.line,.wide,.hint,.cat,summary,button,input,select,a){scroll-margin-top:calc(132px + var(--st))}" + // לא נעצרים מתחת לשורת החיפוש
     ".set-search{position:sticky;top:calc(64px + var(--st));z-index:1;background:var(--bg);padding:6px 0 4px}" +
     ".set-search input{width:100%;min-height:48px;padding:8px 14px;border:1px solid var(--field-line);border-radius:var(--r-sm);background:var(--solid);color:var(--ink);font:inherit}" +
     ".srch-hide,.set-off{display:none!important}"
