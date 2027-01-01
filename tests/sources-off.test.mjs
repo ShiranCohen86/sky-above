@@ -94,9 +94,12 @@ test("space station link while it is off: says so, without a request", () => {
   const i7 = read("ideas7.js"), body = cut(i7, "  async function iss()", "\n  }\n"); assert.ok(body.indexOf('srcOff?.("CelesTrak")') > 0 && body.indexOf('srcOff?.("CelesTrak")') < body.indexOf("fetch(")); assert.equal(i7.match(/issOff: "/g).length, 2);
 });
 test("place names lost in a short fault come back with the network, and nothing is redrawn while they are there", () => {
-  const ev = {}, drawn = [], code = cut(ui8, "  let nameTry = 3;", "  const heldOld = "); let tick;
-  const go = (over, key, layer = "sat") => { drawn.length = 0; new Function("window", "safe", "document", "curLayer", "over", "mapSrc", "setLayer", "S", "addEventListener", "setTimeout", "setInterval", code)({ CARTO_KEY: key }, f => f, { hidden: false }, layer, over, () => "esri", (...a) => drawn.push(a), { layer }, (e, f) => { ev[e] = f; }, f => f(), f => { tick = f; }); };
-  go(null, "k"); ev.online(); assert.deepEqual(drawn, [["sat", false]]); for (let i = 0; i < 9; i++) tick(); assert.equal(drawn.length, 4, "three more tries, not forever");
+  const ev = {}, drawn = [], code = cut(ui8, "  let nameTry = 3;", "  const heldOld = "); let tick, st;
+  const go = (over, key, layer = "sat") => { drawn.length = 0; st = { over, hidden: false }; new Function("window", "safe", "document", "curLayer", "st", "mapSrc", "satNames", "drawInfo", "addEventListener", "setTimeout", "setInterval", "with (st) {" + code + "}")({ CARTO_KEY: key }, f => f, st, layer, st, () => "esri", k => drawn.push(k), () => {}, (e, f) => { ev[e] = f; }, f => f(), f => { tick = f; }); };
+  const ticks = n => { for (let i = 0; i < n; i++) tick(); };
+  go(null, "k"); ev.online(); assert.deepEqual(drawn, ["carto"]); ticks(9); assert.equal(drawn.length, 4, "three more tries, not forever");
+  st.over = {}; tick(); st.over = null; ticks(9); assert.equal(drawn.length, 7, "the names came back once, so a later fault gets its own tries");
+  go(null, "k"); st.hidden = true; ticks(9); assert.equal(drawn.length, 0); st.hidden = false; tick(); assert.equal(drawn.length, 1, "time in the background uses up no try");
   for (const a of [[{}, "k"], [null, ""], [null, "k", "terrain"]]) { go(...a); ev.online(); tick(); assert.equal(drawn.length, 0); }
 });
 test("opening from an alert before the distances are known: the plane is measured first, so its sheet does not fail", () => {

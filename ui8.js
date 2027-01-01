@@ -1266,8 +1266,10 @@
   const moveOld = moveMe; window.moveMe = (...a) => { moveOld(...a); oldTold = false; if ($("loc-new")) hideNote(); };
   // תקלה קצרה הורידה את שמות היישובים מהלוויין: מחזירים אותם כשהרשת חוזרת, ועד שלוש פעמים גם בלי אירוע כזה
   let nameTry = 3;
-  const names = safe(() => { if (!document.hidden && curLayer === "sat" && !over && window.CARTO_KEY && mapSrc() === "esri") setLayer(S.layer, false); });
-  addEventListener("online", () => setTimeout(names, 3000)); setInterval(() => { if (nameTry > 0 && curLayer === "sat" && !over) { nameTry--; names(); } }, 180000);
+  const lostNames = () => !document.hidden && curLayer === "sat" && !over && window.CARTO_KEY && mapSrc() === "esri";
+  const putNames = safe(() => { satNames("carto"); drawInfo(); }); // רק השמות, בלי לצייר שוב את הצילום
+  addEventListener("online", () => setTimeout(() => { if (lostNames()) putNames(); }, 3000));
+  setInterval(() => { if (over) nameTry = 3; else if (nameTry > 0 && lostNames()) { nameTry--; putNames(); } }, 180000);
   const heldOld = () => setTimeout(() => { if (window.geoHold) locOld(); }, 2500); heldOld(); document.addEventListener("visibilitychange", () => { if (!document.hidden) heldOld(); }); setTimeout(locOld, 12000); setTimeout(locOld, 30000);
   const boot = safe(() => {
     applyModes(); navBtn(); navLabel(); chipsBox(); drawChips(); skipLink(); grab(); touchSheets(); alertSwipe(); airportPin(); layersExtra(); stateClasses(); topOffset();

@@ -271,6 +271,7 @@ const TILES = {};
 L.TileLayer?.addInitHook(function(){const u=this._url;this.on("tileloadstart",()=>{TILES[u]=-~TILES[u]})});
 let base = null, over = null, srcList = [], curLayer = null;
 let mapRetry;
+const satNames = s => { const o = over = tiles(LAYERS.sat.labels, 19, s).addTo(map); let lf = 0; o.on("tileload",()=>{lf=Math.max(0,lf-1)}); o.on("tileerror",()=>{if(++lf>3&&o===over){map.removeLayer(o);over=null;if(s==="carto")satNames("esri");drawInfo()}}); };
 const mapOk = () => { clearTimeout(mapRetry); mapRetry = 0; }, remap = () => { if (!mapRetry) return; mapRetry = 0; if (carto > 1) carto = 0; if (anyKey()) osmMode = false; setLayer(S.layer, false); };
 addEventListener("online", () => { if (carto > 1) mapRetry ||= 1; remap(); });
 function setLayer(id, persist = true) {
@@ -291,8 +292,7 @@ function setLayer(id, persist = true) {
  base.on("tileload", () => {loaded=true;fails=Math.max(0,fails-1)});
  base.on("tileerror", () => { if (++fails<<(tilesLow&&/carto/.test(base._url)) >= (loaded ? 8 : 4))down(); });
  base.on("load",()=>{if(fails&&!loaded)down()});
- const names = s => { const o = over = tiles(l.labels, 19, s).addTo(map); let lf = 0; o.on("tileload",()=>{lf=Math.max(0,lf-1)}); o.on("tileerror",()=>{if(++lf>3&&o===over){map.removeLayer(o);over=null;if(s==="carto")names("esri");drawInfo()}}); };
- if (l.labels && mapSrc() === "esri") names(globalThis.CARTO_KEY ? "carto" : "esri");
+ if (l.labels && mapSrc() === "esri") satNames(globalThis.CARTO_KEY ? "carto" : "esri");
  $("layers-btn").hidden = $("layer").disabled = false;
  if (persist) { S.layer = id; save(); mapOk(); }
  for (const b of $("layers").children) b.setAttribute("aria-checked", b.dataset.id === id);
