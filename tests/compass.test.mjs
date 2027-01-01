@@ -486,3 +486,10 @@ test("an old refusal does not override a newer try, and its timer does not cut t
   const before = q(".sp-note").textContent; first("denied"); await wait(); assert.equal(q(".sp-note").textContent, before); assert.match(before, /Waiting/);
   asks[0]("denied"); await wait(); assert.match(q(".sp-note").textContent, /access|denied|allowed|permission/i); assert.equal(q(".sp-retry").hidden, false);
 });
+
+test("permission that arrives after closing does not touch the window of another plane", async () => {
+  const doe = function () {}; doe.requestPermission = () => new Promise(() => {}); const h = harness({ doe }); vm.runInContext(await read("pointer.js"), h.ctx); const wait = () => new Promise(r => setImmediate(r)); let first;
+  h.win.openSkyPointer({ target: target(), lang: "en", close: "Close", permission: new Promise(r => { first = r; }), onClose() {} });
+  h.win.closeSkyPointer(); h.win.openSkyPointer({ target: target({ name: "OTHER" }), lang: "en", close: "Close", permission: new Promise(() => {}), onClose() {} });
+  first("granted"); await wait(); assert.equal((h.listeners.window.deviceorientation || []).length, 0);
+});

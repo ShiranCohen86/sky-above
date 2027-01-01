@@ -77,7 +77,7 @@ test("7: focus returns instead of dropping to body (history sheet, camera, kid, 
   assert.match(app, /querySelector\("\.back"\)\?\.addEventListener\("click",\(\)=>\$\("nav-map"\)\.focus\(\)\)/); // חץ חזרה
   assert.match(more, /\$\("whatsnew-ok"\)\.addEventListener\("click", \(\) => \{[^}]*\$\("count"\)\.focus\(\)/);
   assert.match(app, /shutToMap\(lastFocus\?\.id==="nav-closest"\?"nav-closest":"count"\)/); // nearlist Escape מהפוטר
-  assert.match(ideas, /if \(!quizBox && document\.activeElement === document\.body\) waitBtn\.focus\(\)/); // quizNone
+  assert.match(ideas, /if \(document\.activeElement === document\.body\) waitBtn\.focus\(\)/); // quizNone
 });
 
 test("8: alert banners do not cover open sheet/settings, SOS always shows", () => {

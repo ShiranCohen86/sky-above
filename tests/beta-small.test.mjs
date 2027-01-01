@@ -28,6 +28,7 @@ test("Hebrew map labels use metres and Hebrew units, English ones do not change"
   const p = { altM: 10668, vs: 5, vsKnown: true, gsKnown: true, kmh: 796.4 };
   assert.equal(mk("he")(p), "10,668 מ'▲ · 796 קמ\"ש"); assert.equal(mk("en")(p), "FL350 · 796 km/h");
   assert.equal(mk("he")({ altM: null, gsKnown: false }), "");
+  assert.match(read("less.js"), /html\[dir=rtl\] \.ac \.cs i\{direction:rtl\}/, "each number stays next to its own unit");
 });
 test("feedback can be sent only when there is text", () => {
   const el = { "fb-btn": {}, "fb-text": { value: "" } }, f = new Function("$", cut(read("more.js"), "var fbSending = false;", "\nfunction openFeedback") + "\nreturn fbReady;")(id => el[id]);

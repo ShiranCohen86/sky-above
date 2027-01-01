@@ -48,7 +48,7 @@ html.sky3[lang=en] #settings label:has(>input.sw)::after{content:"Off";content:"
 html.sky3[lang=en] #settings label:has(>input.sw:checked)::after{content:"On";content:"On" / ""}
 html.sky3[lang=en] #settings label:has(>input.sw:indeterminate)::after{content:"Partly on";content:"Partly on" / ""}
 html.sky3 input.sw:indeterminate::after{content:"–";inset-inline-start:17px;color:var(--acc)}
-.less-d{display:block;color:var(--muted);font-size:var(--fs-2);font-weight:400}`;
+html[dir=rtl] .ac .cs i{direction:rtl}.less-d{display:block;color:var(--muted);font-size:var(--fs-2);font-weight:400}`;
   document.head.appendChild(css);
 
   // ---------- סוגי ההתראות ----------

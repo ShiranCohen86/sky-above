@@ -175,9 +175,9 @@
       calBox = q(".sp-cal"), calBar = q(".sp-calbar"), calFill = q(".sp-calfill"),
       calBtn = q(".sp-cal-btn"), calStart = q(".sp-cal-start"), calCancel = q(".sp-cal-cancel"), calReset = q(".sp-cal-reset");
     const canAsk = typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"; // רק היכן שיש באמת מה לאשר
-    let pending = false, askN = 0, late = 0; // בקשת האישור האחרונה בלבד קובעת: תשובה ישנה לא דורסת ניסיון חדש
+    let closed = false, pending = false, askN = 0, late = 0; // בקשת האישור האחרונה בלבד קובעת: תשובה ישנה לא דורסת ניסיון חדש
     let heading = null, tilt = null, mode = "wait", inacc = false, lastSay = "", listening = false, onIt = false, buzzAt = 0;
-    stop = () => { document.removeEventListener("keydown", onTab, true); clearTimeout(late); askN++; };
+    stop = () => { document.removeEventListener("keydown", onTab, true); clearTimeout(late); closed = true; };
     const put = (n, v) => { if (n.textContent !== v) n.textContent = v; }; // רק כשהטקסט השתנה (ממצא 118)
     const focusCal = () => (calBtn.hidden ? q(".sp-x") : calBtn).focus();
     // ביטול/כשל לעולם לא דורסים כיול שמור קודם
@@ -336,10 +336,10 @@
         let r = first && opts.permission ? await opts.permission : null;
         if (r == null && typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function")
           r = await DeviceOrientationEvent.requestPermission();
-        if (n !== askN && r !== "granted") return;
+        if (closed || n !== askN && r !== "granted") return; // אישור שהגיע אחרי סגירה שייך לחלון שכבר לא קיים
         pending = false; clearTimeout(late);
         if (r != null && r !== "granted") { mode = "denied"; retry.hidden = false; render(); return; }
-      } catch { if (n !== askN) return; pending = false; clearTimeout(late); mode = "denied"; retry.hidden = false; render(); return; }
+      } catch { if (closed || n !== askN) return; pending = false; clearTimeout(late); mode = "denied"; retry.hidden = false; render(); return; }
       if (!el) return; // closed while permission was pending
       listen();
       setTimeout(() => { if (el && mode === "wait") { mode = "static"; render(); } }, 2500);

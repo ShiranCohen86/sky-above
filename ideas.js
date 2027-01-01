@@ -255,7 +255,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       quizBusy = false;
       if (waitBtn?.isConnected) { // גם "שאלה הבאה" חוזר לקדמותו כשלא נמצאה שאלה, ולא נתקע על "רגע"
         waitBtn.disabled = oldOff; waitBtn.innerHTML = oldText; waitBtn.removeAttribute("aria-busy");
-        if (!quizBox && document.activeElement === document.body) waitBtn.focus(); // אין שאלה (quizNone): פוקוס חוזר לכפתור, לא ל-body
+        if (document.activeElement === document.body) waitBtn.focus(); // אין שאלה (quizNone): פוקוס חוזר לכפתור, לא ל-body
       }
     }
   }

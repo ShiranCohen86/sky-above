@@ -740,7 +740,7 @@ function layoutLabels() {
  const pt = map.latLngToContainerPoint([p.lat, p.lon]), sz = map.getSize();
  if (!must && (pt.x < -40 || pt.y < -40 || pt.x > sz.x + 40 || pt.y > sz.y + 40)) continue;
  const name = label(p), detail = zoom >= 10 ? labelDetail(p) : "";
- const w = Math.max(name.length * 7, detail.length * 6) + 16, h = detail ? 34 : 20;
+ const w = Math.max(name.length * 7, detail.length * (S.lang=="he"?6.2:7)) + 16, h = detail ? 34 : 20;
  const{x,y}=pt;placed.push([x-10,y-16,x+10,y+16,!must]);
  items.push({ac,must,force:picked===p.hex,km:p.km,boxR:[x+11,y-11,x+11+w,y+h-11],boxL:[x-11-w,y-11,x-11,y+h-11]});
  }
