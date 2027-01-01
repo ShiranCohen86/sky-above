@@ -9,7 +9,7 @@ const seg = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); assert.o
 export const KMLAT = 110.57;
 
 // voice: גם showAlert וההקראה הם הקוד האמיתי מ-app.js, ומה שנאמר נאסף ב-said
-export function setup({ voice = false } = {}) {
+export function setup({ voice = false, late = false } = {}) {
   let now = Date.UTC(2026, 11, 23, 12), hidden = false, observers = [], timers = [];
   class FakeDate extends Date { constructor(...a) { a.length ? super(...a) : super(now); } static now() { return now; } }
   const c = makeClient({ Date: FakeDate }), sb = c.sb;
@@ -34,10 +34,10 @@ export function setup({ voice = false } = {}) {
       + "function speak(p, when, soon, g, loc) { said.push({ when, soon, km: g?.km, text: spokenAlert(p, when, soon, g, loc, 'en') }); }", sb);
   }
   sb.document.addEventListener = (ev, f) => observers.push(f); sb.document.body = { classList: { contains: () => false } };
-  vm.runInContext("{" + seg(ui8, "  const single = () =>", '  $("alerts")?.addEventListener("click"') + "}", sb);
+  const loadUi8 = () => vm.runInContext("{" + seg(ui8, "  const single = () =>", '  $("alerts")?.addEventListener("click"') + "}", sb); if (!late) loadUi8(); // late: הקובץ מגיע אחרי ההתראה
   const flush = () => { for (const f of [...observers, ...timers]) f(); };
   const api = {
-    c, box, flush, said, hide(window) { hidden = true; sb.document.hidden = !window; flush(); }, show() { hidden = false; sb.document.hidden = false; flush(); }, pass(s) { now += s * 1000; },
+    c, box, flush, said, loadUi8, hide(window) { hidden = true; sb.document.hidden = !window; flush(); }, show() { hidden = false; sb.document.hidden = false; flush(); }, pass(s) { now += s * 1000; },
     // מטוס מדרום למיקום, km ממנו, טס צפונה. fly: עובר זמן ומגיע דיווח חדש מהמקום שאליו הגיע
     plane({ km = 15, gs = 300, ...x } = {}) { api.at = { km, gs, x }; return api.report(); },
     report(fresh = true) { const { km, gs, x } = api.at; c.ingest([{ hex: "abc123", t: "B738", lat: 32.0853 - km / KMLAT, lon: 34.7818, track: 0, gs, alt_baro: 9000, seen_pos: 0, ...x }], 0, fresh); const p = c.planes.get("abc123"); c.enrich(p); return p; },

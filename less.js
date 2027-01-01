@@ -155,7 +155,7 @@ html[dir=rtl] .ac .cs i{direction:rtl}.less-d{display:block;color:var(--muted);f
     w.addEventListener("click", e => {
       const k = e.target.closest("[data-less]")?.dataset.less; if (!k) return; e.stopPropagation();
       if (id === "tlv") document.querySelector(".tlvboard .tb-x")?.click(); else if (id === "album") $("album-x").click(); else w.closest(".modal-backdrop")?.querySelector(".i2-x")?.click();
-      setTimeout(() => { $("nav-disc").focus(); skyTools[k].run(); }, 60); // בסגירה הפוקוס חוזר לאוסף
+      setTimeout(() => { $("nav-disc").focus(); if (!skyUi8.openTool?.(k)) skyTools[k].run(); }, 60); // בסגירה הפוקוס חוזר לאוסף
     });
     return true;
   }

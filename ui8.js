@@ -29,7 +29,7 @@
       grab: "גובה הרשימה", sheetMin: "למזער", sheetMax: "להרחיב", grabPeek: "הרשימה מוקטנת", grabHalf: "חצי מסך", grabFull: "מסך מלא",
       gpsHeld: "ה-GPS מראה שאתה ב{p}. יש באזור שיבושי GPS, אז לא שינינו את המיקום שלך.", gpsSaved: "המיקום השמור שלך הוא {p}, וזה כנראה שיבוש GPS. אפשר לבחור עיר בהגדרות, או לחכות שה-GPS יחזור.", gpsReal: "אני באמת שם", locOld: "המיקום שלך מלפני {t}. המטוסים וההתראות הם לפי המקום הזה.", locNew: "לעדכן מיקום", locAgo: ["{n} דקות", "{n} דקות", "שעתיים", "{n} שעות", "יומיים", "{n} ימים"], gpsAt: ["ביירות", "קהיר", "עמאן"],
       seen: "נראה לפני {s}", passed: "עבר לפני {t}", notComing: "כבר לא בדרך לכאן", noData: "אין עליו מידע עדכני",
-      mute: "להשתיק את המטוס הזה ל-24 שעות", waitingAlerts: "{n} התראות מחכות", waitingShort: "מחכות", moreHint: "עוד", lessHint: "פחות", moreAlerts: "עוד {n} התראות הופיעו", moreAlertsSos: "עוד {n} התראות הופיעו, כולל מצוקה", moreAlert1: "עוד התראה אחת הופיעה", moreAlertSos1: "עוד התראת מצוקה אחת הופיעה", muted: "השתקתי את {n} ל-24 שעות. מצוקה עדיין תגיע.",
+      fromYou: "ממך", willPass: "יעבור במרחק {d} ק\"מ, עכשיו", mute: "להשתיק את המטוס הזה ל-24 שעות", waitingAlerts: "{n} התראות מחכות", waitingShort: "מחכות", moreHint: "עוד", lessHint: "פחות", moreAlerts: "עוד {n} התראות הופיעו", moreAlertsSos: "עוד {n} התראות הופיעו, כולל מצוקה", moreAlert1: "עוד התראה אחת הופיעה", moreAlertSos1: "עוד התראת מצוקה אחת הופיעה", muted: "השתקתי את {n} ל-24 שעות. מצוקה עדיין תגיע.",
       solo: "רק המטוס הזה במפה", soloOff: "להציג את כל המטוסים",
       delWhat: "המחיקה מסירה מהטלפון ומהשרת כל מה שקשור אליך. תגובות ונתוני שימוש אנונימיים נמחקים רק בתאריך שלהם. אם המנהל כבר הוריד עותק גיבוי מוצפן, הוא נשאר אצלו, והמיקום בו מעוגל לכ-1 ק\"מ.", delMore: "מה נשמר ולכמה זמן",
       locClear: "🧹 ניקוי המיקום", locSure: "בטוח? ללחוץ שוב לניקוי", locClearHint: "מוחק את המיקום מהטלפון ומהשרת ואת מפת החום, ומכבה התראות לטלפון. מקומות ששמרת נשארים.", locBusy: "מנקה…", locFail: "לא התקבל אישור מהשרת, אז המיקום לא נמחק. נסה שוב כשיש חיבור.",
@@ -74,7 +74,7 @@
       grab: "List height", sheetMin: "Minimize", sheetMax: "Expand", grabPeek: "List minimized", grabHalf: "Half screen", grabFull: "Full screen",
       gpsHeld: "GPS shows you in {p}. GPS is disrupted in this region, so we kept your location as it was.", gpsSaved: "Your saved location is {p}, probably because GPS was disrupted. You can pick a city in settings, or wait for GPS to recover.", gpsReal: "I'm really there", locOld: "Your location is from {t} ago. Planes and alerts use that place.", locNew: "Update location", locAgo: ["{n} minutes", "{n} minutes", "2 hours", "{n} hours", "2 days", "{n} days"], gpsAt: ["Beirut", "Cairo", "Amman"],
       seen: "seen {s} ago", passed: "passed {t} ago", notComing: "no longer heading here", noData: "no current data",
-      mute: "Mute this plane for 24 hours", waitingAlerts: "{n} alerts waiting", waitingShort: "waiting", moreHint: "More", lessHint: "Less", moreAlerts: "{n} more alerts appeared", moreAlertsSos: "{n} more alerts appeared, including an emergency", moreAlert1: "1 more alert appeared", moreAlertSos1: "1 more emergency alert appeared", muted: "Muted {n} for 24 hours. Emergencies still come through.",
+      fromYou: "away", willPass: "Will pass {d} km from you, now", mute: "Mute this plane for 24 hours", waitingAlerts: "{n} alerts waiting", waitingShort: "waiting", moreHint: "More", lessHint: "Less", moreAlerts: "{n} more alerts appeared", moreAlertsSos: "{n} more alerts appeared, including an emergency", moreAlert1: "1 more alert appeared", moreAlertSos1: "1 more emergency alert appeared", muted: "Muted {n} for 24 hours. Emergencies still come through.",
       solo: "Only this plane on the map", soloOff: "Show all planes",
       delWhat: "Deletes everything linked to you, on the phone and the server. Anonymous feedback and usage data go only on their own date. If the admin already downloaded an encrypted backup, that copy stays with them, with your location rounded to about 1 km.", delMore: "What is kept and for how long",
       locClear: "🧹 Clear my location", locSure: "Sure? Tap again to clear", locClearHint: "Deletes it from phone and server, clears the heat map and turns phone notifications off. Saved places stay.", locBusy: "Clearing…", locFail: "There was no confirmation from the server, so your location was not deleted. Try again when you're online.",
@@ -268,9 +268,15 @@
   function runItem(k) {
     const it = ITEMS.find(x => x[0] === k); if (!it) return;
     closeDisc(false); watchFocusBack();
-    if (k === "noise" && !it[2]) { noiseHub(); return; }
-    if (k === "kids") { window.skyIdeas?.openKids?.(); return; }
-    useTool(it[2]);
+    openTool(it[2] || k);
+  }
+  // כל כלי נפתח מכאן לפי השם שלו, גם כשחוזרים אליו אחרי רענון (ideas5.js). false: הקובץ שלו עוד לא נטען
+  function openTool(id) {
+    if (id !== "noise" && id !== "kids") { if (!tool(id)) return false; useTool(id); return true; }
+    if (id === "kids" && !window.skyIdeas?.openKids) return false;
+    dispatchEvent(new CustomEvent("skytool", { detail: id }));
+    if (id === "noise") noiseHub(); else window.skyIdeas.openKids();
+    return true;
   }
   const drawDisc = safe(() => {
     if (!disc) return;
@@ -678,12 +684,15 @@
     const r = baseShow.apply(this, arguments);
     const b = $("alerts").firstElementChild;
     try { glance(b, p, when, g, loc); } catch (e) { if (window.skyUi8Debug) console.error(e); }
-    if (b?.dataset.hex === p.hex) b.__live = { p, loc, sos: p.sos, at: Date.now(), near: nearFor(p), km: g.km, min: g.km, minAt: Date.now(), coming: true, // near: הרדיוס שהיה כשההתראה נוצרה
-      pass: p.motionKnown && p.kmh >= 50 ? Date.now() + Math.max(0, g.cpaT || 0) * 1000 : NaN }; // pass: מתי הוא אמור לעבור הכי קרוב; בלי תנועה ידועה אין צפי
-    if (b?.__live) b.__say = () => say(b.__live);
+    if (b?.dataset.hex === p.hex) alive(b, p, g, loc);
     reveal();
     return r;
   };
+  function alive(b, p, g, loc) {
+    b.__live = { p, loc, sos: p.sos, at: Date.now(), near: nearFor(p), km: g.km, min: g.km, minAt: Date.now(), coming: true, // near: הרדיוס שהיה כשההתראה נוצרה
+      pass: p.motionKnown && p.kmh >= 50 ? Date.now() + Math.max(0, g.cpaT || 0) * 1000 : NaN }; // pass: מתי הוא אמור לעבור הכי קרוב; בלי תנועה ידועה אין צפי
+    b.__say = () => say(b.__live);
+  }
   // התראה שחיכתה מאחורי חלון, או כשהאפליקציה הייתה ברקע, מתעדכנת ברגע שהיא נראית: עד אז הטקסט שלה כבר ישן
   // +N יחיד על ההתראה העליונה, מתעדכן בכל שינוי רשימה (סגירה/בחירה/פקיעה/הופעה).
   // הנדחקות נמחקות, לא מחכות: "הופיעו". ירידה להתראה אחת מאפסת את המונה, לא רק ריקון מלא.
@@ -759,15 +768,19 @@
     new MutationObserver(reveal).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
     new MutationObserver(reveal).observe($("alerts"), { childList: true });
   }
+  // התראה שקפצה לפני שהקובץ הזה נטען מקבלת את אותו נוסח ואותו עדכון
+  for (const b of [...($("alerts")?.children || [])]) if (b.__a && !b.__live) { alive(b, ...b.__a); b.__live.waited = true; }
+  reveal();
   document.addEventListener("visibilitychange", reveal); addEventListener("resize", reveal); setInterval(reveal, 500);
   function glance(b, p, when, g, loc) {
     if (!b || b.dataset.hex !== p.hex) return;
     const txt = b.querySelector(".alert-txt"); if (!txt) return;
     // "לאן להסתכל": המרחק והכיוון של המטוס עכשיו. בלי g הוא כבר לא ברשימה, ואין מה להראות
-    const d = g?.km, where = !g ? "" : d >= 2 ? `${num((d < 10 ? d.toFixed(1) : Math.round(d)) + " " + t("km"))} ${esc(dir(g.bearing))}` : esc(tx("over"));
+    const d = g?.km, pass = g && p.motionKnown && g.cpaT > 0 && d >= 2 && d - g.cpaKm >= 1 ? esc(tx("willPass", { d: g.cpaKm.toFixed(1).replace(/\.0$/, "") })) + " " : "";
+    const where = !g ? "" : d >= 2 ? `${num((d < 10 ? d.toFixed(1) : Math.round(d)) + " " + t("km"))}${pass ? " " + esc(tx("fromYou")) + " ·" : ""} ${esc(dir(g.bearing))}` : esc(tx("over"));
     const sos = p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b>` : "";
     const place = !single() && loc ? `<span class="u8-place"><bdi>${esc(loc.name || t("myLoc"))}</bdi></span>` : "";
-    const html = `${sos}<b class="u8-g1"><bdi>${esc(typeName(p))}</bdi> · ${num(when)}</b><span class="u8-low">${place}<span class="u8-g2">${where}</span></span>`;
+    const html = `${sos}<b class="u8-g1"><bdi>${esc(typeName(p))}</bdi> · ${num(when)}</b><span class="u8-low">${place}<span class="u8-g2">${pass}${where}</span></span>`;
     if (b.__html !== html) txt.innerHTML = b.__html = html; // אותו טקסט לא נכתב שוב: קורא מסך היה מקריא אותו מחדש
     if (!b.querySelector(".u8-mute")) {
       b.querySelector(".alert-x")?.insertAdjacentHTML("beforebegin", `<button class="u8-mute" aria-label="${esc(tx("mute"))}" title="${esc(tx("mute"))}">${svg("mute")}</button>`);
@@ -1043,7 +1056,7 @@
       let d = null, dragSup = 0;
       el.addEventListener("pointerdown", e => {
         dragSup = 0; // לחיצה חדשה היא לא ה-click של הגרירה הקודמת
-        if (busy(d, e) || e.target.closest(".x,.photo a,button:not(.u8-grab2),input,select,a")) return;
+        if (busy(d, e) || e.target.closest(".x,button:not(.u8-grab2),input,select,a")) return;
         const y = e.clientY;
         if (y - el.getBoundingClientRect().top > 84 && !el.classList.contains("min")) return;
         d = { y0: y, dy: 0, id: e.pointerId, at: Date.now() }; grip(e);
@@ -1298,5 +1311,5 @@
   // הקבצים הבאים (ideas2-7) עוד נטענים: מחכים לכפתורים שלהם ומעדכנים את "גלו"
   setTimeout(boot, 4000); setTimeout(boot, 12000);
 
-  window.skyUi8 = { TX, ITEMS, SECS, INSIGHTS, G4, openDisc, closeDisc, drawDisc, noiseHub, regroup, groupSubs, insightSub, deEmoji, passes, flt, drawChips, renderRows, single, glance, U, setU, labsOn, ageDays, kidMode, applyModes };
+  window.skyUi8 = { TX, ITEMS, SECS, INSIGHTS, G4, openDisc, closeDisc, openTool, drawDisc, noiseHub, regroup, groupSubs, insightSub, deEmoji, passes, flt, drawChips, renderRows, single, glance, U, setU, labsOn, ageDays, kidMode, applyModes };
 })();

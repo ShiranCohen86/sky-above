@@ -146,7 +146,7 @@ pushIos: "באייפון צריך קודם להוסיף את האפליקציה 
 myLoc: "המיקום שלי", whereSet: "המיקום שלך: {c}", whereNone: "עוד לא נקבע מיקום, אז מוצג אזור תל אביב.",
 gpsFail: "לא הצלחתי לקבל את המיקום שלך. אפשר לאשר מיקום בהגדרות הדפדפן.", noData: "אין כרגע חיבור לנתוני הטיסות. אנסה שוב בעוד רגע.", mapFail: "המפה לא נטענה. בדוק את החיבור ונסה לרענן את הדף.", demoBtn: "להציג מטוסים לדוגמה",
 left: "המטוס יצא מהאזור", eta: "הכי קרוב בעוד {t} ({d} ק\"מ)", overNow: "עובר מעליך עכשיו!",
-from: "יוצא מ", to: "נוחת ב", photoBy: "צילום: {n}", alt: "גובה", speed: "מהירות", dist: "מרחק ממך", relLbl: "אמינות", m: "מ'", kmh: "קמ\"ש", km: "ק\"מ",
+from: "יוצא מ", to: "נוחת ב", alt: "גובה", speed: "מהירות", dist: "מרחק ממך", relLbl: "אמינות", m: "מ'", kmh: "קמ\"ש", km: "ק\"מ",
 dirs: ["צפון", "צפון-מזרח", "מזרח", "דרום-מזרח", "דרום", "דרום-מערב", "מערב", "צפון-מערב"],
 lt1: "פחות מדקה", m1: "דקה", mN: "{n} דקות", in: "בעוד {t}", now: "עכשיו",
 alertLine: "{name} יעבור מעליך <b>{when}</b>", alertNear: "{name} יעבור במרחק כ-{d} ק\"מ ממך <b>{when}</b>", pnOverIn: "{call} יעבור מעליך {when}", pnMayIn: "{call} עשוי לעבור לידך {when}", pnNearIn: "{call} יעבור כ-{d} ק\"מ ממך {when}", pnOverNow: "{call} מעליך ממש עכשיו", pnNearNow: "{call} עובר עכשיו כ-{d} ק\"מ ממך", pnDist: "עכשיו במרחק {km} ק\"מ", pnAlt: "גובה {m} מ' · {kmh} קמ\"ש", pnChose: "בחרת: {c}", pnRoute: "\u2068{a}\u2069 ← \u2068{b}\u2069", infoLabel: "מקורות הנתונים וקרדיט למפה", zoomIn: "הגדלת מפה", zoomOut: "הקטנת מפה", areaNote: "המפה מחוץ לאזור הנתונים שלך.", areaBack: "חזרה אליי", statusWait: "מחכה לנתוני טיסות…", statusDemo: "נתוני דוגמה", statusFresh: "עודכן לפני {s}", secs: "{n} שניות", statusOffline: "אין רשת · עודכן לפני {s}", statusStale: "הנתונים מלפני {s} — בודק שוב", statusReconnect: "מתחבר מחדש · עודכן לפני {s}", statusPartial: "חלק מהמקורות לא עונים", help: "איך זה עובד", recent: "התראות אחרונות", version: "גרסה {v}", share: "שיתוף המטוס", shareShort: "📤 שיתוף", catsTypes: "סוגי מטוסים", catsCond: "תנאים", catsOverlap: "מטוס אחד יכול להתאים לכמה סוגים — מספיק שסוג אחד שבחרת מתאים כדי להתריע.", pushFull: "ההתראות לטלפון מלאות כרגע (הגעת למכסת המנויים). ההתראות במפה ממשיכות לעבוד; נסה שוב בעוד כמה ימים.",
@@ -174,7 +174,7 @@ pushIos: "On iPhone, add the app to your Home Screen first.", pushNone: "This br
 myLoc: "My location", whereSet: "Your location: {c}", whereNone: "No location set yet, so the Tel Aviv area is shown.",
 gpsFail: "I couldn't get your location. You can allow location in your browser settings.", noData: "No connection to flight data right now. Trying again shortly.", mapFail: "The map failed to load. Check your connection and refresh the page.", demoBtn: "Show sample planes",
 left: "The plane left the area", eta: "Closest in {t} ({d} km)", overNow: "Passing over you now!",
-from: "From", to: "To", photoBy: "Photo: {n}", alt: "Altitude", speed: "Speed", dist: "Distance", relLbl: "Reliability", m: "m", kmh: "km/h", km: "km",
+from: "From", to: "To", alt: "Altitude", speed: "Speed", dist: "Distance", relLbl: "Reliability", m: "m", kmh: "km/h", km: "km",
 dirs: ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"],
 lt1: "under a minute", m1: "1 minute", mN: "{n} minutes", in: "in {t}", now: "now",
 alertLine: "{name} passes over you <b>{when}</b>", alertNear: "{name} passes about {d} km from you <b>{when}</b>", pnOverIn: "{call} passes over you {when}", pnMayIn: "{call} may pass near you {when}", pnNearIn: "{call} passes about {d} km from you {when}", pnOverNow: "{call} is right above you now", pnNearNow: "{call} is passing about {d} km from you now", pnDist: "{km} km away now", pnAlt: "{m} m up · {kmh} km/h", pnChose: "You chose: {c}", pnRoute: "{a} → {b}", infoLabel: "Data sources and map credit", zoomIn: "Zoom in", zoomOut: "Zoom out", areaNote: "The map is outside your data area.", areaBack: "Back to me", statusWait: "Waiting for flight data…", statusDemo: "Demo data", statusFresh: "Updated {s} ago", secs: "{n}s", statusOffline: "Offline · updated {s} ago", statusStale: "Data is from {s} ago — retrying", statusReconnect: "Reconnecting · updated {s} ago", statusPartial: "Some sources are not answering", help: "How it works", recent: "Recent alerts", version: "Version {v}", share: "Share this plane", shareShort: "📤 Share", catsTypes: "Plane types", catsCond: "Conditions", catsOverlap: "One plane can match several types — one selected match is enough to alert.", pushFull: "Phone notifications are full right now (subscriber limit reached). In-app alerts keep working; try again in a few days.",
@@ -465,7 +465,15 @@ function infoFor(a) {
  const c = { A1: "small", A2: "biz", A3: "narrow", A4: "narrow", A5: "wide", A7: "heli" }[a.category] || null;
  return { n: TYPES[a.t] || a.t, en: TYPES[a.t] || title(a.desc) || a.t, e: 0, c };
 }
-const sosFirst = new Map(), ghost = new Map();
+const sosFirst = new Map(), ghost = new Map(DEMO ? [] : Object.entries(store.get("sky-alerted", {})).filter(([, g]) => Date.now() - g?.[0] < 72e5 && Object.values(g[3] || {}).every(x => Array.isArray(x?.stages))));
+let alertedKey = "";
+function keepAlerted() {
+ if (DEMO || globalThis.skyGone) return;
+ const o = {}, put = (h, a, s, ls) => { const at = Math.max(0, ...Object.values(ls || {}).map(x => x.alerted && x.end || 0)); if (at) o[h] = [at, a, s, ls]; else delete o[h]; };
+ for (const [h, g] of ghost) put(h, g[1], g[2], g[3]);
+ for (const [h, p] of planes) put(h, p.alerted, p.alertStages, p.ls);
+ const k = JSON.stringify(o); if (k !== alertedKey) { alertedKey = k; store.set("sky-alerted", o); }
+}
 function sosSeen(a, now, fresh = true) {
  const k = sosOf(a);
  if (!k) { sosFirst.delete(a.hex); return ""; }
@@ -821,11 +829,11 @@ function alertStatusHtml(p) {
  if (c.place) lines.push("📍 " + esc(c.place));
  if (cat) lines.push(esc(t("alertCat", { c: catName(cat) })));
  if (p) {
-lines.push(esc(t("alertNow", { km: p.km.toFixed(1) })));
  if (p.cpaT > 60 && Math.abs(p.cpaKm - p.km) >= 1) lines.push(esc(t("alertPass", { d: p.cpaKm.toFixed(1), when: t("in", { t: mins(p.cpaT) }) })));
 else if (p.cpaT > 0) {}
 else if (p.km <= nearFor(p)) lines.push(esc(t("overNow")));
 else lines.push(esc(t("alertPassed")));
+lines.push(esc(t("alertNow", { km: p.km.toFixed(1) })));
  if (p.km >= 2) lines.push(esc(lookLine(p)));
  } else {
 lines.push(esc(t("alertGone")));
@@ -917,7 +925,7 @@ const EXTRA_MAX = 60, EXTRA_TTL = 30 * 60000;
 function extraGet(hex) {
  let x = EXTRA.get(hex);
  if (x) { EXTRA.delete(hex); EXTRA.set(hex, x); x.at = Date.now(); return x; }
- x = { route: null, photo: null, photoAt: 0, routeAt: 0, at: Date.now() };
+ x = { route: null, routeAt: 0, at: Date.now() };
  EXTRA.set(hex, x);
 while (EXTRA.size > EXTRA_MAX) {
  const oldest = [...EXTRA.keys()].find(k => k !== picked);
@@ -929,7 +937,7 @@ EXTRA.delete(oldest);
 function extraSweep(now = Date.now()) {
  for (const [hex, x] of EXTRA) if (hex !== picked && now - (x.at || 0) > EXTRA_TTL) EXTRA.delete(hex);
 }
-function loadExtra(hex, bare) {
+function loadExtra(hex) {
  const p = planes.get(hex);
  if (!p) return;
  const x = extraGet(hex);
@@ -940,7 +948,6 @@ function loadExtra(hex, bare) {
  }
  const redraw = () => { if (picked === hex) { drawExtra(); drawSheet(); trailDirty = true; drawTrackSoon(); } };
  const now = Date.now(), retryMs = 60000;
- if (!bare) loadPhoto(hex, redraw);
  const call = (p.call || "").toUpperCase();
  if (x.routeCall && x.routeCall !== call) { x.route = null; x.noRoute = false; x.routeAt = 0; }
 x.routeCall = call;
@@ -953,11 +960,10 @@ fetch(`${API_URL.replace(/\/$/, "")}/route?call=${call}`, { signal: globalThis.A
 function drawExtra() {
  const box = $("sheet").querySelector(".extra");
  if (!box) return;
- const ph = EXTRA.get(picked)?.photo, off = globalThis.srcOff?.("Planespotters");
- const html = ph && !off ? `<figure class="photo"><a href="${esc(ph.link)}" target="_blank" rel="noopener"><img src="${esc(ph.src)}" alt="${esc(label(planes.get(picked) || { hex: picked }))}"></a><figcaption>${esc(t("photoBy", { n: ph.by }))}</figcaption></figure>` : off && planes.get(picked) ? `<figure class="photo"><svg class="npl" viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${SELECTED_COLOR}">${planeShape(planes.get(picked))}</svg></figure>` : "";
+ const p = planes.get(picked), html = p ? `<figure class="photo"><svg class="npl" viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${SELECTED_COLOR}">${planeShape(p)}</svg></figure>` : "";
  if (box.dataset.k !== html) { box.dataset.k = html; box.innerHTML = html; }
 }
-function unpick() { picked = null; alertCtx = null; pendingFocus = null; following = false; $("sheet").hidden = true; document.body.classList.remove("sheet-open"); trailDirty = true; tick(); checkArea(); }
+function unpick() { picked = tracked = null; globalThis.clearTrack?.(); alertCtx = null; pendingFocus = null; following = false; $("sheet").hidden = true; document.body.classList.remove("sheet-open"); trailDirty = true; tick(); checkArea(); }
 $("sheet").addEventListener("click", e => {
 if (e.target.closest(".x")) { unpick(); focusBack(); return; }
 if (e.target.closest(".smore")) { smOpen = !smOpen; drawSheet(); return; }
@@ -1191,6 +1197,7 @@ p.ls = p.ls || {};
  const stage = alertStageDue({ ...p, ...g }, lead, nk, st.stages) || (sosDue ? "sos" : null);
  if (!stage) continue;
  if (!sosDue && !st.stages.length && now - st.alerted < alertCooldown(p.kmh, p.motionKnown)) continue;
+st.end = Math.ceil(now / 6e4 + (p.motionKnown && p.kmh >= 200 ? Math.max(0, g.cpaT || 0) / 60 + 4 : 120)) * 6e4 - 72e5;
 due.push({ loc, g, st, stage, sosDue });
  }
  if (!due.length) continue;
@@ -1214,6 +1221,7 @@ pend.push([d.g.km+(p.motionKnown&&d.g.cpaT<=0?1e4:0),()=>d.st.q=showAlert(p,cat,
  }
  }
 pend.sort((a,b)=>a[0]-b[0]).forEach(x=>{try{x[1]()}catch(e){setTimeout(()=>{throw e})}});
+keepAlerted();
 }
 function alertWording(p, when, soon, g = p) {
  const d = soon ? g.cpaKm : g.km;
@@ -1264,7 +1272,7 @@ let alertOver = 0, alertSos = 0, calm=Date.now()+6e4,calmTo={};
 const popped=new Set,calmed=(p,g,l)=>{const n=Date.now(),k=l?.id;if(DEMO||document.hidden||p.sos||p.followed||n>calm||popped.has(p.hex+k)||g.km<=OVER_KM&&!(p.motionKnown&&g.cpaT<=0))return;if(n<calmTo[k])return 1;calmTo[k]=n+1e4;popped.add(p.hex+k)};
 function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
  const b = document.createElement("div");
-b.className = "alert" + (p.sos ? " sos" : stage === "over" ? " over" : ""); b.dataset.hex = p.hex;
+b.className = "alert" + (p.sos ? " sos" : stage === "over" ? " over" : ""); b.dataset.hex = p.hex; b.__a = [p, g, loc];
  if (p.sos) b.setAttribute("role", "alert");
 b.innerHTML = `<button class="alert-main"><span aria-hidden="true"><svg viewBox="-10 -10 20 20" width="22" height="22">${planeShape(p)}</svg></span><span class="alert-txt">${p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b> ` : ""}<bdi>${esc(loc?.name || t("myLoc"))}</bdi><br>${alertWording(p, when, soon, g)}${g.km >= 2 ? "<br>" + esc(t("look", { d: dir(g.bearing) })) : ""}</span></button><button class="alert-x" aria-label="${esc(t("dismiss"))}">✕</button>`;
  const ctx = ctxOf(p, cat, g, loc); alertCtxByHex.delete(p.hex); alertCtxByHex.set(p.hex, ctx); if (alertCtxByHex.size > 50) alertCtxByHex.delete(alertCtxByHex.keys().next().value);
@@ -1518,7 +1526,7 @@ else { closeLists(); if (hadFocus) focusBack(el.id === "alerts-sheet" ? "nav-ale
 let drag = null;
 addEventListener("touchstart", e => {
  const el = e.target.closest?.(".sheet"); if (!el || !SWIPE_SHEETS.includes(el.id) || e.touches.length !== 1) return;
- if (e.target.closest(".x,.photo a")) return;
+ if (e.target.closest(".x")) return;
  const y = e.touches[0].clientY, top = el.getBoundingClientRect().top;
  if (y - top > GRAB_PX && !el.classList.contains("min")) return;
 drag = { el, y0: y, dy: 0 };
@@ -1650,8 +1658,8 @@ else note(t("focusGone"), false, "explain");
 }
 function saveRecent(p, cat, ctx) {
  const list = store.get("sky-recent", []);
-list.unshift({ hex: p.hex, name: label(p), type: typeName(p), cat: cat.id, place: ctx?.place || "", at: Date.now(), km: ctx?.km, cpaKm: ctx?.cpaKm, bearing: ctx?.bearing });
-store.set("sky-recent", list.slice(0, 30));
+list.unshift({ hex: p.hex, name: label(p), type: typeName(p), cat: cat.id, place: ctx?.place || "", at: Date.now(), km: ctx?.km, cpaKm: ctx?.cpaKm, bearing: ctx?.bearing, sos: p.sos || undefined });
+store.set("sky-recent", list.slice(0, 60));
 }
 function albumGet() { const a = store.get("sky-album", {}); return a && typeof a === "object" && !Array.isArray(a) ? a : {}; }
 function albumAdd(p) {
@@ -1691,12 +1699,6 @@ $("area-note").hidden = following || !$("sheet").hidden || movedKm(me, [c.lat, c
 }
 map.on("moveend", checkArea);
 $("area-back").addEventListener("click", () => map.setView(me, Math.max(map.getZoom(), 9)));
-function loadPhoto(hex, redraw) {
- if (DEMO || globalThis.srcOff?.("Planespotters") || !/^[0-9a-f]{6}$/.test(hex)) return;
- const x = extraGet(hex), now = Date.now();
- if (x.photo || now - x.photoAt <= 3e5) return;
-x.photoAt = now; extra().then(() => fetchPhoto(hex, x, redraw)).catch(() => {});
-}
 document.body.classList.toggle("nolabels", !S.labels);
 applyLang();
 const map0 = () => base || setLayer(S.layer);

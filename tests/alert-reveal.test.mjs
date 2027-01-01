@@ -116,3 +116,8 @@ test("a short gap that has nothing to do with the pass does not make a turned-aw
     assert.ok(min > near); s.show(); assert.match(b.txt.innerHTML, /notComing/, t);
   }
 });
+test("an alert that came before ui8.js was loaded gets the same wording and keeps updating", () => {
+  const s = setup({ voice: true, late: true }), p = s.plane({ km: 40, gs: 300, x: 1 }), b = s.alert(p); assert.doesNotMatch(b.txt.innerHTML, /willPass/);
+  s.loadUi8(); s.flush(); assert.match(b.txt.innerHTML, /willPass 0 40 km fromYou · S/); assert.match(b.txt.innerHTML, /in 4m/);
+  s.hide(); s.fly(120); s.show(); assert.match(b.txt.innerHTML, /in 2m/); assert.ok(typeof b.__say === "function");
+});

@@ -66,7 +66,7 @@ test("a stale load response does not overwrite a newer one", async () => {
   assert.deepEqual(ingested, [["fresh"]]);
 });
 
-test("loadExtra retries missing route/photo after a few minutes, not immediately", async () => {
+test("loadExtra retries a missing route after a few minutes, not immediately", async () => {
   const fetched = [];
   const EXTRA = new Map();
   const planes = new Map([["abc123", { hex: "abc123", call: "ELY517" }]]);
@@ -75,22 +75,19 @@ test("loadExtra retries missing route/photo after a few minutes, not immediately
     drawExtra: () => {}, drawSheet: () => {}, drawTrack: () => {},
     fetch: async url => { fetched.push(url); return { ok: true, json: async () => ({ route: null, photos: [] }) }; }
   };
-  sandbox.extraGet = hex => { let x = EXTRA.get(hex); if (!x) { x = { route: null, photo: null, photoAt: 0, routeAt: 0, at: Date.now() }; EXTRA.set(hex, x); } return x; };
-  const lazy = await readFile(new URL("../extra.js", import.meta.url), "utf8"), at = lazy.indexOf("function fetchPhoto(");
-  sandbox.fetchPhoto = vm.runInNewContext(lazy.slice(at, lazy.indexOf("\n}\n", at) + 3) + "fetchPhoto;", sandbox); sandbox.extra = async () => {};
-  sandbox.loadPhoto = extractFn("loadPhoto", sandbox);
+  sandbox.extraGet = hex => { let x = EXTRA.get(hex); if (!x) { x = { route: null, routeAt: 0, at: Date.now() }; EXTRA.set(hex, x); } return x; };
   const loadExtra = extractFn("loadExtra", sandbox);
   loadExtra("abc123");
   await new Promise(r => setImmediate(r));
-  assert.equal(fetched.length, 2); // תמונה + מסלול
+  assert.equal(fetched.length, 1);
   loadExtra("abc123"); // מיד שוב: לא מנסים שוב
   await new Promise(r => setImmediate(r));
-  assert.equal(fetched.length, 2);
+  assert.equal(fetched.length, 1);
   const x = EXTRA.get("abc123");
-  x.photoAt -= 6 * 60000; x.routeAt -= 6 * 60000;
+  x.routeAt -= 6 * 60000;
   loadExtra("abc123"); // אחרי כמה דקות: מנסים שוב את מה שחסר
   await new Promise(r => setImmediate(r));
-  assert.equal(fetched.length, 4);
+  assert.equal(fetched.length, 2);
 });
 
 test("infoFor does not default unknown types to narrow; ingest rejects position jumps", () => {

@@ -44,36 +44,25 @@ test("9 sun/moon position: winter noon over Tel Aviv, night below horizon, moon 
   assert.equal(Math.round(api.sepDeg({ az: 90, alt: 30 }, { az: 90, alt: 30 })), 0);
 });
 
-test("9 photo scan finds a plane crossing the sun and ignores stale/unknown motion", async () => {
+test("SCAN-71: only a plane near the moon is offered; near the sun nothing is, at any hour of daylight", async () => {
   const { api } = await load();
-  const now = Date.UTC(2026, 11, 20, 8, 0); // בוקר, שמש למעלה
-  const sun = api.sunPos(ME[0], ME[1], now);
-  assert.ok(sun.alt > 5, "sun up " + sun.alt);
-  const horizKm = 3 / Math.tan(sun.alt * Math.PI / 180), az = sun.az * Math.PI / 180;
-  const p = plane({ lat: ME[0] + Math.cos(az) * horizKm / 111, lon: ME[1] + Math.sin(az) * horizKm / 94, km: horizKm });
-  const r = api.photoScan([p], ME, now);
-  assert.equal(r.hits.length, 1);
-  assert.equal(r.hits[0].body, "sun");
-  assert.ok(r.hits[0].sep < 2, "sep " + r.hits[0].sep);
-  assert.equal(api.photoScan([plane({ trackKnown: false })], ME, now).hits.length, 0);
-  assert.equal(api.photoScan([plane({ km: 200 })], ME, now).hits.length, 0);
-  // גוף בזמן החיזוי: מטוס נייח היכן שהשמש תהיה בעוד 15 דק׳ — הפגיעה בסוף החלון, לא ב-now
-  const later = api.sunPos(ME[0], ME[1], now + 900000), azL = later.az * Math.PI / 180;
-  const hL = 3 / Math.tan(later.alt * Math.PI / 180);
-  const still = plane({ kmh: 0, lat: ME[0] + Math.cos(azL) * hL / 111, lon: ME[1] + Math.sin(azL) * hL / 94, km: hL });
-  const rL = api.photoScan([still], ME, now);
-  assert.equal(rL.hits[0]?.body, "sun"); assert.ok(rL.hits[0].t >= 800, "best at prediction time, t=" + rL.hits[0]?.t);
-  // סף תצוגה: רחוק מהשמש = אין "הכי קרוב" מטעה
-  const opp = plane({ kmh: 0, lat: ME[0] - Math.cos(az) * horizKm / 111, lon: ME[1] - Math.sin(az) * horizKm / 94, km: horizKm });
-  assert.equal(api.photoScan([opp], ME, now).best, null);
-  // סף גוף: שמש מתחת לאופק לא נותנת פגיעת שמש גם אם המטוס בדיוק בכיוונה
-  let set = null;
-  for (let h = 12; h < 24 && !set; h += 0.05) { const t = Date.UTC(2026, 11, 20) + h * 3600000;
-    const sp = api.sunPos(ME[0], ME[1], t); if (sp.alt < -0.3 && sp.alt > -1.5) set = { t, sp }; }
-  assert.ok(set, "found just-after-sunset");
-  const azS = set.sp.az * Math.PI / 180, hS = 3 / Math.tan(2 * Math.PI / 180);
-  const low = plane({ kmh: 0, lat: ME[0] + Math.cos(azS) * hS / 111, lon: ME[1] + Math.sin(azS) * hS / 94, km: 50 });
-  assert.equal(api.photoScan([low], ME, set.t).hits.filter(x => x.body === "sun").length, 0, "sun below horizon, no photo hit");
+  const at = (b, more = {}) => { const h = 3 / Math.tan(b.alt * Math.PI / 180), az = b.az * Math.PI / 180; return plane({ kmh: 0, km: Math.min(h, 80), lat: ME[0] + Math.cos(az) * h / 111, lon: ME[1] + Math.sin(az) * h / 94, ...more }); };
+  let moonUp = 0, sunUp = 0, far = 0;
+  for (let h = 0; h < 24 * 28; h += 3) {
+    const t = Date.UTC(2026, 11, 20) + h * 36e5, sun = api.sunPos(ME[0], ME[1], t), moon = api.moonPos(ME[0], ME[1], t);
+    if (sun.alt > 5) { sunUp++; const r = api.photoScan([at(sun)], ME, t); assert.equal(r.hits.length, 0, "sun at " + new Date(t).toISOString()); assert.equal(r.best, null); }
+    if (moon.alt > 15 && moon.illum > 0.13) { moonUp++; const r = api.photoScan([at(moon)], ME, t); assert.equal(r.hits.length, 1); assert.ok(r.hits[0].t <= 900, "only 15 minutes ahead"); assert.ok(r.hits[0].sep < 2, "sep " + r.hits[0].sep); assert.ok(api.sepDeg(sun, { az: r.hits[0].az, alt: r.hits[0].el }) > 30, "never close to the sun");
+      if (!far && moon.alt < 50) { far = 1; assert.equal(api.photoScan([at(moon, { trackKnown: false })], ME, t).hits.length, 0); assert.equal(api.photoScan([at(moon, { km: 200 })], ME, t).hits.length, 0); assert.equal(api.photoScan([at({ az: moon.az + 180, alt: moon.alt })], ME, t).best, null, "far from the moon"); } }
+    if (moon.alt < -8) assert.equal(api.photoScan([at({ az: moon.az, alt: 2 })], ME, t).hits.length, 0, "moon below the horizon");
+  }
+  assert.ok(far && sunUp > 50 && moonUp > 30, `${sunUp} ${moonUp}`);
+});
+test("SCAN-71: the board does not mention looking at the sun, and kids mode has no look-at-the-sky part", async () => {
+  const { api, sb } = await load({ planes: new Map([["a", plane()]]) });
+  for (const [lang, head, bad] of [["he", "מול הירח", /מול השמש|מהשמש|השמש עכשיו/], ["en", "In front of the moon", /sun or moon|from the sun|The sun is now/]]) {
+    sb.S.lang = lang; sb.window.skyUi8 = undefined; const h = api.boardHtml(null); assert.ok(h.includes(head)); assert.doesNotMatch(h, bad);
+    sb.window.skyUi8 = { kidMode: () => true }; assert.ok(!api.boardHtml(null).includes(head), "kids");
+  }
 });
 
 test("10 clouds: LCL base estimate and hidden/maybe/dim verdicts, no data means no verdict", async () => {
@@ -200,11 +189,11 @@ test("14 ICS: valid calendar file, escaping, folding, reminder; event choice ove
 test("board renders all four sections in Hebrew and English; sheet line only when relevant", async () => {
   const { api, sb } = await load({ planes: new Map([["a", plane()]]) });
   const he = api.boardHtml({ total: 85, low: 80, mid: 10, high: 0, base: 1000 });
-  for (const s of ["מול השמש", "עננות", "רעש חזוי", "המסלול בנתב", "i4-rwy-sw"]) assert.ok(he.includes(s), s);
+  for (const s of ["מול הירח", "עננות", "רעש חזוי", "המסלול בנתב", "i4-rwy-sw"]) assert.ok(he.includes(s), s);
   assert.doesNotMatch(he, /עכשיו [א-ת],/, "direction is a word, not one letter");
   sb.S.lang = "en";
   const en = api.boardHtml(null);
-  for (const s of ["sun or moon", "Clouds", "Predicted noise", "Runway at Ben Gurion", "No cloud data"]) assert.ok(en.includes(s), s);
+  for (const s of ["In front of the moon", "Clouds", "Predicted noise", "Runway at Ben Gurion", "No cloud data"]) assert.ok(en.includes(s), s);
   sb.S.lang = "he";
   assert.match(sb.window.skyLine4(plane({ cpaT: 300, cpaKm: 2 })), /רעש חזוי|במעבר בעוד/);
   assert.equal(sb.window.skyLine4(plane({ cpaT: -1, cpaKm: 40 })), "", "nothing to say, no warehouse line");

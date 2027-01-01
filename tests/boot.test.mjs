@@ -251,9 +251,9 @@ test("boot: returning Hebrew user with live data sees count, sources and RTL", a
   assert.match(b.getEl("status").textContent, /adsb\.fi, adsb\.lol/);
   assert.ok(b.markers.length >= 2, "סמן מיקום + סמן מטוס נוצרו");
   // פתיחת כרטיס בקוד השלם: פונקציה שהוגדרה בטעות בתוך פונקציה אחרת נופלת כאן (2.60.0)
-  const lg = b.sandbox.L.layerGroup; Object.assign(b.sandbox.L, { circleMarker: b.sandbox.L.polyline, layerGroup: (...a) => Object.assign(lg(...a), { getLayers: () => [] }) }); await b.run("more.js"); await b.run("extra.js"); vm.runInContext('lazyJs["more.js"] = lazyJs["extra.js"] = Promise.resolve(); pick("4ca123"); wipeData; fetchPhoto', b.sandbox); await b.flush();
+  const lg = b.sandbox.L.layerGroup; Object.assign(b.sandbox.L, { circleMarker: b.sandbox.L.polyline, layerGroup: (...a) => Object.assign(lg(...a), { getLayers: () => [] }) }); await b.run("more.js"); await b.run("extra.js"); vm.runInContext('lazyJs["more.js"] = lazyJs["extra.js"] = Promise.resolve(); pick("4ca123"); wipeData', b.sandbox); await b.flush();
   assert.match(b.getEl("sheet").innerHTML, /class="extra"/);
-  assert.ok(b.fetches.some(u => u.includes("planespotters")), "the photo is asked for");
+  assert.ok(!b.fetches.some(u => /planespotters|plnspttrs/.test(u)), "SCAN-A: opening a card asks no one for a photo, also before the server answered what is off");
 });
 
 test("boot: Leaflet missing fails honestly with retry, not a stuck loading screen", async () => {

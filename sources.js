@@ -10,8 +10,7 @@
       ["Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0", "https://flyitalyadsb.com", "https://creativecommons.org/licenses/by-sa/4.0/", ["מיקומי מטוסים בזמן אמת", "Live aircraft positions"], ["CC BY-SA 4.0. הנתונים מעובדים", "CC BY-SA 4.0. Data is processed"]]]],
     [["פרטי טיסות", "Flight details"], [
       ["adsbdb", "https://www.adsbdb.com", "https://github.com/mrjackwills/adsbdb", ["מאיפה ולאן. נתוני המסלולים הם עבודה של David Taylor, Edinburgh ו-Jim Mason, Glasgow", "Where from and where to. The flight route data is the work of David Taylor, Edinburgh and Jim Mason, Glasgow"], SITE],
-      ["data.gov.il", "https://data.gov.il", "https://data.gov.il/he/terms-of-use", ["לוח הטיסות של נתב\"ג, מרשות שדות התעופה", "The Ben Gurion flight board, from the Israel Airports Authority"], ["מסומן במאגר כפתוח (Other Open), לפי תנאי האתר", "Marked as open in the dataset (Other Open), under the site's terms"]],
-      ["Planespotters.net", "https://www.planespotters.net", "https://www.planespotters.net/photo/api", ["תמונות מטוסים. הזכויות של הצלם, ששמו מופיע ליד התמונה", "Plane photos. © the photographer named next to each photo"], SITE]]],
+      ["data.gov.il", "https://data.gov.il", "https://data.gov.il/he/terms-of-use", ["לוח הטיסות של נתב\"ג, מרשות שדות התעופה", "The Ben Gurion flight board, from the Israel Airports Authority"], ["מסומן במאגר כפתוח (Other Open), לפי תנאי האתר", "Marked as open in the dataset (Other Open), under the site's terms"]]]],
     [["מפות", "Maps"], [
       ["GeoNames", "https://www.geonames.org", "https://creativecommons.org/licenses/by/4.0/", ["שמות יישובים ומיקומם, לחיפוש יישוב. הרשימה קוצרה ותוקנה", "Town names and places, for the town search. The list was shortened and corrected"], ["CC BY 4.0", "CC BY 4.0"]],
       ["© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright", "https://opendatacommons.org/licenses/odbl/1-0/", ["מפת גיבוי כששאר המפות לא זמינות", "Fallback map when the other maps are unavailable"], ["ODbL 1.0", "ODbL 1.0"]],
@@ -33,8 +32,8 @@
   // שואלים את השרת מה כבוי ואם יש מפתח מפה, כמו שהמפה שואלת. עד שיש תשובה, או כשאין, הקרדיט של המפות מוצג
   let known = false;
   const off = k => (known || (k !== "Esri" && k !== "CARTO")) && globalThis.srcOff?.(k);
-  const draw = () => document.getElementById("body").innerHTML = `<p>${["הנתונים, המפות והתמונות מגיעים מהמקורות האלה. תודה להם.", "The data, maps and photos come from these sources. Thank you to all of them."][n]}</p>`
-    + G.map(([h, rows]) => [h, rows.filter(([name]) => !["adsb.fi", "adsb.lol", "FlyItalyADSB", "adsbdb", "data.gov.il", "Planespotters", "Open-Meteo", "CelesTrak", "Esri", "CARTO", "OpenStreetMap"].some(k => name.includes(k) && off(k)))]).filter(([, rows]) => rows.length).map(([h, rows]) => `<h2>${h[n]}</h2><ul class="src">${rows.map(([name, home, terms, use, lic]) => `<li><a href="${home}"${ext(home)}><bdi>${name}</bdi></a><br>${use[n]}.<br>${["רישיון", "License"][n]}: <a href="${terms}"${ext(terms)}>${lic[n]}</a></li>`).join("")}</ul>`).join("")
+  const draw = () => document.getElementById("body").innerHTML = `<p>${["הנתונים והמפות מגיעים מהמקורות האלה. תודה להם.", "The data and maps come from these sources. Thank you to all of them."][n]}</p>`
+    + G.map(([h, rows]) => [h, rows.filter(([name]) => !["adsb.fi", "adsb.lol", "FlyItalyADSB", "adsbdb", "data.gov.il", "Open-Meteo", "CelesTrak", "Esri", "CARTO", "OpenStreetMap"].some(k => name.includes(k) && off(k)))]).filter(([, rows]) => rows.length).map(([h, rows]) => `<h2>${h[n]}</h2><ul class="src">${rows.map(([name, home, terms, use, lic]) => `<li><a href="${home}"${ext(home)}><bdi>${name}</bdi></a><br>${use[n]}.<br>${["רישיון", "License"][n]}: <a href="${terms}"${ext(terms)}>${lic[n]}</a></li>`).join("")}</ul>`).join("")
     + `<p class="hint">${["הנתונים עלולים להיות חסרים או לאחר. לא לניווט.", "Data can be missing or late. Not for navigation."][n]}</p>`;
   draw();
   fetch("/api/map-config", { cache: "no-store", signal: AbortSignal.timeout?.(6000) }).then(r => r.ok ? r.json() : Promise.reject())

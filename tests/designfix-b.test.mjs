@@ -33,11 +33,10 @@ test("type scale is closed: 6 steps + lead/hero tokens, 12px floor, no raw font-
     fluid += (s.match(/font-size:(?:clamp|min)\(/g) || []).length;
   }
   assert.ok(fluid <= 5, `fluid display sizes (clock/class board) capped at 5, found ${fluid}`);
-  // plane label and photo credit sit on the 12px floor, not below
+  // plane label sits on the 12px floor, not below
   const [style, ui8] = await Promise.all([read("style.css"), read("ui8.css")]);
   assert.match(style, /\.ac \.cs b\{font-size:var\(--fs-1\)/);
   assert.match(style, /\.ac \.cs i\{font-size:var\(--fs-1\)/);
-  assert.match(style, /\.photo figcaption\{[^}]*font-size:var\(--fs-1\)/);
   assert.match(ui8, /\.credit\{[^}]*font-size:var\(--fs-1\)/);
   assert.match(ui8, /\.near-km small\{[^}]*font-size:var\(--fs-1\)/);
 });

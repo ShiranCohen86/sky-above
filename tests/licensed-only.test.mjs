@@ -16,7 +16,7 @@ const get = (p, f) => handleApi(new Request("https://x.example" + p, { headers: 
 test("the switch is off in the shipped config, and an approved source comes back by deleting its name", async () => {
   const g = {}; new Function("globalThis", "with (globalThis) {" + await read("config.js") + "}")(g);
   assert.equal(g.LICENSED_ONLY, false); assert.equal(g.srcOff("adsb.fi"), false);
-  g.LICENSED_ONLY = true; for (const n of ["adsb.fi", "adsbdb", "Planespotters", "Open-Meteo", "Esri"]) assert.equal(g.srcOff(n), true, n);
+  g.LICENSED_ONLY = true; for (const n of ["adsb.fi", "adsbdb", "Open-Meteo", "Esri"]) assert.equal(g.srcOff(n), true, n);
   for (const n of ["adsb.lol", "FlyItalyADSB", "CelesTrak", "data.gov.il"]) assert.equal(g.srcOff(n), false, n);
   g.NEEDS_OK = g.NEEDS_OK.filter(n => n !== "adsbdb"); assert.equal(g.srcOff("adsbdb"), false);
   g.ESRI_KEY = "k"; assert.equal(g.srcOff("Esri"), false);
@@ -55,9 +55,7 @@ test("map: without a key every layer is the OSM fallback, never Esri without a t
 test("a layer that was removed falls back to the default map", () => {
   assert.match(layerRun("topo").made[0][0], /tile\.openstreetmap/); // בלי מפתח גם ברירת המחדל היא OSM
 });
-test("card: no photo request, and a drawing of the model instead", () => off(() => {
-  const calls = []; new Function("DEMO", "extra", "extraGet", cut("\nfunction loadPhoto(", "\n}\n") + "\n}\n" + 'loadPhoto("abc123");')(false, async () => { calls.push("photo"); }, () => ({ photoAt: 0 }));
-  assert.deepEqual(calls, []);
+test("card: a drawing of the model, no photo", () => off(() => {
   const box = { dataset: {}, innerHTML: "" };
   new Function("$", "EXTRA", "picked", "planes", "planeShape", "SELECTED_COLOR", "esc", "label", "t", cut("function drawExtra()", "function unpick()") + "drawExtra();")(() => ({ querySelector: () => box }), new Map(), "abc123", new Map([["abc123", {}]]), () => "<path d='M0 0'/>", "#f00", x => x, () => "", k => k);
   assert.match(box.innerHTML, /<svg[^>]*>.*<path/);
@@ -134,8 +132,8 @@ test("map: when every layer fails it goes back to the chosen one, says so once a
   now += 36e5; nav.onLine = false; await failAll(); assert.equal(notes.length, 1, "no message without a network");
   nav.onLine = true; wins.online(); assert.equal(built > b, true, "tries again as soon as the network is back"); await failAll(); assert.equal(notes.length, 2, "and explains when the map is still down");
 });
-test("after an update an old copy of a lazy file cannot break deletion or photos", async () => {
+test("after an update an old copy of a lazy file cannot break deletion", async () => {
   const [ex, more, sw] = await Promise.all(["extra.js", "more.js", "sw.js"].map(read));
-  for (const f of ["wipeData", "fetchPhoto", "mapNote"]) { assert.match(ex, new RegExp("\\nfunction " + f + "\\(|\\nasync function " + f + "\\(")); assert.ok(!more.includes("function " + f), f + " is not in a file older versions already cached"); }
-  assert.match(app, /await extra\(\); await wipeData\(\)/); assert.match(app, /extra\(\)\.then\(\(\) => fetchPhoto/); assert.match(sw, /LAZY = new Set\(\["more\.js", "extra\.js"/);
+  for (const f of ["wipeData", "mapNote"]) { assert.match(ex, new RegExp("\\nfunction " + f + "\\(|\\nasync function " + f + "\\(")); assert.ok(!more.includes("function " + f), f + " is not in a file older versions already cached"); }
+  assert.match(app, /await extra\(\); await wipeData\(\)/); assert.match(sw, /LAZY = new Set\(\["more\.js", "extra\.js"/);
 });
