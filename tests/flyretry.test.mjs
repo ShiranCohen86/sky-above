@@ -32,7 +32,7 @@ test("every try goes through the same quota, and when it is used up there is no 
 });
 test("asked to wait 0 seconds: still one second, never at once", async () => { const x = rig([no(503, 0), ok]); await x.hub.get(); assert.deepEqual(x.slept, [1000]); });
 test("no try when the source did not say how long, asked for long, or was slow to refuse", async () => {
-  for (const [a, o] of [[no(503, null)], [no(503, "soon")], [no(503, 6)], [no(503, 3600)], [no(503, 2), { slow: 3500 }]]) { const x = rig([a, ok], o); await x.hub.get(); assert.equal(x.asked, 1); assert.deepEqual(x.slept, []); }
+  for (const [a, o] of [[no(503, null)], [no(503, "soon")], [no(503, 6)], [no(503, 3600)], [no(503, 2), { slow: 3500 }], [no(503, 4), { slow: 500 }]]) { const x = rig([a, ok], o); await x.hub.get(); assert.equal(x.asked, 1); assert.deepEqual(x.slept, []); }
 });
 test("no try after any other failure", async () => {
   const die = name => () => { throw Object.assign(new Error("x"), { name }); };
