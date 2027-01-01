@@ -85,7 +85,7 @@ test("an expired device, a server that forgot, and two kinds together do not los
   }
   const s = db(), h = hubOn(s); await h.key(); s.map.set("adminsub:a", sub("good")); down = true; await h.limitsAdd({ err: "cpu" }); down = false; got.good = 0;
   for (let i = 0; i < 4; i++) await hubOn(s).limitsAdd({}); assert.equal(got.good, 1, "the server forgot, the store did not");
-  down = true; await h.limitsAdd({ err: "sub" }); got.good = 0; for (let i = 0; i < 40; i++) await hubOn(s).limitsAdd({ err: "sub" }); assert.equal(got.good, 5, "five retries, then it stops");
+  down = true; await hubOn(s).limitsAdd({ err: "sub" }); got.good = 0; for (let i = 0; i < 40; i++) await hubOn(s).limitsAdd({ err: "sub" }); assert.equal(got.good, 5, "five retries, then it stops");
   const two = db(), m = fresh(); await addLimits(two, m, {}, T); await unsent(two, m, "cpu", T); await unsent(two, m, "sub", T); assert.deepEqual((await addLimits(two, m, {}, T)).map(x => x.err), ["cpu", "sub"]); assert.deepEqual(await addLimits(two, m, {}, T), []);
   const at = Date.parse("2027-01-04T18:00:00Z"), back = Date.parse("2027-01-05T00:01:00Z"), rec = e => db(new Map([["cf", { at, d: {}, told: "", err: { [e]: "2027-01-04" } }]]));
   assert.deepEqual([await addLimits(rec("cpu"), fresh(), {}, back), await addLimits(rec("write"), fresh(), {}, back)], [[{ err: "stop" }], []]);
