@@ -311,6 +311,17 @@ async function sharePlane(hex) {
   } finally { if (btn) btn.disabled = false; }
 }
 
+// שורה אחת לכל מטוס, מקום ומעבר, עם מה שהיה בשלב האחרון (SCAN-C). מעבר הוא עד 20 דקות מההתראה הראשונה שלו (f)
+// ועד האחרונה, כדי שמטוס שחוזר שוב ושוב לא יתאחד לשורה אחת. "המיקום שלי" הוא אותו מקום בשתי השפות
+function foldRecent(l) {
+  const o = [], at = x => x.place === TXT.he.myLoc || x.place === TXT.en.myLoc ? "" : x.place;
+  for (const x of l.sort((a, b) => b.at - a.at)) {
+    const y = o.find(y => y.hex === x.hex && at(y) === at(x) && y.at - (x.f || x.at) < 12e5);
+    if (!y) { o.push({ ...x }); continue; }
+    y.f = Math.min(y.f || y.at, x.f || x.at); y.sos ||= x.sos; if (x.cat === "sos") y.cat = "sos";
+  }
+  return o.slice(0, 30);
+}
 async function drawRecent() {
   const box = $("recent"); if (!box) return;
   let list = DEMO ? [...(window.__demoRecent || [])] : store.get("sky-recent", []);
@@ -321,8 +332,7 @@ async function drawRecent() {
       list = [...swList, ...list];
     }
   } catch {}
-  // שורה אחת לכל מטוס, מקום ומעבר, עם מה שהיה בשלב האחרון (SCAN-C). כפילויות שכבר נשמרו מתאחדות כאן
-  list = typeof foldRecent === "function" ? foldRecent(list) : list.slice(0, 30); if (!DEMO) store.set("sky-recent", list);
+  list = foldRecent(list); if (!DEMO) store.set("sky-recent", list);
   const two = (h, e) => S.lang === "he" ? h : e;
   const farOf = r => !Number.isFinite(r.km) ? "" : " · " + (r.km - r.cpaKm >= 1 ? two("יעבור במרחק {d} ק\"מ · ", "Will pass {d} km from you · ").replace("{d}", r.cpaKm) : "") + two("בזמן ההתראה {k} ק\"מ", "{k} km at alert time").replace("{k}", r.km);
   // סריקה 6, 90: תאריך כשזה לא היום, הסיבה (מה בחרת), ובמצב ריק לאן להמשיך

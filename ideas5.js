@@ -219,12 +219,12 @@
   // מה פתוח מעל המפה, לפי הכפתור שפותח אותו. "עכשיו" ראשון, כי ההתראות נפתחות מעליו
   const opened = () => [[document.body.classList.contains("now-on"), "nav-closest"], [$("discover") && !$("discover").hidden, "nav-disc"], [!$("alerts-sheet").hidden, "nav-alerts"], [!$("nearlist").hidden, "count"]].filter(x => x[0]).map(x => x[1]);
   // הכלי הפתוח, לפי השם שבו נפתח ("skytool"). החלון שלו הוא זה שנוסף אחרי שנפתח, וכשהוא נסגר אין למה לחזור.
-  // מצלמה לא נפתחת לבד, ו-#wall נשמר בכתובת
+  // כלי חדש מבטל את החיפוש של הקודם. מצלמה והקראה לא נפתחות לבד, ו-#wall נשמר בכתובת
   const TOOLBOX = ".modal-backdrop.i2,.tlvboard,#album-sheet,#kids-panel,.i6-cd", shownNow = () => [...document.querySelectorAll(TOOLBOX)].filter(x => x.isConnected && !x.hidden);
-  let tool = null;
+  let tool = null, toolN = 0;
   addEventListener("skytool", e => {
-    const was = shownNow(), look = n => { const x = shownNow().find(x => !was.includes(x)); if (x) tool = { id: e.detail, x }; else if (n < 40) setTimeout(look, 150, n + 1); };
-    tool = null; if (e.detail !== "i2:camera") setTimeout(look, 0, 0);
+    const was = shownNow(), my = ++toolN, look = n => { if (my !== toolN) return; const x = shownNow().find(x => !was.includes(x)); if (x) tool = { id: e.detail, x }; else if (n < 40) setTimeout(look, 150, n + 1); };
+    tool = null; if (!/^(i2:camera|i6:say)$/.test(e.detail)) setTimeout(look, 0, 0);
   });
   const toolOn = () => tool && tool.x.isConnected && !tool.x.hidden ? tool.id : document.querySelector(".tlvboard") ? "tlv" : !$("album-sheet").hidden ? "album" : ""; // ללוח ולאלבום יש עוד כפתורים
   function keepView() {

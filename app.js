@@ -465,11 +465,11 @@ function infoFor(a) {
  const c = { A1: "small", A2: "biz", A3: "narrow", A4: "narrow", A5: "wide", A7: "heli" }[a.category] || null;
  return { n: TYPES[a.t] || a.t, en: TYPES[a.t] || title(a.desc) || a.t, e: 0, c };
 }
-const sosFirst = new Map(), ghost = new Map(DEMO ? [] : Object.entries(store.get("sky-alerted", {})).filter(([, g]) => Date.now() - g?.[0] < 72e5));
+const sosFirst = new Map(), ghost = new Map(DEMO ? [] : Object.entries(store.get("sky-alerted", {})).filter(([, g]) => Date.now() - g?.[0] < 72e5 && Object.values(g[3] || {}).every(x => Array.isArray(x?.stages))));
 let alertedKey = "";
 function keepAlerted() {
  if (DEMO || globalThis.skyGone) return;
- const o = {}, put = (h, a, s, ls) => { const at = Math.max(0, ...Object.values(ls || {}).map(x => x.alerted || 0)); if (at) o[h] = [at, a, s, ls]; else delete o[h]; };
+ const o = {}, put = (h, a, s, ls) => { const at = Math.max(0, ...Object.values(ls || {}).map(x => x.alerted && x.end || 0)); if (at) o[h] = [at, a, s, ls]; else delete o[h]; };
  for (const [h, g] of ghost) put(h, g[1], g[2], g[3]);
  for (const [h, p] of planes) put(h, p.alerted, p.alertStages, p.ls);
  const k = JSON.stringify(o); if (k !== alertedKey) { alertedKey = k; store.set("sky-alerted", o); }
@@ -1197,6 +1197,7 @@ p.ls = p.ls || {};
  const stage = alertStageDue({ ...p, ...g }, lead, nk, st.stages) || (sosDue ? "sos" : null);
  if (!stage) continue;
  if (!sosDue && !st.stages.length && now - st.alerted < alertCooldown(p.kmh, p.motionKnown)) continue;
+st.end = Math.ceil(now / 6e4 + Math.max(0, g.cpaT || 0) / 60 + 4) * 6e4 - 72e5;
 due.push({ loc, g, st, stage, sosDue });
  }
  if (!due.length) continue;
@@ -1271,7 +1272,7 @@ let alertOver = 0, alertSos = 0, calm=Date.now()+6e4,calmTo={};
 const popped=new Set,calmed=(p,g,l)=>{const n=Date.now(),k=l?.id;if(DEMO||document.hidden||p.sos||p.followed||n>calm||popped.has(p.hex+k)||g.km<=OVER_KM&&!(p.motionKnown&&g.cpaT<=0))return;if(n<calmTo[k])return 1;calmTo[k]=n+1e4;popped.add(p.hex+k)};
 function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
  const b = document.createElement("div");
-b.className = "alert" + (p.sos ? " sos" : stage === "over" ? " over" : ""); b.dataset.hex = p.hex;
+b.className = "alert" + (p.sos ? " sos" : stage === "over" ? " over" : ""); b.dataset.hex = p.hex; b.__a = [p, g, loc];
  if (p.sos) b.setAttribute("role", "alert");
 b.innerHTML = `<button class="alert-main"><span aria-hidden="true"><svg viewBox="-10 -10 20 20" width="22" height="22">${planeShape(p)}</svg></span><span class="alert-txt">${p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b> ` : ""}<bdi>${esc(loc?.name || t("myLoc"))}</bdi><br>${alertWording(p, when, soon, g)}${g.km >= 2 ? "<br>" + esc(t("look", { d: dir(g.bearing) })) : ""}</span></button><button class="alert-x" aria-label="${esc(t("dismiss"))}">✕</button>`;
  const ctx = ctxOf(p, cat, g, loc); alertCtxByHex.delete(p.hex); alertCtxByHex.set(p.hex, ctx); if (alertCtxByHex.size > 50) alertCtxByHex.delete(alertCtxByHex.keys().next().value);
@@ -1655,19 +1656,10 @@ function retryFocus() {
 else note(t("focusGone"), false, "explain");
  }
 }
-const foldRecent = l => {
- const o = [];
- for (const x of l.sort((a, b) => b.at - a.at)) {
- const y = o.find(y => y.hex === x.hex && y.place === x.place && (y.f || y.at) - x.at < 12e5);
- if (!y) { o.push({ ...x }); continue; }
-y.f = Math.min(y.f || y.at, x.f || x.at); y.sos ||= x.sos; if (x.cat === "sos") y.cat = "sos";
- }
- return o.slice(0, 30);
-};
 function saveRecent(p, cat, ctx) {
  const list = store.get("sky-recent", []);
 list.unshift({ hex: p.hex, name: label(p), type: typeName(p), cat: cat.id, place: ctx?.place || "", at: Date.now(), km: ctx?.km, cpaKm: ctx?.cpaKm, bearing: ctx?.bearing, sos: p.sos || undefined });
-store.set("sky-recent", foldRecent(list));
+store.set("sky-recent", list.slice(0, 60));
 }
 function albumGet() { const a = store.get("sky-album", {}); return a && typeof a === "object" && !Array.isArray(a) ? a : {}; }
 function albumAdd(p) {

@@ -684,12 +684,15 @@
     const r = baseShow.apply(this, arguments);
     const b = $("alerts").firstElementChild;
     try { glance(b, p, when, g, loc); } catch (e) { if (window.skyUi8Debug) console.error(e); }
-    if (b?.dataset.hex === p.hex) b.__live = { p, loc, sos: p.sos, at: Date.now(), near: nearFor(p), km: g.km, min: g.km, minAt: Date.now(), coming: true, // near: הרדיוס שהיה כשההתראה נוצרה
-      pass: p.motionKnown && p.kmh >= 50 ? Date.now() + Math.max(0, g.cpaT || 0) * 1000 : NaN }; // pass: מתי הוא אמור לעבור הכי קרוב; בלי תנועה ידועה אין צפי
-    if (b?.__live) b.__say = () => say(b.__live);
+    if (b?.dataset.hex === p.hex) alive(b, p, g, loc);
     reveal();
     return r;
   };
+  function alive(b, p, g, loc) {
+    b.__live = { p, loc, sos: p.sos, at: Date.now(), near: nearFor(p), km: g.km, min: g.km, minAt: Date.now(), coming: true, // near: הרדיוס שהיה כשההתראה נוצרה
+      pass: p.motionKnown && p.kmh >= 50 ? Date.now() + Math.max(0, g.cpaT || 0) * 1000 : NaN }; // pass: מתי הוא אמור לעבור הכי קרוב; בלי תנועה ידועה אין צפי
+    b.__say = () => say(b.__live);
+  }
   // התראה שחיכתה מאחורי חלון, או כשהאפליקציה הייתה ברקע, מתעדכנת ברגע שהיא נראית: עד אז הטקסט שלה כבר ישן
   // +N יחיד על ההתראה העליונה, מתעדכן בכל שינוי רשימה (סגירה/בחירה/פקיעה/הופעה).
   // הנדחקות נמחקות, לא מחכות: "הופיעו". ירידה להתראה אחת מאפסת את המונה, לא רק ריקון מלא.
@@ -765,12 +768,15 @@
     new MutationObserver(reveal).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
     new MutationObserver(reveal).observe($("alerts"), { childList: true });
   }
+  // התראה שקפצה לפני שהקובץ הזה נטען מקבלת את אותו נוסח ואותו עדכון
+  for (const b of [...($("alerts")?.children || [])]) if (b.__a && !b.__live) { alive(b, ...b.__a); b.__live.waited = true; }
+  reveal();
   document.addEventListener("visibilitychange", reveal); addEventListener("resize", reveal); setInterval(reveal, 500);
   function glance(b, p, when, g, loc) {
     if (!b || b.dataset.hex !== p.hex) return;
     const txt = b.querySelector(".alert-txt"); if (!txt) return;
     // "לאן להסתכל": המרחק והכיוון של המטוס עכשיו. בלי g הוא כבר לא ברשימה, ואין מה להראות
-    const d = g?.km, pass = g && p.motionKnown && g.cpaT > 0 && d - g.cpaKm >= 1 ? esc(tx("willPass", { d: g.cpaKm.toFixed(1).replace(/\.0$/, "") })) + " " : "";
+    const d = g?.km, pass = g && p.motionKnown && g.cpaT > 0 && d >= 2 && d - g.cpaKm >= 1 ? esc(tx("willPass", { d: g.cpaKm.toFixed(1).replace(/\.0$/, "") })) + " " : "";
     const where = !g ? "" : d >= 2 ? `${num((d < 10 ? d.toFixed(1) : Math.round(d)) + " " + t("km"))}${pass ? " " + esc(tx("fromYou")) + " ·" : ""} ${esc(dir(g.bearing))}` : esc(tx("over"));
     const sos = p.sos ? `<b class="alert-sos">${esc(t("sos_" + p.sos))}</b>` : "";
     const place = !single() && loc ? `<span class="u8-place"><bdi>${esc(loc.name || t("myLoc"))}</bdi></span>` : "";

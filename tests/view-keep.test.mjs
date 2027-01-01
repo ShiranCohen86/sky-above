@@ -88,3 +88,19 @@ test("SCAN-3: the open tool comes back after a refresh, by its name, when its fi
   assert.deepEqual(back(open("i3:my", box1()), { touched: true }), [], "the user already touched something");
   const b = tab(); b.board = {}; assert.deepEqual(back(b), ["tlv"], "the board, also from its other buttons"); const c = tab({ open: [] }); c.els["album-sheet"] = { hidden: false }; assert.deepEqual(back(c), ["album"]);
 });
+test("SCAN-3: a tool that opens no window does not take the name of the next one, and the voice never starts by itself", () => {
+  const a = tab(), x = { isConnected: true, hidden: false }; a.boxes = []; a.skytool({ detail: "i7:go" }); a.run(2); a.skytool({ detail: "i3:my" }); a.run(1); a.boxes = [x]; a.run(30); a.keepView();
+  assert.equal(JSON.parse(a.ses.getItem("sky-view")).tool, "i3:my");
+  const b = tab(); b.boxes = []; b.skytool({ detail: "i6:say" }); b.run(1); b.boxes = [x]; b.run(30); b.keepView(); assert.equal(JSON.parse(b.ses.getItem("sky-view")).tool, "");
+});
+test("MUSE-34: closing the card removes the plane's lines at once, and they do not come back on the next tick", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8"), more = readFileSync(new URL("../more.js", import.meta.url), "utf8");
+  const line = (s, a) => { const i = s.indexOf(a); return s.slice(i, s.indexOf("\n", i)); };
+  const on = new Set(["a", "b", "c"]), map = { removeLayer: l => on.delete(l) };
+  const run = new Function("map", "$", "document", "globalThis", "on", `let picked = "x", tracked = "x", alertCtx = {}, pendingFocus = {}, following = true, trailDirty = false, trackLayer = "a", liveSeg = "b", predLine = "c", tickN = 5;
+    ${line(more, "function clearTrack()")}
+    globalThis.clearTrack = clearTrack; const checkArea = () => {}, drawTrackSoon = () => on.add("back"), tick = () => { ${line(app, " if (tracked && (picked || tickN % 5 == 0)) drawTrackSoon()")} };
+    ${line(app, "function unpick()")}
+    unpick(); tick(); return [picked, tracked];`);
+  assert.deepEqual(run(map, () => ({}), { body: { classList: { remove() {} } } }, {}, on), [null, null]); assert.deepEqual([...on], []);
+});
