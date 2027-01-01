@@ -27,6 +27,7 @@ import { sendPush } from "../../lib/webpush.mjs";
 import Anthropic from "@anthropic-ai/sdk";
 import { captureSentry, captureBrowser, workerCapOk, sentryOn, sentryDiag } from "../../lib/sentry.mjs";
 import { clarityConfig } from "../../lib/clarity.mjs";
+import { offList, srcOff, useOff } from "../../lib/licensed.mjs";
 import { mapConfig } from "../../lib/mapconfig.mjs";
 import { addTiles, tileState, tileLimits, tileMode, tileNotice, tileFix, readReport, MAX_IP_DAY } from "../../lib/tilequota.mjs";
 import { logoIcon } from "../../lib/logo-icons.mjs";
@@ -36,7 +37,7 @@ const json = (req, body, status = 200, extra = {}) =>
 
 // מקום אחד ששומר את כל המנויים ואת מפתחות ה-VAPID
 export class Hub extends DurableObject {
-  constructor(ctx, env) { super(ctx, env); setMaxSubs(env?.MAX_SUBS); const m = meterCtx(ctx); this.ctx = m.ctx; this.meter = m.meter; }
+  constructor(ctx, env) { super(ctx, env); useOff(env); setMaxSubs(env?.MAX_SUBS); const m = meterCtx(ctx); this.ctx = m.ctx; this.meter = m.meter; }
   async key() { return (await vapid(this.ctx.storage)).publicKey; }
   // מכשיר חדש מקבל מיד התראת "ההתראות פעילות". מינוי מזויף נדחה כבר בשליחה הזו
   async subscribe(body, who, meta) { return upsert(this.ctx.storage, body, Date.now(), who, welcome(this.ctx.storage, sendPush), meta, !(await opsSettings(this.ctx.storage)).newSubs); }
@@ -106,7 +107,7 @@ export class Hub extends DurableObject {
   async overview(who) {
     await this.auditRead(who, "overview");
     const env = this.env || {};
-    return overview(this.ctx.storage, { daily: sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY), ai: !!env.ANTHROPIC_API_KEY, paid: env.CF_PLAN === "paid", limits: tileLimits(env) });
+    return overview(this.ctx.storage, { daily: sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY), ai: !!env.ANTHROPIC_API_KEY, paid: env.CF_PLAN === "paid", limits: tileLimits(env) }).then(v => ({ ...v, sources: offList(env) }));
   }
   async actions(ok, who, action) { if (ok) await auditUsersLog(this.ctx.storage, who, Date.now(), action); return ok; }
   async saveOps(patch, who) { const r = await saveOps(this.ctx.storage, patch); if (r.changed?.includes("switch:pushOn:off")) await dropQueued(this.ctx.storage); for (const c of r.changed || []) await auditUsersLog(this.ctx.storage, who, Date.now(), c); return r; }
@@ -298,7 +299,7 @@ export class Hub extends DurableObject {
     }, async (...a) => (await opsSettings(this.ctx.storage)).pushOn ? sendPush(...a) : HELD, Date.now(), // מתג העצירה נבדק לפני כל שליחה, גם באמצע סריקה
      async call => {
       try { return await route(call); } catch { return null; } // מסלול הוא תוספת, כשל לא עוצר התראה
-    }, budget, { ...opts, daily, fly: !!env.FLYITALYADSB_API_KEY, fetchBoard: async (dir = "A") => {
+    }, budget, { ...opts, daily, fly: !!env.FLYITALYADSB_API_KEY && !srcOff("FlyItalyADSB"), fetchBoard: async (dir = "A") => {
       // "אוספים מהשדה" (נחיתות) והתראת המראה (המראות): לוח נתב"ג ישירות מ-data.gov.il
       return (await tlvBoard(dir === "D" ? "D" : "A")).flights;
     } });
@@ -333,7 +334,7 @@ async function readJson(req, max = 4000) {
 export default {
   // ערך מוזר בבקשה (סוג לא צפוי) מחזיר "בקשה שגויה" ולא שגיאת שרת כללית
   async fetch(req, env, ctx) {
-    edge.hit();
+    useOff(env); edge.hit();
     if (edge.due(Date.now())) try { ctx?.waitUntil?.(sendUse(env).catch(() => {})); } catch {}
     try { return await this.route(req, env, ctx); }
     catch (e) {
@@ -533,7 +534,7 @@ export default {
     return json(req, { error: "not found" }, 404);
   },
   async scheduled(event, env, ctx) {
-    edge.hit();
+    useOff(env); edge.hit();
     const jobs = [], job = p => { jobs.push(p); ctx.waitUntil(p); };
     if (tleDue(event?.scheduledTime ?? Date.now())) job(refreshTle(tleStore(env)).catch(e => console.log(JSON.stringify({ event: "tle-failed", error: String(e?.name || "Error") }))));
     // רץ כאן ולא ב-Hub, כדי לא לקחת קריאות מהתקציב של סריקת ההתראות. גיבוי רק למקור שאין לו מכסה

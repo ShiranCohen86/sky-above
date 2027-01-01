@@ -30,14 +30,14 @@
   const ext = u => /^https:/.test(u) ? ' target="_blank" rel="noopener"' : "";
   document.title = title + " · Sky Above";
   document.getElementById("t").textContent = title;
-  // רק כשהמתג דלוק חשוב אם יש מפתח מפה, ושואלים את אותו מקום שהמפה שואלת. עד שיש תשובה, או כשאין, הקרדיט מוצג
-  let known = !globalThis.LICENSED_ONLY;
+  // שואלים את השרת מה כבוי ואם יש מפתח מפה, כמו שהמפה שואלת. עד שיש תשובה, או כשאין, הקרדיט של המפות מוצג
+  let known = false;
   const off = k => (known || (k !== "Esri" && k !== "CARTO")) && globalThis.srcOff?.(k);
   const draw = () => document.getElementById("body").innerHTML = `<p>${["הנתונים, המפות והתמונות מגיעים מהמקורות האלה. תודה להם.", "The data, maps and photos come from these sources. Thank you to all of them."][n]}</p>`
-    + G.map(([h, rows]) => [h, rows.filter(([name]) => !["adsb.fi", "adsbdb", "Planespotters", "Open-Meteo", "Esri", "CARTO"].some(k => name.includes(k) && off(k)))]).filter(([, rows]) => rows.length).map(([h, rows]) => `<h2>${h[n]}</h2><ul class="src">${rows.map(([name, home, terms, use, lic]) => `<li><a href="${home}"${ext(home)}><bdi>${name}</bdi></a><br>${use[n]}.<br>${["רישיון", "License"][n]}: <a href="${terms}"${ext(terms)}>${lic[n]}</a></li>`).join("")}</ul>`).join("")
+    + G.map(([h, rows]) => [h, rows.filter(([name]) => !["adsb.fi", "adsb.lol", "FlyItalyADSB", "adsbdb", "data.gov.il", "Planespotters", "Open-Meteo", "CelesTrak", "Esri", "CARTO", "OpenStreetMap"].some(k => name.includes(k) && off(k)))]).filter(([, rows]) => rows.length).map(([h, rows]) => `<h2>${h[n]}</h2><ul class="src">${rows.map(([name, home, terms, use, lic]) => `<li><a href="${home}"${ext(home)}><bdi>${name}</bdi></a><br>${use[n]}.<br>${["רישיון", "License"][n]}: <a href="${terms}"${ext(terms)}>${lic[n]}</a></li>`).join("")}</ul>`).join("")
     + `<p class="hint">${["הנתונים עלולים להיות חסרים או לאחר. לא לניווט.", "Data can be missing or late. Not for navigation."][n]}</p>`;
   draw();
-  if (!known) fetch("/api/map-config", { cache: "no-store", signal: AbortSignal.timeout?.(6000) }).then(r => r.ok ? r.json() : Promise.reject())
-    .then(j => { globalThis.ESRI_KEY = j.esriKey || ""; globalThis.CARTO_KEY = j.cartoKey || ""; known = true; draw(); }).catch(() => {});
+  fetch("/api/map-config", { cache: "no-store", signal: AbortSignal.timeout?.(6000) }).then(r => r.ok ? r.json() : Promise.reject())
+    .then(j => { globalThis.ESRI_KEY = j.esriKey || ""; globalThis.CARTO_KEY = j.cartoKey || ""; globalThis.SRC_OFF = Array.isArray(j.off) ? j.off : []; known = true; draw(); }).catch(() => {});
   if (en) { const b = document.querySelector(".back"); b.setAttribute("aria-label", "Back"); b.textContent = "←"; }
 })();

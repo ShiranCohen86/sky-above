@@ -1,89 +1,90 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+globalThis.SRC_OFF = store.get("sky-off", []);
 var voiceQ = [], voicePend = new Set();
 let swReg = null;
 const swReady = "serviceWorker" in navigator
   ? navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
-     .then(r => { swReg = r; r.update().catch(() => {}); return r; }).catch(() => null)
+  .then(r => { swReg = r; r.update().catch(() => {}); return r; }).catch(() => null)
   : Promise.resolve(null);
 const bootHe = () => document.documentElement.lang === "he";
 const bootDemo = () => new URLSearchParams(location.search).has("demo");
 function versionNewer(a, b) {
   const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-   if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
+  if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
   }
   return false;
 }
 function whatsNewEntries(seen) {
   return (typeof CHANGELOG !== "undefined" ? CHANGELOG : [])
-   .filter(e => versionNewer(e.version, seen || "0") && !versionNewer(e.version, APP_VERSION));
+ .filter(e => versionNewer(e.version, seen || "0") && !versionNewer(e.version, APP_VERSION));
 }
 let pendingVersion = null, updSnooze = "";
 function uiBusy() {
-  return bootDemo() || window.skyBusy?.() || $("alerts")?.children.length > 0 || ["sheet", "album-sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "alerts-sheet", "settings"].some(id => $(id) && !$(id).hidden);
+ return bootDemo() || window.skyBusy?.() || $("alerts")?.children.length > 0 || ["sheet", "album-sheet", "feedback-modal", "welcome", "whatsnew", "nearlist", "alerts-sheet", "settings"].some(id => $(id) && !$(id).hidden);
 }
 function showUpdateBar(v) {
-  if (v) $("update-text").textContent = bootHe() ? `גרסה חדשה ${v} זמינה` : `New version ${v} is available`;
-  $("update-bar").hidden = false;
+ if (v) $("update-text").textContent = bootHe() ? `גרסה חדשה ${v} זמינה` : `New version ${v} is available`;
+ $("update-bar").hidden = false;
 }
 let applyingUpdate = false;
 async function applyUpdate() {
-  if (applyingUpdate) return;
-  applyingUpdate = true;
-  let activated = false;
-  try {
-   const reg = swReg || await swReady;
-   if (reg) {
-     await Promise.race([reg.update().catch(() => {}), new Promise(r => setTimeout(r, 4000))]);
-     const worker = reg.installing || reg.waiting;
-     if (worker) worker.postMessage("SKIP_WAITING");
-     if (worker) activated = await new Promise(res => {
-       const done = v => { clearTimeout(to); res(v); };
-       const to = setTimeout(() => done(false), 4000);
-       worker.addEventListener("statechange", () => {
-         if (worker.state === "activated") done(true);
-         else if (worker.state === "redundant") done(false);
-       });
-     });
-   }
-  } catch {}
-  location.reload();
+ if (applyingUpdate) return;
+ applyingUpdate = true;
+ let activated = false;
+ try {
+ const reg = swReg || await swReady;
+ if (reg) {
+ await Promise.race([reg.update().catch(() => {}), new Promise(r => setTimeout(r, 4000))]);
+ const worker = reg.installing || reg.waiting;
+ if (worker) worker.postMessage("SKIP_WAITING");
+ if (worker) activated = await new Promise(res => {
+ const done = v => { clearTimeout(to); res(v); };
+ const to = setTimeout(() => done(false), 4000);
+ worker.addEventListener("statechange", () => {
+ if (worker.state === "activated") done(true);
+ else if (worker.state === "redundant") done(false);
+ });
+ });
+ }
+ } catch {}
+ location.reload();
 }
 function reloadOnceFor(v) {
-  try {
-   const prev = JSON.parse(sessionStorage.getItem("sky-updated-to") || "null");
-   if (prev && prev.v === v && Date.now() - prev.at < 2 * 60 * 1000) { showUpdateBar(v); return; }
-   sessionStorage.setItem("sky-updated-to", JSON.stringify({ v, at: Date.now() }));
-  } catch {}
-  applyUpdate();
+ try {
+ const prev = JSON.parse(sessionStorage.getItem("sky-updated-to") || "null");
+ if (prev && prev.v === v && Date.now() - prev.at < 2 * 60 * 1000) { showUpdateBar(v); return; }
+ sessionStorage.setItem("sky-updated-to", JSON.stringify({ v, at: Date.now() }));
+ } catch {}
+ applyUpdate();
 }
 let lastUpdateCheck = 0;
 async function checkForUpdate(force) {
-  if (bootDemo() || typeof APP_VERSION === "undefined") return;
-  if (!force && Date.now() - lastUpdateCheck < 60000) return;
-  lastUpdateCheck = Date.now();
-  (async () => { try { await (swReg || await swReady)?.update(); } catch {} })();
-  try {
-   const r = await fetch("changelog.js?nocache=" + Date.now(), { cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(4000) : undefined });
-   if (!r.ok) return;
-   const m = (await r.text()).match(/APP_VERSION\s*=\s*"([\d.]+)"/);
-   if (!m || !versionNewer(m[1], APP_VERSION)) return;
-   pendingVersion = m[1];
-   if (!document.hidden) { if (updSnooze !== pendingVersion) showUpdateBar(pendingVersion); }
-   else if (uiBusy()) showUpdateBar(pendingVersion); else reloadOnceFor(pendingVersion);
-  } catch {}
+ if (bootDemo() || typeof APP_VERSION === "undefined") return;
+ if (!force && Date.now() - lastUpdateCheck < 60000) return;
+ lastUpdateCheck = Date.now();
+ (async () => { try { await (swReg || await swReady)?.update(); } catch {} })();
+ try {
+ const r = await fetch("changelog.js?nocache=" + Date.now(), { cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(4000) : undefined });
+ if (!r.ok) return;
+ const m = (await r.text()).match(/APP_VERSION\s*=\s*"([\d.]+)"/);
+ if (!m || !versionNewer(m[1], APP_VERSION)) return;
+ pendingVersion = m[1];
+ if (!document.hidden) { if (updSnooze !== pendingVersion) showUpdateBar(pendingVersion); }
+ else if (uiBusy()) showUpdateBar(pendingVersion); else reloadOnceFor(pendingVersion);
+ } catch {}
 }
 $("update-refresh").addEventListener("click", applyUpdate);
 $("update-dismiss").addEventListener("click", () => { updSnooze = pendingVersion; stopAlertSound(true); dropTop($("update-bar"),()=>$("update-bar").hidden=true); });
 if ("serviceWorker" in navigator) {
-  const hadController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-   if (!hadController) return;
-   if (!uiBusy() && document.hidden) reloadOnceFor(pendingVersion || "sw");
-   else if (updSnooze !== pendingVersion) showUpdateBar(pendingVersion);
-  });
+ const hadController = !!navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener("controllerchange", () => {
+ if (!hadController) return;
+ if (!uiBusy() && document.hidden) reloadOnceFor(pendingVersion || "sw");
+ else if (updSnooze !== pendingVersion) showUpdateBar(pendingVersion);
+ });
 }
 const updFirst = checkForUpdate(true);
 swReady.then(() => checkForUpdate());
@@ -233,7 +234,7 @@ const link = (u, t) => `<a href="https://${u}" target="_blank" rel="noopener">${
 const mapAttr = (l, s) => s === "esri" ? link("www.esri.com", "Powered by Esri") + (l.attr ? " | " + l.attr : "") : link("www.openstreetmap.org/copyright", OSMC) + (s === "carto" ? ", " + link("carto.com/attributions", "© CARTO") : "");
 function tiles(l, max = 19, osm) {
  const s = osm ? "osm" : mapSrc(l.k), o = { attribution: mapAttr(l, s), maxZoom: max }, q = "?token=" + encodeURIComponent(globalThis.ESRI_KEY), half = { tileSize: 512, zoomOffset: -1 };
- if (s === "osm") return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { ...o, maxZoom: 19 });
+ if (s === "osm") return L.tileLayer(globalThis.srcOff?.("OpenStreetMap") ? "data:," : "https://tile.openstreetmap.org/{z}/{x}/{y}.png", { ...o, maxZoom: 19 });
  if (s === "carto") return L.tileLayer("https://{s}.basemaps.cartocdn.com/" + CARTO[l.k] + "/{z}/{x}/{y}@2x.png?key=" + encodeURIComponent(globalThis.CARTO_KEY), { ...o, subdomains: "abcd", ...(tilesLow && half) });
  if (l.k) return L.tileLayer("https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/" + l.k + "/static/tile/{z}/{y}/{x}" + q, { ...o, ...half, maxNativeZoom: l.nat });
  return L.tileLayer("https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" + q, o);
@@ -282,10 +283,10 @@ function setLayer(id, persist = true) {
  let fails = 0, loaded = false, told;
  base = tiles(l).addTo(map);
  const b = base, down = () => queueMicrotask(() => {
-  if (b !== base) return;
-  if (mapStep(l.k)) return setLayer(id, false);
-  if (mapSrc(l.k) === "esri") {if(l.k){osmMode=true;mapRetry||=setTimeout(remap,18e5)}return setLayer(l.k?S.layer:"terrain",false)}
-  if(!told){told=1;clearTimeout(mapRetry);mapRetry=setTimeout(remap,6e4);extra().then(()=>mapNote()).catch(()=>{}); }
+ if (b !== base) return;
+ if (mapStep(l.k)) return setLayer(id, false);
+ if (mapSrc(l.k) === "esri") {if(l.k){osmMode=true;mapRetry||=setTimeout(remap,18e5)}return setLayer(l.k?S.layer:"terrain",false)}
+ if(!told){told=1;clearTimeout(mapRetry);mapRetry=setTimeout(remap,6e4);extra().then(()=>mapNote()).catch(()=>{}); }
  });
  base.on("tileload", () => {loaded=true;fails=Math.max(0,fails-1)});
  base.on("tileerror", () => { if (++fails<<(tilesLow&&/carto/.test(base._url)) >= (loaded ? 8 : 4))down(); });
@@ -309,11 +310,12 @@ let esriAsked = false;
 async function loadEsriKey() {
  if (globalThis.ESRI_KEY || esriAsked) return; esriAsked = true;
  try { const r = await fetch("/api/map-config", { cache: "no-store", signal: AbortSignal.timeout?.(6000) });
-  const j = r.ok && await r.json() || {}, key = j.esriKey?.trim();
-  if (/^[A-Za-z0-9._~-]{20,}$/.test(key || "")) globalThis.ESRI_KEY = key; else esriAsked = false;
-  if (j.cartoKey) globalThis.CARTO_KEY = j.cartoKey;
-  tilesLow = j.low;
-  if (anyKey()) { osmMode = false; setLayer(curLayer || S.layer, false); }
+ const j = r.ok && await r.json() || {}, key = j.esriKey?.trim();
+ if (/^[A-Za-z0-9._~-]{20,}$/.test(key || "")) globalThis.ESRI_KEY = key; else esriAsked = false;
+ if (j.cartoKey) globalThis.CARTO_KEY = j.cartoKey;
+ if (j.off) store.set("sky-off", SRC_OFF = j.off);
+ tilesLow = j.low;
+ if (anyKey()) { osmMode = false; setLayer(curLayer || S.layer, false); }
  } catch { esriAsked = false; }
 }
 globalThis.addEventListener?.("online", () => { esriAsked = false; loadEsriKey(); });
@@ -378,7 +380,7 @@ function startWatch() {
  if (d.reload) { watchLoadMe = ll; load(); }
  if (d.sync) { watchSyncedMe = ll; watchSyncAt = Date.now(); pushSync(); }
  else if (movedKm(watchSyncedMe, ll) > .5 && !watchRetry)
-  watchRetry = setTimeout(() => { watchRetry = 0; pushSync(); }, 61000);
+ watchRetry = setTimeout(() => { watchRetry = 0; pushSync(); }, 61000);
  }, err => { if (err.code === 1) { navigator.geolocation.clearWatch(watchId); watchId = null; } },
  { enableHighAccuracy: false, maximumAge: 30000, timeout: 20000 });
 }
@@ -432,7 +434,7 @@ async function fetchServer(la, lo, signal) {
  const r=await fetch(b+q,{cache:"no-store",signal:anySignal(signal,b===bases[0]?13000:6000)});
  if(!r.ok)throw Object.assign(new Error(r.status),{code:r.status});
  const j=await r.json(),ok=SOURCES.filter(x=>(j.sources||[]).includes(x.name));
-   if(!j.stale)for(const x of ok)srcOk[x.name]=Date.now();
+ if(!j.stale)for(const x of ok)srcOk[x.name]=Date.now();
  if(!j.stale&&ok.map(x=>x.name).join()!==srcList.map(x=>x.name).join()){srcList=ok;drawInfo()}
  const age=Math.max(cacheAgeSec(r.headers.get("Age"),j.now,Date.now()),Math.min(180,Number(j.age)||0));
  return{ac:(j.ac||[]).map(cleanRecord).filter(Boolean).map(a=>({...a,_age:age,_stale:!!j.stale})),now:j.now||Date.now(),lost:(j.failed||[]).some(n=>Date.now()-srcOk[n]<12e4),partial:!!j.failed?.length||ok.length<SOURCES.length-1,stale:!!j.stale,age};
@@ -490,10 +492,10 @@ function ingest(list, extraAge = 0, fresh = true, lost) {
   const dt = Math.max(0, (t0 - p.t0) / 1000);
   const dist = Math.hypot((a.lat - p.lat0) * kyAt(a.lat), dlon(a.lon, p.lon0) * kxAt(a.lat));
   if (dist > (a.gs >= 0 ? Math.max(p.kmh || 0, a.gs * 1.852) * 1.15 : Math.max(p.kmh || 0, 600)) / 3600 * dt + 3 && dt < 300) {
-   p.seen = now;
-   if (p.pending && t0 - p.pending[2] >= 5000 && Math.hypot((a.lat - p.pending[0]) * kyAt(a.lat), dlon(a.lon, p.pending[1]) * kxAt(a.lat)) <= 5) {
-    p.pending = null;
-   } else { if (!p.pending || t0 - p.pending[2] >= 5000) p.pending = [a.lat, a.lon, t0]; p.suspect = true; continue; }
+  p.seen = now;
+  if (p.pending && t0 - p.pending[2] >= 5000 && Math.hypot((a.lat - p.pending[0]) * kyAt(a.lat), dlon(a.lon, p.pending[1]) * kxAt(a.lat)) <= 5) {
+  p.pending = null;
+  } else { if (!p.pending || t0 - p.pending[2] >= 5000) p.pending = [a.lat, a.lon, t0]; p.suspect = true; continue; }
   }
  }
  p.suspect = false; p.pending = null;
@@ -519,8 +521,8 @@ function ingest(list, extraAge = 0, fresh = true, lost) {
  if (DEMO && !tr.length) {
   const r0 = p.track * Math.PI / 180;
   for (let i = 14; i >= 1; i--) {
-   const d = i * 2.2, bend = Math.sin(i / 3) * .8;
-   tr.push([a.lat - Math.cos(r0) * d / kyAt(a.lat) + bend / kyAt(a.lat), a.lon - Math.sin(r0) * d / kxAt(a.lat), Math.max(300, (p.altM || 6000) * (1 - i / 18))]);
+  const d = i * 2.2, bend = Math.sin(i / 3) * .8;
+  tr.push([a.lat - Math.cos(r0) * d / kyAt(a.lat) + bend / kyAt(a.lat), a.lon - Math.sin(r0) * d / kxAt(a.lat), Math.max(300, (p.altM || 6000) * (1 - i / 18))]);
   }
  }
  const last = tr[tr.length - 1];
@@ -574,7 +576,7 @@ function alertLocs(fresh) {
  placesAt = Date.now();
  const pl = store.get("sky-ideas", {})?.places;
  placesCache = (Array.isArray(pl) ? pl : []).filter(x => x?.on && x.n && Array.isArray(x.ll) && x.ll.every(Number.isFinite) && Math.abs(x.ll[0]) <= 90 && Math.abs(x.ll[1]) <= 180
-   && placeActiveHour(x.h0, x.h1, new Date().getHours()))
+  && placeActiveHour(x.h0, x.h1, new Date().getHours()))
   .slice(0, 3).map(x => ({ id: placeId(x.n, x.ll), name: String(x.n).slice(0, 20), ll: x.ll }));
  }
  return [...(S.me || DEMO ? [{ id: "me", name: t("myLoc"), ll: S.me || me }] : []), ...placesCache];
@@ -674,16 +676,16 @@ function tick() {
   p.marker.on("click", () => pick(p.hex));
   const mel = p.marker.getElement();
   if (mel) {
-   mel.setAttribute("role", "button");
-   mel.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); lastFocus = mel; pick(p.hex); } });
+  mel.setAttribute("role", "button");
+  mel.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); lastFocus = mel; pick(p.hex); } });
   }
   p.shape = sh;
  } else {
   p.marker.setLatLng(shown(p));
   if (p.shape !== sh) {
-   p.shape = sh;
-   const svg = p.marker.getElement()?.querySelector("svg");
-   if (svg) svg.innerHTML = sh;
+  p.shape = sh;
+  const svg = p.marker.getElement()?.querySelector("svg");
+  if (svg) svg.innerHTML = sh;
   }
  }
  const el = p.marker.getElement();
@@ -852,7 +854,7 @@ function distKm(a, b) { return Math.hypot((a[0] - b[0]) * kyAt(a[0]), dlon(a[1],
 function routeProgress(from, to, here, kmh) {
  const done = distKm(from, here), left = distKm(here, to), total = done + Math.round(left);
  return { pct: total > 0 ? Math.floor(done / total * 100) : 0,
-     leftKm: left, etaSec: kmh > 50 ? left / kmh * 3600 : null };
+  leftKm: left, etaSec: kmh > 50 ? left / kmh * 3600 : null };
 }
 function drawSheet() {
  const p = planes.get(picked), sh = $("sheet"), top = sh.querySelector(".thead"), live = sh.querySelector(".live");
@@ -950,8 +952,8 @@ function loadExtra(hex, bare) {
 function drawExtra() {
  const box = $("sheet").querySelector(".extra");
  if (!box) return;
- const ph = EXTRA.get(picked)?.photo;
- const html = ph ? `<figure class="photo"><a href="${esc(ph.link)}" target="_blank" rel="noopener"><img src="${esc(ph.src)}" alt="${esc(label(planes.get(picked) || { hex: picked }))}"></a><figcaption>${esc(t("photoBy", { n: ph.by }))}</figcaption></figure>` : globalThis.srcOff?.("Planespotters") && planes.get(picked) ? `<figure class="photo"><svg class="npl" viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${SELECTED_COLOR}">${planeShape(planes.get(picked))}</svg></figure>` : "";
+ const ph = EXTRA.get(picked)?.photo, off = globalThis.srcOff?.("Planespotters");
+ const html = ph && !off ? `<figure class="photo"><a href="${esc(ph.link)}" target="_blank" rel="noopener"><img src="${esc(ph.src)}" alt="${esc(label(planes.get(picked) || { hex: picked }))}"></a><figcaption>${esc(t("photoBy", { n: ph.by }))}</figcaption></figure>` : off && planes.get(picked) ? `<figure class="photo"><svg class="npl" viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${SELECTED_COLOR}">${planeShape(planes.get(picked))}</svg></figure>` : "";
  if (box.dataset.k !== html) { box.dataset.k = html; box.innerHTML = html; }
 }
 function unpick() { picked = null; alertCtx = null; pendingFocus = null; following = false; $("sheet").hidden = true; document.body.classList.remove("sheet-open"); trailDirty = true; tick(); checkArea(); }
@@ -1103,9 +1105,9 @@ function pumpVoice() {
  const go = () => { if (document.hidden) return endVoice(j, false); if (j.tower && window.__skyTowerSay) return window.__skyTowerSay(j);
  if (j.tower) {
   let done = false; const dev = () => { if (done || j.done || voiceCur !== j) return; done = true;
-   if (window.__skyTowerSay) window.__skyTowerSay(j);
-   else if ("speechSynthesis" in window) launchVoice(j, false);
-   else { endVoice(j, false); voiceFail(j); } };
+  if (window.__skyTowerSay) window.__skyTowerSay(j);
+  else if ("speechSynthesis" in window) launchVoice(j, false);
+  else { endVoice(j, false); voiceFail(j); } };
   Promise.race([loadJs("voice.js"), new Promise(r => setTimeout(r, 1200))]).then(dev).catch(dev); return; }
  launchVoice(j, false); };
  if (wait > 0) j.tm.add(later(go, wait)); else go();
