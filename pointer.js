@@ -342,7 +342,7 @@
       } catch { if (closed || n !== askN) return; pending = false; clearTimeout(late); mode = "denied"; retry.hidden = false; render(); return; }
       if (!el) return; // closed while permission was pending
       listen();
-      setTimeout(() => { if (el && mode === "wait") { mode = "static"; render(); } }, 2500);
+      setTimeout(() => { if (el && !closed && mode === "wait") { mode = "static"; render(); } }, 2500);
     };
     retry.addEventListener("click", () => { mode = "wait"; retry.hidden = true; render(); ask(false); });
     if (typeof DeviceOrientationEvent === "undefined") { mode = "static"; render(); }

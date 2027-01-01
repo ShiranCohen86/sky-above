@@ -11,10 +11,11 @@ function run({ fail = false, hang = false, controller = {}, busy = 0 } = {}) {
     save: () => log.push("save me=" + S.me), map: { setView: ll => log.push("map " + ll) }, location: { reload: () => log.push("reload") }, drawWhere() {} };
   const clear = new Function(...Object.keys(deps).filter(k => k !== "pushBusy"), "g", "with (g) {" + code + "\nreturn clearPlace; }")(...Object.keys(deps).filter(k => k !== "pushBusy").map(k => deps[k]), deps); return { clear, log, S, mem, on, late, timers, pushed, deps, off: () => el["push-off"].click() };
 }
-test("one tap only asks; the second clears the server first and then the phone", async () => {
+test("one tap only asks; the second clears the server first and then the phone", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1798831313131 }); // שעה שיש בה 31: פעם הטסט נפל כשהשעה האמיתית הכילה את המספר
   const r = run(); await r.clear(); assert.deepEqual(r.S.me, [31, 35]); assert.deepEqual(r.log, []);
   await r.clear(); assert.deepEqual(r.log, ["wipe true", "server", "copy", "loc=city", "save me=null", "wipe false", "map 32,34", "reload"]);
-  assert.deepEqual(r.S, { me: null, meManual: false, pushOff: true, lang: "he" }); assert.ok(!JSON.stringify(r.mem).includes("31")); assert.equal(r.mem["sky-bak-247"].o["sky-theme"], "x");
+  assert.deepEqual(r.S, { me: null, meManual: false, pushOff: true, lang: "he" }); const { "sky-noplace": at, ...left } = r.mem; assert.equal(Number(at), 1798831313131, "only the time of the clearing"); assert.ok(!JSON.stringify(left).includes("31")); assert.equal(r.mem["sky-bak-247"].o["sky-theme"], "x");
 });
 test("when the server does not confirm nothing is deleted, and the user is told", async () => {
   const r = run({ fail: true }); await r.clear(); await r.clear(); assert.deepEqual(r.log, ["wipe true", "server", "wipe false", "locFail"]); assert.deepEqual(r.S.me, [31, 35]); assert.ok(r.mem["sky-bak-247"].o["sky-settings"].includes("31"));

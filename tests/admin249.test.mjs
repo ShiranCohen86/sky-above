@@ -202,7 +202,7 @@ test("worker: a fingerprint session reads and changes, but can't back up, restor
   for (let i = 0; i < 8; i++) await go("/admin/overview", undefined, token, { ip: 251 }); assert.equal((await go("/admin/overview", undefined, KEY, { ip: 251 })).status, 200);
 });
 test("worker: switches work. Closed sign-up keeps existing users, closed box says so", async () => {
-  const { go, s, hub } = await worker(); hub.subscribe = async (b, w, m) => upsert(s, b, Date.now(), w, null, m, !(await opsSettings(s)).newSubs);
+  const { go, s, hub } = await worker(); hub.subscribe = async (b, w, m) => upsert(s, b, Date.now(), w, null, m, !(await opsSettings(hub.ctx.storage)).newSubs);
   assert.equal((await go("/push/sub", subBody(), null)).status, 200);
   await go("/admin/settings", { newSubs: false, feedbackOpen: false, pushOn: false });
   assert.equal((await go("/push/sub", subBody({ lead: 5 }), null)).status, 200); assert.equal((await go("/push/sub", subBody({ token: "Z".repeat(24), sub: { endpoint: EP + "2", keys: { p256dh, auth } } }), null)).status, 503);
@@ -246,19 +246,19 @@ test("fingerprint: open sign-ins survive a server restart, each opens one sessio
 // שגיאות דרך ה-Worker האמיתי: קריאות ל-Hub נספרות, והשעון של ההמתנה בידיים של הבדיקה
 async function storm(t) {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: NOW });
-  const w = await worker(), jobs = []; let calls = 0, down = false; w.hub.busy = async () => { throw w.err || new RangeError("x"); };
-  w.env.HUB.get = () => new Proxy(w.hub, { get: (h, k) => k === "incidents" ? async (...a) => { calls++; if (down) throw new Error("hub down"); return h.incidents(...a); } : typeof h[k] === "function" ? h[k].bind(h) : h[k] });
+  const w = await worker(), jobs = []; let calls = 0, uses = 0, down = false; w.hub.busy = async () => { throw w.err || new RangeError("x"); };
+  w.env.HUB.get = () => new Proxy(w.hub, { get: (h, k) => k === "incidents" ? async (...a) => { calls++; if (down) throw new Error("hub down"); return h.incidents(...a); } : k === "limitsAdd" ? async () => { uses++; } : typeof h[k] === "function" ? h[k].bind(h) : h[k] });
   let ip = 0; const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); await new Promise(setImmediate); };
-  return { ...w, settle, jobs, calls: () => calls, down: v => { down = v; },
+  return { ...w, settle, jobs, calls: () => calls, uses: () => uses, down: v => { down = v; },
     hit: async (n, name) => { for (let i = 0; i < n; i++) { w.err = Object.assign(new RangeError("secret text"), name ? { name: typeof name === "function" ? name(i) : name } : {}); w.hub.busy = async () => { throw w.err; };
       assert.equal((await w.W.default.fetch(new Request(ORIGIN + "/push/busy", { method: "POST", body: "{}", headers: { Origin: ORIGIN, "CF-Connecting-IP": `8.8.${ip >> 8}.${ip++ & 255}` } }), w.env, { waitUntil: p => jobs.push(p) })).status, 500); } await settle(); },
     pass: async ms => { t.mock.timers.tick(ms); await settle(); },
-    rows: async () => { await flushIncidents(w.s); return [...(await w.s.list({ prefix: "inc:" })).values()].filter(i => i.t === "server_error"); } };
+    rows: async () => { await flushIncidents(w.hub.ctx.storage); return [...(await w.s.list({ prefix: "inc:" })).values()].filter(i => i.t === "server_error"); } };
 }
 const sum = rows => rows.reduce((a, i) => a + i.n, 0);
 test("worker: many crashes make few Hub calls, and the saved sum equals the number of crashes", async t => {
   const w = await storm(t); await w.hit(1); assert.equal(w.calls(), 1, "a single crash is reported at once");
-  await w.hit(299); assert.equal(w.calls(), 1); await w.pass(5000); assert.equal(w.calls(), 2); assert.equal(w.jobs.length, 2, "every send is kept alive after the answer"); assert.equal(sum(await w.rows()), 300);
+  await w.hit(299); assert.equal(w.calls(), 1); await w.pass(5000); assert.equal(w.calls(), 2); assert.equal(w.jobs.length - w.uses(), 2, "every send is kept alive after the answer"); assert.equal(sum(await w.rows()), 300);
   await w.pass(60000); assert.equal(w.calls(), 2, "silence makes no calls"); await Promise.all(w.jobs);
   for (let i = 0; i < 12; i++) { await w.hit(20); await w.pass(5000); } await w.pass(5000);
   assert.ok(w.calls() <= 15, "a minute of crashes: " + w.calls()); assert.equal(sum(await w.rows()), 540);
