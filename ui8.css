@@ -200,6 +200,7 @@ html.u8 .alert{position:relative}
 /* גיל ומקור נתונים מתחת לכותרת/סטטיסטיקה, באותו טקסט כן כמו גלולת המצב במפה */
 .lsub,.dline{margin:2px 0 0;color:var(--muted);font-size:var(--fs-2);font-weight:600}
 .dline{margin-top:8px}
+.dline.u8-posage.old{color:var(--warn-tx)}
 /* רשימה אחת מסונכרנת: שורות עם קו מפריד, צללית צהובה אחת, נבחר כתום-אדום, מרחק בקצה */
 .near-row.sel{background:var(--sel-soft);box-shadow:inset 3px 0 var(--sel)}
 [dir=rtl] .near-row.sel{box-shadow:inset -3px 0 var(--sel)}
