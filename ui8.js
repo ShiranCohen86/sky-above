@@ -1247,6 +1247,20 @@
   document.addEventListener("visibilitychange", renew); setInterval(renew, 3600000);
 
   // ---------- הפעלה ----------
+  // מקור שכובה בשרת (SOURCES_OFF) מפסיק גם באפליקציה פתוחה: בחזרה אליה, ולפחות כל חצי שעה. אם השרת לא ענה, נשאר מה שידוע
+  let srcAt = Date.now();
+  const noMap = safe(() => { if (mapSrc("topographic") === "osm" && window.srcOff?.("OpenStreetMap")) extra().then(() => mapNote()).catch(() => {}); }); // כל ספקי המפות כבויים: אומרים שאין רקע
+  setTimeout(noMap, 12000);
+  const askOff = safe(async () => {
+    if (DEMO || document.hidden || Date.now() - srcAt < 300000) return;
+    srcAt = Date.now();
+    const r = await fetch("/api/map-config", { cache: "no-store", signal: AbortSignal.timeout?.(6000) }).catch(() => null), j = r?.ok && await r.json().catch(() => null);
+    const sig = (off, a, b) => [off.join(), !!a, !!b].join("|");
+    if (!Array.isArray(j?.off) || sig(j.off, j.esriKey, j.cartoKey) === sig(window.SRC_OFF || [], window.ESRI_KEY, window.CARTO_KEY)) return;
+    store.set("sky-off", window.SRC_OFF = j.off); window.ESRI_KEY = j.esriKey || ""; window.CARTO_KEY = j.cartoKey || ""; tilesLow = j.low; // גם ספק שנעצר במכסה: מפתח ישן לא נשאר
+    osmMode = !anyKey(); carto = 0; setLayer(S.layer, false); drawExtra(); noMap();
+  });
+  document.addEventListener("visibilitychange", askOff); setInterval(askOff, 1800000);
   const moveOld = moveMe; window.moveMe = (...a) => { moveOld(...a); oldTold = false; if ($("loc-new")) hideNote(); };
   const heldOld = () => setTimeout(() => { if (window.geoHold) locOld(); }, 2500); heldOld(); document.addEventListener("visibilitychange", () => { if (!document.hidden) heldOld(); }); setTimeout(locOld, 12000); setTimeout(locOld, 30000);
   const boot = safe(() => {

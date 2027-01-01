@@ -42,7 +42,7 @@ test("an emergency plane that is missing during a failure and comes back is anno
 });
 test("only a source that was asked and failed counts, not a source that isn't used", async () => {
   const ask = async (srcOk, ...bodies) => {
-    const sb = { srcOk, API_URL: "/api", PUSH_URL: "", location: { origin: "" }, SOURCES: [{ name: "fi" }, { name: "lol" }], srcList: [], drawInfo() {}, cleanRecord: x => x, cacheAgeSec: () => 0, anySignal: () => null, Date, Math, Number, Set, Map, Object, Error, Promise, S: { me: [32, 34.8] }, me: [32, 34.8],
+    const sb = { srcOk, API_URL: "/api", PUSH_URL: "", location: { origin: "" }, SOURCES: [{ name: "fi" }, { name: "lol" }], srcsOn: () => [1, 2], srcList: [], drawInfo() {}, cleanRecord: x => x, cacheAgeSec: () => 0, anySignal: () => null, Date, Math, Number, Set, Map, Object, Error, Promise, S: { me: [32, 34.8] }, me: [32, 34.8],
       alertLocs: () => bodies.map((_, i) => ({ ll: [32 + i, 34.8] })), fetch: async () => { const b = bodies.shift(); if (!b) throw new TypeError("net"); return { ok: true, headers: { get: () => null }, json: async () => b }; } };
     vm.createContext(sb); vm.runInContext(seg(app, "async function fetchServer(", "const title = ") + "\nvar go = fetchLive;", sb); return !!(await sb.go()).lost;
   };

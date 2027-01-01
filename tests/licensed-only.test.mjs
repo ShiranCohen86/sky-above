@@ -84,7 +84,7 @@ test("sources and privacy pages list only what is in use, and ask about the map 
     await new Promise(r => setTimeout(r)); return { out: [...Object.values(els).map(e => e.innerHTML).join().matchAll(/<bdi>(.*?)<\/bdi>/g)].map(m => m[1]).join(), asked }; }; // רק שמות הספקים, לא ההסברים
   const cfg = j => () => new Response(JSON.stringify(j)), keep = [globalThis.ESRI_KEY, globalThis.CARTO_KEY];
   for (const lang of ["he", "en"]) for (const files of [["sources.js"], ["privacy.js", "privacy-card.js"]]) {
-    const on = await page(files, lang, cfg({})); assert.match(on.out, /adsb\.fi/); assert.match(on.out, /Esri/); assert.equal(on.asked.length, 0, "no request while the switch is off");
+    const on = await page(files, lang, cfg({})); assert.match(on.out, /adsb\.fi/); assert.match(on.out, /Esri/); assert.deepEqual(on.asked, ["/api/map-config"]);
     const get = answer => off(async () => { try { return await page(files, lang, answer); } finally { [globalThis.ESRI_KEY, globalThis.CARTO_KEY] = keep; } });
     const no = await get(cfg({ esriKey: "", cartoKey: "" })); assert.doesNotMatch(no.out, /adsb\.fi|adsbdb|Planespotters|Open-Meteo|Esri|CARTO/); assert.match(no.out, /adsb\.lol/); assert.match(no.out, /FlyItalyADSB/); assert.deepEqual(no.asked, ["/api/map-config"]);
     const yes = await get(cfg({ esriKey: "FAKE", cartoKey: "" })); assert.match(yes.out, /Esri/); assert.doesNotMatch(yes.out, /CARTO|FAKE/);
