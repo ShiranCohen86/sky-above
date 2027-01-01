@@ -6,7 +6,7 @@ import { vapid, upsert, remove, run, tidy, dropQueued, HELD, busyOf, queueTest, 
 import { handleApi, limitOf } from "../../lib/api.mjs";
 import { spendGlobal, budgetNotice } from "../../lib/budget.mjs";
 import { planesCached } from "../../lib/flights.mjs";
-import { onePull, oneCopy, covers, near, outGate } from "../../lib/onepull.mjs";
+import { onePull, oneCopy, covers, near, outGate, scanNote } from "../../lib/onepull.mjs";
 import { watchFly } from "../../lib/flyfail.mjs";
 import { begin, store, report, tick, FI } from "../../lib/srccompare.mjs";
 import { fieldTally, withFields } from "../../lib/fieldcount.mjs";
@@ -234,17 +234,17 @@ export class Hub extends DurableObject {
       await this.tell("fault", { hex: "", url: "admin.html", tag: "push-auth", title: "⚠️ שליחת ההתראות נכשלת", body: "שירות הפוש דחה את כל השליחות (מפתח/הרשאה). המנויים מושהים ל-10 דקות ואז ננסה שוב." }).catch(() => 0);
     }
     if (res && res.failStreak === FAIL_ALERT_RUNS) {
-      await this.tell("fault", { hex: "", url: "admin.html", tag: "src-down", title: "⚠️ השרת לא מצליח להביא מטוסים", body: "כבר 10 דקות כל המשיכות ממקורות הטיסות נכשלות, ולכן לא נשלחות התראות. כדאי לבדוק את מקורות הטיסות (המקור הראשי ו-adsb.lol)." }).catch(() => 0);
+      await this.tell("fault", { hex: "", url: "admin.html", tag: "src-down", title: "⚠️ השרת לא מצליח להביא מטוסים", body: `כבר 10 דקות כל המשיכות ממקורות הטיסות נכשלות, ולכן לא נשלחות התראות. כדאי לבדוק את מקורות הטיסות${oneOn(this.env) ? "" : " (המקור הראשי ו-adsb.lol)"}.` }).catch(() => 0);
     }
     // סריקה מואטת/עצרה בגלל מכסת המקורות: הודעה כנה אחת ביום לכל מצב למנהל,
     // כדי שזה לא יקרה בשקט וכדי שעצירה לא תוסתר מאחורי "הואטה"
     const day = new Date().toISOString().slice(0, 10);
     if (res && res.live > 0 && res.scanState === "stopped" && (await this.ctx.storage.get("capStopAlertDay")) !== day) {
       await this.ctx.storage.put("capStopAlertDay", day);
-      await this.tell("quota", { hex: "", url: "admin.html", tag: "source-cap", title: "⛔ הסריקה עצרה: אין נתוני טיסות", body: `המקור הראשי נכשל לכל האזורים וגם תקציב adsb.lol היומי נגמר (${res.sourceUsed ?? "?"}/${res.sourceDaily ?? "?"} קריאות lol), ולכן לא נשלחות התראות חדשות עד שהמקור הראשי יחזור או שהתקציב יתחדש בחצות UTC. מפתח adsb.lol מכפיל את התקציב.` }).catch(() => 0);
+      await this.tell("quota", { hex: "", url: "admin.html", tag: "source-cap", ...(oneOn(this.env) ? scanNote(res) : { title: "⛔ הסריקה עצרה: אין נתוני טיסות", body: `המקור הראשי נכשל לכל האזורים וגם תקציב adsb.lol היומי נגמר (${res.sourceUsed ?? "?"}/${res.sourceDaily ?? "?"} קריאות lol), ולכן לא נשלחות התראות חדשות עד שהמקור הראשי יחזור או שהתקציב יתחדש בחצות UTC. מפתח adsb.lol מכפיל את התקציב.` }) }).catch(() => 0);
     } else if (res && res.live > 0 && res.scanState === "slowed" && (await this.ctx.storage.get("capAlertDay")) !== day) {
       await this.ctx.storage.put("capAlertDay", day);
-      await this.tell("quota", { hex: "", url: "admin.html", tag: "source-cap", title: "⚠️ חלק מהאזורים פספסו סריקה", body: `המקור הראשי נכשל לחלק מהאזורים והחילוץ מ-adsb.lol מתוקצב (סלוט כל כ-${res.slotIntervalMin ?? "?"} דקות), אז התראות עלולות להתאחר. המקור הראשי ממשיך כל דקה לכל אזור. תקציב lol היום: ${res.sourceUsed ?? "?"}/${res.sourceDaily ?? "?"} קריאות.` }).catch(() => 0);
+      await this.tell("quota", { hex: "", url: "admin.html", tag: "source-cap", ...(oneOn(this.env) ? scanNote(res) : { title: "⚠️ חלק מהאזורים פספסו סריקה", body: `המקור הראשי נכשל לחלק מהאזורים והחילוץ מ-adsb.lol מתוקצב (סלוט כל כ-${res.slotIntervalMin ?? "?"} דקות), אז התראות עלולות להתאחר. המקור הראשי ממשיך כל דקה לכל אזור. תקציב lol היום: ${res.sourceUsed ?? "?"}/${res.sourceDaily ?? "?"} קריאות.` }) }).catch(() => 0);
     }
     // סריקה 6, 63: מתקרבים לתקרת המנויים (80%) או בתקרה: הודעה אחת ביום למנהל, אחרת משתמשים חדשים נחסמים בשקט
     if (res && res.quotaWarn && (await this.ctx.storage.get("quotaAlertDay")) !== day) {
