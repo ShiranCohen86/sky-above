@@ -859,12 +859,12 @@
   // הסבר ארוך מקופל לשתי שורות עם "עוד" (מהפך צפיפות 28.12): סטטוס ואזהרה נשארים גלויים
   function foldHints() {
     // רצף הסברים: הראשון מקופל, ההמשך מוסתר עד "עוד" (QA 28.12)
-    for (const el of document.querySelectorAll("#settings .hint")) {
+    for (const el of document.querySelectorAll("#settings .hint:not(#u8-low-set)")) {
       const prev = el.previousElementSibling;
       if (prev?.classList.contains("hint") && !el.classList.contains("warn") && !prev.classList.contains("warn")) el.classList.add("hint-cont");
     }
     for (const el of document.querySelectorAll("#settings .hint")) {
-      if (el.classList.contains("warn") || el.id === "push-status" || el.id === "where" || el.id === "version" || el.querySelector("button,select,input,a")) continue;
+      if (el.classList.contains("warn") || el.id === "push-status" || el.id === "u8-low-set" || el.id === "where" || el.id === "version" || el.querySelector("button,select,input,a")) continue;
       const long = el.textContent.trim().length > (el.closest("#cats") ? 40 : 90);
       if (long && !el.dataset.fold) {
         el.dataset.fold = "1"; el.classList.add("hint-fold");
@@ -1260,7 +1260,7 @@
     const sig = (off, a, b) => [off.join(), !!a, !!b].join("|");
     if (!Array.isArray(j?.off) || sig(j.off, j.esriKey, j.cartoKey) === sig(window.SRC_OFF || [], window.ESRI_KEY, window.CARTO_KEY)) return;
     store.set("sky-off", window.SRC_OFF = j.off); window.ESRI_KEY = j.esriKey || ""; window.CARTO_KEY = j.cartoKey || ""; tilesLow = j.low; // גם ספק שנעצר במכסה: מפתח ישן לא נשאר
-    osmMode = !anyKey(); carto = 0; setLayer(S.layer, false); drawExtra(); noMap(); lowNote();
+    osmMode = !anyKey(); carto = 0; setLayer(S.layer, false); drawExtra(); noMap();
   });
   document.addEventListener("visibilitychange", askOff); setInterval(askOff, 1800000);
   const moveOld = moveMe; window.moveMe = (...a) => { moveOld(...a); oldTold = false; if ($("loc-new")) hideNote(); };
@@ -1272,9 +1272,9 @@
   setInterval(() => { if (over) nameTry = 3; else if (nameTry > 0 && lostNames()) { nameTry--; putNames(); } }, 180000);
   const heldOld = () => setTimeout(() => { if (window.geoHold) locOld(); }, 2500); heldOld(); document.addEventListener("visibilitychange", () => { if (!document.hidden) heldOld(); }); setTimeout(locOld, 12000); setTimeout(locOld, 30000);
   // מקור מטוסים אחד בלבד (PLANES_ONE): אומרים מה הוא פחות רואה, ליד ההתראות, ברשימת הקרובים ובהגדרות
-  window.oneSrc = () => srcOff("adsb.fi") && srcOff("adsb.lol");
+  window.oneSrc = () => !DEMO && srcOff("adsb.fi") && srcOff("adsb.lol");
   const lowNote = safe(() => {
-    const on = !!globalThis.oneSrc?.() && !DEMO, say = tx("lowNote");
+    const on = window.oneSrc(), say = tx("lowNote");
     for (const [id, at] of [["u8-low-set", "push-status"], ["u8-low-near", "nearlist-title"], ["u8-low-al", "alerts-sheet-title"]]) {
       let n = $(id); if (!on) { n?.remove(); continue; }
       if (!n && $(at)) { n = document.createElement("p"); n.id = id; n.className = "hint"; $(at).insertAdjacentElement("afterend", n); }
@@ -1293,7 +1293,7 @@
   const setBody = document.querySelector("#settings .setbody");
   if (setBody) new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && !n.closest?.("[data-u8g]") && !(n.id || "").startsWith("u8-")))) regroupSoon(); }).observe(setBody, { childList: true, subtree: true });
   regroupSoon();
-  setInterval(safe(() => { if (document.hidden) return; drawChips(); stateClasses(); if (disc && !disc.hidden) drawDisc(); if (!$("settings").hidden) groupSubs(); airportPin(); }), 2000);
+  setInterval(safe(() => { if (document.hidden) return; lowNote(); drawChips(); stateClasses(); if (disc && !disc.hidden) drawDisc(); if (!$("settings").hidden) groupSubs(); airportPin(); }), 2000);
   setTimeout(safe(dailyHint), 45000);
   // הקבצים הבאים (ideas2-7) עוד נטענים: מחכים לכפתורים שלהם ומעדכנים את "גלו"
   setTimeout(boot, 4000); setTimeout(boot, 12000);

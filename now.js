@@ -109,7 +109,7 @@ html.sky3 .now-p.main{z-index:1;width:88px;height:88px;margin:-44px 0 0 -44px}
 .now-dir{position:absolute;left:0;right:0;bottom:calc(var(--s3) + var(--s2));height:28px;direction:ltr}
 .now-dir i{position:absolute;transform:translateX(-50%);padding:2px 12px;border-radius:var(--rad-full);background:#fff;color:#12304f;font:600 var(--fs-2)/1.6 var(--f-head);white-space:nowrap}
 .now-dir i.on{background:#12304f;color:#fff}
-.now-low{margin:var(--s2) 0 0;color:var(--muted);font-size:var(--fs-2);line-height:1.4}
+.now-card .now-low{margin:var(--s2) 0 0;color:var(--muted);font-size:var(--fs-2);line-height:1.4}
 .now-card{position:relative;z-index:2;margin:calc(-1*var(--s3)) var(--s3) var(--s3);padding:var(--s4)!important;flex:none;max-height:62%;overflow-y:auto}
 .now-card p,.now-card h2{margin:0;overflow-wrap:anywhere}
 .now-card .k{color:var(--pick-tx);font:600 var(--fs-4)/1.4 var(--f-head);font-variant-numeric:tabular-nums}
@@ -235,7 +235,7 @@ body.now-on .top-end{z-index:1003}body.now-on .top-end>:not(#kids-btn){display:n
     if (put(card, html) && f) (card.querySelector(`[data-a="${f}"]`) || card.querySelector("[data-a]"))?.focus({ preventScroll: true });
     if (cityOn) towns();
     // קורא מסך שומע רק כשמתחלף המטוס או המצב, ולא כל שנייה
-    const key = st + (main ? main.p.hex + main.kind : ""); if (key !== said) { said = key; live.textContent = card.querySelector(main ? ".look" : "h2") ? [...card.querySelectorAll("p,h2")].map(x => x.textContent).join(", ") : ""; }
+    const key = st + (main ? main.p.hex + main.kind : ""); if (key !== said) { said = key; live.textContent = card.querySelector(main ? ".look" : "h2") ? [...card.querySelectorAll("p:not(.now-low),h2")].map(x => x.textContent).join(", ") : ""; }
   }
   // בחירת יישוב בתוך המסך: אותו חיפוש של ההגדרות. בחירה מציגה מיד את המטוסים של אותו מקום. בלי הקובץ עוברים להגדרות
   let cityOn = false;
