@@ -229,7 +229,7 @@ test("client handling stops server audio at once; style switch and SOS preempt i
   const s3 = sandbox({ fetchImpl: okFetch });
   s3.sayText("משפט ראשון. משפט שני", true);
   s3.fireSmall(); await s3.flush();
-  s3.sayText("שימו לב, מטוס במצוקה", false, true); s3.fireSmall();
+  s3.sayText("שימו לב, מטוס בחירום", false, true); s3.fireSmall();
   assert.ok(s3.played()[0].stops.length >= 1, "SOS stops server audio");
   const sos = s3.rec.spoken.at(-1);
   assert.equal(sos.pitch, 1); assert.equal(sos.rate, .98, "SOS clean, no radio processing");

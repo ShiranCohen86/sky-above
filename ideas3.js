@@ -21,7 +21,7 @@
       srchLive: "{n} מטוסים חיים באזור", srchFound: "{n} תוצאות · מתעדכן חי", srchFound1: "תוצאה אחת · מתעדכן חי", srchNone: "לא נמצא במטוסים החיים כרגע",
       srchNoneHint: "אולי הוא עוד לא באזור, כבר יצא ממנו, או שהשם שונה. התוצאות מתעדכנות לבד — אפשר להשאיר פתוח.",
       srchMore: "ועוד {n} — צמצמו את החיפוש", srchWait: "עוד טוען מטוסים חיים…", gbGroup: "חלון, כיתה ונגישות", win: "חלון צפייה בבית", winOff: "כבוי — כל הכיוונים",
-      winHint: "התראות באפליקציה רק למטוסים שנראים מכיוון החלון או המרפסת. מעליך, מצוקה וטיסה במעקב תמיד מתריעים. התראות לטלפון כשהאפליקציה סגורה לא משתנות.",
+      winHint: "התראות באפליקציה רק למטוסים שנראים מכיוון החלון או המרפסת. מעליך, חירום וטיסה במעקב תמיד מתריעים. התראות לטלפון כשהאפליקציה סגורה לא משתנות.",
       voiceDir: "הכרזת כיוון בקול", voiceDirHint: "מקריא את המטוס הקרוב: כיוון, מרחק וגובה, בלי מסך. רק כשהאפליקציה פתוחה, לא ברקע.",
       voiceNow: "איפה המטוס הקרוב?", voiceNone: "אין כרגע מטוס קרוב.", voiceSay: "{name}, לכיוון {d}, {km} ק\"מ ממך, גובה {alt} מטר.",
       classBtn: "מצב כיתה", classTitle: "מצב כיתה", classExit: "יציאה", classNone: "אין כרגע מטוסים קרובים.", classNext: "המטוס הקרוב עכשיו",
@@ -392,14 +392,14 @@
   const SRCH_MAX = 12;
   function searchRow(p) {
     const sel = typeof picked !== "undefined" && picked === p.hex;
-    const color = sel ? "#d63a12" : typeof groupColor === "function" && typeof planeGroup === "function" ? groupColor(planeGroup(p)) : "#eda100"; // צהוב אחד, נבחר אחר, בלי עיגול
+    const sos = !!p.sos && !p.stale, color = sel ? "#d63a12" : sos ? SOS_COLOR : typeof groupColor === "function" && typeof planeGroup === "function" ? groupColor(planeGroup(p)) : "#eda100"; // צהוב אחד, נבחר אחר, בלי עיגול
     const shape = typeof planeShape === "function" ? planeShape(p) : typeof shapeFor === "function" ? shapeFor(planeGroup(p)) : "";
     const name = typeof label === "function" ? label(p) : p.call || p.reg || p.hex;
     const type = p.info && typeof typeName === "function" ? typeName(p) : (globalThis.ACINFO || {})[p.t]?.en || p.t || "";
     const km = Number.isFinite(p.km) ? p.km.toFixed(1) + " " + (S.lang === "he" ? "ק\"מ" : "km") : "";
-    const sub = [type, p.call && p.call !== name ? p.call : "", p.reg && p.reg !== name && p.reg !== p.call ? p.reg : "", km,
+    const sub = [sos ? t("sos_" + p.sos) : "", type, p.call && p.call !== name ? p.call : "", p.reg && p.reg !== name && p.reg !== p.call ? p.reg : "", km,
       typeof dir === "function" && Number.isFinite(p.bearing) ? dir(p.bearing) : ""].filter(Boolean).map(x => `<bdi>${esc(x)}</bdi>`).join(" · ");
-    return `<li><button class="srch-row" data-hex="${esc(p.hex)}"><svg viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${color}"><g transform="rotate(${Math.round(p.hdg ?? p.track ?? 0)})">${shape}</g></svg><span class="srch-main"><b><bdi>${esc(name)}</bdi></b><small>${sub}</small></span></button></li>`;
+    return `<li><button class="srch-row" data-hex="${esc(p.hex)}"><svg viewBox="-10 -10 20 20" aria-hidden="true" style="--c:${color}"><g transform="rotate(${Math.round(p.hdg ?? p.track ?? 0)})">${shape}</g></svg><span class="srch-main"><b>${sos ? '<span class="sos-mk" aria-hidden="true">!</span>' : ""}<bdi>${esc(name)}</bdi></b><small>${sub}</small></span></button></li>`;
   }
   function drawSearch() {
     if (!searchBox) return;
@@ -408,7 +408,7 @@
     const cb = searchBox.querySelector(".srch-c"); if (cb) cb.hidden = !q;
     if (q.trim().length < 2) { status = tx("srchLive", { n: live.filter(p => p.km <= 90 && (!S.only || p.hot)).length }); /* אותו מספר כמו במונה של המפה */ html = `<p class="srch-hint">${esc(tx("srchHint"))}</p>`; }
     else {
-      const res = searchPlanes(q, live);
+      const all = searchPlanes(q, live), sos1 = r => !!r.p.sos && !r.p.stale, res = [...all.filter(sos1), ...all.filter(r => !sos1(r))]; // חירום ראשון
       if (!res.length) {
         const loading = typeof dataState === "function" && dataState() === "loading";
         status = loading ? tx("srchWait") : tx("srchNone");

@@ -102,6 +102,7 @@ test("+N badge is single, on the top alert, updates and resets on close/select/e
     setAttribute(k, v) { this.attrs[k] = v; }
     get classList() { const c = this.className; return { contains: k => c.split(" ").includes(k) }; }
     contains() { return false; }
+    after(b) { b.parent = this.parent; this.parent.children.splice(this.parent.children.indexOf(this) + 1, 0, b); }
     remove() { const i = this.parent?.children.indexOf(this); if (i >= 0) this.parent.children.splice(i, 1); this.parent = null; }
     insertAdjacentHTML(pos, html) {
       const m = html.match(/class="([^"]*)" role="([^"]*)" aria-label="([^"]*)">([^<]*)</);
@@ -178,7 +179,7 @@ test("+N badge is single, on the top alert, updates and resets on close/select/e
 
   // SOS is never evicted by a normal alert; a normal newcomer is counted instead.
   show("s1", true); show("a2"); show("b2");
-  assert.deepEqual(hexes(), ["b2", "s1"], "oldest non-SOS evicted, SOS kept");
+  assert.deepEqual(hexes(), ["s1", "b2"], "oldest non-SOS evicted, SOS kept, and it stays on top (SCAN-73)");
   assert.equal(badges()[0].textContent, "+1");
   show("s2", true);
   assert.deepEqual(hexes(), ["s2", "s1"], "incoming SOS evicts the normal alert");

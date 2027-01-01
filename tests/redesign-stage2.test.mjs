@@ -20,7 +20,7 @@ test("closest: one synced list, silhouette not a circle, distance at the end, al
   assert.doesNotMatch(app, /near-row[^`]*gdot/);
   assert.doesNotMatch(ui8, /near-row[^`]*gdot/);
   assert.match(app, /sel \? SELECTED_COLOR : groupColor\(g\)/); // one yellow, selected orange-red
-  assert.match(ui8, /sel \? SELECTED_COLOR : groupColor\(g\)/);
+  assert.match(ui8, /sel \? SELECTED_COLOR : sos \? SOS_COLOR : groupColor\(g\)/); // owner exception 2027-01-01: an emergency is red (SCAN-73)
   assert.match(ui8css, /\.near-row\.sel\{background:var\(--sel-soft\);box-shadow:inset 3px 0 var\(--sel\)\}/);
 });
 

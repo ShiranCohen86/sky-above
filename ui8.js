@@ -23,13 +23,13 @@
       noiseHub: "רעש מטוסים", noiseNow: "מה רועש עכשיו?", noisePred: "רעש צפוי במעברים הקרובים", noiseMonth: "דוח רעש חודשי",
       noiseHint: "שלוש דרכים לראות רעש מטוסים: מה שעובר עכשיו, מה צפוי בחצי השעה הקרובה, וסיכום של החודש.",
       kids: "מרכז הילדים", fb: "לשלוח לנו משוב",
-      fMil: "צבאי", fHeli: "מסוק", fWide: "רחב גוף", fSos: "מצוקה", fFol: "במעקב",
+      fMil: "צבאי", fHeli: "מסוק", fWide: "רחב גוף", fSos: "חירום", fFol: "במעקב",
       ofN: "{n} מתוך {m}", fAll: "הכול", fOn: "מסנן פעיל: {n} מוצגים · ניקוי", fAllHidden: "המסנן מסתיר עכשיו את כל המטוסים הקרובים.", fClear: "לנקות את המסנן", fOnly: "רק הסוגים שלי · ניקוי", filterLbl: "סינון מטוסים במפה",
       legend: "מקרא", mapInfo: "על המפה והמקורות",
       grab: "גובה הרשימה", sheetMin: "למזער", sheetMax: "להרחיב", grabPeek: "הרשימה מוקטנת", grabHalf: "חצי מסך", grabFull: "מסך מלא",
-      gpsHeld: "ה-GPS מראה שאתה ב{p}. יש באזור שיבושי GPS, אז לא שינינו את המיקום שלך.", gpsSaved: "המיקום השמור שלך הוא {p}, וזה כנראה שיבוש GPS. אפשר לבחור עיר בהגדרות, או לחכות שה-GPS יחזור.", gpsReal: "אני באמת שם", locOld: "המיקום שלך מלפני {t}. המטוסים וההתראות הם לפי המקום הזה.", locNew: "לעדכן מיקום", locAgo: ["{n} דקות", "{n} דקות", "שעתיים", "{n} שעות", "יומיים", "{n} ימים"], gpsAt: ["ביירות", "קהיר", "עמאן"],
+      gpsHeld: "ה-GPS מראה שאתה ב{p}. יש באזור שיבושי GPS, אז לא שינינו את המיקום שלך.", gpsSaved: "המיקום השמור שלך הוא {p}, וזה כנראה שיבוש GPS. אפשר לבחור עיר בהגדרות, או לחכות שה-GPS יחזור.", gpsReal: "אני באמת שם", locOld: "המיקום שלך מלפני {t}. המטוסים וההתראות הם לפי המקום הזה.", locNew: "לעדכן מיקום", locAge: ["המיקום מלפני שעה", "המיקום מלפני שעתיים", "המיקום מלפני {n} שעות", "המיקום מ-{d}"], locPick: "מקום שבחרת", locAgo: ["{n} דקות", "{n} דקות", "שעתיים", "{n} שעות", "יומיים", "{n} ימים"], gpsAt: ["ביירות", "קהיר", "עמאן"],
       seen: "נראה לפני {s}", passed: "עבר לפני {t}", notComing: "כבר לא בדרך לכאן", noData: "אין עליו מידע עדכני",
-      fromYou: "ממך", willPass: "יעבור במרחק {d} ק\"מ, עכשיו", mute: "להשתיק את המטוס הזה ל-24 שעות", waitingAlerts: "{n} התראות מחכות", waitingShort: "מחכות", moreHint: "עוד", lessHint: "פחות", moreAlerts: "עוד {n} התראות הופיעו", moreAlertsSos: "עוד {n} התראות הופיעו, כולל מצוקה", moreAlert1: "עוד התראה אחת הופיעה", moreAlertSos1: "עוד התראת מצוקה אחת הופיעה", muted: "השתקתי את {n} ל-24 שעות. מצוקה עדיין תגיע.",
+      fromYou: "ממך", willPass: "יעבור במרחק {d} ק\"מ, עכשיו", mute: "להשתיק את המטוס הזה ל-24 שעות", waitingAlerts: "{n} התראות מחכות", waitingShort: "מחכות", moreHint: "עוד", lessHint: "פחות", moreAlerts: "עוד {n} התראות הופיעו", moreAlertsSos: "עוד {n} התראות הופיעו, כולל חירום", moreAlert1: "עוד התראה אחת הופיעה", moreAlertSos1: "עוד התראת חירום אחת הופיעה", muted: "השתקתי את {n} ל-24 שעות. התראת חירום עדיין תגיע.",
       solo: "רק המטוס הזה במפה", soloOff: "להציג את כל המטוסים",
       delWhat: "המחיקה מסירה מהטלפון ומהשרת כל מה שקשור אליך. תגובות ונתוני שימוש אנונימיים נמחקים רק בתאריך שלהם. אם המנהל כבר הוריד עותק גיבוי מוצפן, הוא נשאר אצלו, והמיקום בו מעוגל לכ-1 ק\"מ.", delMore: "מה נשמר ולכמה זמן",
       locClear: "🧹 ניקוי המיקום", locSure: "בטוח? ללחוץ שוב לניקוי", locClearHint: "מוחק את המיקום מהטלפון ומהשרת ואת מפת החום, ומכבה התראות לטלפון. מקומות ששמרת נשארים.", locBusy: "מנקה…", locFail: "לא התקבל אישור מהשרת, אז המיקום לא נמחק. נסה שוב כשיש חיבור.",
@@ -44,7 +44,7 @@
       insNowNone: "אין מטוסים קרובים כרגע", insNoLoc: "בחרו מיקום כדי לראות מה מעליכם",
       insStale: "אין נתון עדכני", insDemo: "מצב דוגמה — אין נתון אמיתי",
       insGoSub: "{name} יעבור בעוד {t}, {km} ק\"מ ממך", insGoNone: "אין מעבר קרוב ב־15 הדקות הבאות",
-      insNightSub: "שקט מ-{from} עד {to} · מצוקה עדיין מגיעה", insNightOff: "שעות השקט כבויות · אפשר להדליק בהגדרות",
+      insNightSub: "שקט מ-{from} עד {to} · חירום עדיין מגיע", insNightOff: "שעות השקט כבויות · אפשר להדליק בהגדרות",
       kidMode: "מצב ילד", kidModeHint: "מוסיף למפה כפתור למרכז הילדים. כבוי: כלי הילדים נמצאים רק ב\"גלו\" ובמקטע הזה.",
       labsSw: "להציג את המעבדה", labsSwHint: "כלים ניסיוניים במסך \"גלו\". נפתח לבד אחרי כמה ימים של שימוש.",
       quietMap: "מפה שקטה", quietMapHint: "מפת רקע בצבעים רכים, כדי שהמטוסים יבלטו.",
@@ -54,7 +54,7 @@
       tips: [
         "במסך \"גלו\" יש לוח נתב\"ג, תחנת החלל, משחקים ועוד.",
         "לחיצה ארוכה על התראה עוצרת את הסגירה האוטומטית שלה.",
-        "אפשר לסנן את המפה בלחיצה: צבאי, מסוק, רחב גוף, מצוקה או במעקב.",
+        "אפשר לסנן את המפה בלחיצה: צבאי, מסוק, רחב גוף, חירום או במעקב.",
         "ברשימת \"הכי קרוב\" אפשר לגרור את הידית למעלה, לרשימה מלאה.",
         "בכרטיס מטוס, \"עוד\" פותח התראה על המטוס הזה והוספה ליומן.",
         "אפשר לשמור עד 3 מקומות להתראות, למשל בית ועבודה, בהגדרות המיקום."
@@ -72,7 +72,7 @@
       ofN: "{n} of {m}", fAll: "All", fOn: "Filter on: {n} shown · clear", fAllHidden: "The filter is hiding every nearby plane right now.", fClear: "Clear the filter", fOnly: "Only my types · clear", filterLbl: "Filter planes on the map",
       legend: "Legend", mapInfo: "About the map and sources",
       grab: "List height", sheetMin: "Minimize", sheetMax: "Expand", grabPeek: "List minimized", grabHalf: "Half screen", grabFull: "Full screen",
-      gpsHeld: "GPS shows you in {p}. GPS is disrupted in this region, so we kept your location as it was.", gpsSaved: "Your saved location is {p}, probably because GPS was disrupted. You can pick a city in settings, or wait for GPS to recover.", gpsReal: "I'm really there", locOld: "Your location is from {t} ago. Planes and alerts use that place.", locNew: "Update location", locAgo: ["{n} minutes", "{n} minutes", "2 hours", "{n} hours", "2 days", "{n} days"], gpsAt: ["Beirut", "Cairo", "Amman"],
+      gpsHeld: "GPS shows you in {p}. GPS is disrupted in this region, so we kept your location as it was.", gpsSaved: "Your saved location is {p}, probably because GPS was disrupted. You can pick a city in settings, or wait for GPS to recover.", gpsReal: "I'm really there", locOld: "Your location is from {t} ago. Planes and alerts use that place.", locNew: "Update location", locAge: ["Location from 1 hour ago", "Location from 2 hours ago", "Location from {n} hours ago", "Location from {d}"], locPick: "The place you chose", locAgo: ["{n} minutes", "{n} minutes", "2 hours", "{n} hours", "2 days", "{n} days"], gpsAt: ["Beirut", "Cairo", "Amman"],
       seen: "seen {s} ago", passed: "passed {t} ago", notComing: "no longer heading here", noData: "no current data",
       fromYou: "away", willPass: "Will pass {d} km from you, now", mute: "Mute this plane for 24 hours", waitingAlerts: "{n} alerts waiting", waitingShort: "waiting", moreHint: "More", lessHint: "Less", moreAlerts: "{n} more alerts appeared", moreAlertsSos: "{n} more alerts appeared, including an emergency", moreAlert1: "1 more alert appeared", moreAlertSos1: "1 more emergency alert appeared", muted: "Muted {n} for 24 hours. Emergencies still come through.",
       solo: "Only this plane on the map", soloOff: "Show all planes",
@@ -549,9 +549,11 @@
     const age = ageOf(p);
     const seen = p.stale && age > 0 ? " · " + esc(tx("seen", { s: ago(age) })) : "";
     const alt = p.altM == null ? "" : " · " + num(fmt(p.altM) + " " + t("m"));
-    return `<bdi>${esc(typeName(p))}</bdi> · ${esc(dir(p.bearing))}${alt}${when}${seen}`;
+    return `${p.sos && !p.stale ? `<b class="sos-w">${esc(t("sos_" + p.sos))}</b> · ` : ""}<bdi>${esc(typeName(p))}</bdi> · ${esc(dir(p.bearing))}${alt}${when}${seen}`;
   }
+  const sosFirst1 = l => { const s = p => !!p.sos && !p.stale; return [...l.filter(s), ...l.filter(p => !s(p))]; }; // חירום תמיד ראשון, בכל מיון (SCAN-73)
   function renderRows(body, list) {
+    list = sosFirst1(list);
     let ul = body.querySelector("ul.u8-ul");
     if (!ul) { body.innerHTML = `<ul class="near-ul u8-ul"></ul>`; body.dataset.k = "u8"; ul = body.firstChild; }
     const busy = Date.now() - touchedAt < 2500 || body.contains(document.activeElement) && document.activeElement.matches?.(".near-row");
@@ -577,10 +579,11 @@
   function patchRow(li, p) {
     const g = planeGroup(p), row = li.querySelector(".near-row"), pl = li.querySelector(".npl"), name = li.querySelector("b bdi"), sm = li.querySelector(".u8-t");
     const sel = typeof picked !== "undefined" && picked === p.hex;
-    const col = sel ? SELECTED_COLOR : groupColor(g); if (pl.dataset.c !== col) { pl.dataset.c = col; pl.style.setProperty("--c", col); }
+    const sos = !!p.sos && !p.stale, col = sel ? SELECTED_COLOR : sos ? SOS_COLOR : groupColor(g); if (pl.dataset.c !== col) { pl.dataset.c = col; pl.style.setProperty("--c", col); }
     const sh = planeShape(p); if (pl.dataset.s !== sh) { pl.dataset.s = sh; pl.innerHTML = sh; }
     row.classList.toggle("sel", sel);
     if (sel) row.setAttribute("aria-current", "true"); else row.removeAttribute("aria-current");
+    const mk = li.querySelector(".sos-mk"); if (sos && !mk) name.parentNode.insertAdjacentHTML("afterbegin", `<span class="sos-mk" aria-hidden="true">!</span>`); else if (!sos && mk) mk.remove();
     const n = label(p); if (name.textContent !== n) name.textContent = n;
     const h = rowText(p); if (sm.dataset.k !== h) { sm.dataset.k = h; sm.innerHTML = h; }
     const km = li.querySelector(".near-km bdi"), unit = li.querySelector(".near-km small");
@@ -1016,7 +1019,31 @@
   new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList?.contains("i2-cam")) camExtra(n); }).observe(document.body, { childList: true });
 
   // ---------- סגנון גלובלי: נתונים ישנים, תחילת שימוש ----------
+  // SCAN-E: מיקום GPS ישן משעה אומר בן כמה הוא, תמיד. מיקום שנבחר ידנית אומר "מקום שבחרת", בלי גיל
+  function placeAge(now = Date.now()) {
+    if (DEMO || !S.me) return ""; if (S.meManual) return tx("locPick");
+    const h = Math.round((now - S.meAt) / 36e5); if (!(now - S.meAt >= 36e5)) return "";
+    return L8().locAge[h < 3 ? h - 1 : h < 48 ? 2 : 3].replace("{n}", h).replace("{d}", new Date(S.meAt).toLocaleDateString(S.lang === "he" ? "he-IL" : "en-GB", { day: "numeric", month: "long" }));
+  }
+  globalThis.skyPlace = s => { const a = placeAge(); return a && s ? " · " + a : a; };
+  // meAt הוא הזמן של התזוזה האחרונה. מי שיושב בבית עם GPS פעיל לא "מיקום ישן": שואלים בשקט לפני שעוברת שעה, לכל היותר פעם ב-10 דקות, ורק כשהמעקב כבר פועל
+  let asked = 0;
+  function confirmPlace(now = Date.now()) {
+    if (DEMO || !S.me || S.meManual || watchId == null || document.hidden || !(now - S.meAt > 3e6) || now - asked < 6e5) return;
+    asked = now;
+    navigator.geolocation.getCurrentPosition(pos => {
+      const c = pos.coords; if (S.meManual || !S.me || gpsFake(c) || c.accuracy > 1000) return;
+      if (movedKm(S.me, [c.latitude, c.longitude]) < .05) { S.meAt = Date.now(); save(); drawPlace(); } else locate(false);
+    }, () => {}, { timeout: 10000, maximumAge: 60000 });
+  }
+  function drawPlace() {
+    confirmPlace();
+    const st = $("status"); if (!st) return; let e = $("u8-loc");
+    if (!e) { e = document.createElement("p"); e.id = "u8-loc"; e.className = "status"; st.after(e); drawWhere(); }
+    const a = placeAge(); e.hidden = !a; if (e.textContent !== a) { e.textContent = a; drawWhere(); }
+  }
   function stateClasses() {
+    drawPlace();
     const b = document.body.classList;
     b.toggle("u8-stale", !!$("status")?.classList.contains("stale"));
     b.toggle("u8-new", ageDays() < 1);
