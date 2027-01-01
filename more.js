@@ -179,7 +179,7 @@ function shareCardData(p) {
   if (r?.from?.lat != null && r?.to?.lat != null && Number.isFinite(p.lat))
     pct = routeProgress([r.from.lat, r.from.lon], [r.to.lat, r.to.lon], [p.lat, p.lon], p.kmh).pct;
   const n = v => Math.round(v).toLocaleString("en-US");
-  const shape = [...(p.info ? planeShape(p) : SHAPES.jet).matchAll(/ d="([^"]+)"/g)].map(m => m[1]).join(""); // במסוק הרוטור והגוף הם שני paths
+  const shape = [...(p.info ? planeShape(p) : SHAPES.jet).matchAll(/ d="([^"]+)"/g)].map(m => m[1]); // כל חלק מצויר לבד, לפי הסדר: הגוף מכסה את קו המתאר של המנועים
   return {
     lang: S.lang, name: label(p, 1),
     sub: [typeName(p), p.call, p.reg].filter((v, i, a) => v && v !== label(p, 1) && a.indexOf(v) === i).join(" · "),
@@ -218,7 +218,7 @@ function drawShareCard(d) {
   if (d.shape) {
     g.save(); g.translate(rtl ? 240 : W - 240, 150); g.rotate(rtl ? -0.7 : 0.7); g.scale(13, 13);
     g.fillStyle = plane; g.strokeStyle = ink; g.lineWidth = 0.38;
-    const path = new Path2D(d.shape); g.fill(path); g.stroke(path); g.restore();
+    for (const x of d.shape) { const path = new Path2D(x); g.fill(path); g.stroke(path); } g.restore();
   }
   g.direction = rtl ? "rtl" : "ltr"; g.textAlign = rtl ? "right" : "left";
   let y = bh + 78;

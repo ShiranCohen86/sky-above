@@ -48,8 +48,8 @@ test("military transports are scaled by their shape, not as fighters", () => {
 });
 
 test("share card takes every path of the drawing: a helicopter has a rotor and a body", () => {
-  const src = read("more.js").match(/const shape = (\[\.\.\.\(p\.info \? planeShape\(p\)[^\n]*?\.join\(""\));/)?.[1]; assert.ok(src);
+  const src = read("more.js").match(/const shape = (\[\.\.\.\(p\.info \? planeShape\(p\)[^\n]*?\.map\(m => m\[1\]\));/)?.[1]; assert.ok(src);
   const d = vm.runInContext(`(p => ${src})`, ctx)({ info: ctx.INFO.H60, pre: "", mil: true });
   for (const m of ctx.SHAPES.heli.matchAll(/ d="([^"]+)"/g)) assert.ok(d.includes(m[1]));
-  assert.ok(d.length > 100, "body included");
+  assert.equal(d.length, 2, "rotor and body, each drawn by itself");
 });

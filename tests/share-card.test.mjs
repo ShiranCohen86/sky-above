@@ -51,7 +51,7 @@ test("card data: English names, route, distance/altitude/speed, and nothing abou
   ]);
   assert.doesNotMatch(JSON.stringify(d), /plnspttrs|planespotters|Jane Doe/i);
   assert.equal(d.app, "השמיים מעלינו");
-  assert.equal(d.shape, "M0-9.9L1 2z");
+  assert.deepEqual([...d.shape], ["M0-9.9L1 2z"]);
 });
 
 test("card data: missing route/numbers stay honest", () => {
@@ -78,8 +78,8 @@ function fakeCanvas() {
   const canvas = { width: 0, height: 0, getContext: () => ctx };
   return { canvas, texts, calls };
 }
-const drawWith = (lang, extra) => {
-  const d = extractFn("shareCardData", dataSandbox(lang, extra))(plane);
+const drawWith = (lang, extra, over = {}) => {
+  const d = extractFn("shareCardData", { ...dataSandbox(lang, extra), ...over })(plane);
   const f = fakeCanvas();
   const draw = extractFn("drawShareCard", {
     document: { createElement: () => f.canvas },
@@ -89,6 +89,10 @@ const drawWith = (lang, extra) => {
   return { ...f, c, d };
 };
 
+test("draw: engines and body are separate pieces, so no engine outline crosses the wing", () => {
+  const { calls } = drawWith("he", {}, { planeShape: () => '<path class="eng" d="M1 1h2z"/><path d="M0 0h1z"/>' });
+  assert.deepEqual(calls.filter(c => /^(fill|stroke)Path$/.test(c)), ["fillPath", "strokePath", "fillPath", "strokePath"]);
+});
 test("draw: silhouette even when the plane has a photo, route arrow follows language direction", () => {
   const he = drawWith("he", { route, photo: { src: "x", by: "Jane Doe" } });
   assert.equal(he.c.width, 1080); assert.equal(he.c.height, 1280);

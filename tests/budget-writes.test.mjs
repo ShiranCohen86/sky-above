@@ -79,6 +79,6 @@ test("SRC-weather guard: the admin hears at 50, 70, 85 and 100 percent, once eac
   assert.deepEqual(got, [50, 70, 85, 100]); assert.equal(await budgetUsed(s, "weather-day", 864e5, T), 200);
   assert.equal(await one(), false, "over the limit: refused"); assert.equal(got.length, 4, "and silent");
   assert.equal(await budgetUsed(s, "weather-day", 864e5, T + 864e5), 0); assert.equal(await one(T + 864e5), true); assert.equal(got.length, 4, "a new window starts from zero");
-  assert.equal(crossedOf("fly-day", 0, 200, 200), null, "only what is watched"); assert.equal(crossedOf("weather-day", 0, 180, 200).at, 85, "a jump reports the highest only");
+  assert.equal(crossedOf("fly-day", 0, 200, 200), null, "only what is watched"); assert.equal(crossedOf("weather-day", 196, 198, 199).at, 100, "a limit that does not divide evenly"); assert.equal(crossedOf("weather-day", 194, 196, 199), null); assert.equal(crossedOf("weather-day", 0, 90, 100).at, 100); assert.equal(crossedOf("weather-day", 168, 180, 200).at, 85, "a jump reports the highest only");
   assert.match(budgetNotice({ key: "weather-day", at: 70, used: 5600, limit: 8000 }).body, /5,600 מתוך 8,000/); assert.match(budgetNotice({ key: "weather-day", at: 100, used: 8000, limit: 8000 }).title, /נעצר/);
 });

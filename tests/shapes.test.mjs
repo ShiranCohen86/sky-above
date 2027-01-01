@@ -24,5 +24,6 @@ test("README says where every file in icons/ and every drawing comes from", () =
 });
 test("test notification: the time it was sent, to the second, in the subscriber's own time zone", () => {
   const t = Date.UTC(2027, 0, 1, 12, 5, 9); assert.match(testNote({ lang: "he", zone: "Asia/Jerusalem" }, t).body, /נשלחה בשעה 14:05:09\n/); assert.match(testNote({ lang: "en", zone: "Europe/London" }, t).body, /^Test\. Sent at 12:05:09\n/);
+  assert.match(testNote({ lang: "en", tz: -300 }, t).body, /07:05:09/, "an old subscriber abroad"); for (const tz of [120, 180]) assert.match(testNote({ tz }, t).body, /14:05:09/);
   for (const s of [{}, null, { zone: "x/y" }]) assert.match(testNote(s, t).body, /14:05:09/);
 });
