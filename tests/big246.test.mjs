@@ -128,12 +128,10 @@ test("idea 7: the server skips a plane too far to see only when the subscriber a
   assert.equal(pick(sub({ alerts: ["sos", "narrow"], near: 15, vis: true }), sos, () => 0, N).length, 1, "an emergency always alerts");
 });
 
-test("idea 4: data saver slows checks and skips preloaded photos, but a plane you open still gets its photo", async () => {
+test("idea 4: data saver slows checks", async () => {
   const { I, sb, LS } = load7();
   assert.equal(I.saver(), false);
   LS["sky-ideas"] = { save: true };
-  assert.equal(sb.loadPhoto("abc123"), undefined, "no preload");
-  assert.equal(sb.loadPhoto("abc123", () => {}), "photo", "opened plane");
   await sb.load();
   assert.ok(sb.nextLoadAt > Date.now() + 15000);
   LS["sky-ideas"] = {};

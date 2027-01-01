@@ -131,11 +131,6 @@
     };
     load.__i7 = true;
   }
-  if (typeof loadPhoto === "function" && !loadPhoto.__i7) {
-    const lp = loadPhoto;
-    loadPhoto = function (hex, redraw) { if (saver() && !redraw) return; return lp(hex, redraw); }; // מטוס שנפתח עדיין מקבל תמונה
-    loadPhoto.__i7 = true;
-  }
   function saverNote() {
     const a = autoSave() && IS().save !== true;
     if (a && !saverWas) note(tx("saveAuto"), false, "explain");

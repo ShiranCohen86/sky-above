@@ -9,13 +9,12 @@ const ideas = await readFile(new URL("../ideas.js", import.meta.url), "utf8");
 // מבנה הגיליון כפי ש-pick בונה אותו
 const sheetHtml = app.match(/\$\("sheet"\)\.innerHTML = `([^`]+)`/)[1];
 
-test("every plane action still exists in the sheet, handlers wired, photo credited", () => {
+test("every plane action still exists in the sheet, handlers wired, a drawing of the plane", () => {
   for (const cls of ["x", "follow", "share", "watch", "pwatch", "skyptr-btn"])
     assert.match(sheetHtml, new RegExp(`class="${cls}"`), `${cls} missing from sheet`);
   for (const sel of [".x", ".follow", ".share", ".watch", ".pwatch", ".skyptr-btn"])
     assert.match(app, new RegExp(`closest\\("${sel.replace(".", "\\.")}"\\)`), `handler for ${sel} missing`);
   assert.match(app, /class="photo"/);
-  assert.match(app, /photoBy/); // קרדיט צלם נשאר על התמונה הקטנה
 });
 
 test("info first: header+thumb, live info, one action row, more last", () => {
@@ -23,8 +22,8 @@ test("info first: header+thumb, live info, one action row, more last", () => {
   const at = order.map(s => sheetHtml.indexOf(s));
   assert.ok(at.every((v, i) => v >= 0 && (i === 0 || v > at[i - 1])), `order ${at}`);
   // תמונה קטנה בכותרת, לא באנר ענק שדוחק את הכרטיס לגלילה
-  assert.match(css, /\.photo img\{display:block;width:78px;height:52px/);
-  assert.doesNotMatch(css, /\.photo img\{[^}]*height:(160|190)px/);
+  assert.match(css, /\.photo svg\{display:block;width:78px;height:52px/);
+  assert.doesNotMatch(css, /\.photo svg\{[^}]*height:(160|190)px/);
 });
 
 test("primary row is one compact row: center / in-the-sky / flight alert / share", () => {
@@ -92,11 +91,3 @@ test("center button is a full toggle: second tap returns the map to my location"
   assert.match(app, /btn\("\.follow", following \? t\("followingShort"\) : t\("followShort"\), following \? t\("following"\) : t\("follow"\), following, !p\);/);
 });
 
-test("photo credit readable and photo link never hijacks drag/minimized tap", async () => {
-  const { readFile } = await import("node:fs/promises");
-  const css = await readFile(new URL("../style.css", import.meta.url), "utf8");
-  assert.match(css, /\.photo figcaption\{color:var\(--muted\);font-size:var\(--fs-1\)/);
-  assert.doesNotMatch(css, /\.photo figcaption\{[^}]*ellipsis/);
-  assert.match(app, /closest\("\.x,\.photo a"\)/);
-  assert.match(app, /classList\.contains\("min"\)[^}]*e\.preventDefault\(\)/);
-});

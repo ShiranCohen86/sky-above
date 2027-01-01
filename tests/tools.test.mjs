@@ -70,7 +70,7 @@ test("a tap on a row in Discover closes it, runs that tool and counts it", () =>
   for (const [k, , id] of ui().sb.ITEMS) {
     const u = ui(); u.sb.runItem(k);
     if (k === "noise") { assert.ok(u.hub()); continue; }
-    assert.deepEqual(u.log, ["discover closed", ...(k === "kids" ? ["kids"] : id === "tlv" ? ["used tlv", "board"] : id === "album" ? ["used album", "list album-sheet"] : ["used " + id, "ran " + id])], k);
+    assert.deepEqual(u.log, ["discover closed", ...(k === "kids" ? ["used kids", "kids"] : id === "tlv" ? ["used tlv", "board"] : id === "album" ? ["used album", "list album-sheet"] : ["used " + id, "ran " + id])], k);
   }
 });
 test("the noise window opens each of its three tools", () => {

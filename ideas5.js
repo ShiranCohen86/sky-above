@@ -218,13 +218,22 @@
   const setKey = d => d.id || d.dataset.u8g2 || d.querySelector("summary")?.textContent || "";
   // מה פתוח מעל המפה, לפי הכפתור שפותח אותו. "עכשיו" ראשון, כי ההתראות נפתחות מעליו
   const opened = () => [[document.body.classList.contains("now-on"), "nav-closest"], [$("discover") && !$("discover").hidden, "nav-disc"], [!$("alerts-sheet").hidden, "nav-alerts"], [!$("nearlist").hidden, "count"]].filter(x => x[0]).map(x => x[1]);
+  // הכלי הפתוח, לפי השם שבו נפתח ("skytool"). החלון שלו הוא זה שנוסף אחרי שנפתח, וכשהוא נסגר אין למה לחזור.
+  // מצלמה לא נפתחת לבד, ו-#wall נשמר בכתובת
+  const TOOLBOX = ".modal-backdrop.i2,.tlvboard,#album-sheet,#kids-panel,.i6-cd", shownNow = () => [...document.querySelectorAll(TOOLBOX)].filter(x => x.isConnected && !x.hidden);
+  let tool = null;
+  addEventListener("skytool", e => {
+    const was = shownNow(), look = n => { const x = shownNow().find(x => !was.includes(x)); if (x) tool = { id: e.detail, x }; else if (n < 40) setTimeout(look, 150, n + 1); };
+    tool = null; if (e.detail !== "i2:camera") setTimeout(look, 0, 0);
+  });
+  const toolOn = () => tool && tool.x.isConnected && !tool.x.hidden ? tool.id : document.querySelector(".tlvboard") ? "tlv" : !$("album-sheet").hidden ? "album" : ""; // ללוח ולאלבום יש עוד כפתורים
   function keepView() {
     try {
       if (DEMO || window.skyGone || !localStorage.getItem("sky-settings")) return sessionStorage.removeItem(VIEW);
       // המזהה נמחק עם שאר הנתונים, גם כשהלשונית הזו בעמוד הפרטיות ולא שומעת על המחיקה. בלי מזהה זהה לא משחזרים
       const w = localStorage.getItem(TAB) || Math.random().toString(36).slice(2); localStorage.setItem(TAB, w);
       const c = map.getCenter(), on = location.hash === "#settings", text = $("fb-text")?.value;
-      sessionStorage.setItem(VIEW, JSON.stringify({ w, at: Date.now(), c: [c.lat, c.lng], z: map.getZoom(), p: picked || null, tabs: on ? [] : opened(), min: $("sheet").classList.contains("min"),
+      sessionStorage.setItem(VIEW, JSON.stringify({ w, at: Date.now(), c: [c.lat, c.lng], z: map.getZoom(), p: picked || null, tabs: on ? [] : opened(), tool: on ? "" : toolOn(), min: $("sheet").classList.contains("min"),
         ...(on ? { y: scrollY, open: setOpen().map(setKey), q: $("set-search")?.value || "" } : {}), ...(text ? { fb: text } : {}) }));
     } catch {}
   }
@@ -247,6 +256,10 @@
       if (v.tabs?.length && !short && !set && !picked && !v.p && !late()) {
         if (!$("nav-disc") || v.tabs[0] === "nav-closest" && !document.querySelector(".now-p,[data-a]")) more = true; // הקבצים שפותחים אותם עוד נטענים
         else { own = true; for (const id of v.tabs.splice(0)) if (!opened().includes(id)) $(id)?.click(); own = false; }
+      }
+      // אחרי המסך שמתחתיו. הקובץ של הכלי והמטוסים שהוא מראה עוד נטענים
+      if (v.tool && !v.tabs?.length && !short && !set && !late()) {
+        own = true; if ((n > 5 || typeof lastDataAt === "undefined" || lastDataAt) && window.skyUi8?.openTool?.(v.tool)) v.tool = ""; else more = true; own = false;
       }
       if (v.y != null && location.hash === "#settings" && !late()) {
         for (const d of document.querySelectorAll("#settings details")) if (!did.has(d)) { did.add(d); d.open = v.open.includes(setKey(d)); }

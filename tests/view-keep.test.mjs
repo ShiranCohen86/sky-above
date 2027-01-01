@@ -12,7 +12,7 @@ function tab({ ses = box(), local = phone, list = false, view = [[32, 34], 9], p
   const x = { ses, els, det, clock: now, view, picked, timers: [], scrolled: null, y: 0, win: {}, act: 0 };
   const map = { getCenter: () => ({ lat: x.view[0][0], lng: x.view[0][1] }), getZoom: () => x.view[1], setView: (c, z) => { x.view = [c, z]; } };
   Object.assign(x, new Function("DEMO", "sessionStorage", "localStorage", "map", "$", "document", "location", "planes", "pick", "filterSettings", "scrollTo", "setTimeout", "Date", "window", "Event", "g",
-    "with (g) {" + code + "return { keepView, backView }; }")(demo, ses, local, map, i => i === "nav-disc" && !ready.v ? null : els[i] || { hidden: !list && !open.includes({ discover: "nav-disc", "alerts-sheet": "nav-alerts", nearlist: "count" }[i]), click: () => { x.click?.(); open.push(i); } }, { body: { classList: { contains: () => open.includes("nav-closest") } }, querySelector: () => ready.v ? {} : null, querySelectorAll: s => /\[open\]/.test(s) ? det.filter(d => d.open) : det }, { hash, search }, planes,
+    "with (g) {" + code + "return { keepView, backView }; }")(demo, ses, local, map, i => i === "nav-disc" && !ready.v ? null : els[i] || { hidden: !list && !open.includes({ discover: "nav-disc", "alerts-sheet": "nav-alerts", nearlist: "count" }[i]), click: () => { x.click?.(); open.push(i); } }, { body: { classList: { contains: () => open.includes("nav-closest") } }, querySelector: q => q === ".tlvboard" ? x.board || null : ready.v ? {} : null, querySelectorAll: s => s.includes(".tlvboard") ? x.boxes || [] : /\[open\]/.test(s) ? det.filter(d => d.open) : det }, { hash, search }, planes,
     h => { x.picked = h; }, () => { x.filtered = true; }, (a, b) => { x.scrolled = b; }, (f, ms, n) => x.timers.push(() => f(n)), { now: () => x.clock }, x.win, class {}, { hash0: nav, acted: touched, get picked() { return x.picked; }, get scrollY() { return x.y; }, get lastAct() { return x.act; }, me: [31.5, 34.6], at0: [32, 34], LISTS: ["nearlist"], addEventListener: (e, f) => { x[e] = f; } }));
   x.run = n => { for (let i = 0; i < n; i++) x.timers.splice(0).forEach(f => f()); };
   return x;
@@ -77,4 +77,14 @@ test("the open screen waits for late files, and gives way to a touch, a shortcut
   for (const k of ["kid", "tlv", "near", "moments"]) assert.deepEqual(back({ nav: "#" + k }).open, [], k);
   for (const k of ["", "#home", "#settings"]) assert.deepEqual(back({ nav: k }).open, ["nav-closest"], k);
   const busy = ["nav-alerts"]; back({ open: busy }); assert.deepEqual(busy, ["nav-alerts"]);
+});
+test("SCAN-3: the open tool comes back after a refresh, by its name, when its file is ready; a closed one, a camera and a touch do not", () => {
+  const box1 = () => ({ isConnected: true, hidden: false });
+  const open = (id, x) => { const a = tab(); a.boxes = []; a.skytool({ detail: id }); a.timers.splice(0).forEach(f => f()); a.boxes = x ? [x] : []; a.run(3); return a; };
+  const back = (a, o = {}) => { a.keepView(); const got = [], b = tab({ ses: a.ses, ...o }); let ready = false; b.win.skyUi8 = { openTool: id => ready && (got.push(id), true) }; b.backView(); b.run(2); assert.deepEqual(got, []); ready = true; b.run(30); return got; };
+  for (const id of ["i3:my", "kids", "noise", "i7:go"]) assert.deepEqual(back(open(id, box1())), [id]);
+  const shut = box1(), a = open("i3:my", shut); shut.isConnected = false; assert.deepEqual(back(a), [], "closed before the refresh");
+  assert.deepEqual(back(open("i2:camera", box1())), [], "a camera never opens by itself");
+  assert.deepEqual(back(open("i3:my", box1()), { touched: true }), [], "the user already touched something");
+  const b = tab(); b.board = {}; assert.deepEqual(back(b), ["tlv"], "the board, also from its other buttons"); const c = tab({ open: [] }); c.els["album-sheet"] = { hidden: false }; assert.deepEqual(back(c), ["album"]);
 });

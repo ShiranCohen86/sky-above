@@ -62,10 +62,9 @@ test("an app that stays open: on return the source stops, comes back later, and 
   const s = open(() => new Response(JSON.stringify({ off: [], esriKey: "e", cartoKey: "" }))); await s.later(3e5); assert.deepEqual([s.w.CARTO_KEY, s.log.length], ["", 2], "stopped by the quota alone");
   const h = open(() => new Response("{}")); h.doc.hidden = true; await h.later(3e5); assert.equal(h.asked(), 0);
 });
-test("card: a photo that was already loaded is not shown after the source is off", () => {
-  const draw = off => { globalThis.SRC_OFF = off; const box = { dataset: {}, innerHTML: "" };
-    try { new Function("$", "EXTRA", "picked", "planes", "planeShape", "SELECTED_COLOR", "esc", "label", "t", cut(app, "function drawExtra()", "function unpick()") + "drawExtra();")(() => ({ querySelector: () => box }), new Map([["a", { photo: { src: "https://t.plnspttrs.net/1.jpg", link: "l", by: "b" } }]]), "a", new Map([["a", {}]]), () => "<path/>", "#f00", x => x, () => "", k => k); } finally { globalThis.SRC_OFF = []; } return box.innerHTML; };
-  assert.match(draw([]), /plnspttrs/); assert.doesNotMatch(draw(["Planespotters"]), /plnspttrs/); assert.match(draw(["Planespotters"]), /<svg/);
+test("SCAN-A: no request, permission, text or credit for a photo source is left, and old versions are still told it is off", () => {
+  for (const f of ["app.js", "extra.js", "ideas.js", "ideas6.js", "ideas7.js", "more.js", "ui8.js", "sources.js", "privacy-card.js", "config.js", "_headers"]) assert.doesNotMatch(read(f), /planespotters|plnspttrs/i, f);
+  assert.ok(SOURCES_ALL.includes("Planespotters")); assert.deepEqual(offList({ SOURCES_OFF: "Planespotters" }), { off: ["Planespotters"], unknown: [] });
 });
 test("sources and privacy pages drop a source that is off, every one of them", async () => {
   for (const files of [["sources.js"], ["privacy.js", "privacy-card.js"]]) { const els = {}, keep = [globalThis.ESRI_KEY, globalThis.CARTO_KEY], el = id => els[id] ||= { innerHTML: "", textContent: "" };
@@ -78,7 +77,6 @@ test("no map provider left: the app says so, and only then", async () => {
   const a = open(() => new Response(JSON.stringify({ off: ["Esri", "CARTO", "OpenStreetMap"], esriKey: "", cartoKey: "" }))); await a.later(3e5); assert.equal(a.notes.length, 1);
   const b = open(() => new Response(JSON.stringify({ off: ["OpenStreetMap"], esriKey: "e", cartoKey: "c" }))); await b.later(3e5); assert.equal(b.notes.length, 0);
 });
-test("quiz: no photo from a source that is off, also one that was loaded before", () => assert.match(read("ideas.js"), /ph = noPhotos \? null : EXTRA\.get\(p\.hex\)\?\.photo/));
 test("a plane source that comes back gets its credit at once", async () => {
   globalThis.SRC_OFF = ["adsb.fi"]; const drawn = [];
   try { const f = new Function("API_URL", "PUSH_URL", "fetch", "drawInfo", "cleanRecord", "let srcList = [];" + cut(app, "const SOURCES=", "\n") + "\nconst srcOk = {};" + cut(app, "const anySignal", "async function fetchLive(") + "return async () => { const r = await fetchServer(32, 34.8); return [r.partial, srcList.map(x => x.name).join()]; };")("/api", null, async () => new Response(JSON.stringify({ ac: [], sources: drawn.length ? ["adsb.fi", "FlyItalyADSB"] : ["FlyItalyADSB"], failed: [], now: Date.now() })), () => drawn.push(1), x => x);

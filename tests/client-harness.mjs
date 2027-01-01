@@ -11,7 +11,7 @@ function fnSrc(name) {
 }
 function lineSrc(prefix) { const i = app.indexOf(prefix); if (i < 0) throw new Error("no " + prefix); return app.slice(i, app.indexOf("\n", i) + 1); }
 export function makeClient(opts = {}) {
-  const lsStore = new Map();
+  const lsStore = opts.ls || new Map(); // אותו ls בשני לקוחות = רענון
   const sb = {
     console, Math, Date: opts.Date || Date, Number, String, Array, Object, Set, Map, WeakMap, JSON, Intl, RegExp, isFinite, globalThis: null,
     document: { hidden: false, body: { classList: { contains: () => false } } },
@@ -28,9 +28,9 @@ export function makeClient(opts = {}) {
   const S = { alerts: ["sos", "fighter", "giant", "wide", "heli", "over"], flights: [], watchHex: [], lead: 3, near: 5, quietFrom: 23, quietTo: 7, quiet: false, me: [32.0853, 34.7818], ...opts.S };
   sb.S = S; sb.me = S.me; sb.DEMO = false;
   const code = [
-    "var planes = new Map();",
+    "var planes = new Map(); var DEMO = false;",
     lineSrc("const kyAt ="), lineSrc("const kxAt ="), lineSrc("const dlon ="), fnSrc("movedKm"),
-    lineSrc("const title = s =>"), fnSrc("cleanRecord"), fnSrc("infoFor"), "const sosFirst = new Map(), ghost = new Map();", fnSrc("sosSeen"),
+    lineSrc("const title = s =>"), fnSrc("cleanRecord"), fnSrc("infoFor"), lineSrc("const sosFirst ="), lineSrc("let alertedKey ="), fnSrc("keepAlerted"), fnSrc("sosSeen"),
     fnSrc("dropOld"), fnSrc("ingest"), fnSrc("pos"), lineSrc("function shown(p)"), "let placesCache = null, placesAt = 0;", lineSrc("const placeId ="), fnSrc("alertLocs"),
     fnSrc("geom"), fnSrc("enrich"), fnSrc("nearFor"), lineSrc("const canNotify ="), fnSrc("alertCooldown"),
     "function showAlert(p, cat, when, soon, stage, g = p, loc = null) { if (globalThis.__entry && calmed(p, g, loc)) return 1; fired.push({ hex: p.hex, cat: cat.id, when, soon, stage, km: g.km, cpaKm: g.cpaKm, cpaT: g.cpaT, loc: loc && loc.id }); }",

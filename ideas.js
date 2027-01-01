@@ -18,7 +18,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       quiz: "🎯 נחש את המטוס", quizQ_model: "איזה דגם מטוס זה?", quizQ_airline: "איזו חברת תעופה זו?",
       quizQ_country: "לאיזו מדינה הוא טס?", quizQ_dest: "לאיזו עיר הוא טס?", quizQ_alt: "באיזה גובה הוא טס עכשיו?", quizQ_speed: "באיזו מהירות הוא טס עכשיו?",
       quizRight: "✅ נכון! התשובה: {n}", quizWrong: "❌ כמעט. התשובה: {n}", quizNext: "שאלה הבאה", quizClose: "סגירה", quizWait: "רגע…",
-      quizScore: "צדקת ב-{r} מתוך {n}", quizStreak: "🔥 רצף: {s} · שיא: {b}", quizLvl: "רמת קושי", quizLvl_easy: "קל", quizLvl_normal: "רגיל", quizLvl_hard: "קשה", quizNone: "צריך מטוס קרוב עם תמונה. ננסה שוב עוד רגע.", quizDemo: "מצב הדגמה: צללית במקום תמונה", quizAlt: "צילום של המטוס בשאלה. הרמז כתוב מתחת לתמונה. לחיצה פותחת את דף התמונה בלשונית חדשה", photoBy: "צילום: {n}",
+      quizScore: "צדקת ב-{r} מתוך {n}", quizStreak: "🔥 רצף: {s} · שיא: {b}", quizLvl: "רמת קושי", quizLvl_easy: "קל", quizLvl_normal: "רגיל", quizLvl_hard: "קשה", quizNone: "צריך מטוס קרוב. ננסה שוב עוד רגע.",
       passport: "🛂 הדרכון שלי", passportHint: "כל מדינה שמטוס שפתחת טס ממנה או אליה נכנסת לדרכון.", passportEmpty: "עוד אין מדינות. פתחו מטוס עם מסלול כדי לקבל דגל.",
       passportNew: "דגל חדש בדרכון: {f}", passportN: "{n} מדינות",
       see_easy: "👀 קל לראות: {d}° מעל האופק", see_low: "👀 קשה לראות: נמוך מדי באופק", see_night: "👀 בלילה רואים רק את האורות המהבהבים",
@@ -53,7 +53,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       quiz: "🎯 Guess the plane", quizQ_model: "Which aircraft model is this?", quizQ_airline: "Which airline is this?",
       quizQ_country: "Which country is it flying to?", quizQ_dest: "Which city is it flying to?", quizQ_alt: "How high is it flying right now?", quizQ_speed: "How fast is it flying right now?",
       quizRight: "✅ Right! Answer: {n}", quizWrong: "❌ Almost. Answer: {n}", quizNext: "Next question", quizClose: "Close", quizWait: "One moment…",
-      quizScore: "{r} right out of {n}", quizStreak: "🔥 Streak: {s} · Best: {b}", quizLvl: "Difficulty", quizLvl_easy: "Easy", quizLvl_normal: "Normal", quizLvl_hard: "Hard", quizNone: "We need a nearby plane with a photo. Let's try again in a moment.", quizDemo: "Demo mode: a silhouette instead of a photo", quizAlt: "Photo of the plane in question. The clue is written below it. Opens the photo page in a new tab", photoBy: "Photo: {n}",
+      quizScore: "{r} right out of {n}", quizStreak: "🔥 Streak: {s} · Best: {b}", quizLvl: "Difficulty", quizLvl_easy: "Easy", quizLvl_normal: "Normal", quizLvl_hard: "Hard", quizNone: "We need a nearby plane. Let's try again in a moment.",
       passport: "🛂 My passport", passportHint: "Every country a plane you opened flies from or to goes into the passport.", passportEmpty: "No countries yet. Open a plane with a route to get a flag.",
       passportNew: "New flag in your passport: {f}", passportN: "{n} countries",
       see_easy: "👀 Easy to see: {d}° above the horizon", see_low: "👀 Hard to see: too low on the horizon", see_night: "👀 At night you only see the blinking lights",
@@ -260,23 +260,14 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     }
   }
   function closeQuiz() { quizBox?.remove(); quizBox = null; if (quizBack?.isConnected && !quizBack.closest("[hidden]")) quizBack.focus(); else $("nav-map")?.focus(); }
-  // התמונה עצמה מובילה לדף שלה אצל Planespotters, בקישור כמו שהתקבל. הטקסט לקורא מסך לא מגלה את הדגם
-  const quizPhoto = ph => `<a class="quiz-ph" href="${esc(ph.link)}" target="_blank" rel="noopener"><img class="quiz-img" src="${esc(ph.src)}" alt="${esc(tx("quizAlt"))}"></a>`;
   // מהירות וגובה בעברית עם יחידות בעברית. הערך להשוואה נשאר ב-data-n
   const unitHe = n => S.lang === "he" && / (km\/h|m)$/.test(n) ? n.replace(/^< /, "פחות מ-").replace(/^> /, "יותר מ-").replace(/ km\/h$/, " קמ\"ש").replace(/ m$/, " מ'") : null;
   const quizUnit = n => { const h = unitHe(n); return h ? `<bdi>${esc(h)}</bdi>` : `<bdi lang="en" dir="ltr">${esc(n)}</bdi>`; };
   async function quizInner(trigger) {
     quizBack = trigger || document.activeElement;
     const cands = shuffle([...planes.values()].filter(p => p.t && ACINFO[p.t] && !p.stale)).slice(0, 6);
-    cands.forEach(p => { if (typeof loadExtra === "function") loadExtra(p.hex); else loadPhoto(p.hex); }); // תמונה וגם מסלול, ליעד ולמדינה
-    let ready = [];
-    const noPhotos = DEMO || !!globalThis.srcOff?.("Planespotters");
-    if (noPhotos) ready = cands; // בדמו אין תמונות אמיתיות (hex לדוגמה): החידון רץ על צללית, לא מת תמיד ב-quizNone
-    for (let i = 0; !noPhotos && i < 10; i++) {
-      ready = cands.filter(c => EXTRA.get(c.hex)?.photo);
-      if (ready.some(c => EXTRA.get(c.hex)?.route) || (ready.length && i >= 3)) break;
-      await new Promise(r => setTimeout(r, 400));
-    }
+    cands.forEach(p => loadExtra(p.hex)); // מסלול, ליעד ולמדינה
+    const ready = cands;
     if (!ready.length) { note(tx("quizNone"), false, "explain"); return; }
     const routeOf = p => EXTRA.get(p.hex)?.route || null;
     const sc = store.get("sky-quiz", { r: 0, n: 0 }), level = ["easy", "normal", "hard"].includes(sc.level) ? sc.level : "normal";
@@ -288,7 +279,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     const pickedKind = quizPick(sc.deck, sc.last, feasible);
     const forKind = shuffle(ready.filter(p => buildQuiz(p, routeOf(p), pickedKind.kind)));
     const p = forKind.find(x => x.hex !== sc.lastHex) || forKind[0]; // לא אותו מטוס פעמיים ברצף, כשיש אחר
-    const q = buildQuiz(p, routeOf(p), pickedKind.kind), ph = noPhotos ? null : EXTRA.get(p.hex)?.photo || null;
+    const q = buildQuiz(p, routeOf(p), pickedKind.kind);
     if (level === "easy") { const other = shuffle(q.opts.filter(o => o !== q.right))[0]; q.opts = q.opts.filter(o => o === q.right || o === other); }
     if (level === "hard") q.clue = "";
     const base = { ...sc, deck: pickedKind.deck, last: q.kind, lastHex: p.hex };
@@ -296,17 +287,15 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     closeQuiz();
     quizBox = document.createElement("div");
     quizBox.className = "modal-backdrop quiz"; quizBox.setAttribute("role", "dialog"); quizBox.setAttribute("aria-modal", "true"); quizBox.setAttribute("aria-labelledby", "quiz-h");
-    const sil = () => `<div class="quiz-img quiz-sil" aria-hidden="true"><svg viewBox="-10 -10 20 20"><g transform="rotate(${Math.round(p.track || 0)})">${planeShape(p)}</g></svg></div>`, art = ph ? quizPhoto(ph) : sil();
+    const art = `<div class="quiz-img quiz-sil" aria-hidden="true"><svg viewBox="-10 -10 20 20"><g transform="rotate(${Math.round(p.track || 0)})">${planeShape(p)}</g></svg></div>`;
     quizBox.innerHTML = `<div class="modal-card"><h2 id="quiz-h" tabindex="-1">${esc(tx("quizQ_" + q.kind))}</h2>${art}`
       + (q.clue ? `<p class="hint quiz-clue"><bdi lang="en" dir="ltr">${esc(q.clue)}</bdi></p>` : "")
-      + `<p class="hint quiz-by">${esc(ph ? tx("photoBy", { n: ph.by || "Planespotters" }) : DEMO ? tx("quizDemo") : "")}</p><div class="quiz-opts">`
+      + `<div class="quiz-opts">`
       + q.opts.map(n => `<button class="quiz-opt" data-n="${esc(n)}">${quizUnit(n)}</button>`).join("")
       + `</div><p class="quiz-res" role="status"></p><p class="hint quiz-score">${esc(tx("quizScore", { r: base.r || 0, n: base.n || 0 }) + " · " + tx("quizStreak", { s: base.streak || 0, b: base.best || 0 }))}</p>`
       + `<div class="quiz-lvl" role="group" aria-label="${esc(tx("quizLvl"))}">${["easy", "normal", "hard"].map(l => `<button data-lvl="${l}" aria-pressed="${l === level}">${esc(tx("quizLvl_" + l))}</button>`).join("")}</div>`
       + `<div class="row"><button class="quiz-next" disabled>${esc(tx("quizNext"))}</button><button class="quiz-x">${esc(tx("quizClose"))}</button></div></div>`;
     document.body.appendChild(quizBox);
-    // תמונה שלא נטענה: צללית במקומה, ובלי קרדיט לצילום שלא רואים
-    quizBox.querySelector("img.quiz-img")?.addEventListener("error", e => { const a = e.target.closest(".quiz-ph"), by = a.parentNode.querySelector(".quiz-by"); a.outerHTML = sil(); if (by) by.textContent = ""; });
     quizBox.addEventListener("click", e => {
       if (e.target === quizBox || e.target.closest(".quiz-x")) return closeQuiz();
       if (e.target.closest(".quiz-next")) return quiz(quizBack);

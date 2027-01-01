@@ -34,12 +34,3 @@ async function wipeData() {
   S.me = null; // הסנכרון של סגירת הדף (pagehide) לא שולח את המיקום שוב
   location.href = "./";
 }
-// תמונת המטוס עצמו, לכרטיס ולחידון
-function fetchPhoto(hex, x, redraw) {
- fetch(`https://api.planespotters.net/pub/photos/hex/${hex}`, { referrerPolicy: "strict-origin-when-cross-origin", signal: globalThis.AbortSignal?.timeout?.(6000) })
- .then(r => r.ok ? r.json() : null).then(j => {
-  const ph = j?.photos?.[0], src = ph?.thumbnail_large?.src || ph?.thumbnail?.src;
-  const hostOk = u => { try { const h = new URL(u).hostname; return h.endsWith(".plnspttrs.net") || h.endsWith(".planespotters.net"); } catch { return false; } };
-  if (src && hostOk(src) && /^https:\/\/www\.planespotters\.net\//.test(ph.link || "")) { x.photo = { src, link: ph.link, by: ph.photographer || "" }; if (redraw) redraw(); }
- }).catch(() => {});
-}

@@ -9,12 +9,12 @@
       sky: "📸 לוח שמיים", skyTitle: "📸 לוח שמיים — צילום, עננות, רעש ומסלול",
       skyHint: "הערכות מהמיקום שלך ומהמטוסים החיים. מסלול המטוס יכול להשתנות, אז כדאי לצאת מוקדם.",
       needLoc: "צריך את המיקום שלך בשביל זה. אפשר להפעיל אותו בהגדרות.",
-      photo: "☀️ מול השמש או הירח", photoNone: "ב-15 הדקות הקרובות אף מטוס לא צפוי לעבור קרוב לשמש או לירח מהמיקום שלך.",
-      photoBest: "הכי קרוב שצפוי: {n} יעבור כ-{s}° מה{body} בעוד {m} דק׳.",
-      photoRow: "{n} — כ-{s}° מה{body} בעוד {m} דק׳, להביט {dir} ובגובה {el}° מעל האופק",
+      photo: "🌙 מול הירח", photoNone: "ב-15 הדקות הקרובות אף מטוס לא צפוי לעבור קרוב לירח מהמיקום שלך.",
+      photoBest: "הכי קרוב שצפוי: {n} יעבור כ-{s}° מהירח בעוד {m} דק׳.",
+      photoRow: "{n} — כ-{s}° מהירח בעוד {m} דק׳, להביט {dir} ובגובה {el}° מעל האופק",
       calHint: " · מצפן הטלפון עם הכיול שלך: כ-{c}°",
-      sun: "שמש", moon: "ירח", sunNow: "השמש עכשיו {dir}, {el}° מעל האופק", moonNow: "הירח עכשיו {dir}, {el}° מעל האופק, מואר כ-{i}%",
-      bodyDown: "השמש והירח לא זמינים לצילום כרגע (מתחת לאופק או ירח כמעט חשוך).",
+      moonNow: "הירח עכשיו {dir}, {el}° מעל האופק, מואר כ-{i}%",
+      bodyDown: "הירח לא זמין לצילום כרגע (מתחת לאופק או ירח כמעט חשוך).",
       goldenNow: "🌅 שעת זהב עכשיו, עד {t} — האור הכי יפה למטוסים.", goldenNext: "🌅 שעת הזהב הבאה מ-{a} עד {b}.",
       blueNow: "🌆 שעה כחולה עכשיו, עד {t}.", sunTimes: "זריחה {r} · שקיעה {s}",
       cloud: "☁️ עננות", cloudNone: "אין כרגע נתוני עננות (אין חיבור למזג האוויר). ההתראות ממשיכות כרגיל.",
@@ -52,12 +52,12 @@
       sky: "📸 Sky board", skyTitle: "📸 Sky board — photo, clouds, noise, runway",
       skyHint: "Estimates from your location and the live planes. A plane's path can change, so head out early.",
       needLoc: "This needs your location. You can turn it on in Settings.",
-      photo: "☀️ In front of the sun or moon", photoNone: "In the next 15 minutes no plane is expected to pass close to the sun or moon from where you are.",
-      photoBest: "Closest expected: {n} passes about {s}° from the {body} in {m} min.",
-      photoRow: "{n} — about {s}° from the {body} in {m} min, look {dir} and {el}° above the horizon",
+      photo: "🌙 In front of the moon", photoNone: "In the next 15 minutes no plane is expected to pass close to the moon from where you are.",
+      photoBest: "Closest expected: {n} passes about {s}° from the moon in {m} min.",
+      photoRow: "{n} — about {s}° from the moon in {m} min, look {dir} and {el}° above the horizon",
       calHint: " · phone compass with your calibration: about {c}°",
-      sun: "sun", moon: "moon", sunNow: "The sun is now {dir}, {el}° above the horizon", moonNow: "The moon is now {dir}, {el}° above the horizon, about {i}% lit",
-      bodyDown: "The sun and moon are not available for a photo right now (below the horizon, or a nearly dark moon).",
+      moonNow: "The moon is now {dir}, {el}° above the horizon, about {i}% lit",
+      bodyDown: "The moon is not available for a photo right now (below the horizon, or nearly dark).",
       goldenNow: "🌅 Golden hour now, until {t} — the best light for planes.", goldenNext: "🌅 Next golden hour {a} to {b}.",
       blueNow: "🌆 Blue hour now, until {t}.", sunTimes: "Sunrise {r} · sunset {s}",
       cloud: "☁️ Clouds", cloudNone: "No cloud data right now (weather unreachable). Alerts keep working as usual.",
@@ -185,20 +185,18 @@
     return { az: ((Math.atan2(x, y) / R) + 360) % 360, alt: Math.atan2(altM, Math.max(horiz, 0.05) * 1000) / R, horiz };
   }
   function photoScan(list, ll, now = Date.now()) {
-    // הגוף נמדד בזמן החיזוי עצמו, לא ב-now: ב-15 דקות השמש זזה ~0.25° ויכולה לשקוע/לזרוח.
-    // ספים: גוף מעל האופק (ירח גם מואר >12%), מטוס מעל 1° בשמיים (לא על הקרקע/באופק),
+    // רק הירח. לשמש לא מפנים אף פעם, גם לא עם אזהרה: מסוכן לעיניים ולמצלמה (SCAN-71, החלטת בעלים).
+    // הירח נמדד בזמן החיזוי עצמו, לא ב-now. ספים: ירח מעל האופק ומואר >12% (אז הוא גם רחוק מהשמש), מטוס מעל 1° בשמיים (לא על הקרקע/באופק),
     // פגיעה עד 8°, ו"הכי קרוב" מוצג רק עד 15° — אחרת זה לא רלוונטי לצילום.
     const cache = new Map();
-    const bodyAt = (k, t) => {
-      const key = k + t;
-      if (!cache.has(key)) cache.set(key, k === "sun" ? sunPos(ll[0], ll[1], now + t * 1000) : moonPos(ll[0], ll[1], now + t * 1000));
-      return cache.get(key);
+    const moonAt = t => {
+      if (!cache.has(t)) cache.set(t, moonPos(ll[0], ll[1], now + t * 1000));
+      return cache.get(t);
     };
-    const bodies = ["sun", "moon"].map(k => ({ k, pos: bodyAt(k, 0) }))
-      .filter(b => b.pos.alt > 0 && (b.k === "sun" || b.pos.illum > 0.12));
-    const sepAt = (p, k, t) => {
-      const b = bodyAt(k, t);
-      if (!(b.alt > 0) || (k === "moon" && !(b.illum > 0.12))) return Infinity;
+    const pos = moonAt(0), moon = pos.alt > 0 && pos.illum > 0.12 ? pos : null;
+    const sepAt = (p, t) => {
+      const b = moonAt(t);
+      if (!(b.alt > 0 && b.illum > 0.12)) return Infinity;
       if (p.vsKnown && p.altM + (p.vs || 0) * t <= 0) return Infinity; // כבר נחת בחיזוי
       const sky = planeSky(p, ll, t);
       return sky.alt >= 1 ? sepDeg(sky, b) : Infinity;
@@ -206,23 +204,22 @@
     const out = [];
     for (const p of list) {
       if (!p.trackKnown || !p.gsKnown || !(p.altM > 0) || !(p.km <= 90)) continue;
-      for (const k of ["sun", "moon"]) {
-        let best = null;
-        for (let t = 0; t <= 900; t += 20) {
-          const sep = sepAt(p, k, t);
-          if (Number.isFinite(sep) && (!best || sep < best.sep)) best = { sep, t };
-        }
-        if (!best) continue;
-        for (let t = Math.max(0, best.t - 20); t <= best.t + 20; t += 4) {
-          const sep = sepAt(p, k, t);
-          if (sep < best.sep) best = { sep, t };
-        }
-        const sky = planeSky(p, ll, best.t);
-        out.push({ p, body: k, sep: best.sep, t: best.t, az: sky.az, el: sky.alt });
+      let best = null;
+      for (let t = 0; t <= 900; t += 20) {
+        const sep = sepAt(p, t);
+        if (Number.isFinite(sep) && (!best || sep < best.sep)) best = { sep, t };
       }
+      if (!best) continue;
+      const mid = best.t; // הגבול קבוע: כשהוא זז עם best, החיפוש רץ שעות קדימה
+      for (let t = Math.max(0, mid - 20); t <= Math.min(900, mid + 20); t += 4) {
+        const sep = sepAt(p, t);
+        if (sep < best.sep) best = { sep, t };
+      }
+      const sky = planeSky(p, ll, best.t);
+      out.push({ p, sep: best.sep, t: best.t, az: sky.az, el: sky.alt });
     }
     out.sort((a, b) => a.sep - b.sep);
-    return { bodies, hits: out.filter(h => h.sep <= 8).slice(0, 5),
+    return { moon, hits: out.filter(h => h.sep <= 8).slice(0, 5),
       best: out[0] && out[0].sep <= 15 ? out[0] : null };
   }
   // ---------- 10. עננות: כיסוי לפי שכבה + בסיס מוערך מטמפרטורה ונקודת טל ----------
@@ -446,8 +443,7 @@
   function boardHtml(w) {
     const list = live(), ll = me;
     const photo = photoScan(list, ll);
-    const bodies = photo.bodies.map(b => tx(b.k === "sun" ? "sunNow" : "moonNow",
-      { dir: dirName(b.pos.az), el: Math.round(b.pos.alt), i: Math.round((b.pos.illum || 0) * 100) })).join(" · ");
+    const m = photo.moon, bodies = m ? tx("moonNow", { dir: dirName(m.az), el: Math.round(m.alt), i: Math.round(m.illum * 100) }) : "";
     const st = sunTimes(ll[0], ll[1]);
     const hm = t => t == null ? "—" : new Date(t).toLocaleTimeString(S.lang === "en" ? "en-GB" : "he-IL", { hour: "2-digit", minute: "2-digit" });
     const light = st.golden?.now ? tx("goldenNow", { t: hm(st.golden.end) })
@@ -456,9 +452,9 @@
     const photoHtml = `<h3 class="cat-h">${esc(tx("photo"))}</h3>`
       + (bodies ? `<p class="hint">${esc(bodies)}</p>` : `<p class="hint">${esc(tx("bodyDown"))}</p>`)
       + (light ? `<p class="hint"><bdi>${esc(light)}</bdi> <bdi>${esc(tx("sunTimes", { r: hm(st.sunrise), s: hm(st.sunset) }))}</bdi></p>` : "")
-      + (photo.hits.length ? photo.hits.map(h => row(h.p.hex, tx("photoRow", { n: nameOf(h.p), s: h.sep.toFixed(1), body: tx(h.body), m: Math.max(0, Math.round(h.t / 60)), dir: dirName(h.az), el: Math.round(h.el) }) + (calH() ? tx("calHint", { c: Math.round(compassAz(h.az)) % 360 }) : ""))).join("")
-        : `<p class="hint">${esc(photo.best && photo.bodies.length
-            ? tx("photoBest", { n: nameOf(photo.best.p), s: Math.round(photo.best.sep), body: tx(photo.best.body), m: Math.round(photo.best.t / 60) })
+      + (photo.hits.length ? photo.hits.map(h => row(h.p.hex, tx("photoRow", { n: nameOf(h.p), s: h.sep.toFixed(1), m: Math.max(0, Math.round(h.t / 60)), dir: dirName(h.az), el: Math.round(h.el) }) + (calH() ? tx("calHint", { c: Math.round(compassAz(h.az)) % 360 }) : ""))).join("")
+        : `<p class="hint">${esc(photo.best && m
+            ? tx("photoBest", { n: nameOf(photo.best.p), s: Math.round(photo.best.sep), m: Math.round(photo.best.t / 60) })
             : tx("photoNone"))}</p>`);
     const hidden = w ? list.filter(p => p.km <= 30 && cloudVerdict(p, w).startsWith("seeHidden")).length : 0;
     const cloudHtml = `<h3 class="cat-h">${esc(tx("cloud"))}</h3>` + (w
@@ -484,7 +480,7 @@
       + rare.map(x => `<p class="hint i4-rare">${esc(tx("rwyRare", { what: tx(x.phase === "land" ? "rwyLand" : "rwyUp"), r: x.r, s: Math.max(1, Math.round(x.share * 100)) }))}</p>`).join("")
       + `<label class="line"><span>${esc(tx("rwyToggle"))}</span><input type="checkbox" class="sw" id="i4-rwy-sw"${IS().rwyAlert === true ? " checked" : ""}></label>`
       + `<p class="hint">${esc(tx("rwyHint"))}</p>`;
-    return `<p class="hint">${esc(tx("skyHint"))}</p>` + photoHtml + cloudHtml + noiseHtml + rwyHtml;
+    return `<p class="hint">${esc(tx("skyHint"))}</p>` + (window.skyUi8?.kidMode?.() || IS().kid ? "" : photoHtml) + cloudHtml + noiseHtml + rwyHtml;
   }
   function openSky() {
     if (!S.me && !DEMO) { note(tx("needLoc"), false, "explain"); return; }

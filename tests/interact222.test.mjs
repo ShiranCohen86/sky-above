@@ -43,11 +43,9 @@ test("3: area note hidden while sheet open/following, genuine drag-away still wa
 });
 
 test("4: quiz works in demo on a silhouette, never asks about the invented demo route", () => {
-  assert.match(ideas, /noPhotos = DEMO \|\|[^\n]+\n\s+if \(noPhotos\) ready = cands;/);
   assert.match(ideas, /!\(DEMO && \(k === "country" \|\| k === "dest"\)\)/);
   assert.match(ideas, /quiz-sil/);
   assert.match(ideas, /planeShape\(p\)/);
-  assert.equal((ideas.match(/quizDemo:/g) || []).length, 2); // he+en
   assert.match(ideas, /if \(!feasible\.length\) \{ note\(tx\("quizNone"\)/);
 });
 
