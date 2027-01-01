@@ -1,5 +1,6 @@
 // 2.56.0: אין חיבור עם סיבה, נפילה לכתובת מוחלטת, הודעה אחת,
 // ותשובת מטמון לא נחסמת בגלל IP סלולרי משותף.
+import "./open-sources.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";

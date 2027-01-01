@@ -1,6 +1,7 @@
 // מסך סגור (2026-12-20): health נשאר אדום כל היום אחרי שהתיקון כבר עבד,
 // השעיית 400 התארכה לשעות וחסמה התראות גם אחרי תיקון בשרת, TTL של 60
 // שניות לבדיקה/שלבים נפל ב-Doze, ואין אבחון למה לא נשלח בדקה האחרונה.
+import "./open-sources.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";

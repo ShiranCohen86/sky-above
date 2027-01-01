@@ -8,7 +8,7 @@ import { spendGlobal, budgetNotice } from "../../lib/budget.mjs";
 import { planesCached } from "../../lib/flights.mjs";
 import { onePull, oneCopy, covers, near, outGate, scanNote } from "../../lib/onepull.mjs";
 import { watchFly } from "../../lib/flyfail.mjs";
-import { begin, store, report, tick, FI } from "../../lib/srccompare.mjs";
+import { begin, store, report, tick } from "../../lib/srccompare.mjs";
 import { fieldTally, withFields } from "../../lib/fieldcount.mjs";
 import { route } from "../../lib/route.mjs";
 import { tlvBoard } from "../../lib/tlv.mjs";
@@ -283,14 +283,12 @@ export class Hub extends DurableObject {
     const daily = sourceDailyFor(env.ADSB_LOL_API_KEY, env.SOURCE_DAILY);
     return run(this.ctx.storage, async (la, lo, want = {}) => {
       // בחירת מקורות מקצה לקצה: fi כל דקה לכל קבוצה, lol רק בסלוט מתוקצב
-      // (העשרה/חילוץ). fi ישיר מה-Worker נכשל ברוב הדגימות, אז fi שנכשל
-      // נמשך דרך ה-fallback (src=fi) בלי לגעת במכסת lol; מטמון תא של 25
+      // (העשרה/חילוץ), ורק כשהם פתוחים ב-licensed.mjs; מטמון תא של 25
       // שניות משותף ל-API של הלקוח, ופגיעת מטמון לא נספרת שוב.
       const one = oneOn(env);
       const data = one && covers(la, lo) ? near(await this.onePull().get(), la, lo) : await planesCached(la, lo, { sources: want.sources || ["adsb.fi"], fiGapMs: 1100, ...(one ? { fetcher: watchFly(fetch, "other") } : {}),
         key: env.ADSB_LOL_API_KEY || "", flyKey: env.FLYITALYADSB_API_KEY || "",
-        flyGate: one ? outGate(e => this.spend(e), limitOf(env, "FLYITALY_DAY", 8000)) : () => this.spend([["fly-min", 1, 20, 60000], ["fly-day", 1, 8000, 86400000]]),
-        fallback: one ? "" : env.PLANES_API || "", fallbackKey: env.PLANES_API_KEY || "" });
+        flyGate: one ? outGate(e => this.spend(e), limitOf(env, "FLYITALY_DAY", 8000)) : () => this.spend([["fly-min", 1, 20, 60000], ["fly-day", 1, 8000, 86400000]]) });
       if (!data.sources.length || data.stale) { // התראות לעולם לא מנתון stale
         const err = new Error("no source: " + data.failed.join(","));
         err.calls = data.calls || 0; err.fiCalls = data.fiCalls || 0; err.lolCalls = data.lolCalls || 0; err.flyCalls = data.flyCalls || 0;
@@ -547,7 +545,7 @@ export default {
     if (tleDue(event?.scheduledTime ?? Date.now())) job(refreshTle(tleStore(env)).catch(e => console.log(JSON.stringify({ event: "tle-failed", error: String(e?.name || "Error") }))));
     // רץ כאן ולא ב-Hub, כדי לא לקחת קריאות מהתקציב של סריקת ההתראות. גיבוי רק למקור שאין לו מכסה
     const pull = (la, lo, name) => planesCached(la, lo, { sources: [name], flyKey: env.FLYITALYADSB_API_KEY,
-      ...(name === FI ? { fallback: env.PLANES_API || "", fallbackKey: env.PLANES_API_KEY || "" } : {}) });
+ });
     if (env.FLYITALYADSB_API_KEY) job(withFields(p => tick(hub(env), p, event?.scheduledTime ?? Date.now()), pull, hub(env))
       .catch(e => console.log(JSON.stringify({ event: "source-compare-failed", error: String(e?.name || "Error") }))));
     job(hub(env).check().then(r => console.log(JSON.stringify({ event: "check", ...r })), e => { edge.fail(e); console.log(JSON.stringify({ event: "check-failed", error: String(e?.name || "Error") })); return sentryOn(env) && workerCapOk("sched:" + (e?.name || "Error")) ? captureSentry(env, e, { path: "/scheduled" }) : null; }));

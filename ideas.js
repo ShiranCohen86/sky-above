@@ -19,7 +19,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       quizQ_country: "לאיזו מדינה הוא טס?", quizQ_dest: "לאיזו עיר הוא טס?", quizQ_alt: "באיזה גובה הוא טס עכשיו?", quizQ_speed: "באיזו מהירות הוא טס עכשיו?",
       quizRight: "✅ נכון! התשובה: {n}", quizWrong: "❌ כמעט. התשובה: {n}", quizNext: "שאלה הבאה", quizClose: "סגירה", quizWait: "רגע…",
       quizScore: "צדקת ב-{r} מתוך {n}", quizStreak: "🔥 רצף: {s} · שיא: {b}", quizLvl: "רמת קושי", quizLvl_easy: "קל", quizLvl_normal: "רגיל", quizLvl_hard: "קשה", quizNone: "צריך מטוס קרוב. ננסה שוב עוד רגע.",
-      passport: "🛂 הדרכון שלי", passportHint: "כל מדינה שמטוס שפתחת טס ממנה או אליה נכנסת לדרכון.", passportEmpty: "עוד אין מדינות. פתחו מטוס עם מסלול כדי לקבל דגל.",
+      passport: "🛂 הדרכון שלי", passportHint: "כל מדינה שמטוס שפתחת טס ממנה או אליה נכנסת לדרכון.", passportOff: "אין לנו נתוני מסלולים כרגע, ולכן הדרכון לא מתעדכן. מה שאספת נשאר.", passportEmpty: "עוד אין מדינות. פתחו מטוס עם מסלול כדי לקבל דגל.",
       passportNew: "דגל חדש בדרכון: {f}", passportN: "{n} מדינות",
       see_easy: "👀 קל לראות: {d}° מעל האופק", see_low: "👀 קשה לראות: נמוך מדי באופק", see_night: "👀 בלילה רואים רק את האורות המהבהבים",
       see_cloud: "👀 כנראה מאחורי העננים עכשיו", see_far: "👀 רחוק מדי כדי לראות בעין",
@@ -54,7 +54,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
       quizQ_country: "Which country is it flying to?", quizQ_dest: "Which city is it flying to?", quizQ_alt: "How high is it flying right now?", quizQ_speed: "How fast is it flying right now?",
       quizRight: "✅ Right! Answer: {n}", quizWrong: "❌ Almost. Answer: {n}", quizNext: "Next question", quizClose: "Close", quizWait: "One moment…",
       quizScore: "{r} right out of {n}", quizStreak: "🔥 Streak: {s} · Best: {b}", quizLvl: "Difficulty", quizLvl_easy: "Easy", quizLvl_normal: "Normal", quizLvl_hard: "Hard", quizNone: "We need a nearby plane. Let's try again in a moment.",
-      passport: "🛂 My passport", passportHint: "Every country a plane you opened flies from or to goes into the passport.", passportEmpty: "No countries yet. Open a plane with a route to get a flag.",
+      passport: "🛂 My passport", passportHint: "Every country a plane you opened flies from or to goes into the passport.", passportOff: "We have no route data right now, so the passport is not updating. What you collected stays.", passportEmpty: "No countries yet. Open a plane with a route to get a flag.",
       passportNew: "New flag in your passport: {f}", passportN: "{n} countries",
       see_easy: "👀 Easy to see: {d}° above the horizon", see_low: "👀 Hard to see: too low on the horizon", see_night: "👀 At night you only see the blinking lights",
       see_cloud: "👀 Probably behind the clouds now", see_far: "👀 Too far to see with your eyes",
@@ -172,9 +172,11 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
   }
   function passportHtml() {
     const pp = passport(), codes = Object.keys(pp).filter(c => /^[A-Z]{2}$/.test(c)).sort((a, b) => pp[b].first - pp[a].first);
-    return `<div class="passport"><h3 class="cat-h">${esc(tx("passport"))} · ${esc(tx("passportN", { n: codes.length }))}</h3><p class="hint">${esc(tx("passportHint"))}</p>`
+    const off = !DEMO && window.srcOff?.("adsbdb") === true, quizB = `<button class="wide pp-quiz">${esc(tx("quiz"))}</button></div>`;
+    if (off && !codes.length) return `<div class="passport">` + quizB; // SCAN-76: דרכון ריק שלא יכול להתמלא לא מוצג
+    return `<div class="passport"><h3 class="cat-h">${esc(tx("passport"))} · ${esc(tx("passportN", { n: codes.length }))}</h3><p class="hint">${esc(tx(off ? "passportOff" : "passportHint"))}</p>`
       + (codes.length ? `<div class="pp-grid">${codes.map(c => `<span class="pp-flag"><b aria-hidden="true">${flag(c)}</b><small>${esc(country(c))}</small></span>`).join("")}</div>` : `<p class="hint">${esc(tx("passportEmpty"))}</p>`)
-      + `<button class="wide pp-quiz">${esc(tx("quiz"))}</button></div>`;
+      + quizB;
   }
   // האלבום נצייר ב-more.js; כשהוא מצטייר מוסיפים מתחתיו את הדרכון ואת כפתור החידון
   const albumBody = $("album-body");

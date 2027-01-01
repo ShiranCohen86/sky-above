@@ -1,5 +1,6 @@
 // תקציב מקורות, מגבלת הקריאות של Cloudflare,
 // מינויים מזויפים, והצפה של adsb.fi.
+import "./open-sources.mjs";
 import { createECDH } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";

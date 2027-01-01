@@ -1,4 +1,5 @@
 // טסטים לסינון שדות נתוני הטיסות. הרצה: npm test
+import "./open-sources.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { slim, bestReport, fromSource, planes, planesCached, clearPlanesCache } from "../lib/flights.mjs";

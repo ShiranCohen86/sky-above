@@ -64,7 +64,7 @@ CI (`.github/workflows/ci.yml`) syntax-checks every JS/MJS file and runs the tes
 Workflows: `ci.yml` (syntax, tests, offline worker bundle, 10-minute timeout), `pr-review-gate.yml`
 (PR body must name an independent reviewer and the reviewed HEAD; `scripts/check-pr-body.mjs`),
 `user-sim.yml` (5 devices on every ready PR, all 11 three times a week on main), `explorer.yml` (twice a week on main),
-`live-check.yml` (production check once an hour, `scripts/live-check.mjs`). On a draft PR the jobs `simulate`, `test`
+`live-check.yml` (production check, scheduled hourly but in practice GitHub runs it every 4-11 hours, `scripts/live-check.mjs`). On a draft PR the jobs `simulate`, `test`
 and `body` are skipped, and GitHub shows a skipped job as passed: a skipped run can also appear after a real one
 on the same commit. Before merging, ignore the skipped runs: for each of the three, the newest other run on that commit
 must be `success`. The light jobs run on `ubuntu-slim`.
@@ -124,27 +124,18 @@ Daily counts (`ug:` keys, 14 days) become a numbered report for the admin page a
   the API above, one Durable Object (`Hub`) for subscriptions/VAPID/feedback,
   per-minute cron that reads the flight sources directly, `/admin/*` behind
   the `ADMIN_KEY` secret, `/health`.
-- `api/*.mjs` + `vercel.json` + `legacy/sw-cleanup.js` — fallback egress only.
-  **Not called while `PLANES_ONE` is `on` (since 2027-01-01): all planes come from
-  FlyItalyADSB, in one shared pull, and push alerts do not depend on Vercel.
-  The rest of this item describes the state with the switch off.**
-  Measured live on 2026-12-19 (2.17.1): adsb.fi/adsb.lol block or rate-limit
-  Cloudflare egress on most requests, so when both sources fail from the
-  Worker it fetches planes through the old Vercel address (`PLANES_API` var).
-  Only `api/planes.mjs` is left there; with the optional `PLANES_API_KEY`
-  secret set on both sides it answers only the Worker.
-  The client never calls it; the app itself redirects to the Worker, and
-  `/sw.js` serves a cleanup worker for old PWAs. Delete all of this once the
-  sources allow Cloudflare egress (an adsb.lol key may help) — until then
-  deleting the Vercel project would kill push alerts.
+- `vercel.json` + `legacy/sw-cleanup.js` — the old Vercel address. It only redirects to the
+  Worker, and `/sw.js` there serves a cleanup worker for old PWAs. The backup exit
+  (`api/planes.mjs`, `PLANES_API`) was removed in 2.63.26: the server never calls Vercel,
+  and deleting that project does not affect planes or alerts.
   Push subscriptions are protected by a per-device registration token
   (only its hash is stored server-side).
 
 ## Deploy and rollback
 
 Merging to `main` deploys two things: Cloudflare Workers Builds serves the
-app, the flight-data API, push and cron, and Vercel deploys the fallback
-egress (`api/*.mjs`, see `vercel.json`).
+app, the flight-data API, push and cron, and Vercel deploys the redirect from the old
+address (see `vercel.json`).
 Cloudflare deploys only when the tests pass: `wrangler deploy` first runs
 `scripts/deploy-gate.mjs` (`build.command` in `wrangler.jsonc`), which runs
 `npm test`; when it fails nothing is uploaded and the live version stays. The
@@ -176,11 +167,10 @@ deploy/request):
 - **adsb.lol**: request a free API key at https://www.adsb.lol (doubles the daily quota
   from 500 to 1,000 requests/day) and set it as `ADSB_LOL_API_KEY`. Sent as `x-api-key`
   by the Worker only; it never reaches the client.
-- **FlyItalyADSB**: set a free key as `FLYITALYADSB_API_KEY` in the Worker (and in Vercel
-  for the fallback egress). Sent as `X-Api-Key` by the server only; without it the source
+- **FlyItalyADSB**: set a free key as `FLYITALYADSB_API_KEY` in the Worker. Sent as `X-Api-Key` by the server only; without it the source
   is silently off. Free tier 30/min and 300K/month, radius in km; a global DO gate
-  (20/min, 8,000/day, `FLYITALY_DAY` overrides the day cap) keeps direct+fallback
-  attempts inside it. Credit in-app: Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0.
+  (20/min, 8,000/day, `FLYITALY_DAY` overrides the day cap) keeps the
+  calls inside it. Credit in-app: Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0.
 
 ## Data sources, terms, attribution
 

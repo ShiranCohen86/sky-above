@@ -3,6 +3,7 @@
 // ושלבי t60/over לא נוצרים. הטסט הישן (pushhub.test.mjs) בדק רק טווח.
 // כאן: order שברי -> TTL שלם בכל נתיב שליחה, רישום שגיאת ספק אחרונה בלי
 // endpoint מלא, ו-health שחושף זמן דחייה אחרונה ו-disabledUntil.
+import "./open-sources.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";

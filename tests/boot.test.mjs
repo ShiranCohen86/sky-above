@@ -22,7 +22,7 @@ const LAZY = ["more.js", "extra.js", "ideas.js", "ideas2.js", "ideas3.js", "poin
 
 test("boot: every JS/MJS file in the repo parses", async () => {
   const files = [];
-  for (const d of ["", "lib/", "api/", "scripts/", "worker/src/", "legacy/", "tests/"])
+  for (const d of ["", "lib/", "scripts/", "worker/src/", "legacy/", "tests/"])
     for (const f of await readdir(new URL(d || ".", root)))
       if (/\.(js|mjs)$/.test(f)) files.push(new URL(d + f, root).pathname);
   assert.ok(files.length >= 90, files.join(","));

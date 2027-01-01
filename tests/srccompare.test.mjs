@@ -1,4 +1,5 @@
 // MKT-10: השוואת מקורות. מדידה בלבד, סכומים בלבד, בתוך המכסה.
+import "./open-sources.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, writeFile, mkdtemp } from "node:fs/promises";
@@ -110,13 +111,6 @@ test("the scheduled run: the alert scan starts at once, the sources are asked 25
     const at = Array.from({ length: 360 }, (_, i) => i).find(i => C.reportDue(T0 + i * MIN)); await x.run(at);
     const line = x.logs.map(l => JSON.parse(l)).find(l => l.event === "source-compare"); assert.equal(line.area, "center"); assert.equal(line.done, false); assert.ok(line.hours); assert.deepEqual(line.cols.fail, C.FAILS); assert.equal(line.cols.band.length, 5);
     x.broken = true; const n = x.checks; await x.run(at); assert.equal(x.checks, n + 1, "a failure never touches the scan"); assert.ok(x.logs.some(l => /source-compare-failed/.test(l)));
-  } finally { x.done(); }
-});
-test("only the source without a quota may use the backup exit", async () => {
-  const x = await rig(u => /backup\.example/.test(u) ? ok({ ac: [ac("aaaaa1")], sources: ["adsb.fi"], now: Date.now() }) : new Response("no", { status: 403 }));
-  try {
-    await x.run(2); const b = x.urls.filter(u => /backup\.example/.test(u)); assert.equal(b.length, 1); assert.match(b[0], /src=fi$/); assert.equal(x.urls.filter(u => /flyitalyadsb/.test(u)).length, 1);
-    assert.deepEqual(Object.values(x.s.m.get("cmp:center").hours)[0].fail, [0, 0, 1, 0, 0]);
   } finally { x.done(); }
 });
 test("the owner's daily cap reaches the measurement through the server", async () => {

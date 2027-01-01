@@ -1,4 +1,5 @@
 // SRC-off-everywhere: מקור שכובה בשרת (SOURCES_OFF) לא מקבל פניות, גם מאפליקציה שכבר פתוחה
+import "./open-sources.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -17,7 +18,7 @@ const get = (p, f, deps = {}) => handleApi(new Request("https://x.example" + p, 
 
 test("names: any letter case, a wrong name turns nothing off and is reported", () => {
   assert.deepEqual(offList({ SOURCES_OFF: " planespotters, OPEN-METEO,,adsbd b, Esri,esri" }), { off: ["Planespotters", "Open-Meteo", "Esri"], unknown: ["adsbd b"] });
-  for (const e of [{}, null, { SOURCES_OFF: "" }]) assert.deepEqual(offList(e), { off: [], unknown: [] });
+  for (const e of [{}, null, { SOURCES_OFF: "" }]) assert.deepEqual(offList(e), { off: ["Planespotters"], unknown: [] });
 });
 test("server: one source off is not called, also through the backup exit, and the others go on", async () => {
   const ask = async off => withOff(off, async () => { const n = net(); await planesCached(31, 34, { sources: ["adsb.fi", "adsb.lol", "FlyItalyADSB"], flyKey: "k", fallback: "https://backup.example/api", fetcher: async u => { n.urls.push(String(u)); return new Response("", { status: 500 }); } }); return n.urls.join(" "); });

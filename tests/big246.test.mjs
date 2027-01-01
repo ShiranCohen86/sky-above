@@ -1,5 +1,6 @@
 // גרסה 2.46.0 ("גרסה אחת גדולה"): 20 רעיונות. כאן בדיקות השרת (בדיקה שבועית, איחוד התראות)
 // והלקוח (ideas7.js) בהמשך הקובץ.
+import "./open-sources.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

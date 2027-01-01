@@ -21,7 +21,7 @@
       camSensor: "אין בטלפון חיישן כיוון זמין, אז אי אפשר להצמיד שמות לשמיים.", camOff: "{n} מטוסים קרובים מחוץ לתמונה. סובבו את הטלפון לאט.",
       chTitle: "🏅 האתגר של היום", chFind: "מצאו: {x}", chDone: "✅ מצאתם! {n}", chBadges: "{n} תגים עד עכשיו", chHint: "נחשב כשמטוס כזה נמצא עד 25 ק\"מ ממכם כשהאפליקציה פתוחה. אתגר חדש בכל יום.",
       chWin: "🏅 כל הכבוד! מצאתם {x}: {n}",
-      dpTitle: "🛫 מי ימריא מעליי", dpHint: "הערכה לפי הכיוון מנתב\"ג ליעד. המסלול בפועל תלוי בבקרת הטיסה ובמסלול הפעיל.",
+      dpNoSrc: "אין לנו נתוני מסלולים כרגע, אז אי אפשר לדעת אילו המראות יעברו מעליך.", dpTitle: "🛫 מי ימריא מעליי", dpHint: "הערכה לפי הכיוון מנתב\"ג ליעד. המסלול בפועל תלוי בבקרת הטיסה ובמסלול הפעיל.",
       dpNow: "עכשיו בדרך: {n}, יעבור כ-{d} ק\"מ ממך בעוד {m} דק'", dpRow: "{t} · {f} ל{c}: כ-{d} ק\"מ ממך", dpNone: "בשעה הקרובה לא נראה שהמראה מנתב\"ג תעבור קרוב אליך.",
       dpLoading: "בודק את ההמראות של השעה הקרובה…", dpFail: "לא הצלחתי לקרוא את לוח ההמראות. אפשר לנסות שוב בעוד כמה דקות.", dpFar: "הבית שלך רחוק מנתב\"ג, אז המראות עוברות כבר גבוה מאוד מעליך.",
       newHint: "חדש בלשונית \"הכי קרוב\": מי ימריא מעליי, אוספים מהשדה, מצלמה, שיאים ואתגר יומי. כפתור הרמקול על המפה מראה מה רועש.",
@@ -48,7 +48,7 @@
       camSensor: "This phone has no direction sensor available, so names can't be placed in the sky.", camOff: "{n} nearby planes are outside the picture. Turn the phone slowly.",
       chTitle: "🏅 Today's challenge", chFind: "Find: {x}", chDone: "✅ Found it! {n}", chBadges: "{n} badges so far", chHint: "Counts when such a plane is within 25 km while the app is open. A new challenge every day.",
       chWin: "🏅 Well done! You found {x}: {n}",
-      dpTitle: "🛫 Who takes off over me", dpHint: "An estimate from the direction between Ben Gurion and the destination. The real path depends on air traffic control and the runway in use.",
+      dpNoSrc: "We have no route data right now, so we can't tell which departures will pass over you.", dpTitle: "🛫 Who takes off over me", dpHint: "An estimate from the direction between Ben Gurion and the destination. The real path depends on air traffic control and the runway in use.",
       dpNow: "On its way now: {n}, will pass about {d} km from you in {m} min", dpRow: "{t} · {f} to {c}: about {d} km from you", dpNone: "No departure from Ben Gurion in the next hour seems to pass close to you.",
       dpLoading: "Checking the next hour's departures…", dpFail: "I couldn't read the departures board. Try again in a few minutes.", dpFar: "Your home is far from Ben Gurion, so departures are already very high over you.",
       newHint: "New in the Closest tab: who takes off over me, airport pickup, camera, records and a daily challenge. The speaker button on the map shows what's making noise.",
@@ -395,6 +395,7 @@
     const out = box.querySelector(".i2-dp"), home = S.me || me;
     const nowLines = nowOver().map(p => `<p class="i2-rec"><b>${esc(tx("dpNow", { n: nameOf(p), d: p.cpaKm.toFixed(0), m: Math.max(1, Math.round(p.cpaT / 60)) }))}</b></p>`);
     if (kmBetween(TLV, home) > 120) { out.innerHTML = nowLines.join("") + `<p>${esc(tx("dpFar"))}</p>`; return; }
+    if (!DEMO && window.srcOff?.("adsbdb") === true) { out.innerHTML = nowLines.join("") + `<p>${esc(tx("dpNoSrc"))}</p>`; box.querySelector(".hint")?.remove(); return; } // SCAN-76: בלי מסלולים אין תשובה, וזה לא "אף המראה"
     let rows;
     try { rows = await board("D"); } catch { out.innerHTML = nowLines.join("") + `<p>${esc(tx("dpFail"))}</p>`; return; }
     const now = Date.now();

@@ -1,5 +1,6 @@
 // 2.15.0: תשעת הרעיונות - שלב טיסה, מסלול פעיל, "אראה אותו?", אורח נדיר, מקומות שמורים,
 // חידון, דרכון מדינות, מצב ילדים וסיכום ערב.
+import "./open-sources.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";

@@ -1,4 +1,5 @@
 // כתובת הקשר שהשרת מוסר למקורות הנתונים ולשירותי הפוש: עמוד באתר עצמו, שנפתח לכל אחד. הרצה: npm test
+import "./open-sources.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";

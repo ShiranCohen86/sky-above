@@ -136,7 +136,7 @@ test("app: deletion reaches the server without a push subscription, and stops wh
   const [appJs, ideas6] = await Promise.all([read("app.js"), read("ideas6.js")]);
   const fn = appJs.slice(appJs.indexOf("async function unsub()"), appJs.indexOf('$("push-off").addEventListener('));
   const run = async (token, ok, sub = null) => { const sent = [];
-    await new Function("navigator", "store", "fetch", "pushApi", "pushToken", fn + "return unsub();")({ serviceWorker: { ready: Promise.resolve({ pushManager: { getSubscription: async () => sub } }) } }, { get: () => token },
+    await new Function("navigator", "store", "fetch", "pushApi", "pushToken", "const swR = async () => navigator.serviceWorker.ready;" + fn + "return unsub();")({ serviceWorker: { ready: Promise.resolve({ pushManager: { getSubscription: async () => sub } }) } }, { get: () => token },
       async (_u, o) => { sent.push(JSON.parse(o.body)); return { ok, status: 500 }; }, () => "", () => token); return sent; };
   const [m] = await run(TOKEN, true); assert.deepEqual([m.token, Math.abs(m.at - Date.now()) < 5000, Object.keys(m).length], [TOKEN, true, 2], "the time lets the server refuse a registration sent earlier"); assert.deepEqual(await run("", true), []);
   let off = 0; const sub = { endpoint: EP(1), unsubscribe: async () => { off++; } };

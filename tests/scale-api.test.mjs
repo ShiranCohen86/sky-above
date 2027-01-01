@@ -1,6 +1,7 @@
 // סקייל (2026-12-21): פגיעת מטמון לא שורפת תקציב גלובלי, וסיבוב תאים כן נעצר.
 // לפני התיקון התקרה הגלובלית (90/דקה ל-isolate) נבדקה לפני המטמון, אז
 // המשתמש הפתוח ה-13 בערך (7.5 בקשות/דקה) קיבל 429 גם על תשובה מהמטמון.
+import "./open-sources.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handleApi, clearApiMemCache } from "../lib/api.mjs";

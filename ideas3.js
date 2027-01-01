@@ -12,7 +12,7 @@
       empty: "🌫️ השמיים ריקים מהרגיל: {c} מטוסים עד 15 ק\"מ ממך, ובדרך כלל בשעה הזו יש כ-{u}.",
       my: "✈️ הטיסות שלי", myTitle: "✈️ הטיסות שלי", myHint: "מספר הטיסה כמו שהוא בכרטיס, למשל LY315, והתאריך. נשמר רק בטלפון שלך.",
       myPh: "מספר טיסה", myFind: "לחפש", myAdd: "להוסיף ליומן", myBad: "זה לא נראה כמו מספר טיסה. נסו למשל LY315.",
-      myLoading: "מחפש את המסלול…", myNone: "לא מצאתי מסלול לטיסה הזו. אולי מספר הטיסה השתנה מאז. נסו את המספר שבכרטיס.",
+      myLoading: "מחפש את המסלול…", myNoSrc: "אין לנו נתוני מסלולים כרגע, אז אי אפשר להוסיף טיסה לפי מספר. מה ששמרת נשאר כאן.", myNone: "לא מצאתי מסלול לטיסה הזו. אולי מספר הטיסה השתנה מאז. נסו את המספר שבכרטיס.",
       myFound: "{f}: {r}, {km} ק\"מ", myEmpty: "עוד אין טיסות ביומן. הוסיפו את הטיסה הראשונה למעלה.",
       myStats: "{n} טיסות · {km} ק\"מ · {c} מדינות", myCountries: "מדינות: {c}", myDel: "למחוק את {f}", myDup: "הטיסה הזו כבר ביומן בתאריך הזה.",
       myDate: "תאריך", myShare: "📤 שיתוף כתמונה", myCsv: "⬇️ שמירה כקובץ", myShareTitle: "הטיסות שלי", myShareMore: "ועוד {n} טיסות", myShareFail: "לא הצלחתי ליצור תמונה. אפשר לשמור כקובץ.", myGone: "{f} נמחקה מהיומן.", myUndo: "לבטל", busyNowLbl: "עכשיו", busySum: "הכי עמוס ב-{h}, בערך {n} מטוסים",
@@ -38,7 +38,7 @@
       empty: "🌫️ The sky is emptier than usual: {c} planes within 15 km of you, usually about {u} at this hour.",
       my: "✈️ My flights", myTitle: "✈️ My flights", myHint: "The flight number as on your ticket, like LY315, and the date. Kept only on your phone.",
       myPh: "Flight number", myFind: "Look up", myAdd: "Add to my log", myBad: "That doesn't look like a flight number. Try LY315.",
-      myLoading: "Looking up the route…", myNone: "I couldn't find a route for this flight. The number may have changed since. Try the number on your ticket.",
+      myLoading: "Looking up the route…", myNoSrc: "We have no route data right now, so a flight cannot be added by its number. What you saved stays here.", myNone: "I couldn't find a route for this flight. The number may have changed since. Try the number on your ticket.",
       myFound: "{f}: {r}, {km} km", myEmpty: "No flights in your log yet. Add your first one above.",
       myStats: "{n} flights · {km} km · {c} countries", myCountries: "Countries: {c}", myDel: "Delete {f}", myDup: "This flight is already in your log for that date.",
       myDate: "Date", myShare: "📤 Share as image", myCsv: "⬇️ Save as file", myShareTitle: "My flights", myShareMore: "and {n} more flights", myShareFail: "Couldn't make an image. You can save it as a file.", myGone: "{f} was removed from your log.", myUndo: "Undo", busyNowLbl: "now", busySum: "Busiest at {h}, about {n} planes",
@@ -87,7 +87,7 @@
     if (DEMO || typeof pushApi !== "function" || !pushApi() || S.pushOff) return null;
     if (srv && Date.now() - srvAt < 1800000) return srv;
     try {
-      const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+      const sub = await (await swR()).pushManager.getSubscription();
       if (!sub) return null;
       const r = await fetch(pushApi() + "/push/busy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint, token: pushToken() }), signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
       const j = r.ok ? await r.json() : null;
@@ -272,6 +272,7 @@
     if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: tx("myShareTitle") }); return; } catch (e) { if (e?.name === "AbortError") return; } }
     saveFile(blob, file.name);
   }
+  const noRoutes = () => !DEMO && window.srcOff?.("adsbdb") === true; // SCAN-76: מקור המסלולים כבוי. לא שואלים, ולא אומרים שמספר הטיסה שגוי
   function myFlights() {
     let pending = null, seq = 0, undo = null;
     const today = dayStr();
@@ -295,7 +296,7 @@
         store.set(MK, [...mine(), pending].slice(-500)); pending = null; msg.textContent = "";
         b.querySelector("#i3-f").value = ""; b.querySelector("#i3-list").innerHTML = myList(); drawMap(b); return;
       }
-      if (!e.target.closest("#i3-go")) return;
+      if (!e.target.closest("#i3-go") || noRoutes()) return;
       const f = String(b.querySelector("#i3-f").value || "").toUpperCase().replace(/\s+/g, ""), date = b.querySelector("#i3-d").value || today;
       if (!/^[A-Z0-9]{2,3}\d{1,4}[A-Z]?$/.test(f)) { msg.textContent = tx("myBad"); return; }
       msg.textContent = tx("myLoading"); pending = null;
@@ -311,6 +312,7 @@
     });
     box.querySelector("#i3-f").addEventListener("keydown", e => { if (e.key === "Enter") box.querySelector("#i3-go").click(); });
     box.onClose = () => { if (mapObj) { try { mapObj.remove(); } catch {} mapObj = null; } };
+    if (noRoutes()) { box.querySelector(".i3-form").hidden = true; box.querySelector(".i3-muted").hidden = true; box.querySelector("#i3-msg").textContent = tx("myNoSrc"); }
     setTimeout(() => drawMap(box), 50); // אחרי שהחלון קיבל גודל
   }
 

@@ -64,7 +64,7 @@ function pusher({ status = 200, off = false } = {}) {
   const calls = [], S = { me: ME, pushOff: off }, sub = { options: {}, toJSON: () => ({ endpoint: "e" }), unsubscribe: async () => {} };
   const sb = { S, savedFake: () => false, DEMO: false, pushApi: () => "https://api", window: { PushManager: 1 }, canNotify: () => true, movedKm: () => 0, Date, Math, JSON, Error, navigator: { serviceWorker: { ready: Promise.resolve({ pushManager: { getSubscription: async () => sub, subscribe: async () => sub } }) } }, keyBytes: () => [], syncBody: () => ({}), savePushSync: async () => {}, save() {}, pushStatus() {}, pushLive: false, pushFull: false,
     fetch: async (u, o) => { calls.push(u); return u.endsWith("/key") ? { json: async () => ({ key: "k" }) } : { status, ok: status < 300 }; } };
-  vm.createContext(sb); vm.runInContext(seg("async function pushSend(", '$("push-btn").addEventListener') + "\nvar go = pushSend;", sb); return { sb, S, calls };
+  sb.swR = async () => sb.navigator.serviceWorker.ready; vm.createContext(sb); vm.runInContext(seg("async function pushSend(", '$("push-btn").addEventListener') + "\nvar go = pushSend;", sb); return { sb, S, calls };
 }
 test("alerts: a full server is told apart from a failure, and a user who turned alerts off is not signed up again", async () => {
   const full = pusher({ status: 503 }); await full.sb.go(true); assert.equal(full.sb.pushFull, true); assert.equal(full.S.pushSent, undefined, "not marked as signed up");

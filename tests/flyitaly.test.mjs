@@ -1,12 +1,12 @@
 // FlyItalyADSB (מקור שלישי, מפתח שרת בלבד) + ציון אמינות rel וחסימת התראה לא-אמינה.
 // בלי FLYITALYADSB_API_KEY המקור כבוי בשקט: לא נקרא, לא נכשל, לא חלקי.
+import "./open-sources.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { planes, planesCached, clearPlanesCache, bestReport, pickSources } from "../lib/flights.mjs";
 import { pick } from "../lib/alerts.mjs";
 import { handleApi, clearApiMemCache } from "../lib/api.mjs";
-import { sourcesForSrc } from "../api/planes.mjs";
 
 const okRes = (body = { ac: [] }) => ({ ok: true, status: 200, headers: { get: () => null },
   json: async () => body, text: async () => "" });
@@ -107,14 +107,6 @@ test("public API uses FlyItaly only with a key and spends the DO gate", async ()
   assert.ok(spends.some(e => e.some(x => x[0] === "fly-min" && x[2] === 20)), "20/min gate");
   assert.ok(spends.some(e => e.some(x => x[0] === "fly-day" && x[2] === 8000)), "8000/day gate");
   assert.ok(!JSON.stringify(j).includes("test-key"), "key never reaches the client");
-});
-
-test("fallback src parsing includes fly and keeps old values", () => {
-  assert.deepEqual(sourcesForSrc(null), ["adsb.fi"]);
-  assert.deepEqual(sourcesForSrc("both"), ["adsb.fi", "adsb.lol"]);
-  assert.deepEqual(sourcesForSrc("fi,fly"), ["adsb.fi", "FlyItalyADSB"]);
-  assert.deepEqual(sourcesForSrc("fly"), ["FlyItalyADSB"]);
-  assert.deepEqual(sourcesForSrc("junk"), ["adsb.fi"]);
 });
 
 test("all-direct-fail fallback asks for fly once more through the gate, counted honestly", async () => {

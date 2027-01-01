@@ -1,6 +1,7 @@
 // קבוצה A (שרת, גבוה) 2026-12-22: ממצאים 4-8.
 // 4 סריקה טורית/תקציב קריאות חותך קבוצות, 5 נראות fallback ב-health,
 // 6 דילול/שריפת תקציב adsb.lol, 7 יתומים תחת MAX_SUBS, 8 מרוצי DO.
+import "./open-sources.mjs";
 import { createECDH } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";

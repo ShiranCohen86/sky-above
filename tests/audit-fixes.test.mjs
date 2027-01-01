@@ -1,6 +1,7 @@
 // תיקוני הביקורת המלאה (2026-12-22): ניטור חי, מגבלות מ-env, שער סקירה ב-CI, כותרות מטמון,
 // דיווח שגיאת ingest, הסתרת מטוסים מחוץ לתצוגה, כלל הסרה אחד, אפליקציה במנוחה, Escape בהגדרות,
 // תרגום ההגדרות של ideas.js, והקשה במסך הפתיחה שלא נבלעת.
+import "./open-sources.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
