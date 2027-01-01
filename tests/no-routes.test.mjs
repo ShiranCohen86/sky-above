@@ -7,6 +7,7 @@ test("my flights: no search form and a plain sentence; the saved list stays", as
     const els = {}, el = k => els[k] ||= { hidden: false, textContent: "", value: "LY315", addEventListener() {}, innerHTML: "", focus() {} }; let click, asked = 0;
     new Function("window", "DEMO", "modal", "tx", "esc", "dayStr", "myList", "drawMap", "setTimeout", "lookup", "let mapObj = null;" + src + "myFlights();")(win(off), false, (_, h, f) => { click = f; assert.match(h, /LIST/); return { querySelector: el }; }, k => k, x => x, () => "2027-01-01", () => "LIST", () => {}, () => {}, async () => { asked++; return null; });
     await click({ target: { closest: s => s === "#i3-go" } }, { querySelector: el }); return [els[".i3-form"]?.hidden ?? false, els["#i3-msg"].textContent, asked]; };
+  const list = new Function("noRoutes", "mine", "esc", "tx", cut(read("ideas3.js"), "  function myList() {", "  // רקע למפה קטנה") + "return myList();"); assert.equal(list(() => true, () => [], x => x, k => k), "", "no invitation to add a flight that cannot be added"); assert.match(list(() => false, () => [], x => x, k => k), /myEmpty/);
   assert.deepEqual(await open(true), [true, "myNoSrc", 0]); assert.deepEqual(await open(false), [false, "myNone", 1]);
 });
 test("who takes off over me: says there is no route data, and still shows who is climbing now", async () => {

@@ -197,7 +197,7 @@
   }
   function myList() {
     const list = mine().sort((a, b) => String(b.date).localeCompare(String(a.date)));
-    if (!list.length) return `<p class="i3-muted">${esc(tx("myEmpty"))}</p>`;
+    if (!list.length) return noRoutes() ? "" : `<p class="i3-muted">${esc(tx("myEmpty"))}</p>`;
     const st = myStats(list);
     return `<p class="i2-rec"><b>${esc(tx("myStats", { n: st.n, km: fmt(st.km), c: st.countries.length }))}</b>${st.countries.length ? `<small>${esc(tx("myCountries", { c: st.countries.join(", ") }))}</small>` : ""}</p>
       ${globalThis.ROUTE_OUT ? `<div class="i3-form"><button id="i3-share">${esc(tx("myShare"))}</button><button id="i3-csv">${esc(tx("myCsv"))}</button></div>` : ""}
