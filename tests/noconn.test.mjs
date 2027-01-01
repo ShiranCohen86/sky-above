@@ -17,7 +17,7 @@ function live(fetchImpl, origin = "https://old.example") {
     API_URL: "/api", PUSH_URL: "https://sky-above.shiranc86.workers.dev",
     location: { origin }, me: [32.05, 34.8], S: { me: [32.05, 34.8] },
     alertLocs: () => [{ id: "me", ll: [32.05, 34.8] }], srcList: [], drawInfo: () => {},
-    AbortSignal, clearTimeout: () => {}, srcOk: {}, SOURCES: [{ name: "adsb.fi" }], cleanRecord: a => a,
+    AbortSignal, clearTimeout: () => {}, srcOk: {}, SOURCES: [{ name: "adsb.fi" }], srcsOn: () => [1], cleanRecord: a => a,
     fetch: async url => { urls.push(String(url)); return fetchImpl(String(url)); }
   };
   const fetchLive = vm.runInNewContext(

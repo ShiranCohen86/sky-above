@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-globalThis.SRC_OFF = store.get("sky-off", []);
+globalThis.SRC_OFF = [].concat(store.get("sky-off", []));
 var voiceQ = [], voicePend = new Set();
 let swReg = null;
 const swReady = "serviceWorker" in navigator
@@ -234,7 +234,7 @@ const link = (u, t) => `<a href="https://${u}" target="_blank" rel="noopener">${
 const mapAttr = (l, s) => s === "esri" ? link("www.esri.com", "Powered by Esri") + (l.attr ? " | " + l.attr : "") : link("www.openstreetmap.org/copyright", OSMC) + (s === "carto" ? ", " + link("carto.com/attributions", "© CARTO") : "");
 function tiles(l, max = 19, osm) {
  const s = osm ? "osm" : mapSrc(l.k), o = { attribution: mapAttr(l, s), maxZoom: max }, q = "?token=" + encodeURIComponent(globalThis.ESRI_KEY), half = { tileSize: 512, zoomOffset: -1 };
- if (s === "osm") return L.tileLayer(globalThis.srcOff?.("OpenStreetMap") ? "data:," : "https://tile.openstreetmap.org/{z}/{x}/{y}.png", { ...o, maxZoom: 19 });
+ if (s === "osm") return L.tileLayer(globalThis.srcOff?.("OpenStreetMap") ? L.Util.emptyImageUrl : "https://tile.openstreetmap.org/{z}/{x}/{y}.png", { ...o, maxZoom: 19 });
  if (s === "carto") return L.tileLayer("https://{s}.basemaps.cartocdn.com/" + CARTO[l.k] + "/{z}/{x}/{y}@2x.png?key=" + encodeURIComponent(globalThis.CARTO_KEY), { ...o, subdomains: "abcd", ...(tilesLow && half) });
  if (l.k) return L.tileLayer("https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/" + l.k + "/static/tile/{z}/{y}/{x}" + q, { ...o, ...half, maxNativeZoom: l.nat });
  return L.tileLayer("https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" + q, o);
@@ -303,7 +303,7 @@ function drawInfo() {
  const l = LAYERS[curLayer || S.layer], at = base?.options?.attribution || mapAttr(l, mapSrc(l.k));
  const all = k => ` · <a href="sources.html" dir="auto">${esc(t(k))}</a>`;
  const put = (id, h) => { $(id).innerHTML = h.replace(/^ · /, ""); };
- put("credit", at + lk(srcList, "name") + all("sources")); put("infobox", at + lk(srcList.length ? srcList : SOURCES, "credit") + all("sourcesLink"));
+ put("credit", at + lk(srcList, "name") + all("sources")); put("infobox", at + lk(srcList.length ? srcList : srcsOn(), "credit") + all("sourcesLink"));
 }
 const PANELS = [["layers", "layers-btn"], ["legend", "legend-btn"], ["infobox", "info-btn"]];
 let esriAsked = false;
@@ -315,7 +315,7 @@ async function loadEsriKey() {
  if (j.cartoKey) globalThis.CARTO_KEY = j.cartoKey;
  if (j.off) store.set("sky-off", SRC_OFF = j.off);
  tilesLow = j.low;
- if (anyKey()) { osmMode = false; setLayer(curLayer || S.layer, false); }
+ if (anyKey() || j.off) { osmMode = !anyKey(); setLayer(curLayer || S.layer, false); }
  } catch { esriAsked = false; }
 }
 globalThis.addEventListener?.("online", () => { esriAsked = false; loadEsriKey(); });
@@ -396,7 +396,7 @@ function showLocExplain() {
  $("note").hidden = false;
  noteTimer = armTop($("note"), 864e5, 864e5, () => hideNote());
 }
-const SOURCES=[{name:"adsb.fi",home:"https://adsb.fi"},{name:"adsb.lol",home:"https://adsb.lol"},{name:"FlyItalyADSB",home:"https://flyitalyadsb.com",credit:"Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0"}].filter(x=>!globalThis.srcOff?.(x.name));
+const SOURCES=[{name:"adsb.fi",home:"https://adsb.fi"},{name:"adsb.lol",home:"https://adsb.lol"},{name:"FlyItalyADSB",home:"https://flyitalyadsb.com",credit:"Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0"}],srcsOn=()=>SOURCES.filter(x=>!globalThis.srcOff?.(x.name));
 const srcOk={};let fails=0,failWhy="",okAt=0,lastDataAt=0,dataPartial=false,dataStale=false;
 const dataState = () => DEMO ? "demo" : lastDataAt ? "ready" : fails ? "error" : "loading";
 const planes = new Map();
@@ -437,7 +437,7 @@ async function fetchServer(la, lo, signal) {
  if(!j.stale)for(const x of ok)srcOk[x.name]=Date.now();
  if(!j.stale&&ok.map(x=>x.name).join()!==srcList.map(x=>x.name).join()){srcList=ok;drawInfo()}
  const age=Math.max(cacheAgeSec(r.headers.get("Age"),j.now,Date.now()),Math.min(180,Number(j.age)||0));
- return{ac:(j.ac||[]).map(cleanRecord).filter(Boolean).map(a=>({...a,_age:age,_stale:!!j.stale})),now:j.now||Date.now(),lost:(j.failed||[]).some(n=>Date.now()-srcOk[n]<12e4),partial:!!j.failed?.length||ok.length<SOURCES.length-1,stale:!!j.stale,age};
+ return{ac:(j.ac||[]).map(cleanRecord).filter(Boolean).map(a=>({...a,_age:age,_stale:!!j.stale})),now:j.now||Date.now(),lost:(j.failed||[]).some(n=>Date.now()-srcOk[n]<12e4),partial:!!j.failed?.length||ok.length<srcsOn().length-1,stale:!!j.stale,age};
  } catch (e) {
  if(signal?.aborted)throw e;
  e.code||=Date.now()-t0>12000||e.name==="TimeoutError"?"slow":e.name==="TypeError"?"net":"err";
@@ -481,7 +481,7 @@ function ingest(list, extraAge = 0, fresh = true, lost) {
  try {
  const a = cleanRecord(raw);
  if (!a) continue;
-  if (a.alt_baro === "ground") { const g = planes.get(a.hex); if (g) g.down = 1; continue; } // נחת
+ if (a.alt_baro === "ground") { const g = planes.get(a.hex); if (g) g.down = 1; continue; } // נחת
  const recAge = raw._age ?? extraAge, recFresh = fresh && !raw._stale;
  const call = (a.flight || "").trim();
  let p = planes.get(a.hex);
@@ -489,41 +489,41 @@ function ingest(list, extraAge = 0, fresh = true, lost) {
  let t0 = now - ((a.seen_pos || 0) + recAge) * 1000;
  if(p.lat0===a.lat&&p.lon0===a.lon&&a.gs>30&&p.t0<t0)t0=p.t0;
  if (p.lat0 != null) {
-  const dt = Math.max(0, (t0 - p.t0) / 1000);
-  const dist = Math.hypot((a.lat - p.lat0) * kyAt(a.lat), dlon(a.lon, p.lon0) * kxAt(a.lat));
-  if (dist > (a.gs >= 0 ? Math.max(p.kmh || 0, a.gs * 1.852) * 1.15 : Math.max(p.kmh || 0, 600)) / 3600 * dt + 3 && dt < 300) {
-  p.seen = now;
-  if (p.pending && t0 - p.pending[2] >= 5000 && Math.hypot((a.lat - p.pending[0]) * kyAt(a.lat), dlon(a.lon, p.pending[1]) * kxAt(a.lat)) <= 5) {
-  p.pending = null;
-  } else { if (!p.pending || t0 - p.pending[2] >= 5000) p.pending = [a.lat, a.lon, t0]; p.suspect = true; continue; }
-  }
+ const dt = Math.max(0, (t0 - p.t0) / 1000);
+ const dist = Math.hypot((a.lat - p.lat0) * kyAt(a.lat), dlon(a.lon, p.lon0) * kxAt(a.lat));
+ if (dist > (a.gs >= 0 ? Math.max(p.kmh || 0, a.gs * 1.852) * 1.15 : Math.max(p.kmh || 0, 600)) / 3600 * dt + 3 && dt < 300) {
+ p.seen = now;
+ if (p.pending && t0 - p.pending[2] >= 5000 && Math.hypot((a.lat - p.pending[0]) * kyAt(a.lat), dlon(a.lon, p.pending[1]) * kxAt(a.lat)) <= 5) {
+ p.pending = null;
+ } else { if (!p.pending || t0 - p.pending[2] >= 5000) p.pending = [a.lat, a.lon, t0]; p.suspect = true; continue; }
+ }
  }
  p.suspect = false; p.pending = null;
  let rate = typeof a.track_rate === "number" ? a.track_rate : 0;
  if (typeof a.track_rate === "number") p.est = null;
  else if (p.trackKnown && typeof a.track === "number" && p.t0 && (t0 - p.t0) / 1000 >= 3 && (t0 - p.t0) / 1000 <= 60) {
-  const est = (((a.track - p.track + 540) % 360) - 180) / ((t0 - p.t0) / 1000);
-  if (p.est != null && Math.sign(est) === Math.sign(p.est) && Math.abs(est) <= 3) rate = Math.max(-.5, Math.min(.5, (p.est + est) / 2));
-  p.est = Math.abs(est) <= 3 ? est : null;
+ const est = (((a.track - p.track + 540) % 360) - 180) / ((t0 - p.t0) / 1000);
+ if (p.est != null && Math.sign(est) === Math.sign(p.est) && Math.abs(est) <= 3) rate = Math.max(-.5, Math.min(.5, (p.est + est) / 2));
+ p.est = Math.abs(est) <= 3 ? est : null;
  } else p.est = null;
  p.down = 0; p.stale = (a.seen_pos || 0) + recAge > 60;
  let was = null; if (p.marker && p.lat0 != null) { [p.lat, p.lon] = pos(p); was = shown(p); }
  Object.assign(p, {
-  call, reg: a.r || "", t: a.t || "", desc: title(a.desc), pre: call.slice(0, 3), mil: !!(a.dbFlags & 1), info: infoFor(a),
-  lat0: a.lat, lon0: a.lon, t0, track: a.track ?? a.true_heading ?? 0, trackKnown: typeof (a.track ?? a.true_heading) === "number",
-  kmh: (a.gs || 0) * 1.852, gsKnown: typeof a.gs === "number", altM: typeof a.alt_baro === "number" ? a.alt_baro * .3048 : typeof a.alt_geom === "number" ? a.alt_geom * .3048 : null,
-  vs: (a.baro_rate ?? a.geom_rate) == null ? null : (a.baro_rate ?? a.geom_rate) * .3048 / 60,
-  vsKnown: (a.baro_rate ?? a.geom_rate) != null, owner: a.ownOp || "", seen: now,
-  gnd: onGround(a), dis: a.disputed === 1, rel: a.rel, sos: sosSeen(a, now, recFresh), squawk: a.squawk || "", rate, landS: landSec(a), srcType: a.type || "", ageS: Math.round((a.seen_pos || 0) + recAge)
+ call, reg: a.r || "", t: a.t || "", desc: title(a.desc), pre: call.slice(0, 3), mil: !!(a.dbFlags & 1), info: infoFor(a),
+ lat0: a.lat, lon0: a.lon, t0, track: a.track ?? a.true_heading ?? 0, trackKnown: typeof (a.track ?? a.true_heading) === "number",
+ kmh: (a.gs || 0) * 1.852, gsKnown: typeof a.gs === "number", altM: typeof a.alt_baro === "number" ? a.alt_baro * .3048 : typeof a.alt_geom === "number" ? a.alt_geom * .3048 : null,
+ vs: (a.baro_rate ?? a.geom_rate) == null ? null : (a.baro_rate ?? a.geom_rate) * .3048 / 60,
+ vsKnown: (a.baro_rate ?? a.geom_rate) != null, owner: a.ownOp || "", seen: now,
+ gnd: onGround(a), dis: a.disputed === 1, rel: a.rel, sos: sosSeen(a, now, recFresh), squawk: a.squawk || "", rate, landS: landSec(a), srcType: a.type || "", ageS: Math.round((a.seen_pos || 0) + recAge)
  });
  if (was) { const [la, lo] = pos(p); p.eLat = was[0] - la; p.eLon = dlon(was[1], lo); const eKm = distKm(was, [la, lo]); p.eAt = eKm > 6 ? 0 : now; p.eTau=Math.min(2e4,Math.max(900,eKm*3.6e6/Math.max(p.kmh,60))); }
  const tr = p.trail || (p.trail = []);
  if (DEMO && !tr.length) {
-  const r0 = p.track * Math.PI / 180;
-  for (let i = 14; i >= 1; i--) {
-  const d = i * 2.2, bend = Math.sin(i / 3) * .8;
-  tr.push([a.lat - Math.cos(r0) * d / kyAt(a.lat) + bend / kyAt(a.lat), a.lon - Math.sin(r0) * d / kxAt(a.lat), Math.max(300, (p.altM || 6000) * (1 - i / 18))]);
-  }
+ const r0 = p.track * Math.PI / 180;
+ for (let i = 14; i >= 1; i--) {
+ const d = i * 2.2, bend = Math.sin(i / 3) * .8;
+ tr.push([a.lat - Math.cos(r0) * d / kyAt(a.lat) + bend / kyAt(a.lat), a.lon - Math.sin(r0) * d / kxAt(a.lat), Math.max(300, (p.altM || 6000) * (1 - i / 18))]);
+ }
  }
  const last = tr[tr.length - 1];
  if (!last || Math.hypot((a.lat - last[0]) * kyAt(a.lat), dlon(a.lon, last[1]) * kxAt(a.lat)) > .3) { tr.push([a.lat, a.lon, p.altM]); if (tr.length > 400) { tr.shift(); if (tracked === a.hex) trailDirty = true; } else if (tracked === a.hex) trailGrew = true; }
@@ -576,8 +576,8 @@ function alertLocs(fresh) {
  placesAt = Date.now();
  const pl = store.get("sky-ideas", {})?.places;
  placesCache = (Array.isArray(pl) ? pl : []).filter(x => x?.on && x.n && Array.isArray(x.ll) && x.ll.every(Number.isFinite) && Math.abs(x.ll[0]) <= 90 && Math.abs(x.ll[1]) <= 180
-  && placeActiveHour(x.h0, x.h1, new Date().getHours()))
-  .slice(0, 3).map(x => ({ id: placeId(x.n, x.ll), name: String(x.n).slice(0, 20), ll: x.ll }));
+ && placeActiveHour(x.h0, x.h1, new Date().getHours()))
+ .slice(0, 3).map(x => ({ id: placeId(x.n, x.ll), name: String(x.n).slice(0, 20), ll: x.ll }));
  }
  return [...(S.me || DEMO ? [{ id: "me", name: t("myLoc"), ll: S.me || me }] : []), ...placesCache];
 }
@@ -672,43 +672,43 @@ function tick() {
  if (p.km <= 90 && (!S.only || p.hot)) p.stale ? m++ : n++;
  const g = planeGroup(p), sh = planeShape(p);
  if (!p.marker) {
-  p.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="ac"><svg viewBox="-10 -10 20 20" aria-hidden="true">${sh}</svg><span class="cs"><b></b><i></i></span></div>`, iconSize: [0, 0] }), keyboard: true, title: label(p) }).addTo(map);
-  p.marker.on("click", () => pick(p.hex));
-  const mel = p.marker.getElement();
-  if (mel) {
-  mel.setAttribute("role", "button");
-  mel.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); lastFocus = mel; pick(p.hex); } });
-  }
-  p.shape = sh;
+ p.marker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: `<div class="ac"><svg viewBox="-10 -10 20 20" aria-hidden="true">${sh}</svg><span class="cs"><b></b><i></i></span></div>`, iconSize: [0, 0] }), keyboard: true, title: label(p) }).addTo(map);
+ p.marker.on("click", () => pick(p.hex));
+ const mel = p.marker.getElement();
+ if (mel) {
+ mel.setAttribute("role", "button");
+ mel.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); lastFocus = mel; pick(p.hex); } });
+ }
+ p.shape = sh;
  } else {
-  p.marker.setLatLng(shown(p));
-  if (p.shape !== sh) {
-  p.shape = sh;
-  const svg = p.marker.getElement()?.querySelector("svg");
-  if (svg) svg.innerHTML = sh;
-  }
+ p.marker.setLatLng(shown(p));
+ if (p.shape !== sh) {
+ p.shape = sh;
+ const svg = p.marker.getElement()?.querySelector("svg");
+ if (svg) svg.innerHTML = sh;
+ }
  }
  const el = p.marker.getElement();
  if (el && !(el.style.display = picked === p.hex || (p.km <= 90 || p.hot) && view.contains([p.lat, p.lon]) ? "" : "none")) {
-  const ac = el.firstChild, dim = S.only && !p.hot && picked !== p.hex, name = label(p);
-  const cls = "ac g-" + g + (p.stale ? " stale" : "") + (p.hot && !p.stale ? " hot" : "") + (p.approaching && !p.stale ? " near" : "") + (p.sos && !p.stale ? " sos" : "") + (picked === p.hex ? " sel" : "") + (dim ? " dim" : "") + (ac.classList.contains("nolab") ? " nolab" : "");
-  if (ac.className !== cls) ac.className = cls;
+ const ac = el.firstChild, dim = S.only && !p.hot && picked !== p.hex, name = label(p);
+ const cls = "ac g-" + g + (p.stale ? " stale" : "") + (p.hot && !p.stale ? " hot" : "") + (p.approaching && !p.stale ? " near" : "") + (p.sos && !p.stale ? " sos" : "") + (picked === p.hex ? " sel" : "") + (dim ? " dim" : "") + (ac.classList.contains("nolab") ? " nolab" : "");
+ if (ac.className !== cls) ac.className = cls;
  const fo = dim ? 1 : Math.max(.25, 1 - Math.max(0, Date.now() - p.seen - 8e3) / 16e3); if (ac._fo !== fo) ac.style.opacity = (ac._fo = fo) < 1 ? fo : "";
-  const col = picked === p.hex ? SELECTED_COLOR : p.sos && !p.stale ? SOS_COLOR : groupColor(g);
-  if (ac.dataset.c !== col) { ac.dataset.c = col; ac.style.setProperty("--c", col); }
-  const svg = ac.querySelector("svg"), tr = `rotate(${p.hdg ?? p.track}deg) scale(${p._scale = g === "mil" && sh === SHAPES.wide ? 1.14 : SIZE[g] || 1})`;
-  if (svg.style.transform !== tr) svg.style.transform = tr;
-  const cs = ac.querySelector(".cs"), detail = labelDetail(p);
-  if (cs.firstChild.textContent !== name) cs.firstChild.textContent = name;
-  if (cs.lastChild.textContent !== detail) cs.lastChild.textContent = detail;
-  const lc = picked === p.hex ? SELECTED_COLOR : groupColor(g);
-  if (cs.dataset.c !== lc) { cs.dataset.c = lc; cs.style.setProperty("--c", lc); }
-  if (el.title !== name) el.title = name;
-  const aria = `${name}, ${typeName(p)}, ${p.km < 10 ? p.km.toFixed(1) : Math.round(p.km)} ${t("km")}${p.sos ? ", " + t("sos_" + p.sos).replace(/^🆘\s*/, "") : ""}`;
-  if (el.getAttribute("aria-label") !== aria) el.setAttribute("aria-label", aria);
-  const tab = !dim && p.hex === tabHex ? 0 : -1;
-  if (el.tabIndex !== tab) { el.tabIndex = tab; if (dim && document.activeElement === el) el.blur(); }
-  if (dim) el.setAttribute("aria-hidden", "true"); else el.removeAttribute("aria-hidden");
+ const col = picked === p.hex ? SELECTED_COLOR : p.sos && !p.stale ? SOS_COLOR : groupColor(g);
+ if (ac.dataset.c !== col) { ac.dataset.c = col; ac.style.setProperty("--c", col); }
+ const svg = ac.querySelector("svg"), tr = `rotate(${p.hdg ?? p.track}deg) scale(${p._scale = g === "mil" && sh === SHAPES.wide ? 1.14 : SIZE[g] || 1})`;
+ if (svg.style.transform !== tr) svg.style.transform = tr;
+ const cs = ac.querySelector(".cs"), detail = labelDetail(p);
+ if (cs.firstChild.textContent !== name) cs.firstChild.textContent = name;
+ if (cs.lastChild.textContent !== detail) cs.lastChild.textContent = detail;
+ const lc = picked === p.hex ? SELECTED_COLOR : groupColor(g);
+ if (cs.dataset.c !== lc) { cs.dataset.c = lc; cs.style.setProperty("--c", lc); }
+ if (el.title !== name) el.title = name;
+ const aria = `${name}, ${typeName(p)}, ${p.km < 10 ? p.km.toFixed(1) : Math.round(p.km)} ${t("km")}${p.sos ? ", " + t("sos_" + p.sos).replace(/^🆘\s*/, "") : ""}`;
+ if (el.getAttribute("aria-label") !== aria) el.setAttribute("aria-label", aria);
+ const tab = !dim && p.hex === tabHex ? 0 : -1;
+ if (el.tabIndex !== tab) { el.tabIndex = tab; if (dim && document.activeElement === el) el.blur(); }
+ if (dim) el.setAttribute("aria-hidden", "true"); else el.removeAttribute("aria-hidden");
  }
  }
  n ||= Date.now() - lastDataAt > 3e4 ? m : 0;
@@ -767,9 +767,9 @@ function layoutLabels() {
  it.ac.classList.toggle("nolab", hit && !it.force);
  const lab = it.ac.querySelector(".cs");
  if (lab && !it.ac.classList.contains("nolab")) {
-  const shift = it.box[0] < 4 ? 4 - it.box[0] : it.box[2] > W - 4 ? W - 4 - it.box[2] : 0;
-  const tf = shift ? `translateX(${Math.round(shift)}px)` : "";
-  if (lab.style.transform !== tf) lab.style.transform = tf;
+ const shift = it.box[0] < 4 ? 4 - it.box[0] : it.box[2] > W - 4 ? W - 4 - it.box[2] : 0;
+ const tf = shift ? `translateX(${Math.round(shift)}px)` : "";
+ if (lab.style.transform !== tf) lab.style.transform = tf;
  }
  if (!hit || it.force) placed.push(it.box);
  }
@@ -854,7 +854,7 @@ function distKm(a, b) { return Math.hypot((a[0] - b[0]) * kyAt(a[0]), dlon(a[1],
 function routeProgress(from, to, here, kmh) {
  const done = distKm(from, here), left = distKm(here, to), total = done + Math.round(left);
  return { pct: total > 0 ? Math.floor(done / total * 100) : 0,
-  leftKm: left, etaSec: kmh > 50 ? left / kmh * 3600 : null };
+ leftKm: left, etaSec: kmh > 50 ? left / kmh * 3600 : null };
 }
 function drawSheet() {
  const p = planes.get(picked), sh = $("sheet"), top = sh.querySelector(".thead"), live = sh.querySelector(".live");
@@ -934,7 +934,7 @@ function loadExtra(hex, bare) {
  const x = extraGet(hex);
  if (DEMO) {
  if (!x.route) x.route = { airline: "", from: { iata: "TLV", city: S.lang === "en" ? "Tel Aviv" : "תל אביב", country: "", lat: 32.0055, lon: 34.8854 },
-  to: { iata: "LHR", city: S.lang === "en" ? "London" : "לונדון", country: "", lat: 51.47, lon: -0.4543 } };
+ to: { iata: "LHR", city: S.lang === "en" ? "London" : "לונדון", country: "", lat: 51.47, lon: -0.4543 } };
  return;
  }
  const redraw = () => { if (picked === hex) { drawExtra(); drawSheet(); trailDirty = true; drawTrackSoon(); } };
@@ -946,7 +946,7 @@ function loadExtra(hex, bare) {
  if (!x.route && now - x.routeAt > retryMs && typeof API_URL === "string" && API_URL && /^[A-Z0-9]{3,8}$/.test(call)) {
  x.routeAt = now;
  fetch(`${API_URL.replace(/\/$/, "")}/route?call=${call}`, { signal: globalThis.AbortSignal?.timeout?.(6000) }).then(r => r.ok ? r.json() : null)
-  .then(j => { if (!j || x.routeCall !== call) return; const ok = !!(j.route?.from && j.route.to), was = x.noRoute; x.noRoute = !ok; if (ok) x.route = j.route; if (ok || !was) redraw(); }).catch(() => {});
+ .then(j => { if (!j || x.routeCall !== call) return; const ok = !!(j.route?.from && j.route.to), was = x.noRoute; x.noRoute = !ok; if (ok) x.route = j.route; if (ok || !was) redraw(); }).catch(() => {});
  }
 }
 function drawExtra() {
@@ -982,8 +982,8 @@ function loadJs(f) {
  if (!lazyJs[f]) lazyJs[f] = new Promise((ok, bad) => {
  const sc = document.createElement("script"); sc.src = f; lazyJs[f + "#el"] = sc;
  sc.onload = () => { const w = { more: "__skyMore", extra: "wipeData", ideas: "skyIdeas", ideas2: "skyIdeas2", ideas3: "skyIdeas3", ideas4: "skyIdeas4", ideas5: "skyIdeas5", ideas6: "skyIdeas6", pointer: "openSkyPointer", board: "openTlvBoard", voice: "__skyTowerSay" }[f.slice(0, -3)];
-  if (w && !window[w]) { delete lazyJs[f]; sc.remove(); bad(new Error(f)); return; }
-  sc.dataset.loaded = "1"; ok(); };
+ if (w && !window[w]) { delete lazyJs[f]; sc.remove(); bad(new Error(f)); return; }
+ sc.dataset.loaded = "1"; ok(); };
  sc.onerror = () => { delete lazyJs[f]; bad(new Error(f)); };
  document.head.appendChild(sc);
  });
@@ -1082,7 +1082,7 @@ function launchVoice(j, retry) {
  const arm = ms => { const tm = later(() => { j.tm.delete(tm);
  if (j.done || voiceCur !== j || mine !== j.n) return;
  if (!j.began && !speechSynthesis.speaking && !speechSynthesis.pending) {
-  if (!j.retried && u.voice) { j.retried = true; launchVoice(j, true); } else { endVoice(j, false); voiceFail(j); } return; }
+ if (!j.retried && u.voice) { j.retried = true; launchVoice(j, true); } else { endVoice(j, false); voiceFail(j); } return; }
  if (Date.now() - j.at > 8000 + j.parts[j.i].length * 120) { killVoice(true); endVoice(j, false); if (!j.began) voiceFail(j); return; }
  arm(3000); }, ms); j.tm.add(tm); };
  arm(1800);
@@ -1104,11 +1104,11 @@ function pumpVoice() {
  const wait = Math.max(j.tower ? 140 : 0, 350 - (Date.now() - voiceCancelledAt));
  const go = () => { if (document.hidden) return endVoice(j, false); if (j.tower && window.__skyTowerSay) return window.__skyTowerSay(j);
  if (j.tower) {
-  let done = false; const dev = () => { if (done || j.done || voiceCur !== j) return; done = true;
-  if (window.__skyTowerSay) window.__skyTowerSay(j);
-  else if ("speechSynthesis" in window) launchVoice(j, false);
-  else { endVoice(j, false); voiceFail(j); } };
-  Promise.race([loadJs("voice.js"), new Promise(r => setTimeout(r, 1200))]).then(dev).catch(dev); return; }
+ let done = false; const dev = () => { if (done || j.done || voiceCur !== j) return; done = true;
+ if (window.__skyTowerSay) window.__skyTowerSay(j);
+ else if ("speechSynthesis" in window) launchVoice(j, false);
+ else { endVoice(j, false); voiceFail(j); } };
+ Promise.race([loadJs("voice.js"), new Promise(r => setTimeout(r, 1200))]).then(dev).catch(dev); return; }
  launchVoice(j, false); };
  if (wait > 0) j.tm.add(later(go, wait)); else go();
 }
@@ -1182,15 +1182,15 @@ function checkAlerts() {
  const nk = nearFor(p), due = [];
  p.ls = p.ls || {};
  for (const loc of locs) {
-  const g = loc.id === "me" ? p : geom(p, loc.ll), st = p.ls[loc.id] ||= { alerted: loc.id === "me" ? p.alerted || 0 : 0, stages: loc.id === "me" ? p.alertStages || [] : [] };
-  if (st.alerted && g.km > nk + 10 && g.cpaT <= 0) { st.alerted = 0; st.stages = []; st.sosAlerted = false; }
-  if (nk > S.near && g.km > S.near && p.motionKnown && g.cpaT <= 0) continue;
-  const sosDue = p.sos && !st.sosAlerted && (S.alerts.includes("sos") || p.followed) && g.km <= nk;
-  if(st.q&&g.km<=OVER_KM&&!(p.motionKnown&&g.cpaT<=0)){st.q=st.alerted=0;st.stages=[]}
-  const stage = alertStageDue({ ...p, ...g }, lead, nk, st.stages) || (sosDue ? "sos" : null);
-  if (!stage) continue;
-  if (!sosDue && !st.stages.length && now - st.alerted < alertCooldown(p.kmh, p.motionKnown)) continue;
-  due.push({ loc, g, st, stage, sosDue });
+ const g = loc.id === "me" ? p : geom(p, loc.ll), st = p.ls[loc.id] ||= { alerted: loc.id === "me" ? p.alerted || 0 : 0, stages: loc.id === "me" ? p.alertStages || [] : [] };
+ if (st.alerted && g.km > nk + 10 && g.cpaT <= 0) { st.alerted = 0; st.stages = []; st.sosAlerted = false; }
+ if (nk > S.near && g.km > S.near && p.motionKnown && g.cpaT <= 0) continue;
+ const sosDue = p.sos && !st.sosAlerted && (S.alerts.includes("sos") || p.followed) && g.km <= nk;
+ if(st.q&&g.km<=OVER_KM&&!(p.motionKnown&&g.cpaT<=0)){st.q=st.alerted=0;st.stages=[]}
+ const stage = alertStageDue({ ...p, ...g }, lead, nk, st.stages) || (sosDue ? "sos" : null);
+ if (!stage) continue;
+ if (!sosDue && !st.stages.length && now - st.alerted < alertCooldown(p.kmh, p.motionKnown)) continue;
+ due.push({ loc, g, st, stage, sosDue });
  }
  if (!due.length) continue;
  due.sort((a,b)=>a.g.cpaKm-b.g.cpaKm||(a.loc.id==="me"?-1:1));
@@ -1202,14 +1202,14 @@ function checkAlerts() {
  const markSos1 = loc => { const once = store.get("sky-sos1", {}); once[p.hex + "|" + loc.id] = now; for (const h in once) if (now - once[h] > SOS_ONCE_MS) delete once[h]; store.set("sky-sos1", once); };
  const sos1Due = d => d.sosDue || cat.id === "sos";
  for (const d of due) {
-  if (globalThis.__winOk && !p.sos && !p.followed && !globalThis.__winOk(d.g, d.loc)) continue;
-  if (nearAny(fired, d) || nearAny(sosBlocked, d)) { d.st.alerted = now; if (p.sos) d.st.sosAlerted = true; d.st.stages = [...new Set([...d.st.stages, d.stage])]; if (sos1Due(d)) markSos1(d.loc); continue; }
-  if (sos1Due(d)) { const once = store.get("sky-sos1", {}), k = p.hex + "|" + d.loc.id; if (now - (once[k] || once[p.hex] || 0) < SOS_ONCE_MS) { d.st.sosAlerted = true; sosBlocked.push(d); continue; } markSos1(d.loc); }
-  d.st.alerted = now; if (p.sos) d.st.sosAlerted = true; d.st.stages = [...new Set([...d.st.stages, d.stage])];
-  if (d.loc.id === "me") { p.alerted = now; p.alertStages = d.st.stages; }
-  fired.push(d);
-  const soon = d.stage !== "over" && d.stage !== "sos";
-  pend.push([d.g.km+(p.motionKnown&&d.g.cpaT<=0?1e4:0),()=>d.st.q=showAlert(p,cat,soon?t("in",{t:mins(d.g.cpaT)}):t("now"),soon,d.stage,d.g,d.loc,hush)]);
+ if (globalThis.__winOk && !p.sos && !p.followed && !globalThis.__winOk(d.g, d.loc)) continue;
+ if (nearAny(fired, d) || nearAny(sosBlocked, d)) { d.st.alerted = now; if (p.sos) d.st.sosAlerted = true; d.st.stages = [...new Set([...d.st.stages, d.stage])]; if (sos1Due(d)) markSos1(d.loc); continue; }
+ if (sos1Due(d)) { const once = store.get("sky-sos1", {}), k = p.hex + "|" + d.loc.id; if (now - (once[k] || once[p.hex] || 0) < SOS_ONCE_MS) { d.st.sosAlerted = true; sosBlocked.push(d); continue; } markSos1(d.loc); }
+ d.st.alerted = now; if (p.sos) d.st.sosAlerted = true; d.st.stages = [...new Set([...d.st.stages, d.stage])];
+ if (d.loc.id === "me") { p.alerted = now; p.alertStages = d.st.stages; }
+ fired.push(d);
+ const soon = d.stage !== "over" && d.stage !== "sos";
+ pend.push([d.g.km+(p.motionKnown&&d.g.cpaT<=0?1e4:0),()=>d.st.q=showAlert(p,cat,soon?t("in",{t:mins(d.g.cpaT)}):t("now"),soon,d.stage,d.g,d.loc,hush)]);
  }
  }
  pend.sort((a,b)=>a[0]-b[0]).forEach(x=>{try{x[1]()}catch(e){setTimeout(()=>{throw e})}});
@@ -1271,9 +1271,9 @@ function showAlert(p, cat, when, soon, stage, g = p, loc = null, hush) {
  if (calmed(p,g,loc)) return 1;
  $("alerts").prepend(b);
  while ($("alerts").children.length > 2) {
-  const k = [...$("alerts").children], v = [...k].reverse().find(x => !x.classList?.contains("sos")) || k[k.length - 1];
-  alertOver++; if (v.classList?.contains("sos")) alertSos++;
-  dismissAlert(v);
+ const k = [...$("alerts").children], v = [...k].reverse().find(x => !x.classList?.contains("sos")) || k[k.length - 1];
+ alertOver++; if (v.classList?.contains("sos")) alertSos++;
+ dismissAlert(v);
  }
  globalThis.syncAlertMore?.();
  armTop(b, 15000, 60000, () => dismissAlert(b));

@@ -39,18 +39,18 @@ test("server: a map provider that is off gets no key, also for old versions, and
 });
 test("app: the list is read at opening, kept for the next one, and OpenStreetMap is not asked when it is off", async () => {
   const saved = {}, g = { ESRI_KEY: "", CARTO_KEY: "" }; globalThis.SRC_OFF = [];
-  const load = new Function("globalThis", "fetch", "AbortSignal", "store", "anyKey", "setLayer", "S", "let esriAsked = false, tilesLow, osmMode, curLayer;" + cut(app, "async function loadEsriKey()", "\nglobalThis.addEventListener") + "return loadEsriKey;");
-  const run = body => load(g, async () => new Response(JSON.stringify(body)), {}, { set: (k, v) => { saved[k] = v; } }, () => 0, () => {}, {})();
+  const load = new Function("globalThis", "fetch", "AbortSignal", "store", "anyKey", "setLayer", "S", "let esriAsked = false, tilesLow, osmMode, curLayer;" + cut(app, "async function loadEsriKey()", "\nglobalThis.addEventListener") + "return loadEsriKey;"), drawn = [];
+  const run = body => load(g, async () => new Response(JSON.stringify(body)), {}, { set: (k, v) => { saved[k] = v; } }, () => 0, () => drawn.push(1), {})();
   try { await run({ off: ["OpenStreetMap"] }); assert.deepEqual(saved["sky-off"], ["OpenStreetMap"]); assert.deepEqual(globalThis.SRC_OFF, ["OpenStreetMap"]);
-    await run({}); assert.deepEqual(globalThis.SRC_OFF, ["OpenStreetMap"], "an old server: nothing changes");
-    const made = []; new Function("L", cut(app, "const HERE =", "let booted;") + 'tiles(LAYERS.terrain);')({ tileLayer: u => { made.push(u); } }); assert.deepEqual(made, ["data:,"]);
+    assert.equal(drawn.length, 1, "drawn again although no provider gave a key"); await run({}); assert.deepEqual(globalThis.SRC_OFF, ["OpenStreetMap"], "an old server: nothing changes"); assert.equal(drawn.length, 1);
+    const made = []; new Function("L", cut(app, "const HERE =", "let booted;") + 'tiles(LAYERS.terrain);')({ Util: { emptyImageUrl: "EMPTY" }, tileLayer: u => { made.push(u); } }); assert.deepEqual(made, ["EMPTY"], "an empty picture that loads, so it is not counted as a map failure");
   } finally { globalThis.SRC_OFF = []; }
-  assert.match(app, /^globalThis\.SRC_OFF = store\.get\("sky-off", \[\]\);$/m);
+  const line = app.split("\n").find(l => l.startsWith("globalThis.SRC_OFF =")); for (const [bad, want] of [[{}, false], ["x", false], [["Esri"], true]]) { const g2 = {}; new Function("globalThis", "store", line)(g2, { get: () => bad }); assert.equal(g2.SRC_OFF.includes("Esri"), want); }
 });
 function open(answer) { // אפליקציה פתוחה: מריץ את הבדיקה של ui8 עצמה
-  let now = 1e9, asked = 0; const doc = { hidden: false, addEventListener(_, f) { doc.back = f; } }, saved = {}, log = [], w = { SRC_OFF: [], ESRI_KEY: "e", CARTO_KEY: "c" };
-  new Function("window", "safe", "DEMO", "document", "Date", "fetch", "AbortSignal", "store", "S", "anyKey", "setLayer", "drawExtra", "setInterval", "let osmMode, carto;" + cut(ui8, "  let srcAt = ", "  const moveOld"))(w, f => f, false, doc, { now: () => now }, async () => { asked++; return answer(); }, {}, { set: (k, v) => { saved[k] = v; } }, { layer: "sat" }, () => w.ESRI_KEY || w.CARTO_KEY, id => log.push(id), () => log.push("card"), () => {});
-  return { w, saved, log, doc, asked: () => asked, later: async ms => { now += ms; await doc.back(); } };
+  let now = 1e9, asked = 0; const doc = { hidden: false, addEventListener(_, f) { doc.back = f; } }, saved = {}, log = [], notes = [], w = { srcOff: n => w.SRC_OFF.includes(n), SRC_OFF: [], ESRI_KEY: "e", CARTO_KEY: "c" };
+  new Function("window", "safe", "DEMO", "document", "Date", "fetch", "AbortSignal", "store", "S", "anyKey", "setLayer", "drawExtra", "setInterval", "extra", "mapNote", "mapSrc", "setTimeout", "let osmMode, carto, tilesLow;" + cut(ui8, "  let srcAt = ", "  const moveOld")).call(null, w, f => f, false, doc, { now: () => now }, async () => { asked++; return answer(); }, {}, { set: (k, v) => { saved[k] = v; } }, { layer: "sat" }, () => w.ESRI_KEY || w.CARTO_KEY, id => log.push(id), () => log.push("card"), () => {}, async () => {}, () => notes.push(1), () => w.ESRI_KEY || w.CARTO_KEY ? "esri" : "osm", () => {});
+  return { w, saved, log, notes, doc, asked: () => asked, later: async ms => { now += ms; await doc.back(); } };
 }
 test("an app that stays open: on return the source stops, comes back later, and a short trip or a failure changes nothing", async () => {
   let body = { off: ["CARTO", "Planespotters"], esriKey: "e", cartoKey: "" }; const a = open(() => new Response(JSON.stringify(body)));
@@ -58,6 +58,8 @@ test("an app that stays open: on return the source stops, comes back later, and 
   await a.later(3e5); assert.equal(a.log.length, 2, "same list: the map is not redrawn");
   body = { off: [], esriKey: "e", cartoKey: "c2" }; await a.later(3e5); assert.deepEqual([a.w.SRC_OFF, a.w.CARTO_KEY], [[], "c2"]);
   for (const bad of [() => { throw new Error("offline"); }, () => new Response("", { status: 500 }), () => new Response("<html>"), () => new Response("{}")]) { const b = open(bad); await b.later(3e5); assert.deepEqual([b.w.SRC_OFF, b.log], [[], []]); }
+  const q = open(() => new Response(JSON.stringify({ off: ["Esri"], esriKey: "", cartoKey: "" }))); await q.later(3e5); assert.deepEqual([q.w.ESRI_KEY, q.w.CARTO_KEY], ["", ""], "a provider the quota guard stopped does not come back through the old key");
+  const s = open(() => new Response(JSON.stringify({ off: [], esriKey: "e", cartoKey: "" }))); await s.later(3e5); assert.deepEqual([s.w.CARTO_KEY, s.log.length], ["", 2], "stopped by the quota alone");
   const h = open(() => new Response("{}")); h.doc.hidden = true; await h.later(3e5); assert.equal(h.asked(), 0);
 });
 test("card: a photo that was already loaded is not shown after the source is off", () => {
@@ -71,4 +73,14 @@ test("sources and privacy pages drop a source that is off, every one of them", a
       await new Promise(r => setTimeout(r)); const names = [...Object.values(els).map(e => e.innerHTML).join().matchAll(/<bdi>(.*?)<\/bdi>/g)].map(m => m[1]).join(); assert.match(names, /adsb\.lol/);
       for (const n of SOURCES_ALL) if (n !== "adsb.lol") assert.ok(!names.includes(n), n + " in " + files);
     } finally { [globalThis.ESRI_KEY, globalThis.CARTO_KEY] = keep; globalThis.SRC_OFF = []; } }
+});
+test("no map provider left: the app says so, and only then", async () => {
+  const a = open(() => new Response(JSON.stringify({ off: ["Esri", "CARTO", "OpenStreetMap"], esriKey: "", cartoKey: "" }))); await a.later(3e5); assert.equal(a.notes.length, 1);
+  const b = open(() => new Response(JSON.stringify({ off: ["OpenStreetMap"], esriKey: "e", cartoKey: "c" }))); await b.later(3e5); assert.equal(b.notes.length, 0);
+});
+test("quiz: no photo from a source that is off, also one that was loaded before", () => assert.match(read("ideas.js"), /ph = noPhotos \? null : EXTRA\.get\(p\.hex\)\?\.photo/));
+test("a plane source that comes back gets its credit at once", async () => {
+  globalThis.SRC_OFF = ["adsb.fi"]; const drawn = [];
+  try { const f = new Function("API_URL", "PUSH_URL", "fetch", "drawInfo", "cleanRecord", "let srcList = [];" + cut(app, "const SOURCES=", "\n") + "\nconst srcOk = {};" + cut(app, "const anySignal", "async function fetchLive(") + "return async () => { const r = await fetchServer(32, 34.8); return [r.partial, srcList.map(x => x.name).join()]; };")("/api", null, async () => new Response(JSON.stringify({ ac: [], sources: drawn.length ? ["adsb.fi", "FlyItalyADSB"] : ["FlyItalyADSB"], failed: [], now: Date.now() })), () => drawn.push(1), x => x);
+    assert.deepEqual(await f(), [false, "FlyItalyADSB"]); globalThis.SRC_OFF = []; assert.deepEqual(await f(), [false, "adsb.fi,FlyItalyADSB"]); } finally { globalThis.SRC_OFF = []; }
 });

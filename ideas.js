@@ -288,7 +288,7 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     const pickedKind = quizPick(sc.deck, sc.last, feasible);
     const forKind = shuffle(ready.filter(p => buildQuiz(p, routeOf(p), pickedKind.kind)));
     const p = forKind.find(x => x.hex !== sc.lastHex) || forKind[0]; // לא אותו מטוס פעמיים ברצף, כשיש אחר
-    const q = buildQuiz(p, routeOf(p), pickedKind.kind), ph = EXTRA.get(p.hex)?.photo || null;
+    const q = buildQuiz(p, routeOf(p), pickedKind.kind), ph = noPhotos ? null : EXTRA.get(p.hex)?.photo || null;
     if (level === "easy") { const other = shuffle(q.opts.filter(o => o !== q.right))[0]; q.opts = q.opts.filter(o => o === q.right || o === other); }
     if (level === "hard") q.clue = "";
     const base = { ...sc, deck: pickedKind.deck, last: q.kind, lastHex: p.hex };
