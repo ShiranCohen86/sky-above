@@ -273,7 +273,7 @@ test("audit 22/23/39: CSP, secret ignores, manifest id/lang, external admin scri
   const headers = await read("_headers"), gitignore = await read(".gitignore"),
     assets = await read(".assetsignore"), manifest = JSON.parse(await read("manifest.webmanifest")),
     adminHtml = await read("admin.html");
-  assert.match(headers, /Content-Security-Policy: default-src 'self'; script-src 'self' https:\/\/\*\.clarity\.ms;/);
+  assert.match(headers, /Content-Security-Policy: default-src 'self'; script-src 'self';/);
   assert.doesNotMatch(headers, /unpkg/);
   assert.doesNotMatch(headers, /script-src[^;]*unsafe-inline/);
   for (const pat of [".env", "*.pem", "*.key"]) {

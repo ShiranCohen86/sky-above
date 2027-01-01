@@ -94,14 +94,15 @@ test("clarity never runs on the admin or privacy pages, and privacy text is hone
   assert.ok(!admin.includes("clarity") && !privacyHtml.includes("clarity"));
   assert.match(privacy, /Microsoft Clarity \(ניסוי בלבד\)/);
   assert.match(privacy, /Microsoft Clarity \(trial only\)/);
-  assert.match(privacy, /המפה עצמה ממוסכת/);
-  assert.match(privacy, /map itself is masked/);
+  assert.match(privacy, /שדות טקסט, הגדרות ומשוב הוסתרו מתחילת הניסיון\. שאר האזורים הרגישים [^"]*והמפה הוסתרו במלואם רק מ-25\.12\.2026\./);
+  assert.match(privacy, /masked from the start\. The other sensitive areas [^"]*and the map were fully masked only from 2026-12-25\./);
   assert.match(privacy, /חיפוש, גלו והאוסף, מרכז הילדים/);
   assert.match(privacy, /search, Discover and your collection, the kids center/);
-  // CSP lets Clarity work when enabled, without unsafe-inline scripts
-  assert.match(headers, /script-src 'self' https:\/\/\*\.clarity\.ms;/);
-  assert.match(headers, /connect-src[^;]*https:\/\/\*\.clarity\.ms https:\/\/c\.bing\.com/);
-  assert.match(headers, /img-src[^;]*https:\/\/\*\.clarity\.ms https:\/\/c\.bing\.com/);
+  // the trial ended on 1.1.2027: even if someone sets the variables again, the browser refuses the script
+  assert.match(headers, /script-src 'self';/); assert.doesNotMatch(headers, /clarity\.ms|bing\.com/);
+  assert.match(privacy, /הניסיון הסתיים ב-1\.1\.2027[^"]*Microsoft/); assert.match(privacy, /The trial ended on 2027-01-01[^"]*Microsoft/);
+  // Sentry is on during the test period, and the page says so in plain words
+  assert.match(privacy, /פועל בתקופת הבדיקה, ונכבה לפני הפתיחה לציבור\./); assert.match(privacy, /on during the test period, and turned off before the public opening\./);
   assert.doesNotMatch(headers, /script-src[^;]*unsafe-inline/);
   assert.match(worker, /\/api\/clarity-config" && req\.method === "GET"\) return json\(req, clarityConfig\(env\), 200, \{ "Cache-Control": "no-store" \}\)/);
 });
