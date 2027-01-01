@@ -94,13 +94,15 @@ test("clarity never runs on the admin or privacy pages, and privacy text is hone
   assert.ok(!admin.includes("clarity") && !privacyHtml.includes("clarity"));
   assert.match(privacy, /Microsoft Clarity \(ניסוי בלבד\)/);
   assert.match(privacy, /Microsoft Clarity \(trial only\)/);
-  assert.match(privacy, /המפה עצמה ממוסכת/);
-  assert.match(privacy, /map itself is masked/);
+  assert.match(privacy, /המפה עצמה הוסתרו/);
+  assert.match(privacy, /map itself were masked/);
   assert.match(privacy, /חיפוש, גלו והאוסף, מרכז הילדים/);
   assert.match(privacy, /search, Discover and your collection, the kids center/);
   // the trial ended on 1.1.2027: even if someone sets the variables again, the browser refuses the script
   assert.match(headers, /script-src 'self';/); assert.doesNotMatch(headers, /clarity\.ms|bing\.com/);
   assert.match(privacy, /הניסיון הסתיים ב-1\.1\.2027[^"]*Microsoft/); assert.match(privacy, /The trial ended on 2027-01-01[^"]*Microsoft/);
+  // Sentry is on during the test period, and the page says so in plain words
+  assert.match(privacy, /פועל בתקופת הבדיקה, ונכבה לפני הפתיחה לציבור\./); assert.match(privacy, /On during the test period, and turned off before the public opening\./);
   assert.doesNotMatch(headers, /script-src[^;]*unsafe-inline/);
   assert.match(worker, /\/api\/clarity-config" && req\.method === "GET"\) return json\(req, clarityConfig\(env\), 200, \{ "Cache-Control": "no-store" \}\)/);
 });

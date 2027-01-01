@@ -207,7 +207,7 @@
 
 ### SRC-off-everywhere: מקור שכובה לא מקבל פניות מאף מקום
 
-- **מצב:** באוויר (2.63.13, PR #301). Planespotters, adsbdb ו-CelesTrak כבויים בשרת מ-1.1.2027 בהחלטת הבעלים, עד אישור מכל אחד מהם. מומש: `SOURCES_OFF` בשרת, `tests/sources-off.test.mjs`. נשאר לפני השיתוף: הסרת הכתובות של Clarity מ-`_headers` (`CSP-clarity-scope`)
+- **מצב:** באוויר (2.63.13, PR #301). Planespotters, adsbdb ו-CelesTrak כבויים בשרת מ-1.1.2027 בהחלטת הבעלים, עד אישור מכל אחד מהם. מומש: `SOURCES_OFF` בשרת, `tests/sources-off.test.mjs`. הכתובות של Clarity הוסרו ב-2.63.18. נשאר: בדיקה בטלפון של הבעלים לפני השיתוף
 - **מודל מומלץ:** `opus`
 - **איפה:** `_headers`, `config.js`, `lib/licensed.mjs`, `lib/api.mjs`, `lib/tlv.mjs`, `worker/src/index.js`, `sw.js`, `app.js` (`checkForUpdate`, `tiles`, `loadPhoto`), `extra.js` (`fetchPhoto`), `ideas.js` (`quiz`), `ideas7.js` (`hourly`), `sources.js`, `privacy-card.js`, `tests/licensed-only.test.mjs`
 - **מה לא תקין:** המתג יושב ב-`config.js`, שמגיע לטלפון עם הגרסה. מי שהאפליקציה פתוחה אצלו בגרסה ישנה, או שדחה את הודעת העדכון, ממשיך לפנות ישירות ל-Open-Meteo, ל-Planespotters ולמפות גם אחרי שהמקור כובה. המתג גם לא מכבה מקור אחד לבד: `LICENSED_ONLY` מכבה יחד את כל `NEEDS_OK`, ו-Esri עם מפתח לא נכבה בו. ל-CelesTrak, ל-data.gov.il ול-OpenStreetMap אין בדיקת מתג בכלל. גם ה-CSP קבוע ומתיר את כל הדומיינים בלי קשר למתג, כולל `server.arcgisonline.com`, שכבר לא פונים אליו.
