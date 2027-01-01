@@ -15,8 +15,12 @@ test("outage: the run's call budget is kept, and a dead address is removed", asy
   const s = mem({ "sub:a": sub("a"), "sub:b": sub("b"), "sub:c": sub("c") }); let left = 2; const sent = [];
   await sourceDownNotice(s, async x => { sent.push(x.endpoint.split("/").pop()); return x.endpoint.endsWith("/a") ? 410 : 201; }, {}, NOW, () => left-- > 0); assert.deepEqual(sent, ["a", "b"]); assert.deepEqual([...s.m.keys()].filter(k => k.startsWith("sub:")).sort(), ["sub:b", "sub:c"]);
 });
+test("outage: a send that was not delivered is tried again after ten minutes, not every minute", async () => {
+  for (const code of [0, 429, 500]) { const s = mem({ "sub:a": sub("a") }); let n = 0; const send = async () => { n++; return code; };
+    for (const m of [0, 1, 9, 10]) await sourceDownNotice(s, send, {}, NOW + m * 60000); assert.equal(n, 2, "status " + code); }
+});
 test("outage: the server sends it after ten failed minutes", () => {
-  const w = read("worker/src/index.js"); assert.match(w, /res\.failStreak >= FAIL_ALERT_RUNS\) await sourceDownNotice\(/);
+  const w = read("worker/src/index.js"); assert.match(w, /res\.failStreak >= FAIL_ALERT_RUNS && res\.fetchFail > 0\) await sourceDownNotice\(/);
 });
 const cut = app.slice(app.indexOf("async function load(force)"), app.indexOf("\n}\n", app.indexOf("async function load(force)")) + 3);
 const load = async (planes, { picked = null, stale = false, fail = 0 } = {}) => {
@@ -32,7 +36,7 @@ test("SCAN-38: never faster than every 12 seconds, and slower when the sky is em
 test("SCAN-38: an empty sky is asked about every 30 seconds, a failure keeps its quick retry", async () => {
   const src = read("ideas5.js"), i = src.indexOf("const IDLE_MS"), ctx = { Date: { now: () => NOW }, fails: 0, picked: null, nextLoadAt: 0, planes: new Map(), self: {}, addEventListener() {}, load: async () => { ctx.nextLoadAt = NOW + 15000; } };
   vm.createContext(ctx); vm.runInContext(src.slice(i, src.indexOf("load.__i5 = true;", i)) + "load.__i5 = true; }", ctx);
-  await ctx.load(); assert.equal(ctx.nextLoadAt, NOW + 30000); assert.equal(ctx.self.staleS, 45);
+  await ctx.load(); assert.equal(ctx.nextLoadAt, NOW + 30000); assert.equal(ctx.self.staleS, 60);
   ctx.fails = 1; await ctx.load(); assert.equal(ctx.nextLoadAt, NOW + 15000);
 });
 test("SCAN-39: a 502 from our server says that the plane source is down", async () => {

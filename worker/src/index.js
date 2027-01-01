@@ -236,9 +236,9 @@ export class Hub extends DurableObject {
     if (res && res.failStreak === FAIL_ALERT_RUNS) {
       await this.tell("fault", { hex: "", url: "admin.html", tag: "src-down", title: "⚠️ השרת לא מצליח להביא מטוסים", body: `כבר 10 דקות כל המשיכות ממקורות הטיסות נכשלות, ולכן לא נשלחות התראות. כדאי לבדוק את מקורות הטיסות${oneOn(this.env) ? "" : " (המקור הראשי ו-adsb.lol)"}.` }).catch(() => 0);
     }
-    // SCAN-39: אחרי אותן 10 דקות גם המנויים שומעים. עד 20 שליחות בדקה: בתקלה כמעט אין קריאות אחרות
+    // SCAN-39: אחרי אותן 10 דקות גם המנויים שומעים. עד 20 שליחות בדקה, ולא מעבר למה שנשאר להפעלה (50 קריאות חוץ)
     let told = 0;
-    if (res && res.failStreak >= FAIL_ALERT_RUNS) await sourceDownNotice(this.ctx.storage, sendPush, await vapid(this.ctx.storage), Date.now(), () => told++ < 20).catch(e => console.log(JSON.stringify({ event: "src-down-notice-failed", error: String(e?.name || "Error") })));
+    if (res && res.failStreak >= FAIL_ALERT_RUNS && res.fetchFail > 0) await sourceDownNotice(this.ctx.storage, sendPush, await vapid(this.ctx.storage), Date.now(), () => told++ < Math.min(20, 45 - (res.calls || 0))).catch(e => console.log(JSON.stringify({ event: "src-down-notice-failed", error: String(e?.name || "Error") })));
     // סריקה מואטת/עצרה בגלל מכסת המקורות: הודעה כנה אחת ביום לכל מצב למנהל,
     // כדי שזה לא יקרה בשקט וכדי שעצירה לא תוסתר מאחורי "הואטה"
     const day = new Date().toISOString().slice(0, 10);
