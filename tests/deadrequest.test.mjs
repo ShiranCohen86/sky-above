@@ -16,13 +16,13 @@ test("the first request dies before the hub answered: the next one asks by itsel
 });
 test("a request dies while there is a copy: nobody waits for it, and the next question goes out soon", async () => {
   let t = 1e12, asks = 0; const copy = oneCopy(() => t), good = async () => { asks++; return sky(); }; await copy(good); t += GAP_MS + 1; copy(never);
-  const v = await soon(copy(good)); assert.equal(v.ac.length, 4); assert.equal(v.age, 12); assert.equal(asks, 1, "the copy, without a second question"); t += 10001; const w = await soon(copy(good)); assert.equal(asks, 2); assert.equal(w.age, 0);
+  const v = await soon(copy(good)); assert.equal(v.ac.length, 4); assert.equal(v.age, 12); assert.equal(asks, 1, "the copy, without a second question"); t += 8001; const w = await soon(copy(good)); assert.equal(asks, 2); assert.equal(w.age, 0);
 });
 test("the hub itself never answers: an honest answer, not an endless wait", async () => {
   const copy = oneCopy(() => 1e12, 50), v = await soon(copy(never)); assert.deepEqual([v.sources, v.failed], [[], ["FlyItalyADSB"]]);
 });
 test("a late answer of a slow request does not replace a newer one", async () => {
-  let t = 1e12, late; const copy = oneCopy(() => t); const slow = copy(() => new Promise(r => { late = r; })); t += 10001; await copy(async () => ({ ...sky(5), now: t })); late({ ...sky(2, 9), now: t - 9000 }); await slow; assert.equal((await copy(never)).ac.length, 5);
+  let t = 1e12, late; const copy = oneCopy(() => t); const slow = copy(() => new Promise(r => { late = r; })); t += 8001; await copy(async () => ({ ...sky(5), now: t })); late({ ...sky(2, 9), now: t - 9000 }); await slow; assert.equal((await copy(never)).ac.length, 5);
 });
 test("inside the hub: a pull that never ends is given up after a while", async () => {
   let t = 1e12, n = 0; const hub = onePull({ key: "sk-fake", now: () => t, log: () => {}, spend: async () => n++ ? true : never(), fetcher: async () => new Response(JSON.stringify({ ac: sky().ac.map(a => ({ ...a, alt_baro: 9000, gs: 400, track: 90, seen: 1, seen_pos: 1 })) })) });
@@ -42,4 +42,11 @@ test("requests that come together still share one pull", async () => {
   clearApiMemCache(); clearPlanesCache(); joinWait.ms = 8000; let n = 0, asked = 0; const urls = new Set();
   const all = await Promise.all(Array.from({ length: 20 }, () => handleApi(new Request("https://x.example/api/planes?lat=48.8&lon=2.3", { headers: { "CF-Connecting-IP": "10.9.7." + ++n } }), { FLYITALYADSB_API_KEY: "sk-fake" }, { cache: null, spend: async () => true, one: never, fetcher: async u => { asked++; urls.add(String(u)); await new Promise(r => setTimeout(r, 20)); return new Response(JSON.stringify({ ac: sky().ac })); } })));
   assert.ok(all.every(r => r.status === 200)); assert.equal(asked, urls.size);
+});
+test("500 people wait together when a request dies: one question to the hub, not 500", async () => {
+  let asks = 0; const copy = oneCopy(); copy(never); const all = await soon(Promise.all(Array.from({ length: 500 }, () => copy(async () => { asks++; await new Promise(r => setTimeout(r, 300)); return sky(); }))), 7000);
+  assert.ok(all.every(v => v.ac.length === 4)); assert.equal(asks, 1);
+});
+test("whoever already waits inside the hub for a pull that never ends is let go", async () => {
+  const hub = onePull({ key: "sk-fake", log: () => {}, spend: never, fetcher: never, holdMs: 60 }); hub.get(); assert.deepEqual((await soon(hub.get())).sources, []);
 });
