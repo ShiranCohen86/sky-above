@@ -51,7 +51,9 @@ html.sky3 .u8-chips:not(.open){display:none}
 html.sky3 button.less-f.less-f{grid-column:1/-1;justify-self:start;min-height:48px;padding:0 16px;border-radius:var(--rad-full);background:var(--paper);border:0;box-shadow:var(--shadow);font:600 var(--fs-3)/1 var(--f-head);color:var(--text)}
 html.sky3 .less-f[aria-expanded=true]{background:var(--sky);color:var(--on-sky)}
 .less-f+.less-f{margin-inline-start:0}
-html.sky3 :is(.hud.top-start,.hud.top-end){margin-top:var(--alh,0px)}
+html.sky3 :is(.hud.top-start,.hud.top-end,.areanote,#layers,.legend){margin-top:var(--alerth,0px)}
+html.sky3 :is(#layers,.legend){max-height:calc(100dvh - var(--navh) - var(--st) - 24px - var(--alerth,0px))}
+@media(orientation:landscape) and (max-height:480px){html.sky3 :is(.hud.top-end,#layers,.legend){margin-top:0;max-height:calc(100dvh - var(--navh) - var(--st) - 24px)}html.sky3 body:has(#alerts>*+*) .hud.top-start>p{display:none}}
 html.sky3 body:has(#note[data-kind=explain]:not([hidden]) #loc-btn) #inactive{display:none}
 html.sky3 #less-f.less-on::after{content:"";display:inline-block;width:10px;height:10px;margin-inline-start:8px;border-radius:var(--rad-full);background:currentColor}
 html.sky3 button#less-none.less-f{max-width:calc(100vw - 24px);white-space:normal;text-align:start;line-height:1.3}
@@ -185,9 +187,6 @@ html[dir=rtl] .ac .cs i{direction:rtl}.less-d{display:block;color:var(--muted);f
   const baseNote = note;
   note = function (text, retry, kind) { if (kind === "win" && !document.documentElement.classList.contains("u8-kid") && String(text).startsWith(t("albumNew", { name: "" }))) return; // SCAN-107: המדבקה נאספת, בלי להפנות לאלבום. במצב ילדים כן
     if (!noteOk(kind, acted, !!store.get("sky-ideas", null)?.pickup)) { held = [...arguments]; return; } return baseNote.apply(this, arguments); };
-  // SCAN-51: שורות המפה יורדות מתחת לבאנרים של ההתראות, כדי שהמונה, החיפוש והתפריט לא יוסתרו
-  const banners = $("alerts");
-  if (banners && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty("--alh", banners.offsetHeight ? banners.offsetHeight + 4 + "px" : "0px")).observe(banners);
   function news() {
     const v = $("version"); if (!v || typeof CHANGELOG === "undefined") return;
     let d = $("less-news"); if (!d) { v.insertAdjacentHTML("beforebegin", `<details class="sub" id="less-news"><summary></summary><ul></ul></details>`); d = $("less-news"); }
