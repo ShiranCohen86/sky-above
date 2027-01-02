@@ -285,7 +285,7 @@ function setLayer(id, persist = true) {
  base = tiles(l).addTo(map);
  const b = base, down = () => queueMicrotask(() => {
  if (b !== base) return;
- if (mapStep(l.k)) return setLayer(id, false);
+ if (mapStep(l.k)) { mapRetry ||= setTimeout(remap, 18e5); return setLayer(id, false); }
  if (mapSrc(l.k) === "esri") return setLayer("terrain", false);
  if(!told){told=1;clearTimeout(mapRetry);mapRetry=setTimeout(remap,6e4);extra().then(()=>mapNote()).catch(()=>{}); }
  });

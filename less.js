@@ -110,7 +110,7 @@ html[dir=rtl] .ac .cs i{direction:rtl}.less-d{display:block;color:var(--muted);f
     const go = () => map.setView(me, Math.max(map.getZoom(), 9));
     if (Date.now() - picked > 1e4) { picked = Date.now(); go(); note(tx("atPick"), 0, "explain"); return; }
     picked = 0; $("note").hidden = true;
-    locate(true, ok => { if (!ok) { go(); note(tx("noGps"), 0, "explain"); } });
+    locate(true, ok => { if (!ok && !$("gps-ok")) { go(); note(tx("noGps"), 0, "explain"); } /* gps-ok: הודעת שיבוש GPS נשארת */ });
   }), true);
 
   // ---------- הגדרות ----------

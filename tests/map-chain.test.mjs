@@ -53,7 +53,7 @@ test("no CARTO key, or CARTO stopped by the quota: nothing contacts CARTO, and a
   const y = boot({ bad: [SAT], layer: "sat" }).show(); assert.ok(OSM.test(y.shown()[0])); assert.equal(y.credit(), "© OpenStreetMap contributors");
 });
 test("CARTO refused too: OpenStreetMap with its credit, and no flipping back every minute", () => {
-  const x = boot({ carto: "fake-carto", bad: [STATIC, CARTO] }).show(); assert.match(x.shown()[0], OSM); assert.equal(x.shown().length, 1); assert.equal(x.credit(), "© OpenStreetMap contributors"); assert.equal(x.timers.length, 0);
+  const x = boot({ carto: "fake-carto", bad: [STATIC, CARTO] }).show(); assert.match(x.shown()[0], OSM); assert.equal(x.shown().length, 1); assert.equal(x.credit(), "© OpenStreetMap contributors"); assert.deepEqual(x.waits, [18e5], "no flipping every minute");
   x.setLayer("street"); assert.match(x.shown()[0], CARTO, "picking a map tries again"); x.settle(x.map); assert.match(x.shown()[0], OSM);
 });
 test("keys arrive from the server: only CARTO's is enough for the three maps, satellite without Esri is OpenStreetMap", async () => {
@@ -100,6 +100,10 @@ test("tiles are allowed by the page policy, never stored by us, and unused map h
 });
 test("85% of the month: the server says so with the keys, and CARTO tiles cover four times the area", async () => {
   for (const low of [true, false]) { const x = boot({ esri: "", cfg: { esriKey: "", cartoKey: "fake-carto", low } }); await x.loadEsriKey(); const [l] = x.map.live; assert.match(l.url, /\{y\}@2x\.png/); assert.equal(l.o.tileSize, low ? 512 : undefined); assert.equal(l.o.zoomOffset, low ? -1 : undefined); }
+});
+test("CARTO fails for a moment: OpenStreetMap quietly, and CARTO is asked again after half an hour", () => {
+  const x = boot({ carto: "fake-carto", bad: [CARTO] }).show(); assert.match(x.shown()[0], OSM); assert.deepEqual(x.waits, [18e5]); assert.equal(x.notes.length, 0);
+  x.bad.length = 0; x.timers[0](); x.settle(x.map); assert.match(x.shown()[0], CARTO);
 });
 test("nothing at all loads: retried every minute", () => {
   const y = boot({ carto: "fake-carto", bad: [CARTO, OSM] }).show(); assert.equal(y.waits.at(-1), 6e4);

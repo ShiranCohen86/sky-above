@@ -203,7 +203,7 @@
       ${globalThis.ROUTE_OUT ? `<div class="i3-form"><button id="i3-share">${esc(tx("myShare"))}</button><button id="i3-csv">${esc(tx("myCsv"))}</button></div>` : ""}
       <div id="i3-map" class="i3-map"></div>` + list.map(x => `<p class="i2-rec i3-row"><span><b><bdi>${esc(x.f)}</bdi></b> · ${esc(x.date || "")}<br><bdi dir="ltr">${esc(place(x.from))} (${esc(x.from.iata)}) → ${esc(place(x.to))} (${esc(x.to.iata)})</bdi></span><button class="i3-del" data-del="${esc(x.id)}" aria-label="${esc(tx("myDel", { f: x.f }))}">✕</button></p>`).join("");
   }
-  // רקע למפה קטנה (הטיסות שלי, מפת החום). מקור שלא עונה מתחלף: Esri, אחריו CARTO כשיש מפתח, ובסוף OpenStreetMap. המפה לא נשארת ריקה
+  // רקע למפה קטנה (הטיסות שלי, מפת החום). מקור שלא עונה מתחלף: CARTO כשיש מפתח, ואחריו OpenStreetMap. המפה לא נשארת ריקה
   function smallMap(m, max, last) {
     if (typeof LAYERS !== "object" || typeof mapSrc !== "function") return; // app.js מגרסה קודמת, עד הרענון
     m.attributionControl?.setPrefix?.(false); // רק הקרדיט של המפה. Leaflet רשום במסך המקורות
