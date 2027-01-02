@@ -99,3 +99,10 @@ test("MUSE-38: סגירה של בקשת המיקום נשמרת כדילוג, ו
   assert.equal(vm.runInNewContext(app.slice(app.indexOf("const permAnswers"), app.indexOf("function welcomeGate")) + ';recordPerm("loc","skipped"); recordPerm("loc","denied")', { store: (m => ({ get: (k, d) => m[k] ?? d, set: (k, v) => m[k] = v }))({}) }).loc, "denied", "סירוב אחרי לחיצה על הכפתור נרשם");
   assert.match(read("less.js"), /#loc-btn\) #inactive\{display:none\}/);
 });
+test("SCAN-51: שורות המפה יורדות בגובה הבאנרים, וחוזרות כשאין", () => {
+  const src = read("less.js"), i = src.indexOf('  const banners = $("alerts");'), code = src.slice(i, src.indexOf("  function news() {", i));
+  let cb; const set = [], el = { offsetHeight: 86 };
+  vm.runInNewContext(code, { $: () => el, window: { ResizeObserver: 1 }, ResizeObserver: class { constructor(f) { cb = f; } observe() {} }, document: { documentElement: { style: { setProperty: (k, v) => set.push(k + "=" + v) } } } });
+  cb(); el.offsetHeight = 0; cb(); assert.deepEqual(set, ["--alh=90px", "--alh=0px"]);
+  assert.match(src, /:is\(\.hud\.top-start,\.hud\.top-end\)\{margin-top:var\(--alh,0px\)\}/);
+});
