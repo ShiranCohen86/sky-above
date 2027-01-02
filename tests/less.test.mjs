@@ -86,3 +86,16 @@ test("MUSE-37: סינון פעיל מסומן על הכפתור, המונה מת
     assert.equal(!!els["less-none"] && !els["less-none"].hidden, only); if (only) { assert.equal(els["data-live"].textContent, "noneShown"); els["less-none"].click(); assert.deepEqual([went, opened, focused], [1, 1, 1]); }
   }
 });
+test("MUSE-38: סגירה של בקשת המיקום נשמרת כדילוג, ולא מציגים יחד אותה ואת \"ההתראות לא פעילות\"", () => {
+  const app = read("app.js"), i = app.indexOf("hideNote=()=>"), hide = app.slice(i, app.indexOf("\n", i)).replace(/[,;]\s*$/, "");
+  for (const asking of [true, false]) {
+    const said = []; const g = { $: () => ({ querySelector: () => asking ? {} : null }), recordPerm: (...a) => said.push(a.join()), dropTop() {} };
+    vm.runInNewContext("let " + hide.split(";")[0] + ";hideNote()", g); assert.deepEqual(said, asking ? ["loc,skipped"] : []);
+  }
+  assert.match(app, /e\.target\.id=""; hideNote\(\); locate\(true\)/, "מי שלחץ להפעיל לא נרשם כמי שדילג");
+  assert.match(app, /err\?\.code==1&&recordPerm\("loc","denied"\)/, "מי שסירב לדפדפן לא נשאל שוב");
+  const kept = vm.runInNewContext(app.slice(app.indexOf("const permAnswers"), app.indexOf("function welcomeGate")) + ';recordPerm("loc","skipped"); recordPerm("loc","granted")', { store: (m => ({ get: (k, d) => m[k] ?? d, set: (k, v) => m[k] = v }))({}) });
+  assert.equal(kept.loc, "granted", "הפעלה אחרי דילוג עדיין נרשמת");
+  assert.equal(vm.runInNewContext(app.slice(app.indexOf("const permAnswers"), app.indexOf("function welcomeGate")) + ';recordPerm("loc","skipped"); recordPerm("loc","denied")', { store: (m => ({ get: (k, d) => m[k] ?? d, set: (k, v) => m[k] = v }))({}) }).loc, "denied", "סירוב אחרי לחיצה על הכפתור נרשם");
+  assert.match(read("less.js"), /#loc-btn\) #inactive\{display:none\}/);
+});

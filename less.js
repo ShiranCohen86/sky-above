@@ -51,6 +51,7 @@ html.sky3 .u8-chips:not(.open){display:none}
 html.sky3 button.less-f.less-f{grid-column:1/-1;justify-self:start;min-height:48px;padding:0 16px;border-radius:var(--rad-full);background:var(--paper);border:0;box-shadow:var(--shadow);font:600 var(--fs-3)/1 var(--f-head);color:var(--text)}
 html.sky3 .less-f[aria-expanded=true]{background:var(--sky);color:var(--on-sky)}
 .less-f+.less-f{margin-inline-start:0}
+html.sky3 body:has(#note[data-kind=explain]:not([hidden]) #loc-btn) #inactive{display:none}
 html.sky3 #less-f.less-on::after{content:"";display:inline-block;width:10px;height:10px;margin-inline-start:8px;border-radius:var(--rad-full);background:currentColor}
 html.sky3 button#less-none.less-f{max-width:calc(100vw - 24px);white-space:normal;text-align:start;line-height:1.3}
 .less-in{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.less-in button{flex:1 1 140px}
