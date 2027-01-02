@@ -14,7 +14,7 @@
       hTheme: "\"לפי הטלפון\" עובר לכהה כשהטלפון במצב כהה.", fixed: "🎉 תיקנו את מה שכתבת לנו, והתיקון עלה בגרסה {v}. תודה שעזרת!", fixedN: "🎉 תיקנו {n} דברים שכתבת לנו (גרסה {v}). תודה שעזרת!"
     },
     en: {
-      myFlight: "The flight you follow, {f}", myPlane: "The plane you follow, {f}", fOver: "right above you now", fOverIn: "over you {when}", fMayIn: "may pass near you {when}", fNearIn: "about {d} km from you {when}", fNear: "about {d} km from you now",
+      myFlight: "Your flight {f}", myPlane: "Your plane {f}", fOver: "right above you now", fOverIn: "over you {when}", fMayIn: "{when}, may pass near you", fNearIn: "{when}, about {d} km away", fNear: "about {d} km away now",
       pushOffNote: "Phone alerts are off, so the alert only comes while the app is open. You can turn them on in settings.", all: "All", filterLbl: "Filter by type", srch: "Search settings", srchPh: "e.g. voice, radius, quiet", srchNone: "No setting matches.",
       theme: "Appearance", themeAuto: "Match phone", themeLight: "Light", themeDark: "Dark",
       hLead: "How long before the plane passes you get the alert.", hNear: "Alerts only for planes that pass within this distance of you.",
