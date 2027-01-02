@@ -99,3 +99,10 @@ test("MUSE-38: סגירה של בקשת המיקום נשמרת כדילוג, ו
   assert.equal(vm.runInNewContext(app.slice(app.indexOf("const permAnswers"), app.indexOf("function welcomeGate")) + ';recordPerm("loc","skipped"); recordPerm("loc","denied")', { store: (m => ({ get: (k, d) => m[k] ?? d, set: (k, v) => m[k] = v }))({}) }).loc, "denied", "סירוב אחרי לחיצה על הכפתור נרשם");
   assert.match(read("less.js"), /#loc-btn\) #inactive\{display:none\}/);
 });
+test("SCAN-51: שורות המפה, תפריט השכבות והמקרא יורדים בגובה הבאנרים (--alerth של app.js)", () => {
+  const src = read("less.js");
+  assert.match(read("app.js"), /\["alerts", "--alerth"\]/);
+  assert.match(src, /:is\(\.hud\.top-start,\.hud\.top-end,\.areanote,#layers,\.legend\)\{margin-top:var\(--alerth,0px\)\}/);
+  assert.match(src, /max-height:calc\(100dvh - var\(--navh\) - var\(--st\) - 24px - var\(--alerth,0px\)\)/);
+  assert.match(src, /orientation:landscape\) and \(max-height:480px\)\)?\{html\.sky3 :is\(\.hud\.top-end,#layers,\.legend\)\{margin-top:0/);
+});
