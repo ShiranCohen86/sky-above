@@ -226,10 +226,10 @@ const LAYERS = {
  dark: { attr: HERE, nat: 16, k: "dark-gray" }
 };
 const CARTO = { topographic: "light_all", streets: "rastertiles/voyager", "dark-gray": "dark_all", "imagery/labels": "rastertiles/voyager_only_labels" };
-let osmMode = !globalThis.ESRI_KEY, carto = 0, tilesLow;
 const anyKey = () => globalThis.ESRI_KEY || globalThis.CARTO_KEY;
-const mapSrc = k => osmMode ? "osm" : CARTO[k] && globalThis.CARTO_KEY && (carto || !globalThis.ESRI_KEY) ? carto > 1 ? "osm" : "carto" : globalThis.ESRI_KEY && !globalThis.srcOff?.("Esri") ? "esri" : "osm";
-const mapStep = k => { const s = mapSrc(k); return s !== "osm" && CARTO[k] && globalThis.CARTO_KEY && (carto = s === "esri" ? 1 : 2); };
+let osmMode = !anyKey(), carto = 0, tilesLow;
+const mapSrc = k => osmMode ? "osm" : CARTO[k] ? globalThis.CARTO_KEY && !carto ? "carto" : "osm" : globalThis.ESRI_KEY && !globalThis.srcOff?.("Esri") ? "esri" : "osm";
+const mapStep = k => mapSrc(k) === "carto" && (carto = 1);
 const link = (u, t) => `<a href="https://${u}" target="_blank" rel="noopener">${t}</a>`;
 const mapAttr = (l, s) => s === "esri" ? link("www.esri.com", "Powered by Esri") + (l.attr ? " | " + l.attr : "") : link("www.openstreetmap.org/copyright", OSMC) + (s === "carto" ? ", " + link("carto.com/attributions", "© CARTO") : "");
 function tiles(l, max = 19, osm) {
@@ -272,11 +272,11 @@ L.TileLayer?.addInitHook(function(){const u=this._url;this.on("tileloadstart",()
 let base = null, over = null, srcList = [], curLayer = null;
 let mapRetry;
 const satNames = s => { const o = over = tiles(LAYERS.sat.labels, 19, s).addTo(map); let lf = 0; o.on("tileload",()=>{lf=Math.max(0,lf-1)}); o.on("tileerror",()=>{if(++lf>3&&o===over){map.removeLayer(o);over=null;if(s==="carto")satNames("esri");drawInfo()}}); };
-const mapOk = () => { clearTimeout(mapRetry); mapRetry = 0; }, remap = () => { if (!mapRetry) return; mapRetry = 0; if (carto > 1) carto = 0; if (anyKey()) osmMode = false; setLayer(S.layer, false); };
-addEventListener("online", () => { if (carto > 1) mapRetry ||= 1; remap(); });
+const mapOk = () => { clearTimeout(mapRetry); mapRetry = 0; }, remap = () => { if (!mapRetry) return; mapRetry = 0; carto = 0; if (anyKey()) osmMode = false; setLayer(S.layer, false); };
+addEventListener("online", () => { if (carto) mapRetry ||= 1; remap(); });
 function setLayer(id, persist = true) {
  if (!LAYERS[id]) id = "terrain";
- if (persist && (anyKey())) { osmMode = false; if (carto > 1) carto = 1; }
+ if (persist && (anyKey())) { osmMode = false; carto = 0; }
  const l = LAYERS[id];
  if (base) map.removeLayer(base);
  if (over) { map.removeLayer(over); over = null; }
@@ -286,7 +286,7 @@ function setLayer(id, persist = true) {
  const b = base, down = () => queueMicrotask(() => {
  if (b !== base) return;
  if (mapStep(l.k)) return setLayer(id, false);
- if (mapSrc(l.k) === "esri") {if(l.k){osmMode=true;mapRetry||=setTimeout(remap,18e5)}return setLayer(l.k?S.layer:"terrain",false)}
+ if (mapSrc(l.k) === "esri") return setLayer("terrain", false);
  if(!told){told=1;clearTimeout(mapRetry);mapRetry=setTimeout(remap,6e4);extra().then(()=>mapNote()).catch(()=>{}); }
  });
  base.on("tileload", () => {loaded=true;fails=Math.max(0,fails-1)});

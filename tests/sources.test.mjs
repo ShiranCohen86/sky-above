@@ -47,7 +47,7 @@ test("the map keeps a short credit for the layer and the live sources, with the 
   assert.equal(text(els.credit.innerHTML), "© OpenStreetMap contributors · adsb.fi · FlyItalyADSB · sources"); // בלי מפתח: גיבוי OSM
   assert.ok(text(els.infobox.innerHTML).includes("Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0"));
   for (const id of ["credit", "infobox"]) assert.match(els[id].innerHTML, /<a href="sources\.html"/);
-  run([], "street"); assert.match(text(els.credit.innerHTML), /^© OpenStreetMap/); globalThis.ESRI_KEY = "KEY"; try { run([], "street"); assert.match(text(els.credit.innerHTML), /^Powered by Esri \| HERE, Garmin/); assert.match(els.credit.innerHTML, /<a href="https:\/\/www\.esri\.com"/); } finally { globalThis.ESRI_KEY = ""; }
+  run([], "street"); assert.match(text(els.credit.innerHTML), /^© OpenStreetMap/); globalThis.ESRI_KEY = "KEY"; try { run([], "sat"); assert.match(text(els.credit.innerHTML), /^Powered by Esri \| Maxar/); assert.match(els.credit.innerHTML, /<a href="https:\/\/www\.esri\.com"/); } finally { globalThis.ESRI_KEY = ""; }
 });
 test("the privacy page has the sections people look for", async () => {
   for (const [lang, heads] of [["he", ["מה נשאר בטלפון", "מה נשמר בשרת", "מחיקה ועותקי גיבוי", "ילדים", "מי עוד מקבל מידע", "יצירת קשר"]], ["en", ["What stays on your phone", "What the server keeps", "Deletion and backup copies", "Children", "Who else gets data", "Contact"]]]) {

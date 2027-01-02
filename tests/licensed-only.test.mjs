@@ -51,7 +51,7 @@ test("map: without a key every layer is the OSM fallback, never Esri without a t
   await off(() => { const { made, els } = layerRun("terrain"); assert.match(made[0][0], /tile\.openstreetmap/); assert.equal(els["layers-btn"].hidden, false);
     const txt = els.infobox.innerHTML.replace(/<[^>]+>/g, ""); assert.doesNotMatch(txt, /Powered by Esri|adsb\.fi/); assert.match(txt, /^© OpenStreetMap/); });
   await off(() => { for (const id of ["terrain", "street", "sat", "dark"]) { const { made, els } = layerRun(id); assert.ok(made.length); assert.equal(els["layers-btn"].hidden, false);
-    for (const [u, o] of made) { assert.match(u, /^https:\/\/(static-map-tiles-api|ibasemaps-api)\.arcgis\.com\/arcgis\/.*\?token=KEY$/); assert.equal(o.tileSize === 512, u.includes("static-map")); } } }, "KEY");
+    for (const [u] of made) assert.match(u, id === "sat" ? /^https:\/\/(static-map-tiles-api|ibasemaps-api)\.arcgis\.com\/arcgis\/.*\?token=KEY$/ : /^https:\/\/tile\.openstreetmap\.org\//); } }, "KEY"); // SCAN-36: Esri רק ללוויין
 });
 test("a layer that was removed falls back to the default map", () => {
   assert.match(layerRun("topo").made[0][0], /tile\.openstreetmap/); // בלי מפתח גם ברירת המחדל היא OSM
@@ -116,7 +116,7 @@ test("the small maps (my flights, heat map) go through the same switch", async (
   const run = () => { const made = [], lay = () => ({ addTo() { return this; }, on() { return this; }, bindTooltip() {} }), L = { map: () => ({ setView() {}, fitBounds() {} }), tileLayer: (u, o) => { made.push([u, o]); return lay(); }, layerGroup: lay };
     new Function("L", "S", "mine", cut("const HERE =", "let booted;") + fn + "drawMap({ querySelector: () => ({}) });")(L, { layer: "terrain" }, () => []); return made; };
   assert.match(run()[0][0], /tile\.openstreetmap/); assert.match(run()[0][1].attribution, /OpenStreetMap/);
-  await off(() => assert.match(run()[0][0], /tile\.openstreetmap/)); await off(() => assert.match(run()[0][0], /token=KEY$/), "KEY");
+  await off(() => assert.match(run()[0][0], /tile\.openstreetmap/)); await off(() => assert.match(run()[0][0], /tile\.openstreetmap/), "KEY");
 });
 test("map: when every layer fails it goes back to the chosen one, says so once and retries", async () => {
   const notes = [], timers = new Map(), S = { layer: "dark" }, ref = {}, nav = { onLine: true }, wins = {}; let live = null, now = 1e9, id = 0, built = 0;

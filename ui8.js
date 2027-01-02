@@ -1342,8 +1342,8 @@
   // מקור מטוסים אחד בלבד (PLANES_ONE): אומרים מה הוא פחות רואה, ליד ההתראות, ברשימת הקרובים ובהגדרות
   window.oneSrc = () => !DEMO && srcOff("adsb.fi") && srcOff("adsb.lol");
   // SCAN-35: גם מסך ריק אומר שהכיסוי חלקי. מפה: כשאין אף מטוס. "לצאת עכשיו?" ומצב ילדים לוקחים את המשפט מכאן
-  // רק על נתון טרי (אותו סף של 30 שניות כמו במונה): בתקלה הסיבה היא החיבור, לא הכיסוי
-  window.lowShort = () => window.oneSrc() && typeof lastDataAt !== "undefined" && Date.now() - lastDataAt < 3e4 ? tx("lowShort") : "";
+  // רק על נתון טרי (אותו סף כמו בשורת הסטטוס: staleS, ו-60 שניות במקור יחיד): בתקלה הסיבה היא החיבור, לא הכיסוי
+  window.lowShort = () => window.oneSrc() && typeof lastDataAt !== "undefined" && Date.now() - lastDataAt < (self.staleS || 30) * 1000 ? tx("lowShort") : "";
   const lowNote = safe(() => {
     const on = window.oneSrc(), say = tx("lowNote");
     let m = $("u8-low-map"); const none = on && !!window.lowShort?.() && ![...planes.values()].some(p => !p.stale && p.km <= 90);
