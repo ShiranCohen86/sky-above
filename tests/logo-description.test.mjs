@@ -119,7 +119,7 @@ test("installed icon updates: every logo URL is versioned, none bare immutable",
   const [man, html, admin, sw] = await Promise.all(["manifest.webmanifest","index.html","admin.html","sw.js"].map(read));
   const m = JSON.parse(man);
   const urls = [...m.icons.map(i=>i.src), ...m.shortcuts.flatMap(s=>s.icons.map(i=>i.src))];
-  assert.ok(urls.length >= 7);
+  assert.equal(urls.length, 6); // שלושה אייקונים ושלושה קיצורי דרך (קיצור הרעש ירד ב-SCAN-107)
   for (const u of urls) assert.match(u, /^icons\/(icon-192|icon-512|icon-maskable-512)\.png\?v=2\.63\.15$/, u);
   for (const [name, text] of [["index",html],["admin",admin],["sw",sw]]) {
     assert.doesNotMatch(text, /icons\/(icon-192|icon-512|icon-maskable-512|apple-touch-icon)\.png"/, `${name}: bare icon URL would stay cached a year`);

@@ -266,15 +266,16 @@ const SCENARIOS = {
       if (await visible(page, "#nearlist")) throw new Error("הרשימה נשארה פתוחה מתחת לחלון המטוס");
       await closeSheet(page, a);
     }],
-    ["discover", "פותח 'גלו', רואה את המקטעים ופותח את האלבום", async (page, a) => {
+    ["discover", "פותח 'גלו', רואה את המקטעים ופותח את לוח הטיסות", async (page, a) => {
       await page.waitForSelector("#nav-disc", { timeout: 15000 }).catch(() => { throw new Error("אין לשונית 'גלו' בסרגל"); });
       await a.press("#nav-disc"); await waitVisible(page, "#discover");
       const secs = await page.evaluate(() => [...document.querySelectorAll("#discover .u8-sec")].filter(s => !s.hidden && s.offsetHeight).length);
       if (secs < 3) throw new Error(`רק ${secs} מקטעים גלויים ב'גלו'`);
-      await waitVisible(page, '#discover [data-u8="album"]', 15000);
-      await a.press('#discover [data-u8="album"]'); await waitVisible(page, "#album-sheet");
-      if (await visible(page, "#discover")) throw new Error("'גלו' נשאר פתוח מתחת לאלבום");
-      await a.press("#album-x"); await waitHidden(page, "#album-sheet");
+      await waitVisible(page, '#discover [data-u8="tlv"]', 15000);
+      if (await visible(page, '#discover [data-u8="album"]')) throw new Error("האלבום כבוי (SCAN-107) ועדיין מוצג ב'גלו'");
+      await a.press('#discover [data-u8="tlv"]'); await waitVisible(page, ".tlvboard");
+      if (await visible(page, "#discover")) throw new Error("'גלו' נשאר פתוח מתחת ללוח");
+      await a.press(".tlvboard .tb-x"); await waitHidden(page, ".tlvboard");
     }],
     ["switch-hebrew", "נכנס להגדרות ומחליף לעברית", async (page, a) => {
       await a.press("#nav-settings");

@@ -366,7 +366,7 @@
   let issChecked = false;
   async function issCheck() {
     issChecked = true;
-    if (issOff()) { issChecked = false; return; }
+    if (issOff() || window.skyLess?.LATER.has("iss")) { issChecked = false; return; }
     if (U().issDay === day() || !S.me) return;
     try {
       await loadJs("sat.js");

@@ -77,7 +77,7 @@
   // פעם בשבוע, ביום ראשון, הודעה קצרה עם הסיכום
   function weeklyNote() {
     const now = new Date(), key = day(now);
-    if (now.getDay() !== 0 || IS().weekNote === key || DEMO) return;
+    if (window.skyLess?.LATER.has("year") || now.getDay() !== 0 || IS().weekNote === key || DEMO) return; // SCAN-107
     const s = weekStats(); if (s.n < 5) return;
     if (window.skyNoteOnce) window.skyNoteOnce(tx("weekNote", { n: s.n, c: s.c }), () => setIS("weekNote", key)); // סריקה 6, 94
     else { setIS("weekNote", key); if (typeof note === "function") note(tx("weekNote", { n: s.n, c: s.c }), false, "win"); }
