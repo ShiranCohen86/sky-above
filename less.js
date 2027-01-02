@@ -28,9 +28,9 @@
   if (typeof document === "undefined" || !document.getElementById?.("nav-closest")) return;
 
   const TX = {
-    he: { fActive: "סינון פעיל", noneShown: "אין מטוסים מהסוגים שבחרת. לבחור סוגים", g_mil: "צבאיים", g_heli: "מסוקים", g_big: "גדולים וענקים", g_pax: "מטוסי נוסעים", g_small: "קטנים ומנהלים", d_mil: "מטוסי קרב ומטוסים צבאיים", d_big: "רחבי גוף, ג'מבו, 4 מנועים ומטען", d_pax: "כולל חברות ישראליות ומטוסי מדחף", d_small: "מטוסים קטנים ומטוסי מנהלים",
+    he: { atPick: "מוצג המקום שבחרת. לחיצה נוספת תעבור למיקום מה-GPS.", noGps: "לא קיבלנו מיקום מה-GPS. נשארים במקום שבחרת.", fActive: "סינון פעיל", noneShown: "אין מטוסים מהסוגים שבחרת. לבחור סוגים", g_mil: "צבאיים", g_heli: "מסוקים", g_big: "גדולים וענקים", g_pax: "מטוסי נוסעים", g_small: "קטנים ומנהלים", d_mil: "מטוסי קרב ומטוסים צבאיים", d_big: "רחבי גוף, ג'מבו, 4 מנועים ומטען", d_pax: "כולל חברות ישראליות ומטוסי מדחף", d_small: "מטוסים קטנים ומטוסי מנהלים",
       part: "רק: {x}", s_only: "רק", line: "הקו המנוקד במפה: כיוון הטיסה ב-5 הדקות הבאות, לא היעד", s_all: "כל הסוגים", s_over: "מעליי", s_sos: "חירום", s_special: "מיוחדים", s_rare: "נדירים", s_low: "נמוכים", s_land: "נוחתים", s_up: "ממריאים", open: "לבחור מה בתוך {x}", types: "סוגי מטוסים", adv: "מתקדם", advH: "רדיוס, תנאים נוספים ובדיקת התראות", filter: "סינון", only: "רק הסוגים שלי", up: "עולה", down: "יורד", more: "עוד כאן" },
-    en: { fActive: "a filter is on", noneShown: "No planes of your types right now. Choose types", g_mil: "Military", g_heli: "Helicopters", g_big: "Large and giant", g_pax: "Airliners", g_small: "Small and business", d_mil: "Fighter jets and military aircraft", d_big: "Wide-body, jumbo, 4 engines and cargo", d_pax: "Including Israeli airlines and propeller planes", d_small: "Small planes and business jets",
+    en: { atPick: "Showing the place you chose. Tap again to use your GPS location.", noGps: "No GPS location. Staying on the place you chose.", fActive: "a filter is on", noneShown: "No planes of your types right now. Choose types", g_mil: "Military", g_heli: "Helicopters", g_big: "Large and giant", g_pax: "Airliners", g_small: "Small and business", d_mil: "Fighter jets and military aircraft", d_big: "Wide-body, jumbo, 4 engines and cargo", d_pax: "Including Israeli airlines and propeller planes", d_small: "Small planes and business jets",
       part: "Only: {x}", s_only: "only", line: "Dotted line on the map: where it is heading in the next 5 minutes, not its destination", s_all: "All types", s_over: "Overhead", s_sos: "Emergency", s_special: "Special", s_rare: "Rare", s_low: "Low", s_land: "Landing", s_up: "Taking off", open: "Choose what is in {x}", types: "Plane types", adv: "Advanced", advH: "Distance, more conditions and alert checks", filter: "Filter", only: "Only my types", up: "climbing", down: "descending", more: "Also here" }
   };
   window.skyLess.TX = TX;
@@ -100,6 +100,18 @@ html[dir=rtl] .ac .cs i{direction:rtl}.less-d{display:block;color:var(--muted);f
     save(); pushSync(true); drawCats();
     document.querySelector(g ? `[data-grp="${g}"]` : `#less-cats [data-cat="${c}"]`)?.focus();
   }));
+
+  // ---------- כוונת כשנבחר מקום: קודם המקום שבחרת ----------
+  // לחיצה ראשונה חוזרת אליו בלי GPS. לחיצה נוספת תוך 10 שניות מבקשת GPS, ואם אין, נשארים בו ולא מציגים שגיאה כללית
+  let picked = 0;
+  document.addEventListener("click", safe(e => {
+    if (!e.target.closest?.("#locate") || !S.meManual || !S.me) return;
+    e.stopPropagation();
+    const go = () => map.setView(me, Math.max(map.getZoom(), 9));
+    if (Date.now() - picked > 1e4) { picked = Date.now(); go(); note(tx("atPick"), 0, "explain"); return; }
+    picked = 0; $("note").hidden = true;
+    locate(true, ok => { if (!ok && !$("gps-ok")) { go(); note(tx("noGps"), 0, "explain"); } /* gps-ok: הודעת שיבוש GPS נשארת */ });
+  }), true);
 
   // ---------- הגדרות ----------
   const line = id => $(id)?.closest(".line"), hintOf = el => { const n = el?.nextElementSibling; return n?.matches?.("p.hint") && !n.querySelector("button,select,input") ? n : null; };

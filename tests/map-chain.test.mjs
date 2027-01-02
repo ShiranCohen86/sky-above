@@ -1,4 +1,4 @@
-// SRC-esri-static: Esri, אחריו CARTO כשיש מפתח, ובסוף OpenStreetMap. אף מפה לא נשארת ריקה, והקרדיט הוא של המפה שמוצגת. מפתחות מזויפים בלבד
+// SCAN-36: שטח, רחובות וכהה מ-CARTO ישר, ואחריו OpenStreetMap. לוויין מ-Esri. אף מפה לא נשארת ריקה, והקרדיט הוא של המפה שמוצגת. מפתחות מזויפים בלבד
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -20,13 +20,12 @@ function boot({ esri = ESRI_K, carto = "", layer = "terrain", bad = [], cfg, til
     show(id = layer) { api.setLayer(id, false); settle(map); return this; } };
 }
 
-test("Esri static refused: each of the three maps moves to its own CARTO map, with the CARTO credit", () => {
+test("the three maps start on CARTO with a steady CARTO credit; Esri's static tiles are never asked", () => {
   for (const [id, style] of [["terrain", "light_all"], ["street", "rastertiles/voyager"], ["dark", "dark_all"]]) {
-    const x = boot({ carto: "fake-carto", layer: id, bad: [STATIC] }).show(), [u] = x.shown();
+    const x = boot({ carto: "fake-carto", layer: id }).show(), [u] = x.shown();
     assert.equal(u, `https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}@2x.png?key=fake-carto`); assert.equal(x.shown().length, 1);
     assert.equal(x.credit(), "© OpenStreetMap contributors, © CARTO"); assert.match(x.html(), /href="https:\/\/carto\.com\/attributions"/); assert.match(x.html(), /openstreetmap\.org\/copyright/);
-    assert.equal(x.S.layer, id, "the saved choice does not change");
-    const n = x.made.length; x.show("street"); assert.ok(!x.made.slice(n).some(m => STATIC.test(m.url)), "the refused address is not asked again");
+    assert.equal(x.made.length, 1, "one map, one credit"); assert.equal(x.S.layer, id); assert.ok(!x.made.some(m => STATIC.test(m.url)));
   }
 });
 const LABELS = /rastertiles\/voyager_only_labels/;
@@ -48,16 +47,13 @@ test("opening: no OpenStreetMap tile before the map keys arrive; without an answ
   const ok = await go(async set => set()); await new Promise(r => setTimeout(r)); ok.t[0][0](); assert.deepEqual(ok.log, ["map"]);
   const fail = await go(async () => {}); await new Promise(r => setTimeout(r)); assert.deepEqual(fail.log, ["map"], "no keys at all");
 });
-test("while Esri static works CARTO is never contacted", () => {
-  for (const id of ["terrain", "street", "dark"]) { const x = boot({ carto: "fake-carto", layer: id }).show(); assert.ok(!x.made.some(m => CARTO.test(m.url)), id); assert.match(x.credit(), /^Powered by Esri/); }
-});
 test("no CARTO key, or CARTO stopped by the quota: nothing contacts CARTO, and a street map becomes OpenStreetMap, not satellite", () => {
-  const x = boot({ bad: [STATIC] }).show(); assert.ok(!x.made.some(m => CARTO.test(m.url))); assert.match(x.shown()[0], OSM); assert.equal(x.S.layer, "terrain");
-  const z = boot({ bad: [SAT], layer: "sat" }).show(); assert.match(z.shown()[0], STATIC); assert.equal(z.S.layer, "sat");
-  const y = boot({ bad: [STATIC, SAT] }).show(); assert.ok(OSM.test(y.shown()[0])); assert.equal(y.credit(), "© OpenStreetMap contributors");
+  const x = boot({}).show(); assert.ok(!x.made.some(m => CARTO.test(m.url) || STATIC.test(m.url))); assert.match(x.shown()[0], OSM); assert.equal(x.S.layer, "terrain");
+  const z = boot({ carto: "fake-carto", bad: [SAT], layer: "sat" }).show(); assert.match(z.shown()[0], CARTO); assert.equal(z.S.layer, "sat");
+  const y = boot({ bad: [SAT], layer: "sat" }).show(); assert.ok(OSM.test(y.shown()[0])); assert.equal(y.credit(), "© OpenStreetMap contributors");
 });
 test("CARTO refused too: OpenStreetMap with its credit, and no flipping back every minute", () => {
-  const x = boot({ carto: "fake-carto", bad: [STATIC, CARTO] }).show(); assert.match(x.shown()[0], OSM); assert.equal(x.shown().length, 1); assert.equal(x.credit(), "© OpenStreetMap contributors"); assert.equal(x.timers.length, 0);
+  const x = boot({ carto: "fake-carto", bad: [STATIC, CARTO] }).show(); assert.match(x.shown()[0], OSM); assert.equal(x.shown().length, 1); assert.equal(x.credit(), "© OpenStreetMap contributors"); assert.deepEqual(x.waits, [18e5], "no flipping every minute");
   x.setLayer("street"); assert.match(x.shown()[0], CARTO, "picking a map tries again"); x.settle(x.map); assert.match(x.shown()[0], OSM);
 });
 test("keys arrive from the server: only CARTO's is enough for the three maps, satellite without Esri is OpenStreetMap", async () => {
@@ -66,7 +62,7 @@ test("keys arrive from the server: only CARTO's is enough for the three maps, sa
   const y = boot({ esri: "", cfg: { esriKey: "", cartoKey: "" } }); await y.loadEsriKey(); y.show(); assert.match(y.shown()[0], OSM);
 });
 test("small maps (my flights, heat map) are never blank, and show the credit of the map on them", () => {
-  for (const [carto, bad, want, credit] of [["fake-carto", [STATIC], CARTO, /© OpenStreetMap contributors<\/a>, <a [^>]*>© CARTO/], ["", [STATIC], OSM, /^<a [^>]*openstreetmap[^>]*>© OpenStreetMap contributors<\/a>$/], ["fake-carto", [STATIC, CARTO], OSM, /openstreetmap/], ["fake-carto", [], STATIC, /Powered by Esri/]]) {
+  for (const [carto, bad, want, credit] of [["fake-carto", [], CARTO, /© OpenStreetMap contributors<\/a>, <a [^>]*>© CARTO/], ["", [], OSM, /^<a [^>]*openstreetmap[^>]*>© OpenStreetMap contributors<\/a>$/], ["fake-carto", [CARTO], OSM, /openstreetmap/]]) {
     const x = boot({ carto, bad }), m = x.mk(); x.smallMap(m, 8); x.settle(m);
     assert.equal(m.live.size, 1); const [l] = m.live; assert.match(l.url, want); assert.match(l.o.attribution, credit);
   }
@@ -79,16 +75,16 @@ test("one or two tiles on screen are enough to notice a refused map, big or smal
   }
 });
 test("after a short loss of network the chosen map comes back", () => {
-  const x = boot({ carto: "fake-carto", layer: "dark" }).show(); assert.match(x.shown()[0], STATIC);
-  x.bad.push(STATIC, CARTO); const [t] = x.map.live; for (let i = 0; i < 9; i++) t.fire("tileerror"); x.settle(x.map); assert.match(x.shown()[0], OSM);
-  x.bad.length = 0; x.ev.online(); x.settle(x.map); assert.match(x.shown()[0], STATIC); assert.match(x.credit(), /^Powered by Esri/); assert.equal(x.S.layer, "dark");
-  const z = boot({ carto: "fake-carto", layer: "dark" }).show(); z.bad.push(STATIC, CARTO, OSM); const [d] = z.map.live; for (let i = 0; i < 9; i++) d.fire("tileerror"); z.settle(z.map);
-  assert.equal(z.timers.length, 1); z.bad.length = 0; z.timers[0](); z.settle(z.map); assert.match(z.shown()[0], STATIC, "also on the timed retry, when the phone never reported being offline");
+  const x = boot({ carto: "fake-carto", layer: "dark" }).show(); assert.match(x.shown()[0], CARTO);
+  x.bad.push(CARTO); const [t] = x.map.live; for (let i = 0; i < 9; i++) t.fire("tileerror"); x.settle(x.map); assert.match(x.shown()[0], OSM);
+  x.bad.length = 0; x.ev.online(); x.settle(x.map); assert.match(x.shown()[0], CARTO); assert.match(x.credit(), /CARTO$/); assert.equal(x.S.layer, "dark");
+  const z = boot({ carto: "fake-carto", layer: "dark" }).show(); z.bad.push(CARTO, OSM); const [d] = z.map.live; for (let i = 0; i < 9; i++) d.fire("tileerror"); z.settle(z.map);
+  assert.equal(z.waits.at(-1), 6e4); z.bad.length = 0; z.timers.at(-1)(); z.settle(z.map); assert.match(z.shown()[0], CARTO, "also on the timed retry, when the phone never reported being offline");
   const n = x.made.length; x.ev.online(); assert.equal(x.made.length, n, "a working map is left alone");
 });
 test("the credit follows the tiles on screen, also after a small map moved on, and a closed small map is left alone", () => {
-  const x = boot({ carto: "fake-carto" }).show(), m = x.mk(); x.bad.push(STATIC); x.smallMap(m, 8); x.settle(m); assert.match(x.shown(m)[0], CARTO);
-  x.drawInfo(); assert.match(x.shown()[0], STATIC); assert.match(x.credit(), /^Powered by Esri/);
+  const x = boot({ carto: "fake-carto" }).show(), m = x.mk(); x.bad.push(CARTO); x.smallMap(m, 8); x.settle(m); assert.match(x.shown(m)[0], OSM);
+  x.drawInfo(); assert.match(x.shown()[0], CARTO); assert.match(x.credit(), /CARTO$/);
   const y = boot({ carto: "fake-carto" }), c = y.mk(); y.smallMap(c, 8); const [t] = c.live; c.live.clear(); for (let i = 0; i < 4; i++) t.fire("tileerror"); assert.equal(c.live.size, 0); assert.equal(y.made.length, 1);
 });
 test("both small maps use it", async () => { assert.match(i3, /smallMap\(mapObj, 8\);/); assert.match(await read("ideas6.js"), /smallMap\?\.\(heatMap, 13\)/); });
@@ -105,7 +101,10 @@ test("tiles are allowed by the page policy, never stored by us, and unused map h
 test("85% of the month: the server says so with the keys, and CARTO tiles cover four times the area", async () => {
   for (const low of [true, false]) { const x = boot({ esri: "", cfg: { esriKey: "", cartoKey: "fake-carto", low } }); await x.loadEsriKey(); const [l] = x.map.live; assert.match(l.url, /\{y\}@2x\.png/); assert.equal(l.o.tileSize, low ? 512 : undefined); assert.equal(l.o.zoomOffset, low ? -1 : undefined); }
 });
-test("street map without another source: OpenStreetMap quietly, and Esri is asked again only after half an hour", () => {
-  const x = boot({ bad: [STATIC] }).show(); assert.match(x.shown()[0], OSM); assert.equal(x.notes.length, 0, "the map is fine, nothing to explain"); assert.deepEqual(x.waits, [18e5]);
-  const y = boot({ bad: [STATIC, OSM] }).show(); assert.equal(y.waits.at(-1), 6e4, "nothing works: every minute");
+test("CARTO fails for a moment: OpenStreetMap quietly, and CARTO is asked again after half an hour", () => {
+  const x = boot({ carto: "fake-carto", bad: [CARTO] }).show(); assert.match(x.shown()[0], OSM); assert.deepEqual(x.waits, [18e5]); assert.equal(x.notes.length, 0);
+  x.bad.length = 0; x.timers[0](); x.settle(x.map); assert.match(x.shown()[0], CARTO);
+});
+test("nothing at all loads: retried every minute", () => {
+  const y = boot({ carto: "fake-carto", bad: [CARTO, OSM] }).show(); assert.equal(y.waits.at(-1), 6e4);
 });
