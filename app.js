@@ -354,7 +354,7 @@ const prev=S.me;
 S.me = [pos.coords.latitude, pos.coords.longitude]; S.meAt = Date.now(); S.meAcc = pos.coords.accuracy>0?Math.round(pos.coords.accuracy):null; S.meManual = false; save(); recordPerm("loc", "granted"); moveMe(S.me, fly); load(true); startWatch(); drawInactive();
 const mv=!prev||movedKm(prev,S.me)>.5||(S.pushSent&&movedKm([S.pushSent.lat,S.pushSent.lon],S.me)>.5);pushSync(mv,mv);
 done?.(true);
-}, err => { if (fly && !done) note(t("gpsFail"), false, "explain"); done?.(false, err?.code); }, { timeout: 10000, maximumAge: 60000 });
+}, err => { err?.code==1&&recordPerm("loc","denied"); if (fly && !done) note(t("gpsFail"), false, "explain"); done?.(false, err?.code); }, { timeout: 10000, maximumAge: 60000 });
 }
 const kyAt = lat => 111.13292 - 0.55982 * Math.cos(2 * lat * Math.PI / 180) + 0.00117 * Math.cos(4 * lat * Math.PI / 180);
 const kxAt = lat => Math.max(5, 111.32 * Math.cos(lat * Math.PI / 180));
@@ -1303,7 +1303,7 @@ swReg.getNotifications({ tag: o.tag }).then(ns => { if (ns.some(n => n.data?.st 
 }
 // פוקוס חוזר בסגירה
 function dropTop(el,hide){const f=el.contains(document.activeElement);hide();if(f)($("alerts").firstChild?.querySelector(".alert-main")||($("main").hidden?$("nav-settings"):$("count"))).focus()}
-const dismissAlert=b=>dropTop(b,()=>{b.remove();globalThis.syncAlertMore?.();}), hideNote=()=>dropTop($("note"),()=>$("note").hidden=true);
+const dismissAlert=b=>dropTop(b,()=>{b.remove();globalThis.syncAlertMore?.();}), hideNote=()=>($("note").querySelector("#loc-btn")&&recordPerm("loc","skipped"),dropTop($("note"),()=>$("note").hidden=true));
 try { localStorage.removeItem("sky-alert-fb"); } catch {}
 $("alerts").addEventListener("click", e => {
  const b = e.target.closest(".alert"); if (!b || !topTap(b, e)) return;
@@ -1603,10 +1603,10 @@ $("nearlist-body").addEventListener("click", e => {
  if (p) { map.panTo([p.lat, p.lon]); pick(p.hex); }
 });
 let welcomeStep = -1;
-const permAnswers = () => { const a = store.get("sky-perm-answers", {}); return a && typeof a === "object" ? a : {}; };
+const permAnswers=()=>{const a=store.get("sky-perm-answers",{});return a&&typeof a==="object"?a:{};};
 function recordPerm(kind, value) {
  const a = permAnswers();
- if (!a[kind] || value === "granted" || value === "city") { a[kind] = value; store.set("sky-perm-answers", a); }
+ if (!a[kind] || /^[gcd]/.test(value)) { a[kind] = value; store.set("sky-perm-answers", a); }
  return a;
 }
 function welcomeGate(demo, welcomed, hadSettings, savedStep, answers) {
