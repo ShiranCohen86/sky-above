@@ -77,12 +77,12 @@ test("MUSE-37: סינון פעיל מסומן על הכפתור, המונה מת
   assert.match(read("app.js"), /if \(id === "colorByType" \|\| id === "only"\) tick\(\);/);
   const src = read("less.js"), fn = src.slice(src.indexOf("  function filter() {"), src.indexOf("  // התווית במפה בעברית"));
   for (const only of [false, true]) {
-    const els = {}, mk = id => { const c = new Set(), a = {}; return els[id] = { id, textContent: "", hidden: false, classList: { toggle: (k, v) => v ? c.add(k) : c.delete(k), contains: k => c.has(k) }, getAttribute: k => a[k], setAttribute: (k, v) => a[k] = v, addEventListener(e, f) { this.click = f; }, insertAdjacentHTML(_, h) { mk(h.match(/id="([^"]+)"/)[1]); } }; };
-    const chips = mk("u8-chips"); chips.querySelector = () => null; mk("less-f"); mk("less-only"); chips.addEventListener = () => {}; let went = 0, opened = 0, focused = 0;
+    const els = {}, mk = id => { const c = new Set(), a = {}; return els[id] = { id, textContent: "", hidden: false, classList: { toggle: (k, v) => v ? c.add(k) : c.delete(k), contains: k => c.has(k) }, getAttribute: k => a[k], setAttribute: (k, v) => a[k] = v, addEventListener(e, f) { this.click = f; }, insertAdjacentHTML(_, h) { mk(h.match(/id="([^"]+)"/)[1]).hidden = / hidden>/.test(h); } }; };
+    const chips = mk("u8-chips"); chips.querySelector = () => null; mk("less-f"); mk("less-only"); mk("data-live"); chips.addEventListener = () => {}; let went = 0, opened = 0, focused = 0;
     mk("nav-settings").click = () => went++; const sum = { scrollIntoView() {}, focus: () => focused++ }; mk("cats").closest = () => ({ querySelector: () => sum, parentElement: { closest: () => null }, set open(v) { opened += v; } });
     const g = { setTimeout: f => f(), $: id => els[id], S: { only }, planes: new Map([["a", { km: 5, hot: false }]]), tx: k => k, document: {} };
     vm.runInNewContext(fn + ";filter()", g);
     assert.equal(els["less-f"].classList.contains("less-on"), only); assert.equal(els["less-f"].getAttribute("aria-label"), only ? "filter, fActive" : "filter");
-    assert.equal(!!els["less-none"] && !els["less-none"].hidden, only); if (only) { els["less-none"].click(); assert.deepEqual([went, opened, focused], [1, 1, 1]); }
+    assert.equal(!!els["less-none"] && !els["less-none"].hidden, only); if (only) { assert.equal(els["data-live"].textContent, "noneShown"); els["less-none"].click(); assert.deepEqual([went, opened, focused], [1, 1, 1]); }
   }
 });

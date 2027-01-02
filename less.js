@@ -141,7 +141,7 @@ html[dir=rtl] .ac .cs i{direction:rtl}.less-d{display:block;color:var(--muted);f
     b.classList.toggle("less-on", on); if (b.getAttribute("aria-label") !== name) b.setAttribute("aria-label", name);
     let none = $("less-none"); const list = [...planes.values()].filter(p => p.km <= 90 && !p.stale), hid = S.only && list.length > 0 && !list.some(p => p.hot);
     if (!none && hid) {
-      o.insertAdjacentHTML("afterend", `<button class="less-f" id="less-none"></button>`); none = $("less-none");
+      o.insertAdjacentHTML("afterend", `<button class="less-f" id="less-none" hidden></button>`); none = $("less-none");
       // אל בחירת הסוגים עצמה: ההגדרות, הקבוצות שמסביב ל-#cats פתוחות, והפוקוס על הכותרת שלה
       none.addEventListener("click", () => { $("nav-settings").click(); setTimeout(() => { let d = $("cats").closest("details"); const s = d.querySelector("summary"); for (; d; d = d.parentElement.closest("details")) d.open = true; s.scrollIntoView({ block: "start" }); s.focus(); }, 80); });
     }
