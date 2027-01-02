@@ -86,3 +86,10 @@ test("MUSE-37: סינון פעיל מסומן על הכפתור, המונה מת
     assert.equal(!!els["less-none"] && !els["less-none"].hidden, only); if (only) { assert.equal(els["data-live"].textContent, "noneShown"); els["less-none"].click(); assert.deepEqual([went, opened, focused], [1, 1, 1]); }
   }
 });
+test("MUSE-38: סגירה של בקשת המיקום נשמרת כדילוג, ולא מציגים יחד אותה ואת \"ההתראות לא פעילות\"", () => {
+  const app = read("app.js"), i = app.indexOf('$("note").addEventListener("click"'), line = app.slice(i, app.indexOf("\n", i));
+  assert.match(line, /\$\("loc-btn"\)&&recordPerm\("loc","skip"\); hideNote\(\)/);
+  const kept = vm.runInNewContext(app.slice(app.indexOf("const permAnswers"), app.indexOf("function welcomeGate")) + ';recordPerm("loc","skip"); recordPerm("loc","granted")', { store: (m => ({ get: (k, d) => m[k] ?? d, set: (k, v) => m[k] = v }))({}) });
+  assert.equal(kept.loc, "granted", "הפעלה אחרי דילוג עדיין נרשמת");
+  assert.match(read("less.js"), /#loc-btn\) #inactive\{display:none\}/);
+});
