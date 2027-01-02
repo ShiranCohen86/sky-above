@@ -1346,7 +1346,7 @@
   window.lowShort = () => window.oneSrc() && typeof lastDataAt !== "undefined" && Date.now() - lastDataAt < 3e4 ? tx("lowShort") : "";
   const lowNote = safe(() => {
     const on = window.oneSrc(), say = tx("lowNote");
-    let m = $("u8-low-map"); const none = on && !!window.lowShort() && ![...planes.values()].some(p => !p.stale && p.km <= 90);
+    let m = $("u8-low-map"); const none = on && !!window.lowShort?.() && ![...planes.values()].some(p => !p.stale && p.km <= 90);
     if (!m && none && $("status")) { m = document.createElement("p"); m.id = "u8-low-map"; m.className = "status"; $("status").insertAdjacentElement("afterend", m); }
     if (m) { m.hidden = !none; if (none && m.textContent !== tx("lowShort")) m.textContent = tx("lowShort"); }
     for (const [id, at] of [["u8-low-set", "push-status"], ["u8-low-near", "nearlist-title"], ["u8-low-al", "alerts-sheet-title"]]) {
