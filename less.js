@@ -52,7 +52,7 @@ html.sky3 button.less-f.less-f{grid-column:1/-1;justify-self:start;min-height:48
 html.sky3 .less-f[aria-expanded=true]{background:var(--sky);color:var(--on-sky)}
 .less-f+.less-f{margin-inline-start:0}
 html.sky3 #less-f.less-on::after{content:"";display:inline-block;width:10px;height:10px;margin-inline-start:8px;border-radius:var(--rad-full);background:currentColor}
-html.sky3 button#less-none.less-f{white-space:normal;text-align:start;line-height:1.3}
+html.sky3 button#less-none.less-f{max-width:calc(100vw - 24px);white-space:normal;text-align:start;line-height:1.3}
 .less-in{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.less-in button{flex:1 1 140px}
 html.sky3 #settings label:has(>input.sw)::after{content:"כבוי";content:"כבוי" / "";order:1;margin-inline-start:auto;flex:none;font-size:var(--fs-2);color:var(--muted)}
 html.sky3 #settings label>input.sw{order:2}
@@ -129,7 +129,8 @@ html[dir=rtl] .ac .cs i{direction:rtl}.less-d{display:block;color:var(--muted);f
       b.addEventListener("click", () => { const o = chips.classList.toggle("open"); b.setAttribute("aria-expanded", o); filter(); });
       // מעבר למסך אחר סוגר את השורה, אלא אם יש סינון פעיל שחייב להישאר גלוי
       document.querySelector(".bottomnav").addEventListener("click", () => { if (!chips.querySelector("[data-f][aria-pressed=true],.u8-clr")) { chips.classList.remove("open"); b.setAttribute("aria-expanded", "false"); filter(); } }, true); // בשלב הלכידה: חלק ממסכי הניווט עוצרים את ההקשה
-      $("less-only").addEventListener("click", () => { $("only").click(); filter(); });
+      $("less-only").addEventListener("click", () => { $("only").click(); b.focus(); filter(); });
+      chips.addEventListener("click", () => setTimeout(filter, 0)); // "ניקוי" או שבב: הסימן והמשפט מתעדכנים מיד
     }
     if (b.textContent !== tx("filter")) b.textContent = tx("filter");
     // סינון פעיל תמיד נראה, כדי שלא ייראה כאילו נעלמו מטוסים
@@ -141,9 +142,14 @@ html[dir=rtl] .ac .cs i{direction:rtl}.less-d{display:block;color:var(--muted);f
     let none = $("less-none"); const list = [...planes.values()].filter(p => p.km <= 90 && !p.stale), hid = S.only && list.length > 0 && !list.some(p => p.hot);
     if (!none && hid) {
       o.insertAdjacentHTML("afterend", `<button class="less-f" id="less-none"></button>`); none = $("less-none");
-      none.addEventListener("click", () => $("nav-alerts").click());
+      // אל בחירת הסוגים עצמה: ההגדרות, הקבוצות שמסביב ל-#cats פתוחות, והפוקוס על הכותרת שלה
+      none.addEventListener("click", () => { $("nav-settings").click(); setTimeout(() => { let d = $("cats").closest("details"); const s = d.querySelector("summary"); for (; d; d = d.parentElement.closest("details")) d.open = true; s.scrollIntoView({ block: "start" }); s.focus(); }, 80); });
     }
-    if (none) { none.hidden = !hid; if (none.textContent !== tx("noneShown")) none.textContent = tx("noneShown"); }
+    if (none) {
+      if (!hid && document.activeElement === none) b.focus();
+      if (hid && none.hidden !== false && $("data-live")) $("data-live").textContent = tx("noneShown");
+      none.hidden = !hid; if (none.textContent !== tx("noneShown")) none.textContent = tx("noneShown");
+    }
   }
 
   // התווית במפה בעברית: מטרים וקמ"ש, במקום FL ו-km/h
