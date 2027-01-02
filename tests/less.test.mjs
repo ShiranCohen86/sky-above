@@ -29,9 +29,9 @@ test("מה שיצא מהאוסף יצא, ומה שאוחד נמצא בתוך כ�
   assert.deepEqual([...ids].sort(), ["fly", "go", "kids", "my", "tlv"]);
   assert.ok(!it.some(i => i[1] === "labs"), "אין מעבדה");
   const before = ITEMS(), sel = k => before.find(i => i[0] === k)[2];
-  for (const k of ["departs", "pickup", "records"]) assert.ok(Object.values(L.INSIDE).flat().includes(sel(k)), k);
-  for (const host of Object.keys(L.INSIDE)) assert.ok(host === "album" /* ממרכז הילדים */ || it.some(i => i[2] === host), host);
-  for (const k of ["sky4", "day", "week"]) assert.ok(!Object.values(L.INSIDE).flat().includes(sel(k)), k + " כבוי");
+  for (const k of ["departs", "pickup"]) assert.ok(Object.values(L.INSIDE).flat().includes(sel(k)), k);
+  for (const host of Object.keys(L.INSIDE)) assert.ok(it.some(i => i[2] === host), host);
+  for (const k of ["sky4", "day", "week", "records"]) assert.ok(!Object.values(L.INSIDE).flat().includes(sel(k)), k + " כבוי");
 });
 test("הודעת הישג מחכה עד שהמשתמש עשה משהו, ושאר ההודעות לא", () => {
   assert.equal(L.noteOk("win", false, false), false); assert.equal(L.noteOk("win", true, false), true);
@@ -60,4 +60,16 @@ test("SCAN-G: למתג של קבוצה יש שטח מגע של 48 פיקסלים
 test("SCAN-107: לאוסף נשארים הלוח, הטיסה שלי, מצב ילדים ו\"לצאת עכשיו\"; השאר כבויים במקום אחד, והודעת המדבקה לא מפנה לאלבום", () => {
   assert.deepEqual([...L.LATER].sort(), ["album", "iss", "noise", "replay", "year"]);
   assert.match(read("less.js"), /!document\.documentElement\.classList\.contains\("u8-kid"\) && String\(text\)\.startsWith\(t\("albumNew"/);
+});
+test("SCAN-107: ההודעה השבועית שותקת גם כשיש תור הודעות, וקישור ישן לא פותח כלי כבוי", () => {
+  const w = read("ideas6.js"), fn = w.slice(w.indexOf("function weeklyNote()"), w.indexOf("let heatMap"));
+  for (const off of [true, false]) {
+    const said = [], g = { window: { skyNoteOnce: t => said.push(t), skyLess: off ? L : undefined }, Date: class extends Date { getDay() { return 0; } }, day: () => "d", IS: () => ({}), DEMO: false, weekStats: () => ({ n: 8, c: 2 }), tx: k => k, setIS() {} };
+    vm.runInNewContext(fn + ";weeklyNote()", g); assert.equal(said.length, off ? 0 : 1);
+  }
+  const s = read("ideas7.js"), sc = s.slice(s.indexOf("function shortcut()"), s.indexOf("const css = ", s.indexOf("function shortcut()")));
+  for (const h of ["iss", "replay", "year", "skytoday"]) {
+    let opened = 0; const f = () => opened++, g = { window: { skyLess: L }, location: { hash: "#" + h }, wallEl: null, wall() {}, iss: f, replay: f, yearView: f, skyToday: f, history: { replaceState() {} } };
+    vm.runInNewContext(sc + ";shortcut()", g); assert.equal(opened, 0, h);
+  }
 });

@@ -6,8 +6,8 @@
   const OUT = new Set(["mom", "guess", "sky7", "heat", "link", "grp", "wall", "camera", "spots", "busy", "res", "cd", "say", "challenge", "sky4", "departs", "pickup", "day", "records", "week"]);
   // SCAN-107 (החלטת הבעלים, 1.1.2027): להשקה רק מה שסביב ההתראה. הכלים כאן כבויים, ומחזירים אותם אחד אחד לפי שימוש: מוחקים מהרשימה. הנתונים נשמרים
   const LATER = new Set(["album", "year", "noise", "replay", "iss"]);
-  // כלי שנכנס לתוך כלי אחר: כפתור בתוך החלון שלו. לוח שמיים ויום הטיסה כבויים (SCAN-107). האלבום נפתח רק ממרכז הילדים
-  const INSIDE = { tlv: ["i2:departs"], "i3:my": ["i2:pickup"], album: ["i2:records"] };
+  // כלי שנכנס לתוך כלי אחר: כפתור בתוך החלון שלו. לוח שמיים ויום הטיסה כבויים (SCAN-107). האלבום נפתח רק ממרכז הילדים, בלי "השיאים שלי"
+  const INSIDE = { tlv: ["i2:departs"], "i3:my": ["i2:pickup"] };
   // מי שכבר בקבוצת חברים רואה אותה: משם יוצאים ממנה
   function items(ITEMS, inGroup) {
     for (let i = ITEMS.length - 1; i >= 0; i--) if ((OUT.has(ITEMS[i][0]) || LATER.has(ITEMS[i][0])) && !(inGroup && ITEMS[i][0] === "grp")) ITEMS.splice(i, 1);

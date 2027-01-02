@@ -162,7 +162,7 @@ test("wiring: lazy file, shortcuts, camera permission, share preview and privacy
   const { SHELL_FILES } = await import("../scripts/check.mjs");
   assert.ok(!SHELL_FILES.includes("ideas2.js"));
   const man = JSON.parse(await read("manifest.webmanifest"));
-  assert.deepEqual(man.shortcuts.map(s => s.url), ["./#noise", "./#near", "./#tlv", "./#kid"]);
+  assert.deepEqual(man.shortcuts.map(s => s.url), ["./#near", "./#tlv", "./#kid"]);
   const ideas2 = await read("ideas2.js");
   for (const h of ["noise", "near", "tlv", "kid"]) assert.match(ideas2, new RegExp(`\\b${h}[:,]`));
   const html = await read("index.html");

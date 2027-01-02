@@ -655,7 +655,8 @@
   function shortcut() {
     if (location.hash === "#wall") { wall(); return; }
     if (wallEl && location.hash !== "#wall") wallClose();
-    const run = { iss, replay, year: yearView, skytoday: skyToday }[location.hash.slice(1)];
+    const h = location.hash.slice(1), k = h === "skytoday" ? "sky4" : h, less = window.skyLess, off = less && (less.LATER.has(k) || less.OUT.has(k)); // SCAN-107: גם קישור ישן לא פותח כלי כבוי
+    const run = !off && { iss, replay, year: yearView, skytoday: skyToday }[h];
     if (run) { history.replaceState(null, "", "#home"); run(); }
   }
 
@@ -672,7 +673,7 @@
   buildSettings(); linkOpen(); shortcut(); refreshWx(); saverNote();
   addEventListener("hashchange", shortcut);
   setInterval(() => { collect(); refreshWx(); saverNote(); }, 60000);
-  setInterval(() => { if (!document.hidden) { noiseRec(); lowRec(); trackHist(); detect(); watchFlip(); snap(); linkTry(); } }, 5000);
+  setInterval(() => { if (!document.hidden) { noiseRec(); lowRec(); trackHist(); detect(); watchFlip(); if (!window.skyLess?.LATER.has("replay")) snap(); linkTry(); } }, 5000);
   setTimeout(collect, 5000);
   window.skyIdeas7 = { TX, visible, saver, autoSave, contrailClass, bestHour, issPasses, tleAge, sunEci, sunlit, etaFor, linkOf, shareFlight, linkOpen, linkTry, yearStats, yearView, yearGet, collect, noiseRec, lowRec, trackHist, detect, turnSum, snap, snaps, replay, wall, wallClose, flyover, FLYOVER, goNow, skyToday, noiseReport, myDay, iss, spots, buildSettings, watchFlip };
 })();
