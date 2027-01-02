@@ -1324,7 +1324,7 @@ $("note").dataset.kind=kind;$("note").innerHTML=html;$("note").hidden=false;
 }
 const topRo = new ResizeObserver(() => { for (const [id, v] of [["note", "--noteh"], ["alerts", "--alerth"], ["update-bar", "--updh"]]) { const h = $(id).offsetHeight; document.body.style.setProperty(v, (h ? h + 8 : 0) + "px"); } });
 topRo.observe($("note")); topRo.observe($("alerts")); topRo.observe($("update-bar"));
-$("note").addEventListener("click", e => { if (!topTap($("note"), e)) return; stopAlertSound(true); if (!e.target.closest("button") || e.target.closest(".note-x")) { hideNote(); return; } if (e.target.id === "demo-btn") location.search = "?demo=1"; if (e.target.id === "retry-btn") { hideNote(); load(true); } if (e.target.id === "loc-btn") { hideNote(); locate(true); } });
+$("note").addEventListener("click", e => { if (!topTap($("note"), e)) return; stopAlertSound(true); if (!e.target.closest("button") || e.target.closest(".note-x")) { hideNote(); return; } if (e.target.id === "demo-btn") location.search = "?demo=1"; if (e.target.id === "retry-btn") { hideNote(); load(true); } if (e.target.id === "loc-btn") { e.target.id=""; hideNote(); locate(true); } });
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
 let pushSrv = null;

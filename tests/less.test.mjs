@@ -92,6 +92,7 @@ test("MUSE-38: סגירה של בקשת המיקום נשמרת כדילוג, ו
     const said = []; const g = { $: () => ({ querySelector: () => asking ? {} : null }), recordPerm: (...a) => said.push(a.join()), dropTop() {} };
     vm.runInNewContext("let " + hide.split(";")[0] + ";hideNote()", g); assert.deepEqual(said, asking ? ["loc,skipped"] : []);
   }
+  assert.match(app, /e\.target\.id=""; hideNote\(\); locate\(true\)/, "מי שלחץ להפעיל לא נרשם כמי שדילג");
   assert.match(app, /err\?\.code==1&&recordPerm\("loc","denied"\)/, "מי שסירב לדפדפן לא נשאל שוב");
   const kept = vm.runInNewContext(app.slice(app.indexOf("const permAnswers"), app.indexOf("function welcomeGate")) + ';recordPerm("loc","skipped"); recordPerm("loc","granted")', { store: (m => ({ get: (k, d) => m[k] ?? d, set: (k, v) => m[k] = v }))({}) });
   assert.equal(kept.loc, "granted", "הפעלה אחרי דילוג עדיין נרשמת");
