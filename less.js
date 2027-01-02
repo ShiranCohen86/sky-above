@@ -28,9 +28,9 @@
   if (typeof document === "undefined" || !document.getElementById?.("nav-closest")) return;
 
   const TX = {
-    he: { g_mil: "צבאיים", g_heli: "מסוקים", g_big: "גדולים וענקים", g_pax: "מטוסי נוסעים", g_small: "קטנים ומנהלים", d_mil: "מטוסי קרב ומטוסים צבאיים", d_big: "רחבי גוף, ג'מבו, 4 מנועים ומטען", d_pax: "כולל חברות ישראליות ומטוסי מדחף", d_small: "מטוסים קטנים ומטוסי מנהלים",
+    he: { fActive: "סינון פעיל", noneShown: "אין מטוסים מהסוגים שבחרת. לבחור סוגים", g_mil: "צבאיים", g_heli: "מסוקים", g_big: "גדולים וענקים", g_pax: "מטוסי נוסעים", g_small: "קטנים ומנהלים", d_mil: "מטוסי קרב ומטוסים צבאיים", d_big: "רחבי גוף, ג'מבו, 4 מנועים ומטען", d_pax: "כולל חברות ישראליות ומטוסי מדחף", d_small: "מטוסים קטנים ומטוסי מנהלים",
       part: "רק: {x}", s_only: "רק", line: "הקו המנוקד במפה: כיוון הטיסה ב-5 הדקות הבאות, לא היעד", s_all: "כל הסוגים", s_over: "מעליי", s_sos: "חירום", s_special: "מיוחדים", s_rare: "נדירים", s_low: "נמוכים", s_land: "נוחתים", s_up: "ממריאים", open: "לבחור מה בתוך {x}", types: "סוגי מטוסים", adv: "מתקדם", advH: "רדיוס, תנאים נוספים ובדיקת התראות", filter: "סינון", only: "רק הסוגים שלי", up: "עולה", down: "יורד", more: "עוד כאן" },
-    en: { g_mil: "Military", g_heli: "Helicopters", g_big: "Large and giant", g_pax: "Airliners", g_small: "Small and business", d_mil: "Fighter jets and military aircraft", d_big: "Wide-body, jumbo, 4 engines and cargo", d_pax: "Including Israeli airlines and propeller planes", d_small: "Small planes and business jets",
+    en: { fActive: "a filter is on", noneShown: "No planes of your types right now. Choose types", g_mil: "Military", g_heli: "Helicopters", g_big: "Large and giant", g_pax: "Airliners", g_small: "Small and business", d_mil: "Fighter jets and military aircraft", d_big: "Wide-body, jumbo, 4 engines and cargo", d_pax: "Including Israeli airlines and propeller planes", d_small: "Small planes and business jets",
       part: "Only: {x}", s_only: "only", line: "Dotted line on the map: where it is heading in the next 5 minutes, not its destination", s_all: "All types", s_over: "Overhead", s_sos: "Emergency", s_special: "Special", s_rare: "Rare", s_low: "Low", s_land: "Landing", s_up: "Taking off", open: "Choose what is in {x}", types: "Plane types", adv: "Advanced", advH: "Distance, more conditions and alert checks", filter: "Filter", only: "Only my types", up: "climbing", down: "descending", more: "Also here" }
   };
   window.skyLess.TX = TX;
@@ -51,6 +51,8 @@ html.sky3 .u8-chips:not(.open){display:none}
 html.sky3 button.less-f.less-f{grid-column:1/-1;justify-self:start;min-height:48px;padding:0 16px;border-radius:var(--rad-full);background:var(--paper);border:0;box-shadow:var(--shadow);font:600 var(--fs-3)/1 var(--f-head);color:var(--text)}
 html.sky3 .less-f[aria-expanded=true]{background:var(--sky);color:var(--on-sky)}
 .less-f+.less-f{margin-inline-start:0}
+html.sky3 #less-f.less-on::after{content:"";display:inline-block;width:10px;height:10px;margin-inline-start:8px;border-radius:var(--rad-full);background:currentColor}
+html.sky3 button#less-none.less-f{max-width:calc(100vw - 24px);white-space:normal;text-align:start;line-height:1.3}
 .less-in{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.less-in button{flex:1 1 140px}
 html.sky3 #settings label:has(>input.sw)::after{content:"כבוי";content:"כבוי" / "";order:1;margin-inline-start:auto;flex:none;font-size:var(--fs-2);color:var(--muted)}
 html.sky3 #settings label>input.sw{order:2}
@@ -127,12 +129,27 @@ html[dir=rtl] .ac .cs i{direction:rtl}.less-d{display:block;color:var(--muted);f
       b.addEventListener("click", () => { const o = chips.classList.toggle("open"); b.setAttribute("aria-expanded", o); filter(); });
       // מעבר למסך אחר סוגר את השורה, אלא אם יש סינון פעיל שחייב להישאר גלוי
       document.querySelector(".bottomnav").addEventListener("click", () => { if (!chips.querySelector("[data-f][aria-pressed=true],.u8-clr")) { chips.classList.remove("open"); b.setAttribute("aria-expanded", "false"); filter(); } }, true); // בשלב הלכידה: חלק ממסכי הניווט עוצרים את ההקשה
-      $("less-only").addEventListener("click", () => { $("only").click(); filter(); });
+      $("less-only").addEventListener("click", () => { $("only").click(); b.focus(); filter(); });
+      chips.addEventListener("click", () => setTimeout(filter, 0)); // "ניקוי" או שבב: הסימן והמשפט מתעדכנים מיד
     }
     if (b.textContent !== tx("filter")) b.textContent = tx("filter");
     // סינון פעיל תמיד נראה, כדי שלא ייראה כאילו נעלמו מטוסים
     if (chips.querySelector("[data-f][aria-pressed=true],.u8-clr") && !chips.classList.contains("open")) { chips.classList.add("open"); b.setAttribute("aria-expanded", "true"); }
     const o = $("less-only"); o.hidden = S.only || !chips.classList.contains("open"); if (o.textContent !== tx("only")) o.textContent = tx("only");
+    // MUSE-37: סינון פעיל מסומן על הכפתור (גם לקורא מסך), וכשהוא מסתיר את הכול אומרים זאת ומקשרים לבחירת הסוגים
+    const on = S.only || !!chips.querySelector("[data-f][aria-pressed=true]"), name = tx("filter") + (on ? ", " + tx("fActive") : "");
+    b.classList.toggle("less-on", on); if (b.getAttribute("aria-label") !== name) b.setAttribute("aria-label", name);
+    let none = $("less-none"); const list = [...planes.values()].filter(p => p.km <= 90 && !p.stale), hid = S.only && list.length > 0 && !list.some(p => p.hot);
+    if (!none && hid) {
+      o.insertAdjacentHTML("afterend", `<button class="less-f" id="less-none" hidden></button>`); none = $("less-none");
+      // אל בחירת הסוגים עצמה: ההגדרות, הקבוצות שמסביב ל-#cats פתוחות, והפוקוס על הכותרת שלה
+      none.addEventListener("click", () => { $("nav-settings").click(); setTimeout(() => { let d = $("cats").closest("details"); const s = d.querySelector("summary"); for (; d; d = d.parentElement.closest("details")) d.open = true; s.scrollIntoView({ block: "start" }); s.focus(); }, 80); });
+    }
+    if (none) {
+      if (!hid && document.activeElement === none) b.focus();
+      if (hid && none.hidden !== false && $("data-live")) $("data-live").textContent = tx("noneShown");
+      none.hidden = !hid; if (none.textContent !== tx("noneShown")) none.textContent = tx("noneShown");
+    }
   }
 
   // התווית במפה בעברית: מטרים וקמ"ש, במקום FL ו-km/h
