@@ -291,7 +291,7 @@
     }
     const vis = live().filter(p => eyeOk(p.altM, p.km) && visible(p, sun)).sort((a, b) => a.km - b.km).slice(0, 5);
     el.innerHTML = parts.map(x => `<p>${esc(x)}</p>`).join("") + `<h3 class="cat-h">${lab(tx("goVis"))}</h3>`
-      + (vis.length ? `<ul class="i7-ul">${vis.map(p => `<li><button class="link" data-i7hex="${esc(p.hex)}"><bdi>${esc(nameOf(p))}</bdi></button> · ${esc(typeName(p))} · ${Math.round(p.km * 10) / 10} ${esc(t("km"))} ${esc(dir8(p.bearing || 0))}</li>`).join("")}</ul>` : `<p class="hint">${esc(tx("goVisNone"))}</p>`);
+      + (vis.length ? `<ul class="i7-ul">${vis.map(p => `<li><button class="link" data-i7hex="${esc(p.hex)}"><bdi>${esc(nameOf(p))}</bdi></button> · ${esc(typeName(p))} · ${Math.round(p.km * 10) / 10} ${esc(t("km"))} ${esc(dir8(p.bearing || 0))}</li>`).join("")}</ul>` : `<p class="hint">${esc(tx("goVisNone"))}</p>` + (window.lowShort?.() ? `<p class="hint">${esc(window.lowShort())}</p>` : "")); // SCAN-35
   }
   const o2t = o => o.t.slice(11, 16);
 

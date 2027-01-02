@@ -19,7 +19,7 @@
       disc: "גלו", discH: "גלו", close: "סגירה",
       sNow: "עכשיו", sTlv: "נתב\"ג", sMine: "השמיים שלי", sPlay: "משחק", sSpecial: "מיוחד", sLabs: "מעבדה",
       labsHint: "כלים חדשים שעוד לומדים איך הם עובדים. אפשר לנסות, ואם משהו מוזר, לספר לנו.",
-      showAll: "להציג גם כלים שלא רלוונטיים עכשיו", hideCtx: "להסתיר כלים שלא רלוונטיים עכשיו", ctxOff: "לא רלוונטי עכשיו", lowNote: "מטוסים נמוכים, מסוקים ומטוסים על הקרקע לא תמיד מופיעים. כשמטוס לא מופיע, גם לא תגיע עליו התראה. גם מצב חירום לא תמיד מדווח.",
+      showAll: "להציג גם כלים שלא רלוונטיים עכשיו", hideCtx: "להסתיר כלים שלא רלוונטיים עכשיו", ctxOff: "לא רלוונטי עכשיו", lowShort: "מטוסים נמוכים ומסוקים לא תמיד מופיעים כאן.", lowNote: "מטוסים נמוכים, מסוקים ומטוסים על הקרקע לא תמיד מופיעים. כשמטוס לא מופיע, גם לא תגיע עליו התראה. גם מצב חירום לא תמיד מדווח.",
       noiseHub: "רעש מטוסים", noiseNow: "מה רועש עכשיו?", noisePred: "רעש צפוי במעברים הקרובים", noiseMonth: "דוח רעש חודשי",
       noiseHint: "שלוש דרכים לראות רעש מטוסים: מה שעובר עכשיו, מה צפוי בחצי השעה הקרובה, וסיכום של החודש.",
       kids: "מרכז הילדים", fb: "לשלוח לנו משוב",
@@ -64,7 +64,7 @@
       disc: "Discover", discH: "Discover", close: "Close",
       sNow: "Now", sTlv: "Ben Gurion airport", sMine: "My sky", sPlay: "Play", sSpecial: "Special", sLabs: "Labs",
       labsHint: "New tools we're still learning about. Try them, and tell us if something looks odd.",
-      showAll: "Also show tools that don't apply right now", hideCtx: "Hide tools that don't apply right now", ctxOff: "Not relevant right now", lowNote: "Low-flying planes, helicopters and planes on the ground do not always appear. When a plane does not appear, no alert comes for it either. Emergencies are not always reported.",
+      showAll: "Also show tools that don't apply right now", hideCtx: "Hide tools that don't apply right now", ctxOff: "Not relevant right now", lowShort: "Low-flying planes and helicopters do not always appear here.", lowNote: "Low-flying planes, helicopters and planes on the ground do not always appear. When a plane does not appear, no alert comes for it either. Emergencies are not always reported.",
       noiseHub: "Plane noise", noiseNow: "What's that noise?", noisePred: "Expected noise at upcoming passes", noiseMonth: "Monthly noise report",
       noiseHint: "Three ways to look at plane noise: what's passing now, what's expected in the next half hour, and a monthly summary.",
       kids: "Kids center", fb: "Send us feedback",
@@ -1341,8 +1341,14 @@
   const heldOld = () => setTimeout(() => { if (window.geoHold) locOld(); }, 2500); heldOld(); document.addEventListener("visibilitychange", () => { if (!document.hidden) heldOld(); }); setTimeout(locOld, 12000); setTimeout(locOld, 30000);
   // מקור מטוסים אחד בלבד (PLANES_ONE): אומרים מה הוא פחות רואה, ליד ההתראות, ברשימת הקרובים ובהגדרות
   window.oneSrc = () => !DEMO && srcOff("adsb.fi") && srcOff("adsb.lol");
+  // SCAN-35: גם מסך ריק אומר שהכיסוי חלקי. מפה: כשאין אף מטוס. "לצאת עכשיו?" ומצב ילדים לוקחים את המשפט מכאן
+  // רק על נתון טרי (אותו סף של 30 שניות כמו במונה): בתקלה הסיבה היא החיבור, לא הכיסוי
+  window.lowShort = () => window.oneSrc() && typeof lastDataAt !== "undefined" && Date.now() - lastDataAt < 3e4 ? tx("lowShort") : "";
   const lowNote = safe(() => {
     const on = window.oneSrc(), say = tx("lowNote");
+    let m = $("u8-low-map"); const none = on && !!window.lowShort?.() && ![...planes.values()].some(p => !p.stale && p.km <= 90);
+    if (!m && none && $("status")) { m = document.createElement("p"); m.id = "u8-low-map"; m.className = "status"; $("status").insertAdjacentElement("afterend", m); }
+    if (m) { m.hidden = !none; if (none && m.textContent !== tx("lowShort")) m.textContent = tx("lowShort"); }
     for (const [id, at] of [["u8-low-set", "push-status"], ["u8-low-near", "nearlist-title"], ["u8-low-al", "alerts-sheet-title"]]) {
       let n = $(id); if (!on) { n?.remove(); continue; }
       if (!n && $(at)) { n = document.createElement("p"); n.id = id; n.className = "hint"; $(at).insertAdjacentElement("afterend", n); }
