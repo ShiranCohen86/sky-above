@@ -338,10 +338,11 @@ if (typeof planeShape !== "function") window.planeShape = p => shapeFor(planeGro
     const all = nearestPlanes().filter(p => !p.stale), sees = window.skyNow?.seen || (p => eyeOk(p.altM, p.km));
     const p0 = all.find(p => p.altM == null ? p.km <= 10 : sees(p)); // רק למטוס שאפשר לראות, גם אם יש נמוכים קרובים ממנו (SCAN-75). אין כזה: בלי חץ, ומי הבא.
     const list = all.slice(0, 3); if (p0 && !list.includes(p0)) list.splice(0, 3, p0, ...list.slice(0, 2));
-    if (!list.length) return `<p class="kid-none">${esc(tx("kidNone"))}</p>`;
+    const low = window.lowShort?.() ? `<p class="kid-none">${esc(window.lowShort())}</p>` : ""; // SCAN-35
+    if (!list.length) return `<p class="kid-none">${esc(tx("kidNone"))}</p>` + low;
     const nx = !p0 && nextSeen([...planes.values()]), none = nx ? tx("kidNext", { x: typeName(nx), t: mins(nx.cpaT) }) : tx("kidNoSee");
     // חץ ענק למטוס הקרוב: אזימוט עולמי לפי צפון (N), בלי חיישן — כיול מצפן (camOff) לא חל כאן, הוא מתקן קריאת כיוון של הטלפון בלבד; הזזת החץ בו הייתה מצביעה למקום הלא נכון
-    const arrow = !p0 ? `<p class="kid-none">${esc(none)}</p>` : `<div class="kid-arrow" role="img" aria-label="${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(${Math.round(p0.bearing)})"><path d="M0-42 16-12H6V38H-6V-12H-16z"/></g><text x="38" y="-38" text-anchor="middle">${S.lang === "en" ? "N" : "צ"}</text></svg><b>${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}</b><small>${esc(kidWhere(p0))}</small></div>`;
+    const arrow = !p0 ? `<p class="kid-none">${esc(none)}</p>` + low : `<div class="kid-arrow" role="img" aria-label="${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g transform="rotate(${Math.round(p0.bearing)})"><path d="M0-42 16-12H6V38H-6V-12H-16z"/></g><text x="38" y="-38" text-anchor="middle">${S.lang === "en" ? "N" : "צ"}</text></svg><b>${esc(tx(kidKey("kidLook"), { d: dir(p0.bearing) }))}</b><small>${esc(kidWhere(p0))}</small></div>`;
     // משפט הלילה זהה לכל המטוסים: פעם אחת מעל הרשימה
     const night = tx("see_night"), dark = list.length > 1 && list.every(p => seeNote(p) === night) && night;
     return arrow + (dark ? `<p class="kid-night">${esc(dark)}</p>` : "") + list.map(p => {
