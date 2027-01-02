@@ -184,6 +184,8 @@ html[dir=rtl] .ac .cs i{direction:rtl}.less-d{display:block;color:var(--muted);f
   const baseNote = note;
   note = function (text, retry, kind) { if (kind === "win" && !document.documentElement.classList.contains("u8-kid") && String(text).startsWith(t("albumNew", { name: "" }))) return; // SCAN-107: המדבקה נאספת, בלי להפנות לאלבום. במצב ילדים כן
     if (!noteOk(kind, acted, !!store.get("sky-ideas", null)?.pickup)) { held = [...arguments]; return; } return baseNote.apply(this, arguments); };
+  // MUSE-38: מי שסגר את בקשת המיקום דילג עליה, ולא שואלים אותו שוב. רץ אחרי המאזין של app.js, שכבר הסתיר את ההודעה
+  $("note").addEventListener("click", safe(e => { const n = $("note"); if (n.hidden && !e.target.closest("#loc-btn") && n.querySelector("#loc-btn")) recordPerm("loc", "skip"); }));
   function news() {
     const v = $("version"); if (!v || typeof CHANGELOG === "undefined") return;
     let d = $("less-news"); if (!d) { v.insertAdjacentHTML("beforebegin", `<details class="sub" id="less-news"><summary></summary><ul></ul></details>`); d = $("less-news"); }

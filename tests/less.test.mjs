@@ -87,8 +87,11 @@ test("MUSE-37: סינון פעיל מסומן על הכפתור, המונה מת
   }
 });
 test("MUSE-38: סגירה של בקשת המיקום נשמרת כדילוג, ולא מציגים יחד אותה ואת \"ההתראות לא פעילות\"", () => {
-  const app = read("app.js"), i = app.indexOf('$("note").addEventListener("click"'), line = app.slice(i, app.indexOf("\n", i));
-  assert.match(line, /\$\("loc-btn"\)&&recordPerm\("loc","skip"\); hideNote\(\)/);
+  const app = read("app.js"), src = read("less.js"), i = src.indexOf('  $("note").addEventListener("click"'), code = src.slice(i, src.indexOf("\n", i));
+  for (const [hidden, loc, onBtn, want] of [[true, true, false, 1], [false, true, false, 0], [true, false, false, 0], [true, true, true, 0]]) {
+    let said = 0, on; const n = { hidden, querySelector: () => loc ? {} : null, addEventListener: (_, f) => on = f };
+    vm.runInNewContext(code, { $: () => n, safe: f => f, recordPerm: () => said++ }); on({ target: { closest: () => onBtn ? {} : null } }); assert.equal(said, want, [hidden, loc, onBtn].join());
+  }
   const kept = vm.runInNewContext(app.slice(app.indexOf("const permAnswers"), app.indexOf("function welcomeGate")) + ';recordPerm("loc","skip"); recordPerm("loc","granted")', { store: (m => ({ get: (k, d) => m[k] ?? d, set: (k, v) => m[k] = v }))({}) });
   assert.equal(kept.loc, "granted", "הפעלה אחרי דילוג עדיין נרשמת");
   assert.match(read("less.js"), /#loc-btn\) #inactive\{display:none\}/);
