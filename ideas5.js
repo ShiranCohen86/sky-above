@@ -5,6 +5,7 @@
   if (typeof loadJs === "function") setTimeout(() => loadJs("ui8.js").catch(() => {}), 0); // 2.47: הממשק המסודר (גלו, סינון, הגדרות ב-5 מקטעים)
   const TX = {
     he: {
+      myFlight: "הטיסה שעקבת אחריה, {f}", myPlane: "המטוס שעקבת אחריו, {f}", fOver: "מעליך ממש עכשיו", fOverIn: "מעליך {when}", fMayIn: "אולי לידך {when}", fNearIn: "{when}, במרחק כ-{d} ק\"מ", fNear: "כ-{d} ק\"מ ממך עכשיו",
       pushOffNote: "ההתראות לטלפון כבויות, אז ההתראה תגיע רק כשהאפליקציה פתוחה. אפשר להפעיל אותן בהגדרות.", all: "הכל", filterLbl: "סינון לפי סוג", srch: "חיפוש בהגדרות", srchPh: "למשל: קול, רדיוס, שקט", srchNone: "לא נמצאה הגדרה כזו.",
       theme: "מראה", themeAuto: "לפי הטלפון", themeLight: "בהיר", themeDark: "כהה",
       hLead: "כמה זמן לפני שהמטוס עובר תקבל התראה.", hNear: "התראה רק על מטוסים שיעברו עד המרחק הזה ממך.",
@@ -13,6 +14,7 @@
       hTheme: "\"לפי הטלפון\" עובר לכהה כשהטלפון במצב כהה.", fixed: "🎉 תיקנו את מה שכתבת לנו, והתיקון עלה בגרסה {v}. תודה שעזרת!", fixedN: "🎉 תיקנו {n} דברים שכתבת לנו (גרסה {v}). תודה שעזרת!"
     },
     en: {
+      myFlight: "Your flight {f}", myPlane: "Your plane {f}", fOver: "right above you now", fOverIn: "over you {when}", fMayIn: "{when}, may pass near you", fNearIn: "{when}, about {d} km away", fNear: "about {d} km away now",
       pushOffNote: "Phone alerts are off, so the alert only comes while the app is open. You can turn them on in settings.", all: "All", filterLbl: "Filter by type", srch: "Search settings", srchPh: "e.g. voice, radius, quiet", srchNone: "No setting matches.",
       theme: "Appearance", themeAuto: "Match phone", themeLight: "Light", themeDark: "Dark",
       hLead: "How long before the plane passes you get the alert.", hNear: "Alerts only for planes that pass within this distance of you.",
@@ -201,6 +203,20 @@
     toggleWatch = function (p) { const was = isWatched(p); tw(p); if (!was && isWatched(p) && !pushOn()) note(t("watchAdded", { f: flightNorm(p.call) }) + " " + tx("pushOffNote"), false, "win"); };
     togglePlaneWatch = function (p) { const was = hexWatched(p.hex); tp(p); if (!was && hexWatched(p.hex) && !pushOn()) note(t("pwatchAdded", { f: S.watchHex[S.watchHex.length - 1]?.n || "" }) + " " + tx("pushOffNote"), false, "win"); };
     toggleWatch.__i5 = true;
+  }
+  // SCAN-82: ההתראה המקומית על טיסה או מטוס במעקב אומרת שזה מה שעוקבים אחריו (במצוקה הכותרת הרגילה)
+  if (typeof pushNote === "function" && !pushNote.__i5) {
+    const pn = pushNote;
+    pushNote = function (p, cat, when, soon, g = p, loc = null) {
+      const r = pn.call(this, p, cat, when, soon, g, loc);
+      if (cat?.id !== "flight" || p.sos) return r;
+      const byFlight = matchFlight(p.call, S.flights), d = Math.max(1, Math.round(soon ? g.cpaKm : g.km)), over = (soon && g.lands ? g.cpaKm : d) <= OVER_KM;
+      const who = tx(byFlight ? "myFlight" : "myPlane").replace("{f}", byFlight || p.call || p.reg || p.hex.toUpperCase());
+      const k = soon ? Math.abs(p.rateNow ?? p.rate ?? 0) > .3 ? "fMayIn" : over ? "fOverIn" : "fNearIn" : over ? "fOver" : "fNear";
+      r[0] = dirLine(who + ": " + tx(k).replace("{when}", when).replace("{d}", d));
+      return r;
+    };
+    pushNote.__i5 = true;
   }
   // סריקה 6, 89: בכרטיס ההתראה באפליקציה, טיסה במעקב מופיעה בשם שלה (חברה/מספר) עם הסיבה, כמו בהתראה לטלפון
   if (typeof alertWording === "function" && !alertWording.__i5) {
