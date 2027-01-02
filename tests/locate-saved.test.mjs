@@ -4,7 +4,7 @@ const less = readFileSync(new URL("../less.js", import.meta.url), "utf8");
 function boot({ manual = true, gps = false } = {}) {
   let click, capture, now = 1e9; const log = [], from = less.indexOf("  let picked = 0;"), code = less.slice(from, less.indexOf("}), true);", from) + "}), true);".length);
   assert.ok(from > 0, "the crosshair handler exists");
-  vm.runInNewContext(code, { document: { addEventListener: (_, f, c) => { click = f; capture = c; } }, safe: f => f, tx: k => k, S: { me: [32, 34], meManual: manual }, me: [32, 34], map: { getZoom: () => 11, setView: () => log.push("saved") }, note: k => log.push(k), locate: (_, done) => { log.push("gps"); done(gps); }, $: () => ({}), Date: { now: () => now } });
+  vm.runInNewContext(code, { document: { addEventListener: (_, f, c) => { click = f; capture = c; } }, safe: f => f, tx: k => k, S: { me: [32, 34], meManual: manual }, me: [32, 34], map: { getZoom: () => 11, setView: () => log.push("saved") }, note: k => log.push(k), locate: (_, done) => { log.push("gps"); done(gps); }, $: id => id === "gps-ok" ? null : {}, Date: { now: () => now } });
   const tap = (wait = 1000) => { now += wait; let stopped = false; log.length = 0; click({ target: { closest: s => s === "#locate" }, stopPropagation: () => { stopped = true; } }); return { log: [...log], stopped }; };
   return { tap, capture: () => capture };
 }
